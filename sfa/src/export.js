@@ -10,9 +10,11 @@ export function csvCell(v) {
 export const csvRow = (cells) => cells.map(csvCell).join(',');
 
 export function findingsCsv(report) {
-  const head = ['rank', 'rule', 'sku', 'first_posted_date', 'currency', 'units', 'money_effect', 'confidence', 'title', 'formula', 'what_this_does_not_prove'];
-  const lines = [csvRow(head)];
-  report.findings.forEach((f, i) => lines.push(csvRow([i + 1, f.rule, f.sku ?? '', f.firstDay ?? '', f.currency ?? '', f.units ?? '', f.money ?? '', f.confidence, f.title, f.formula, f.doesNotProve])));
+  const head = ['rank', 'rule', 'sku', 'first_posted_date', 'currency', 'units', 'money_effect', 'confidence', 'title', 'formula', 'what_this_does_not_prove', 'file_data_quality'];
+  const lines = [csvRow(head)]; const dq = (report.dataQuality ?? []).join(' | ') || 'no data-quality problems detected (this does not mean the file is complete)';
+  report.findings.forEach((f, i) => lines.push(csvRow([i + 1, f.rule, f.sku ?? '', f.firstDay ?? '', f.currency ?? '', f.units ?? '', f.money ?? '', f.confidence, f.title, f.formula, f.doesNotProve, dq])));
+  for (const [cur, v] of Object.entries(report.totalsByCurrency ?? {})) lines.push(csvRow(['', 'TOTAL', '', '', cur, '', v, '', 'Total of claimable findings in this currency', report.totalsNote ?? '', '', dq]));
+  lines.push(csvRow(['', 'NOTE', '', '', '', '', '', '', 'Read the file_data_quality column before using any number in this file', report.totalsNote ?? '', 'Evidence from your own file. It is not a ruling and does not show a refund is due.', dq]));
   return lines.join('\n') + '\n';
 }
 
@@ -42,6 +44,8 @@ export function evidencePack(report, finding, settlementTexts) {
 export function reportMarkdown(report) {
   const L = []; const h = report.health;
   L.push('# Fee findings (evidence list, sorted by money effect)', '', 'Everything below is calculated from the files you uploaded. It is evidence for your own case, not a ruling. Nothing was sent anywhere.', '');
+  if (report.ok && report.dataQuality?.length) L.push('## Read this first: problems with your file', ...report.dataQuality.map((d) => '- ' + clean(d, 600)), '');
+  if (report.ok) { const t = Object.entries(report.totalsByCurrency ?? {}); L.push('## Total', t.length ? t.map(([c, v]) => `- Claimable findings in ${c}: ${v.toFixed(2)}`).join('\n') : '- No claimable money figure.', '- ' + clean(report.totalsNote ?? '', 500), ''); }
   if (!report.ok) { L.push('**The audit did not run.** ' + clean(report.message, 500), ''); }
   else {
     for (const f of report.findings) { L.push(`## ${clean(f.title, 300)}`, `- Rule ${f.rule}${f.sku ? ', SKU ' + clean(f.sku, 80) : ''}${f.firstDay ? ', first posted ' + f.firstDay : ''}`, f.money != null ? `- Money effect: ${f.money.toFixed(2)} ${f.currency ?? ''}` : '- Money effect: none calculated', `- Confidence: ${f.confidence}`, `- Formula: ${clean(f.formula, 600)}`, `- Rows: ${f.refsTotal}`); if (f.windowNote) L.push('- Note: ' + clean(f.windowNote, 400)); L.push(`- What this does not prove: ${f.doesNotProve}`, ''); }

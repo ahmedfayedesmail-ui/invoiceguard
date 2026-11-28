@@ -16,6 +16,7 @@ function download(name, text, type = 'text/csv') { const a = el('a', { href: URL
 function show(report, settlements) {
   window.__report = report; out.replaceChildren();
   if (!report.ok) { out.append(el('div', { class: 'card' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, report.message))); return; }
+  if (report.dataQuality?.length) out.append(el('div', { class: 'card', id: 'dq' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, report.dataQuality.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
   out.append(el('h2', {}, `Findings (${report.findings.length}), sorted by money effect`));
   const tot = Object.entries(report.totalsByCurrency); if (tot.length) out.append(el('p', { class: 'mut small' }, 'Claimable findings added by currency: ' + tot.map(([c, v]) => `${v.toFixed(2)} ${c}`).join(', ') + '. ' + report.totalsNote));
   if (!report.findings.length) out.append(el('div', { class: 'card' }, 'No findings. This does not mean there are no errors. See what could not be checked below.'));
