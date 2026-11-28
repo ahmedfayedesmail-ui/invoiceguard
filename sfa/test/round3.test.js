@@ -20,8 +20,8 @@ test('rule pack: validation holds a pack with no source, no dates, expired, wron
   assert.match(bad({ tiers: [] }, 'no tiers'), /no tiers/); assert.match(bad({ tiers: [{ name: 'x', maxLongestCm: -1, maxMedianCm: 1, maxShortestCm: 1, maxWeightKg: 1, fee: 1 }] }, 'bad tier'), /tier/);
   assert.equal(validatePack('{not json', '2026-10-30').ok, false); assert.equal(validatePack(null, '2026-10-30').ok, false); assert.equal(validatePack(PACK, 'not a day').ok, false);
   assert.equal(validatePack({ ...PACK, marketplacePattern: '(' }, '2026-10-30', ['x']).ok, false);
-  assert.equal(tierOf(validatePack(PACK, '2026-10-30').pack, [10, 20, 30], 0.5).name, 'SYN Small', 'sides are sorted before comparing');
-  assert.equal(tierOf(validatePack(PACK, '2026-10-30').pack, [10, 20, 30], 0.6000000000000001).name, 'SYN Small', 'float noise at a boundary does not change the tier'); assert.equal(tierOf(validatePack(PACK, '2026-10-30').pack, [10, 20, 30], 0.61).name, 'SYN Standard');
+  assert.equal(tierOf(validatePack(PACK, '2026-10-30', ['Amazon.es (SYNTHETIC)']).pack, [10, 20, 30], 0.5).name, 'SYN Small', 'sides are sorted before comparing');
+  assert.equal(tierOf(validatePack(PACK, '2026-10-30', ['Amazon.es (SYNTHETIC)']).pack, [10, 20, 30], 0.6000000000000001).name, 'SYN Small', 'float noise at a boundary does not change the tier'); assert.equal(tierOf(validatePack(PACK, '2026-10-30', ['Amazon.es (SYNTHETIC)']).pack, [10, 20, 30], 0.61).name, 'SYN Standard');
 });
 test('D9: tier crossing is found with exact tiers, estimate computed from file units, never claimable, never in totals', () => {
   const g = gen(2); const r = go(g, { rulePack: PACK }); const f = r.findings.find((x) => x.rule === 'D9');

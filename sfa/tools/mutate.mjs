@@ -6,6 +6,17 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const M = [
+  ['P2-1 ambiguous preview SKUs decided by last row again', 'src/engine.js', 'if (q && (q.store !== r.store ||', 'if (false && (q.store !== r.store ||'],
+  ['P2-2 pack without marketplacePattern accepted', 'src/rulepack.js', "if (!String(pack.marketplacePattern ?? '').trim()) return", "if (false) return"],
+  ['P2-2 unknown marketplace accepted', 'src/rulepack.js', 'if (!named.length) return', 'if (false) return'],
+  ['P2-3 nested-quantifier pattern accepted', 'src/rulepack.js', "if (/\\)\\s*(?:[*+]|\\{)/.test(s)) return null;", ''],
+  ['P2-4 unverified files still claimable', 'src/engine.js', 'if (unverifiedFiles.length) { const uv', 'if (false) { const uv'],
+  ['P2-4 reliable ignores unverified files', 'src/engine.js', 'reliable: badFiles.length === 0 && unverifiedFiles.length === 0', 'reliable: badFiles.length === 0'],
+  ['P2-5 surcharge rate 0 accepted', 'src/engine.js', 'Number(sc.ratePct) > 0 && Number(sc.ratePct) <= 50', 'Number(sc.ratePct) >= 0 && Number(sc.ratePct) <= 50'],
+  ['P3 absurd years accepted', 'src/parse.js', 'if (y < 2000 || y > 2100) return', 'if (false) return'],
+  ['P3 tier order not validated', 'src/rulepack.js', 'for (let i = 1; i < tiers.length; i++) for (let j = 0; j < i; j++)', 'for (let i = 1; i < 1; i++) for (let j = 0; j < i; j++)'],
+  ['P3 D9 currency mismatch accepted', 'src/engine.js', 'packV.pack.currency && curs.length && !curs.includes(packV.pack.currency)', 'false'],
+  ['P3 D9 non-positive estimate shown', 'src/engine.js', 'if (!(delta > 0)) {', 'if (false) {'],
   ['P1-2 D1 segmenter re-sorts the whole segment per row (quadratic)', 'src/engine.js', 'seg.push(x); rm.add(x.unit); level = rm.median(); i++; continue; }', 'seg.push(x); rm.add(x.unit); level = median(seg.map((r) => r.unit)); i++; continue; }'],
   ['S9 cut-off last line guard off', 'src/parse.js', 'if (end > 1 && lastCells.length < header.length - 1', 'if (false && end > 1 && lastCells.length < header.length - 1'],
   ['S1 reconciliation never reports a mismatch', 'src/parse.js', "else reconcile.push({ settlementId: id, status: 'mismatch', expected", "else reconcile.push({ settlementId: id, status: 'ok', expected"],

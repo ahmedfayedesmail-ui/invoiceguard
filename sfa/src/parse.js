@@ -61,6 +61,7 @@ export function parseDate(raw) {
     if (a > 12) { d = a; mo = b; } else if (b > 12) { mo = a; d = b; } else if (a === b) { d = a; mo = b; } else return { day: null, t: null, ambiguous: true };
   } else return { day: null, t: null, ambiguous: false, bad: true };
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mi > 59 || ss > 59) return { day: null, t: null, ambiguous: false, bad: true };
+  if (y < 2000 || y > 2100) return { day: null, t: null, ambiguous: false, bad: true }; // P3: absurd years are unreadable, not dates
   const t = Date.UTC(y, mo - 1, d, hh, mi, ss); const dt = new Date(t);
   if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return { day: null, t: null, ambiguous: false, bad: true };
   return { day: dt.toISOString().slice(0, 10), t, ambiguous: amb };

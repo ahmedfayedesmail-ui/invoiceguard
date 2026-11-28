@@ -43,7 +43,7 @@ function show(report, settlements) {
     const pack = evidencePack(report, f, settlements);
     const card = el('div', { class: 'card' }, el('h3', {}, clean(f.title, 300)), f.money != null ? el('div', { class: 'money' }, `${f.money.toFixed(2)} ${f.currency ?? ''}`) : el('div', { class: 'mut' }, 'No money figure calculated'),
       el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)), el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${f.confidence}`),
-      f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null, f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.daysLeft} day(s) left). ${clean(f.deadline.basis, 300)}`) : null, f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
+      f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null, f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? "the window you entered has passed" : f.deadline.daysLeft + " day(s) left"}). ${clean(f.deadline.basis, 300)}`) : null, f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
       el('p', { class: 'small' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
       el('p', {}, download(`evidence-${i + 1}.csv`, pack.csv), ' ', download(`case-text-${i + 1}.txt`, pack.text, 'text/plain')));
     out.append(card);

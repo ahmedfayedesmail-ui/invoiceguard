@@ -4,6 +4,17 @@
 const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s ?? '')) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
 const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) ? Number(v) : null;
 
+/** P2-3: a seller-typed pattern is only compiled if it is short and cannot backtrack badly.
+ * Rejected: longer than 80 characters, a quantified group such as (a+)+ or (a|b)*, back-references, look-around, more than 8 quantifiers.
+ * Plain text, character classes, ., ?, and quantifiers on single characters or classes are allowed. Returns a RegExp or null. */
+export function safePattern(src, flags = 'i') {
+  const s = String(src ?? ''); if (!s || s.length > 80) return null;
+  if (/\\[1-9kK]|\(\?[=!<]/.test(s)) return null;
+  if (/\)\s*(?:[*+]|\{)/.test(s)) return null; // a quantified group
+  if ((s.match(/[*+]|\{\d*,?\d*\}/g) || []).length > 8) return null;
+  try { return new RegExp(s, flags); } catch { return null; }
+}
+
 /** Returns { ok, reason?, pack? }. asOf is a YYYY-MM-DD day (the newest posted day in the files unless the caller gives one). */
 export function validatePack(raw, asOf, marketplaces = []) {
   let pack = raw; if (typeof raw === 'string') { try { pack = JSON.parse(raw); } catch { return { ok: false, reason: 'The rule pack is not valid JSON.' }; } }
@@ -21,8 +32,15 @@ export function validatePack(raw, asOf, marketplaces = []) {
     if (!String(t?.name ?? '').trim() || lim.some((v) => v == null || v <= 0) || fee == null || fee < 0) return { ok: false, reason: 'A tier in the rule pack is missing its name, a limit, or its fee. It is held.' };
     tiers.push({ name: String(t.name).slice(0, 80), maxLongestCm: lim[0], maxMedianCm: lim[1], maxShortestCm: lim[2], maxWeightKg: lim[3], fee });
   }
-  if (pack.marketplacePattern) { let re; try { re = new RegExp(String(pack.marketplacePattern), 'i'); } catch { return { ok: false, reason: 'The rule pack marketplacePattern is not valid. It is held.' }; }
-    if (marketplaces.length && !marketplaces.some((m) => re.test(m))) return { ok: false, reason: `The rule pack is for a different marketplace (${String(pack.marketplacePattern).slice(0, 60)}) than the files (${marketplaces.join(', ').slice(0, 100)}). It is held.` }; }
+  // P3: tiers are matched first-fit, so a later tier whose four limits are all inside an earlier tier can never be reached
+  for (let i = 1; i < tiers.length; i++) for (let j = 0; j < i; j++) { const a = tiers[j], b = tiers[i];
+    if (b.maxLongestCm <= a.maxLongestCm && b.maxMedianCm <= a.maxMedianCm && b.maxShortestCm <= a.maxShortestCm && b.maxWeightKg <= a.maxWeightKg) return { ok: false, reason: `Tier "${b.name}" is listed after "${a.name}" but fits entirely inside it, so it could never be chosen. List tiers smallest first. It is held.` }; }
+  // P2-2: the pack must say which marketplace it is for, and the files must name a marketplace to compare it with. Otherwise it is held.
+  if (!String(pack.marketplacePattern ?? '').trim()) return { ok: false, reason: 'The rule pack has no marketplacePattern, so it cannot be tied to the marketplace in your files. It is held.' };
+  const re = safePattern(pack.marketplacePattern); if (!re) return { ok: false, reason: 'The rule pack marketplacePattern is not accepted (it must be plain text, at most 80 characters, with no nested or grouped repeats). It is held.' };
+  const named = marketplaces.filter((m) => String(m ?? '').trim());
+  if (!named.length) return { ok: false, reason: 'The files carry no marketplace name, so the rule pack cannot be matched to your marketplace. Tier checks are held.' };
+  if (!named.some((m) => re.test(m))) return { ok: false, reason: `The rule pack is for a different marketplace (${String(pack.marketplacePattern).slice(0, 60)}) than the files (${named.join(', ').slice(0, 100)}). It is held.` };
   return { ok: true, pack: { id: String(pack.id ?? '').slice(0, 80), label: String(pack.label ?? '').slice(0, 120), source: String(pack.source).slice(0, 300), reviewedOn: pack.reviewedOn, expiresOn: pack.expiresOn, currency: pack.currency ? String(pack.currency).slice(0, 3) : null, tiers } };
 }
 
