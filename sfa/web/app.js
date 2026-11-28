@@ -1,15 +1,17 @@
 import { runAudit } from '../src/engine.js';
 import { findingsCsv, evidencePack, reportMarkdown, clean } from '../src/export.js';
 import { generate } from '../gen/generate.js';
+import { decodeBytes } from '../src/parse.js';
 const $ = (s) => document.querySelector(s), out = $('#out');
 const el = (t, props = {}, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(props)) k === 'class' ? (e.className = v) : e.setAttribute(k, v); for (const x of kids.flat()) if (x != null) e.append(x.nodeType ? x : String(x)); return e; };
 const baseline = new Set(performance.getEntriesByType('resource').map((r) => r.name));
 const tick = () => { $('#netcount').textContent = String(performance.getEntriesByType('resource').filter((r) => !baseline.has(r.name)).length); window.__netAfterLoad = Number($('#netcount').textContent); };
 try { new PerformanceObserver(tick).observe({ type: 'resource', buffered: false }); } catch { /* refreshed on each action */ } setInterval(tick, 1000);
-let state = { settlements: [], names: [], feePreview: null, declared: null };
-const readText = (f) => f.text();
+let state = { settlements: [], names: [], feePreview: null, declared: null, rulePack: null };
+const readText = async (f) => { if (f.size > 150e6) throw new Error('A file is larger than the 150 MB this page can read.'); return decodeBytes(await f.arrayBuffer()).text; };
 $('#settle').addEventListener('change', async (e) => { state.settlements = await Promise.all([...e.target.files].map(readText)); state.names = [...e.target.files].map((f) => clean(f.name, 80)); });
 $('#preview').addEventListener('change', async (e) => { state.feePreview = e.target.files[0] ? await readText(e.target.files[0]) : null; });
+$('#rulepack').addEventListener('change', async (e) => { state.rulePack = e.target.files[0] ? await readText(e.target.files[0]) : null; });
 $('#declared').addEventListener('change', async (e) => { state.declared = e.target.files[0] ? parseDeclared(await readText(e.target.files[0])) : null; });
 function parseDeclared(text) { const lines = text.split(/\r?\n/).filter(Boolean).slice(0, 5001); if (!lines.length) return null; const sep = lines[0].includes('\t') ? '\t' : ','; const head = lines[0].split(sep).map((h) => h.trim()); const idx = (n) => head.indexOf(n); return lines.slice(1).map((l) => { const c = l.split(sep); const g = (n) => (c[idx(n)] ?? '').trim(); return { sku: g('sku'), longest: g('longest'), median: g('median'), shortest: g('shortest'), dimUnit: g('dimUnit'), weight: g('weight'), weightUnit: g('weightUnit') }; }); }
 function download(name, text, type = 'text/csv') { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }, 'Download ' + name); return a; }
@@ -17,6 +19,11 @@ function show(report, settlements) {
   window.__report = report; out.replaceChildren();
   if (!report.ok) { out.append(el('div', { class: 'card' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, report.message))); return; }
   if (report.dataQuality?.length) out.append(el('div', { class: 'card', id: 'dq' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, report.dataQuality.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
+  { const cl = Object.entries(report.totalsByCurrency), est = {}; for (const f of report.findings) if (!f.claimable && f.extraMoney) est[f.currency ?? ''] = (est[f.currency ?? ''] || 0) + f.extraMoney;
+    out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
+      el('div', { class: 'money' }, cl.length ? cl.map(([c, v]) => `${v.toFixed(2)} ${c}`).join(' + ') : 'No claimable money figure'),
+      el('p', { class: 'small' }, `${report.findings.length} finding(s). The figure adds the claimable findings that came from rows in your own file. Findings can overlap, so treat it as an upper bound for a case, not a refund.` + (Object.keys(est).length ? ` Estimates that are not counted: ${Object.entries(est).map(([c, v]) => `${v.toFixed(2)} ${c}`).join(', ')}.` : '')),
+      el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.'))); }
   out.append(el('h2', {}, `Findings (${report.findings.length}), sorted by money effect`));
   const tot = Object.entries(report.totalsByCurrency); if (tot.length) out.append(el('p', { class: 'mut small' }, 'Claimable findings added by currency: ' + tot.map(([c, v]) => `${v.toFixed(2)} ${c}`).join(', ') + '. ' + report.totalsNote));
   if (!report.findings.length) out.append(el('div', { class: 'card' }, 'No findings. This does not mean there are no errors. See what could not be checked below.'));
@@ -24,7 +31,7 @@ function show(report, settlements) {
     const pack = evidencePack(report, f, settlements);
     const card = el('div', { class: 'card' }, el('h3', {}, clean(f.title, 300)), f.money != null ? el('div', { class: 'money' }, `${f.money.toFixed(2)} ${f.currency ?? ''}`) : el('div', { class: 'mut' }, 'No money figure calculated'),
       el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)), el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${f.confidence}`),
-      f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null, f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
+      f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null, f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.daysLeft} day(s) left). ${clean(f.deadline.basis, 300)}`) : null, f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
       el('p', { class: 'small' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
       el('p', {}, download(`evidence-${i + 1}.csv`, pack.csv), ' ', download(`case-text-${i + 1}.txt`, pack.text, 'text/plain')));
     out.append(card);
@@ -36,7 +43,7 @@ function show(report, settlements) {
     el('p', {}, download('findings.csv', findingsCsv(report)), ' ', download('report.md', reportMarkdown(report), 'text/markdown')));
 }
 function run() {
-  const v = (s) => $(s).value.trim(); const input = { settlements: state.settlements, feePreview: state.feePreview ?? undefined, declared: state.declared ?? undefined };
+  const v = (s) => $(s).value.trim(); const input = { settlements: state.settlements, feePreview: state.feePreview ?? undefined, declared: state.declared ?? undefined, rulePack: state.rulePack ?? undefined };
   if (v('#s-pat') || v('#s-rate') || v('#s-start') || v('#s-src')) input.surcharge = { descPattern: v('#s-pat'), ratePct: v('#s-rate'), startDate: v('#s-start'), source: v('#s-src') };
   if (v('#w-days') || v('#w-asof') || v('#w-src')) input.claimWindow = { days: v('#w-days'), asOf: v('#w-asof'), source: v('#w-src') };
   if (!state.settlements.length) { show({ ok: false, message: 'Choose a settlement file first.' }, []); return; }

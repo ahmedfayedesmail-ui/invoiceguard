@@ -24,3 +24,11 @@ Everything here is a SYNTHETIC-data prototype. Starting spec: section 6.1 of the
 | D1 | Baseline under 10% of the new level: confidence "verify baseline first", not claimable. | A near-zero baseline can fake a large overcharge. |
 | Parser | Exact duplicate lines removed only when the stated total confirms it. | Whole-row duplication from a bad merge doubled money. |
 | D1 | Fee description rename disclosed. Series are not joined. | Joining would invent a link Amazon does not publish. |
+
+## Round 3 additions
+| Area | Change | Reason |
+|---|---|---|
+| D9 (new) | Tier crossing from a seller-loaded rule pack. Estimate only. Held without a valid pack. | G2 spec asks for dated, sourced tier tables with hold-on-expiry. No verified table exists, so none is built in. |
+| Deadline | Per-finding date and days left from the seller's window, range 1 to 3650 days. | Window is unverified, so it is only ever a seller input. |
+| Naming | G2 calls the dimension check "D2" and the global-versus-SKU split "D4". This build keeps D1-D9 numbering from the W2 file: dimensions are D3, global versus SKU is D2. | Avoids renumbering tests and evidence packs. Behaviour matches the G2 text. |
+| Integrity | Reconciliation against stated totals plus unreadable-row counts and encoding checks. | The G2 spec asks for a sensitive file-integrity guard. |

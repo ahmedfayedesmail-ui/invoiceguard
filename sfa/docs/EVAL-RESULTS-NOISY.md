@@ -50,3 +50,14 @@ Mismatches (first 15):
 - seed 211: false positives [], missed ["D1 fee_step:SYN-SKU-003:2026-10-01"]
 - seed 218: false positives ["D1:SYN-SKU-006:2026-10-24"], missed []
 - seed 230: false positives [], missed ["D1 fee_step:SYN-SKU-004:2026-10-01","D4 fee_step:SYN-SKU-004:2026-10-01"]
+
+## Healthy files (no fault injected)
+
+300 synthetic healthy files. Files with any finding: 5 of 300. Files with a claimable money finding: 5 of 300. Files with a "consistent" finding: 0 of 300. Findings by rule: {"D1":2,"D4":4}.
+Examples:
+- seed 60: D1:SYN-SKU-003:2026-10-26 limited
+- seed 88: D1:SYN-SKU-004:2026-10-11 limited
+- seed 88: D4:SYN-SKU-004:2026-10-11 estimate-based
+- seed 123: D4:SYN-SKU-003:2026-09-02 estimate-based
+- seed 166: D4:SYN-SKU-002:2026-09-01 estimate-based
+- seed 291: D4:SYN-SKU-003:2026-09-03 estimate-based

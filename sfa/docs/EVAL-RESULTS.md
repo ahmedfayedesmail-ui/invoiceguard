@@ -33,3 +33,7 @@ This measures whether the engine finds what the generator injected. It does NOT 
 False-confident: 0 wrong findings labelled "consistent" out of 308 findings labelled "consistent".
 Below-threshold faults injected as controls (not counted as misses): 150.
 Runs with any mismatch: 0 of 300.
+
+## Healthy files (no fault injected)
+
+300 synthetic healthy files. Files with any finding: 0 of 300. Files with a claimable money finding: 0 of 300. Files with a "consistent" finding: 0 of 300. Findings by rule: {}.

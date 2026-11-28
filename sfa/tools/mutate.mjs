@@ -22,6 +22,15 @@ const M = [
   ['D2 global members still reported as SKU findings', 'src/engine.js', 'if (globalMembers.has(s)) continue;', ''],
   ['whole-file duplicate upload guard off', 'src/engine.js', 'if (dupFiles.length) {', 'if (false) {'],
   ['D5 price-band guard off', 'src/engine.js', '> p.priceBandPct', '> 1e9'],
+  ['R3 rule pack expiry check off', 'src/rulepack.js', 'if (asOf > pack.expiresOn)', 'if (false)'],
+  ['R3 rule pack source requirement off', 'src/rulepack.js', "if (!String(pack.source ?? '').trim())", 'if (false)'],
+  ['R3 rule pack marketplace check off', 'src/rulepack.js', 'if (marketplaces.length && !marketplaces.some((m) => re.test(m)))', 'if (false)'],
+  ['R3 tier boundary float tolerance off', 'src/rulepack.js', 'const e = 1e-6;', 'const e = 0;'],
+  ['R3 D9 reports same-tier items', 'src/engine.js', 'else if (tf.name !== td.name)', 'else if (true)'],
+  ['R3 D9 estimate becomes claimable', 'src/engine.js', "confidence: 'depends on your numbers and the rule pack', claimable: false", "confidence: 'depends on your numbers and the rule pack', claimable: true"],
+  ['R3 claim window range guard off', 'src/engine.js', 'Number(input.claimWindow.days) <= 3650 &&', ''],
+  ['R3 wrong-encoding refusal off', 'src/parse.js', "text.slice(0, 4000).includes('\\u0000')", 'false'],
+  ['R3 Fee Preview coverage warning off', 'src/engine.js', 'if (feeSkus.size && miss.length === feeSkus.size)', 'if (false)'],
 ];
 let survived = 0; const [lo, hi] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? M.length)]; // optional range: node tools/mutate.mjs 0 5
 for (const [name, file, from, to] of M.slice(lo, hi)) {

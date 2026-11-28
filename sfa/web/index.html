@@ -19,6 +19,8 @@ button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #2563eb;
 <div class="card"><h3>1. Settlement report(s)</h3><input type="file" id="settle" multiple accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values">
 <label>Optional: FBA Fee Preview report (tab-delimited)</label><input type="file" id="preview" accept=".txt,.tsv,.csv,text/plain">
 <label>Optional: your own true dimensions and weight (CSV or tab: sku, longest, median, shortest, dimUnit, weight, weightUnit)</label><input type="file" id="declared" accept=".txt,.tsv,.csv,text/plain,text/csv">
+<label>Optional: a size-tier rule pack you reviewed (JSON with source, reviewedOn, expiresOn and tiers). Without it, tier changes are not checked.</label><input type="file" id="rulepack" accept=".json,application/json,text/plain">
+<p class="small mut"><a href="methodology.html">How each check works, its sources, and what it cannot show</a></p>
 <p class="small mut">Not a settlement file? Amazon removed the old flat file and XML settlement reports on 2026-11-11. Use Flat File V2.</p>
 <p><button type="button" id="demo" class="alt">Try with SYNTHETIC demo data</button></p></div>
 <div class="card"><h3>2. Optional checks you set yourself</h3>

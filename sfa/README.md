@@ -16,7 +16,7 @@ Rules D1-D8 are described in docs/SPEC-ADJUSTMENTS.md. Official schema facts and
 
 ## Run
     npm ci && npm test            # test/ui.test.js needs Chrome; a missing Chrome FAILS the test unless SFA_SKIP_UI=1 is set on purpose
-    npm run mutate                # 16 mutations, each must make the non-browser tests fail
+    npm run mutate                # 25 mutations (use: node tools/mutate.mjs 0 5 for a range), each must make the non-browser tests fail
     node tools/eval.mjs 300       # clean profile; add --noise 0.08 for the noisy profile
     open web/index.html           # any static file server
 
@@ -32,6 +32,15 @@ The per-rule 100% in docs/EVAL-RESULTS.md counts only injected faults at or abov
 - Fee reversals on the same order line are deducted from D1, D2 and D4 money.
 - A fee description renamed mid-period is disclosed (the two series are not joined).
 - report.md and findings.csv carry the total and the double-count caveat.
+
+## Round 3 additions
+- Rule pack (src/rulepack.js): a dated, sourced size-tier table that the seller loads. Nothing is built in. A pack with no source, no review date, no expiry date, past its expiry, or for another marketplace is HELD and the report says why. Fixtures in tests are labelled SYNTHETIC.
+- D9 tier crossing: tier from Fee Preview dimensions against tier from the seller's measurements, using the pack. Estimate only, never claimable, never in totals.
+- Deadline tracker: a per-finding date and days left, only from the window the seller entered (1 to 3650 days). No window is built in.
+- Encoding: UTF-16 files are decoded, UTF-16 read as UTF-8 is refused, undecodable characters are reported. Fee Preview from another account or currency is called out.
+- Page: a "what this file shows" readout, a methodology page (web/methodology.html, no script), a rule pack upload, deadlines on cards and in the case text.
+- Healthy-file false-alarm rate is in the eval (docs/EVAL-RESULTS*.md).
+- docs/PRICING-HYPOTHESIS.md holds the pricing hypothesis. Nothing is live.
 
 ## Limits, stated plainly
 - Never run on a real Amazon file. Fee-row quantity and date formats are unpublished. The engine assumes per-unit fee = amount / quantity.

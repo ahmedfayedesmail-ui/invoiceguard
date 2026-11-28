@@ -34,6 +34,13 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     const probe = await page.evaluate(async () => { try { await fetch('https://example.invalid/'); return 'sent'; } catch { return 'blocked'; } }); assert.equal(probe, 'blocked', 'CSP blocks a probe');
     await page.click('#demo'); await page.waitForSelector('#out .money'); assert.match(await page.$eval('#out', (e) => e.textContent), /SYNTHETIC demo/);
     assert.equal(await page.evaluate(() => window.__netAfterLoad), 0);
+    const ro = await page.$eval('#readout', (e) => e.textContent); assert.match(ro, /What this file shows/); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /upper bound/);
+    const rp = dir + '/pack.json'; writeFileSync(rp, JSON.stringify({ source: 'x', reviewedOn: '2026-01-01', expiresOn: '2026-02-01', tiers: [{ name: 'A', maxLongestCm: 1, maxMedianCm: 1, maxShortestCm: 1, maxWeightKg: 1, fee: 1 }] }));
+    await (await page.$('#rulepack')).uploadFile(rp); await new Promise((r) => setTimeout(r, 200));
+    await page.goto(base + '/web/methodology.html', { waitUntil: 'networkidle0' }); const mt = await page.$eval('body', (e) => e.textContent);
+    assert.match(mt, /does not prove/); assert.match(mt, /Not yet run on a real Amazon file/); assert.ok(!/\bproof\b/i.test(mt.replace(/does not prove/g, '')));
+    assert.equal(await page.$('script'), null, 'methodology page has no script');
+    await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
     // a cut-off file: the page must put the warning first and keep the figures out of the totals
     const cutPath = dir + '/cut.txt'; const lines = g.files[g.files.length - 1].split('\n'); writeFileSync(cutPath, lines.slice(0, Math.floor(lines.length * 0.4)).join('\n') + '\n');
     await page.reload({ waitUntil: 'networkidle0' }); await (await page.$('#settle')).uploadFile(cutPath); await new Promise((r) => setTimeout(r, 300)); await page.click('#run');

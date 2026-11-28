@@ -14,3 +14,6 @@ test('noisy profile (8% random +30% fee rows, +-1 cent jitter), 120 configuratio
   for (const rule of ['D1', 'D4']) { const r = get(res, rule); assert.ok(r.precision >= 0.9 && r.recall >= 0.9, `${rule} ${JSON.stringify(r)}`); }
   assert.ok(res.t.confidentFp / Math.max(1, res.t.confident) <= 0.03, `false-confident ${res.t.confidentFp}/${res.t.confident}`);
 });
+import { runHealthy } from '../tools/eval.mjs';
+test('healthy synthetic files: clean profile gives no finding at all (100 seeds)', () => { const h = runHealthy(100); assert.equal(h.withAny, 0, JSON.stringify(h)); });
+test('healthy synthetic files with random +30% fee rows: no "consistent" false alarm, at most 3% of files raise any finding (100 seeds)', () => { const h = runHealthy(100, { alt: 0.08 }); assert.equal(h.withConfident, 0); assert.ok(h.withAny <= 3, JSON.stringify(h)); });

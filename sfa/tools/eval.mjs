@@ -40,6 +40,17 @@ export function runEval(n = 300, noise = null) {
   }
   const t = merge(per); const tAll = merge(perAll); return { t, tAll, summaryAll: summarize(tAll), summary: summarize(t), controls, excludedFaults, mismatchCases, n };
 }
+/** Healthy files: same random shapes as the eval but with NO injected fault. Any finding here is a false alarm for a seller who has nothing wrong. */
+export function runHealthy(n = 300, noise = null) {
+  let withAny = 0, withClaimable = 0, withConfident = 0; const byRule = {}; const examples = [];
+  for (let seed = 1; seed <= n; seed++) {
+    const cfg = makeConfig(seed); cfg.faults = []; if (noise) cfg.noise = noise; const g = generate(cfg);
+    const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared });
+    const fs = r.findings; if (fs.length) withAny++; if (fs.some((f) => f.claimable && f.money)) withClaimable++; if (fs.some((f) => f.confidence === 'consistent')) withConfident++;
+    for (const f of fs) { byRule[f.rule] = (byRule[f.rule] || 0) + 1; if (examples.length < 8) examples.push(`seed ${seed}: ${f.id} ${f.confidence}`); }
+  }
+  return { n, withAny, withClaimable, withConfident, byRule, examples };
+}
 if (import.meta.url === 'file://' + process.argv[1]) {
   const n = Number(process.argv[2]) || 300; const ni = process.argv.indexOf('--noise'); const noise = ni > 0 ? { alt: Number(process.argv[ni + 1]) } : null; const res = runEval(n, noise);
   const pct = (x) => (x == null ? 'n/a' : (x * 100).toFixed(1) + '%');
@@ -52,5 +63,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   lines.push('', `False-confident: ${res.t.confidentFp} wrong findings labelled "consistent" out of ${res.t.confident} findings labelled "consistent".`, `Below-threshold faults injected as controls (not counted as misses): ${res.controls}.`, `Runs with any mismatch: ${res.mismatchCases.length} of ${n}.`);
   if (res.mismatchCases.length) { lines.push('', 'Mismatches (first 15):'); for (const m of res.mismatchCases.slice(0, 15)) lines.push(`- seed ${m.seed}: false positives ${JSON.stringify(m.fp)}, missed ${JSON.stringify(m.fn)}`); }
   const out = lines.join('\n') + '\n'; console.log(out);
-  const wi = process.argv.indexOf('--write'); if (wi > 0) writeFileSync(process.argv[wi + 1], out);
+  const hh = runHealthy(n, noise); lines.push('', '## Healthy files (no fault injected)', '', `${hh.n} synthetic healthy files. Files with any finding: ${hh.withAny} of ${hh.n}. Files with a claimable money finding: ${hh.withClaimable} of ${hh.n}. Files with a "consistent" finding: ${hh.withConfident} of ${hh.n}. Findings by rule: ${JSON.stringify(hh.byRule)}.`, ...(hh.examples.length ? ['Examples:', ...hh.examples.map((x) => '- ' + x)] : []));
+  const out2 = lines.join('\n') + '\n'; console.log(out2.slice(out.length));
+  const wi = process.argv.indexOf('--write'); if (wi > 0) writeFileSync(process.argv[wi + 1], out2);
 }

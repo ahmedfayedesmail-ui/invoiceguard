@@ -35,6 +35,7 @@ export function evidencePack(report, finding, settlementTexts) {
   t.push(`Rows: ${finding.refsTotal} line(s) of my settlement file${finding.refsTruncated ? ` (first ${finding.refs.length} listed in the attached CSV)` : ' (listed in the attached CSV)'}.`);
   if (finding.assumptions?.length) { t.push('Assumptions:'); for (const a of finding.assumptions) t.push('- ' + clean(a, 300)); }
   if (finding.windowNote) t.push('Note: ' + clean(finding.windowNote, 400));
+  if (finding.deadline) t.push('Deadline from the window I entered: ' + finding.deadline.date + '. ' + clean(finding.deadline.basis, 300));
   t.push('');
   t.push('Limits of this evidence: ' + finding.doesNotProve);
   t.push('Please review the rows above and tell me how the fee was calculated for this item.');
