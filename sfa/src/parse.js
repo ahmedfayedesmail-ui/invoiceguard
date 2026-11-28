@@ -7,6 +7,13 @@ const V1_MARKERS = ['price-type', 'item-related-fee-type', 'item-related-fee-amo
 
 export const LIMITS = { maxBytes: 150e6, maxRows: 1_000_000, maxFieldLen: 500 };
 
+/** Bytes -> text. Excel and some tools save UTF-16; Amazon files are normally UTF-8. Returns { text, encoding }. */
+export function decodeBytes(buf) {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (u.length >= 2 && u[0] === 0xFF && u[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(u.subarray(2)), encoding: 'utf-16le' };
+  if (u.length >= 2 && u[0] === 0xFE && u[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(u.subarray(2)), encoding: 'utf-16be' };
+  return { text: new TextDecoder('utf-8').decode(u), encoding: 'utf-8' };
+}
 const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
 
 /** Parses one amount string using the file's number convention. Returns a finite number or null. */
@@ -71,6 +78,8 @@ export function parseSettlement(text, opts = {}) {
   if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'EMPTY', message: 'The file is empty.' };
   if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' };
   text = stripBom(text);
+  if (text.slice(0, 4000).includes('\u0000')) return { ok: false, error: 'ENCODING', message: 'The file looks like it was saved in a different text encoding (it contains null characters). Open the file you downloaded from Amazon without re-saving it, or save it as UTF-8 text.' };
+  const replacementChars = (text.match(/\uFFFD/g) || []).length;
   const head = text.slice(0, 2000).trimStart();
   if (head.startsWith('<?xml') || head.startsWith('<')) return { ok: false, error: 'OLD_FORMAT_XML', message: 'This looks like the old XML settlement report. Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };
   const lines = splitLines(text);
@@ -94,7 +103,7 @@ export function parseSettlement(text, opts = {}) {
 
   const amountsRaw = []; for (let i = 1; i < end && amountsRaw.length < 5000; i++) { const c = lines[i].split('\t'); const a = c[idx['amount']]; if (a) amountsRaw.push(a); }
   const conv = detectConvention(amountsRaw);
-  const rows = []; const keys = []; const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, ambiguousDate: 0, shortLine: 0, used: 0, truncated: truncated || cutLast, convention: conv };
+  const rows = []; const keys = []; const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, ambiguousDate: 0, shortLine: 0, used: 0, truncated: truncated || cutLast, convention: conv, replacementChars };
   const summaries = [];
   for (let i = 1; i < end; i++) {
     const raw = lines[i]; if (raw.trim() === '') { stats.blank++; continue; }

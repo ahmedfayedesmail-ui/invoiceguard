@@ -2,6 +2,7 @@
 // Output is EVIDENCE for the seller's own case. It never says "proof", never promises a refund, never guesses.
 import { parseSettlement, parseFeePreview } from './parse.js';
 import { classify, isOtherLike, DICTIONARY_SOURCE } from './dictionary.js';
+import { validatePack, tierOf } from './rulepack.js';
 
 export const DEFAULTS = { minBase: 3, minRun: 3, stepPct: 5, stepAbs: 0.10, levelTolPct: 1, levelTolAbs: 0.02, refStepPts: 1.0, priceBandPct: 10, dimTolPct: 5, previewTolPct: 5, previewTolAbs: 0.10, globalMinSkus: 3, globalSharePct: 50, globalSpreadPts: 5, maxRefs: 2000, baselineMinRatioPct: 10, renameMaxGapDays: 100, surchargeTolAbs: 0.011 };
 const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 10000) / 10000;
@@ -12,6 +13,7 @@ const fmt = (n, cur) => (n < 0 ? '-' : '') + Math.abs(r2(n)).toFixed(2) + (cur ?
 
 export const NOT_PROVE = {
   D1: 'This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. Only your own measurement and Amazon\'s answer can settle that. It shows what the rows in your file say.',
+  D9: 'This does not show which tier is right or that Amazon used the tier you see in the Fee Preview when it charged you. It compares two tiers computed from a table you loaded. If the table or your measurements are wrong, so is this result. The amount is an estimate, not a charge found in the file.',
   D2: 'This does not show why the fee changed for all items, nor that the change is correct. It only shows that most items changed on the same day by a similar amount, which looks like a general rate change rather than one item\'s data.',
   D3: 'This does not show which value is right. It compares the dimensions or weight in Amazon\'s Fee Preview with the numbers you entered. If your numbers are wrong, so is this result.',
   D4: 'This does not show an error. The Fee Preview is an estimate that can be up to 72 hours old and may use data different from what was applied when your orders were charged.',
@@ -38,6 +40,7 @@ export function runAudit(input = {}, userParams = {}) {
     { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
       const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
       if (sk) dq.push(`${F}: ${sk} of ${st.dataLines - st.blank - st.summaryRows} data line(s) could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);
+      if (st.replacementChars) dq.push(`${F}: ${st.replacementChars} character(s) could not be decoded (the file may not be UTF-8 text). Text such as SKUs or descriptions may be wrong, so matches can be missed.`);
       if (st.truncated) dq.push(`${F}: the file looks cut off or too large. Only the part that was read is checked.`);
       const bad = r.reconcile.filter((x) => x.status === 'mismatch');
       if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x) => `${x.settlementId}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
@@ -164,6 +167,11 @@ export function runAudit(input = {}, userParams = {}) {
   else health.rulesNotRun.push({ rules: ['D3', 'D4'], reason: 'No Fee Preview file was provided.' });
   const prevBy = new Map(); if (preview) for (const r of preview.rows) prevBy.set(r.sku, r);
   if (preview) {
+    const feeSkus = new Set([...series.keys()].map((k) => k.split('\u0000')[0])); const miss = [...feeSkus].filter((x) => !prevBy.has(x));
+    health.coverage = { ...(health.coverage ?? {}), settlementSkus: feeSkus.size, previewSkus: prevBy.size, settlementSkusMissingFromPreview: miss.length };
+    if (feeSkus.size && miss.length === feeSkus.size) health.dataQuality.push(`None of the ${feeSkus.size} SKUs with fee lines in the settlement files appear in the Fee Preview file. It may belong to another account or marketplace, so D3, D4 and D9 will find nothing.`);
+    else if (feeSkus.size && miss.length / feeSkus.size >= 0.5) health.dataQuality.push(`${miss.length} of ${feeSkus.size} SKUs with fee lines in the settlement files are not in the Fee Preview file. Checks that need the Fee Preview skip them.`);
+    const pcur = [...new Set(preview.rows.map((r) => r.currency).filter(Boolean))]; if (pcur.length && curs.length && !pcur.some((c) => curs.includes(c))) health.dataQuality.push(`The Fee Preview is in ${pcur.join(', ')} but the settlement files are in ${curs.join(', ')}. Charged and expected fees are not compared across currencies.`);
     health.rulesRun.push('D4');
     if (!preview.columnsPresent.includes('expected-fulfillment-fee-per-unit') && !preview.columnsPresent.includes('expected-domestic-fulfilment-fee-per-unit')) health.rulesNotRun.push({ rules: ['D4'], reason: 'The Fee Preview file has no expected fulfilment fee column.' });
     else for (const [k, arr] of series) {
@@ -179,6 +187,9 @@ export function runAudit(input = {}, userParams = {}) {
       }
     }
   }
+  let packV = null; const tierCross = [];
+  if (input.rulePack != null && input.rulePack !== '') { const asOfDay = input.asOf || all.map((x) => x.day).filter(Boolean).sort().pop(); packV = validatePack(input.rulePack, asOfDay, mkts); if (!packV.ok) health.rulesNotRun.push({ rules: ['D9'], reason: packV.reason }); }
+  else health.rulesNotRun.push({ rules: ['D9'], reason: 'No dated, sourced size-tier table was loaded. No tier table is built in because none has been verified, so a tier change is not checked.' });
   if (preview && input.declared) {
     health.rulesRun.push('D3');
     const toCm = (v, u) => ({ cm: v, centimeters: v, centimetre: v, centimetres: v, in: v * 2.54, inch: v * 2.54, inches: v * 2.54 })[String(u).toLowerCase()];
@@ -195,6 +206,7 @@ export function runAudit(input = {}, userParams = {}) {
       const rel = (a, b) => Math.abs(a - b) / b * 100; const diffs = [];
       const names = ['longest', 'median', 'shortest'];
       dsort.forEach((v, i) => { const e = rel(fsort[i], v); if (e > p.dimTolPct) diffs.push(`${names[i]} side: Fee Preview ${r2(fsort[i])} cm, yours ${r2(v)} cm`); });
+      if (packV?.ok) { const tf = tierOf(packV.pack, fl, fw), td = tierOf(packV.pack, dl, dw); if (!tf || !td) unchecked.push({ rule: 'D9', sku, reason: 'The dimensions are outside every tier in the loaded rule pack, so no tier could be named.' }); else if (tf.name !== td.name) tierCross.push({ sku, tf, td }); }
       const we = rel(fw, dw); if (we > p.dimTolPct) diffs.push(`weight: Fee Preview ${r4(fw)} kg, yours ${r4(dw)} kg`);
       if (diffs.length) {
         const bigger = fw > dw || fsort[0] > dsort[0];
@@ -202,6 +214,16 @@ export function runAudit(input = {}, userParams = {}) {
       }
     }
   } else if (preview) health.rulesNotRun.push({ rules: ['D3'], reason: 'No declared dimensions were provided.' });
+  // ---- D9 size-tier crossing (needs a valid rule pack AND declared dimensions AND a Fee Preview). Estimate only, never claimable.
+  if (packV?.ok && preview && input.declared) {
+    health.rulesRun.push('D9'); const pk = packV.pack; const cur0 = pk.currency;
+    for (const c of tierCross) {
+      const rowsS = []; for (const [k, arr] of series) { const [sku, desc, cur] = k.split('\u0000'); if (sku === c.sku && /perunit/i.test(desc.replace(/[^a-z]/gi, '')) && (!cur0 || cur === cur0)) rowsS.push(...arr); }
+      const delta = c.tf.fee - c.td.fee; const units = rowsS.reduce((a, x) => a + x.q, 0);
+      const est = r2(units * delta);
+      findings.push({ id: `D9:${c.sku}`, rule: 'D9', kind: 'tier_crossing', sku: c.sku, firstDay: rowsS.length ? rowsS.map((x) => x.day).sort()[0] : null, currency: cur0, units, orders: new Set(rowsS.map((x) => x.orderId)).size, money: null, extraMoney: est, title: `${c.sku}: Fee Preview puts it in "${c.tf.name}", your measurements put it in "${c.td.name}"`, formula: `tier from Fee Preview dimensions: ${c.tf.name} (fee ${fmt(c.tf.fee)}); tier from your dimensions: ${c.td.name} (fee ${fmt(c.td.fee)}); difference ${fmt(delta)} per unit x ${units} per-unit fee line unit(s) in these files = ${fmt(est)} if the Fee Preview tier applied to all of them (estimate, not a charge found in the file)`, confidence: 'depends on your numbers and the rule pack', claimable: false, ...refList(rowsS, rowsS[0]?.file ?? 0, p.maxRefs), refsFiles: [...new Set(rowsS.map((x) => x.file))], doesNotProve: NOT_PROVE.D9, assumptions: [`Tier table from rule pack "${pk.label || pk.id}", source: ${pk.source}, reviewed ${pk.reviewedOn}, expires ${pk.expiresOn}. Its values were entered by you and are not checked by this tool.`, 'Your declared dimensions are taken as true.', 'The Fee Preview shows the current state, not the dates Amazon began using it. The amount counts every per-unit fee line in the files.'], linkedFees: findings.filter((f) => f.sku === c.sku && (f.rule === 'D1' || f.rule === 'D4')).map((f) => f.id) });
+    }
+  }
 
   // ---- D5 referral rate
   const items = new Map();
@@ -260,12 +282,13 @@ export function runAudit(input = {}, userParams = {}) {
     findings.push({ id: `D8:${x.orderId}:${x.desc}:${x.line}`, rule: 'D8', kind: 'identical_lines', sku: x.sku || null, firstDay: x.day, currency: x.currency, units: null, orders: 1, money: money == null ? null : r2(money), title: `${x.orderId}: "${x.desc}" ${fmt(x.amount, x.currency)} appears ${arr.length} times with every field identical`, formula: `${arr.length} identical lines; if all but one were duplicates the amount would be ${money == null ? 'not a charge' : fmt(money, x.currency)}`, confidence: 'listing only', ...refList(arr, x.file, p.maxRefs), refsFiles: [...new Set(arr.map((y) => y.file))], doesNotProve: NOT_PROVE.D8, assumptions: ['Compared on type, order, item code, shipment, adjustment item, SKU, amount type, description, amount, posting day, quantity and currency.'], claimable: false });
   }
   // claim window (seller input only)
-  if (input.claimWindow && Number(input.claimWindow.days) > 0 && input.claimWindow.asOf && String(input.claimWindow.source || '').trim()) {
-    const asOf = Date.parse(input.claimWindow.asOf + 'T00:00:00Z'); for (const f of findings) { if (!f.firstDay || !Number.isFinite(asOf)) continue; const age = (asOf - Date.parse(f.firstDay + 'T00:00:00Z')) / 86400000; if (age > Number(input.claimWindow.days)) f.windowNote = `Starts ${Math.floor(age)} days before ${input.claimWindow.asOf}, which is longer than the ${input.claimWindow.days}-day window you entered (source you gave: ${String(input.claimWindow.source).slice(0, 120)}). Part of this may fall outside it.`; }
+  if (input.claimWindow && (Number(input.claimWindow.days) > 3650 || Number(input.claimWindow.days) < 0)) health.dataQuality.push('The claim window you entered is outside 1 to 3650 days, so it was ignored.');
+  if (input.claimWindow && Number(input.claimWindow.days) > 0 && Number(input.claimWindow.days) <= 3650 && input.claimWindow.asOf && String(input.claimWindow.source || '').trim()) {
+    const asOf = Date.parse(input.claimWindow.asOf + 'T00:00:00Z'); for (const f of findings) { if (!f.firstDay || !Number.isFinite(asOf)) continue; const age = (asOf - Date.parse(f.firstDay + 'T00:00:00Z')) / 86400000; f.deadline = { date: new Date(Date.parse(f.firstDay + 'T00:00:00Z') + Number(input.claimWindow.days) * 86400000).toISOString().slice(0, 10), daysLeft: Math.floor(Number(input.claimWindow.days) - age), basis: `${input.claimWindow.days} days from the first posted date, a window you entered (source you gave: ${String(input.claimWindow.source).slice(0, 120)}). This tool does not know Amazon's real window.` }; if (age > Number(input.claimWindow.days)) f.windowNote = `Starts ${Math.floor(age)} days before ${input.claimWindow.asOf}, which is longer than the ${input.claimWindow.days}-day window you entered (source you gave: ${String(input.claimWindow.source).slice(0, 120)}). Part of this may fall outside it.`; }
   }
   { const bad = new Set(badFiles); for (const f of findings) { const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if ([...fl].some((x) => bad.has(x))) { f.unreliable = true; f.claimable = false; f.confidence = 'not reliable: file does not add up'; f.assumptions = [...(f.assumptions || []), 'The settlement file these lines come from does not add up to its own stated total, so rows may be missing or unreadable. Not counted in totals.']; } } }
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
   const totalsByCurrency = {}; for (const f of findings) if (f.claimable && f.money) totalsByCurrency[f.currency] = r2((totalsByCurrency[f.currency] || 0) + f.money);
-  health.coverage = { rowsUsed: all.length, feeLinesUsed: fee.length, skusWithEnoughData: activeSkus.size, marketplaces: mkts, currencies: curs };
+  health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: fee.length, skusWithEnoughData: activeSkus.size, marketplaces: mkts, currencies: curs };
   return { ok: true, reliable: badFiles.length === 0, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
 }
