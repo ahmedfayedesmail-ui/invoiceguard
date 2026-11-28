@@ -1,0 +1,39 @@
+// Mutation check: each mutation breaks one guard in a temporary copy of the code. The test suite (without the browser test) must fail for every one.
+// Usage: node tools/mutate.mjs   (prints one line per mutation; exit code 1 if any mutation survives)
+import { cpSync, readFileSync, writeFileSync, rmSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const M = [
+  ['S9 cut-off last line guard off', 'src/parse.js', 'if (end > 1 && lastCells.length < header.length - 1', 'if (false && end > 1 && lastCells.length < header.length - 1'],
+  ['S1 reconciliation never reports a mismatch', 'src/parse.js', "else reconcile.push({ settlementId: id, status: 'mismatch', expected", "else reconcile.push({ settlementId: id, status: 'ok', expected"],
+  ['S1 reconciliation tolerance huge', 'src/parse.js', 'Math.abs(b.raw - exp) <= 1)', 'Math.abs(b.raw - exp) <= 1e9)'],
+  ['S5 duplicate collapse off', 'src/parse.js', 'for (const ix of b.dupIdx) drop.add(ix);', ''],
+  ['S1 findings of a bad file stay claimable', 'src/engine.js', 'if ([...fl].some((x) => bad.has(x)))', 'if (false)'],
+  ['S2 skipped-row note off', 'src/engine.js', 'if (sk) dq.push(', 'if (false) dq.push('],
+  ['S3 baseline guard off', 'src/engine.js', 's.prev.level < p.baselineMinRatioPct / 100 * s.seg.level', 'false'],
+  ['S4 refund netting off (D1)', 'src/engine.js', 'x.q * (x.unit - s.prev.level) * (1 - x.refFrac), 0); const refLines', 'x.q * (x.unit - s.prev.level), 0); const refLines'],
+  ['S6 rename detection off', 'src/engine.js', 'A.last < B.first &&', 'false &&'],
+  ['S8 csv total rows off', 'src/export.js', 'for (const [cur, v] of Object.entries(report.totalsByCurrency ?? {})) lines.push(', 'for (const [cur, v] of []) lines.push('],
+  ['S8 markdown total off', 'src/export.js', 'if (report.ok) { const t = Object.entries', 'if (false) { const t = Object.entries'],
+  ['CSV formula neutralisation off', 'src/export.js', 'if (/^[=+\\-@]/.test(s) || /^[\\s]*[=+\\-@]/.test(s))', 'if (false)'],
+  ['D1 window rule off (spike counts as step)', 'src/engine.js', 'near / win.length >= 0.6', 'near / win.length >= 0'],
+  ['D2 global members still reported as SKU findings', 'src/engine.js', 'if (globalMembers.has(s)) continue;', ''],
+  ['whole-file duplicate upload guard off', 'src/engine.js', 'if (dupFiles.length) {', 'if (false) {'],
+  ['D5 price-band guard off', 'src/engine.js', '> p.priceBandPct', '> 1e9'],
+];
+let survived = 0; const [lo, hi] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? M.length)]; // optional range: node tools/mutate.mjs 0 5
+for (const [name, file, from, to] of M.slice(lo, hi)) {
+  const dir = mkdtempSync(tmpdir() + '/sfa-mut-'); cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git/.test(s) });
+  const p = dir + '/' + file; const src = readFileSync(p, 'utf8'); const n = src.split(from).length - 1;
+  if (n !== 1) { console.log(`ERROR  ${name}: pattern found ${n} times`); survived++; rmSync(dir, { recursive: true, force: true }); continue; }
+  writeFileSync(p, src.replace(from, () => to));
+  const tests = readdirSync(dir + '/test').filter((f) => f.endsWith('.test.js') && f !== 'ui.test.js').map((f) => 'test/' + f);
+  const r = spawnSync('node', ['--test', '--no-warnings', ...tests], { cwd: dir, encoding: 'utf8' });
+  const failed = (r.stdout.match(/^# fail (\d+)/m) || [])[1];
+  const caught = r.status !== 0; if (!caught) survived++;
+  console.log(`${caught ? 'caught  ' : 'SURVIVED'} ${name} (${failed ?? '?'} test(s) failed)`);
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log(`\n${Math.min(hi, M.length) - lo - survived} of ${Math.min(hi, M.length) - lo} mutations caught in this range.`); process.exit(survived ? 1 : 0);

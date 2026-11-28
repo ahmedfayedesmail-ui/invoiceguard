@@ -27,7 +27,7 @@ export function eligible(l, g) {
   return true;
 }
 export function runEval(n = 300, noise = null) {
-  const per = []; let controls = 0, excludedFaults = 0; const mismatchCases = [];
+  const per = [], perAll = []; let controls = 0, excludedFaults = 0; const mismatchCases = [];
   for (let seed = 1; seed <= n; seed++) {
     const cfg = makeConfig(seed); if (noise) cfg.noise = noise; const g = generate(cfg);
     // restrict the ledger to eligible faults; below-threshold ones are controls: the engine may stay silent, and if it speaks, that is checked as a possible false positive
@@ -35,16 +35,20 @@ export function runEval(n = 300, noise = null) {
     const gs = { ...g, ledger: full.filter((l) => eligible(l, g)) };
     const sur = cfg.faults.find((f) => f.kind === 'surcharge');
     const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, surcharge: sur ? { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-01-01', source: 'synthetic input' } : undefined });
-    const s = score(r, gs, noise ? 20 : 1, noise ? 0.5 : 0.02, noise ? 3 : 0, !!noise); controls += full.length - gs.ledger.length; per.push(s);
+    const s = score(r, gs, noise ? 20 : 1, noise ? 0.5 : 0.02, noise ? 3 : 0, !!noise); controls += full.length - gs.ledger.length; per.push(s); perAll.push(score(r, g, noise ? 20 : 1, noise ? 0.5 : 0.02, noise ? 3 : 0, !!noise));
     if (Object.keys(s.fp).length || Object.keys(s.fn).length) mismatchCases.push({ seed, fp: s.fpList, fn: s.fnList });
   }
-  const t = merge(per); return { t, summary: summarize(t), controls, excludedFaults, mismatchCases, n };
+  const t = merge(per); const tAll = merge(perAll); return { t, tAll, summaryAll: summarize(tAll), summary: summarize(t), controls, excludedFaults, mismatchCases, n };
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const n = Number(process.argv[2]) || 300; const ni = process.argv.indexOf('--noise'); const noise = ni > 0 ? { alt: Number(process.argv[ni + 1]) } : null; const res = runEval(n, noise);
   const pct = (x) => (x == null ? 'n/a' : (x * 100).toFixed(1) + '%');
   const lines = ['# Evaluation on SYNTHETIC seeded data' + (noise ? ` (NOISY profile: ${noise.alt * 100}% of orders at a +30% fee for no reason, 30% with +-1 cent jitter; money must be at least 80% of the injected amount and at most 4x plus 1, and the first date within 3 days, because the random +30% rows add real extra charges and blur the first date)` : ''), '', `Runs: ${n} seeded configurations. Ground truth: the generator's own fault ledger (no engine code in it).`, 'This measures whether the engine finds what the generator injected. It does NOT measure how well the engine does on real Amazon files, which has not been tested.', '', '| Rule | True positives | False positives | Missed | Precision | Recall |', '|---|---|---|---|---|---|'];
+  const allTp = res.summaryAll.reduce((a, r) => a + r.tp, 0), allDen = res.summaryAll.reduce((a, r) => a + r.tp + r.fn, 0);
+  lines.splice(1, 0, '', `HEADLINE: scored against EVERY injected fault the generator made (no eligibility filter), the engine found ${(allTp / allDen * 100).toFixed(1)}% (${allTp}/${allDen}). SYNTHETIC data only, never run on a real Amazon file.`, `The per-rule table below counts only faults at or above the detector's own thresholds (rows and size of the step). The ${res.controls} faults below those thresholds are controls: they are listed in the second table and are NOT dropped from the story. A 100% in the first table does not mean the engine finds everything.`);
   for (const r of res.summary) lines.push(`| ${r.rule} | ${r.tp} | ${r.fp} | ${r.fn} | ${pct(r.precision)} (${r.tp}/${r.precisionDen}) | ${pct(r.recall)} (${r.tp}/${r.recallDen}) |`);
+  lines.push('', '## Same runs, scored against ALL injected faults (including those below the detector thresholds)', '', '| Rule | TP | FP | FN | Precision | Recall |', '|---|---|---|---|---|---|');
+  for (const r of res.summaryAll) lines.push(`| ${r.rule} | ${r.tp} | ${r.fp} | ${r.fn} | ${pct(r.precision)} (${r.tp}/${r.precisionDen}) | ${pct(r.recall)} (${r.tp}/${r.recallDen}) |`);
   lines.push('', `False-confident: ${res.t.confidentFp} wrong findings labelled "consistent" out of ${res.t.confident} findings labelled "consistent".`, `Below-threshold faults injected as controls (not counted as misses): ${res.controls}.`, `Runs with any mismatch: ${res.mismatchCases.length} of ${n}.`);
   if (res.mismatchCases.length) { lines.push('', 'Mismatches (first 15):'); for (const m of res.mismatchCases.slice(0, 15)) lines.push(`- seed ${m.seed}: false positives ${JSON.stringify(m.fp)}, missed ${JSON.stringify(m.fn)}`); }
   const out = lines.join('\n') + '\n'; console.log(out);

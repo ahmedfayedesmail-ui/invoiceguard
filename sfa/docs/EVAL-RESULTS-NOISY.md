@@ -1,5 +1,8 @@
 # Evaluation on SYNTHETIC seeded data (NOISY profile: 8% of orders at a +30% fee for no reason, 30% with +-1 cent jitter; money must be at least 80% of the injected amount and at most 4x plus 1, and the first date within 3 days, because the random +30% rows add real extra charges and blur the first date)
 
+HEADLINE: scored against EVERY injected fault the generator made (no eligibility filter), the engine found 81.4% (1026/1260). SYNTHETIC data only, never run on a real Amazon file.
+The per-rule table below counts only faults at or above the detector's own thresholds (rows and size of the step). The 150 faults below those thresholds are controls: they are listed in the second table and are NOT dropped from the story. A 100% in the first table does not mean the engine finds everything.
+
 Runs: 300 seeded configurations. Ground truth: the generator's own fault ledger (no engine code in it).
 This measures whether the engine finds what the generator injected. It does NOT measure how well the engine does on real Amazon files, which has not been tested.
 
@@ -10,6 +13,19 @@ This measures whether the engine finds what the generator injected. It does NOT 
 | D3 | 53 | 0 | 0 | 100.0% (53/53) | 100.0% (53/53) |
 | D4 | 167 | 3 | 9 | 98.2% (167/170) | 94.9% (167/176) |
 | D5 | 93 | 0 | 0 | 100.0% (93/93) | 100.0% (93/93) |
+| D6 | 354 | 0 | 0 | 100.0% (354/354) | 100.0% (354/354) |
+| D7 | 75 | 0 | 0 | 100.0% (75/75) | 100.0% (75/75) |
+| D8 | 61 | 0 | 0 | 100.0% (61/61) | 100.0% (61/61) |
+
+## Same runs, scored against ALL injected faults (including those below the detector thresholds)
+
+| Rule | TP | FP | FN | Precision | Recall |
+|---|---|---|---|---|---|
+| D1 | 211 | 5 | 86 | 97.7% (211/216) | 71.0% (211/297) |
+| D2 | 12 | 3 | 3 | 80.0% (12/15) | 80.0% (12/15) |
+| D3 | 53 | 0 | 48 | 100.0% (53/53) | 52.5% (53/101) |
+| D4 | 167 | 3 | 69 | 98.2% (167/170) | 70.8% (167/236) |
+| D5 | 93 | 0 | 28 | 100.0% (93/93) | 76.9% (93/121) |
 | D6 | 354 | 0 | 0 | 100.0% (354/354) | 100.0% (354/354) |
 | D7 | 75 | 0 | 0 | 100.0% (75/75) | 100.0% (75/75) |
 | D8 | 61 | 0 | 0 | 100.0% (61/61) | 100.0% (61/61) |
