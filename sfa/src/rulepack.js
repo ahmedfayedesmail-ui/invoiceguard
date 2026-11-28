@@ -11,7 +11,7 @@ export function safePattern(src, flags = 'i') {
   const s = String(src ?? ''); if (!s || s.length > 80) return null;
   if (/\\[1-9kK]|\(\?[=!<]/.test(s)) return null;
   if (/\)\s*(?:[*+]|\{)/.test(s)) return null; // a quantified group
-  if ((s.match(/[*+]|\{\d*,?\d*\}/g) || []).length > 8) return null;
+  if ((s.match(/[*+?]|\{\d*,?\d*\}/g) || []).length > 2) return null; // at most 2 repeats: matching stays quadratic at worst
   try { return new RegExp(s, flags); } catch { return null; }
 }
 

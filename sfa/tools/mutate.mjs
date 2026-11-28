@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const M = [
+  ['P2-3 quantifier cap raised to 8', 'src/rulepack.js', ').length > 2) return null;', ').length > 8) return null;'],
   ['P2-1 ambiguous preview SKUs decided by last row again', 'src/engine.js', 'if (q && (q.store !== r.store ||', 'if (false && (q.store !== r.store ||'],
   ['P2-2 pack without marketplacePattern accepted', 'src/rulepack.js', "if (!String(pack.marketplacePattern ?? '').trim()) return", "if (false) return"],
   ['P2-2 unknown marketplace accepted', 'src/rulepack.js', 'if (!named.length) return', 'if (false) return'],

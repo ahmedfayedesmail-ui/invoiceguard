@@ -38,7 +38,9 @@ test('P2-2: a rule pack is held when it has no marketplacePattern, or when the f
 });
 
 test('P2-3: patterns that could backtrack badly are refused, quickly, in the rule pack and the surcharge input', () => {
-  for (const bad of ['(a+)+$', '(a|a)*$', '(.*)*x', '(a+)+', '(?=a)a', '(a)\\1', 'x'.repeat(81), 'a+a+a+a+a+a+a+a+a+']) assert.equal(safePattern(bad), null, bad);
+  for (const bad of ['(a+)+$', '(a|a)*$', '(.*)*x', '(a+)+', '(?=a)a', '(a)\\1', 'x'.repeat(81), 'a+a+a+a+a+a+a+a+a+', '.*.*.*.*.*.*.*.*x', 'a*a*a*a*a*a*a*a*b', '.*.*.*x', 'a?a?a?a?a?a?b']) assert.equal(safePattern(bad), null, bad);
+  const long = 'a'.repeat(500); for (const evil of ['.*.*.*.*.*.*.*.*x', 'a*a*a*a*a*a*a*a*b', '(a+)+$']) { const tt = Date.now(); const re = safePattern(evil); if (re) re.test(long); assert.ok(Date.now() - tt < 500, evil); }
+  const tw = Date.now(); const rr = run(stepGen(), { surcharge: { descPattern: '.*.*.*.*.*.*.*.*x', ratePct: 3, startDate: '2026-09-01', source: 'synthetic test' } }); assert.ok(Date.now() - tw < 5000); assert.ok(rr.health.rulesNotRun.some((n) => n.rules.includes('D6')));
   for (const ok of ['amazon\\.es', 'Amazon\\.(es|de)', '^Amazon', '[a-z]+\\.es', 'Amazon.?es']) assert.ok(safePattern(ok) instanceof RegExp, ok);
   const t = Date.now(); const r = validatePack({ ...PACK, marketplacePattern: '(a+)+$' }, '2026-10-30', ['a'.repeat(40) + '!']); assert.equal(r.ok, false); assert.match(r.reason, /not accepted/); assert.ok(Date.now() - t < 500);
   const g = stepGen(); const t2 = Date.now(); const r2 = run(g, { surcharge: { descPattern: '(a+)+$', ratePct: 3, startDate: '2026-09-01', source: 'synthetic test' } });
