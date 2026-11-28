@@ -94,7 +94,7 @@ export function parseSettlement(text, opts = {}) {
 
   const amountsRaw = []; for (let i = 1; i < end && amountsRaw.length < 5000; i++) { const c = lines[i].split('\t'); const a = c[idx['amount']]; if (a) amountsRaw.push(a); }
   const conv = detectConvention(amountsRaw);
-  const rows = []; const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, ambiguousDate: 0, shortLine: 0, used: 0, truncated: truncated || cutLast, convention: conv };
+  const rows = []; const keys = []; const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, ambiguousDate: 0, shortLine: 0, used: 0, truncated: truncated || cutLast, convention: conv };
   const summaries = [];
   for (let i = 1; i < end; i++) {
     const raw = lines[i]; if (raw.trim() === '') { stats.blank++; continue; }
@@ -110,10 +110,27 @@ export function parseSettlement(text, opts = {}) {
     if (use.ambiguous) stats.ambiguousDate++; else if (use.bad) stats.badDate++;
     const qRaw = g(cells, 'quantity-purchased').trim(); const q = /^\d+$/.test(qRaw) ? Number(qRaw) : null;
     rows.push({ line: i + 1, settlementId: g(cells, 'settlement-id'), type: g(cells, 'transaction-type').trim(), orderId: g(cells, 'order-id').trim(), orderItemCode: g(cells, 'order-item-code').trim(), shipmentId: g(cells, 'shipment-id').trim(), adjustmentItemId: g(cells, 'merchant-adjustment-item-id').trim(), sku: g(cells, 'sku').trim(), amountType, desc, amount, qty: q && q > 0 && q < 100000 ? q : null, day: use.day, t: use.t, currency: g(cells, 'currency').trim() || null, marketplace: g(cells, 'marketplace-name').trim() });
+    keys.push(raw);
   }
+  // Reconcile each settlement against its own summary total. A cut-off, partial, tampered or half-unreadable file does not add up.
+  const cents = (v) => Math.round(v * 100); const by = new Map();
+  rows.forEach((r, ix) => { let b = by.get(r.settlementId); if (!b) by.set(r.settlementId, b = { raw: 0, seen: new Set(), dupIdx: [], dupSum: 0 }); const c = cents(r.amount); b.raw += c; if (b.seen.has(keys[ix])) { b.dupIdx.push(ix); b.dupSum += c; } else b.seen.add(keys[ix]); });
+  const sumById = new Map(); for (const sm of summaries) { const arr = sumById.get(sm.settlementId) ?? []; arr.push(sm); sumById.set(sm.settlementId, arr); }
+  const reconcile = []; const drop = new Set(); stats.collapsedDuplicates = 0;
+  for (const [id, arr] of sumById) {
+    const b = by.get(id) ?? { raw: 0, dupIdx: [], dupSum: 0 }; const totals = arr.map((x) => parseAmount(x.totalRaw, conv));
+    if (totals.some((t) => t === null)) { reconcile.push({ settlementId: id, status: 'unreadable_total', line: arr[0].line }); continue; }
+    if (new Set(totals.map(cents)).size > 1) { reconcile.push({ settlementId: id, status: 'mismatch', reason: 'the file gives more than one different total for this settlement', line: arr[0].line }); continue; }
+    const exp = cents(totals[0]);
+    if (Math.abs(b.raw - exp) <= 1) reconcile.push({ settlementId: id, status: 'ok', expected: exp / 100, actual: b.raw / 100, line: arr[0].line });
+    else if (b.dupIdx.length && Math.abs(b.raw - b.dupSum - exp) <= 1) { for (const ix of b.dupIdx) drop.add(ix); stats.collapsedDuplicates += b.dupIdx.length; reconcile.push({ settlementId: id, status: 'ok_after_duplicate_collapse', expected: exp / 100, actual: (b.raw - b.dupSum) / 100, collapsed: b.dupIdx.length, line: arr[0].line }); }
+    else reconcile.push({ settlementId: id, status: 'mismatch', expected: exp / 100, actual: b.raw / 100, diff: (b.raw - exp) / 100, line: arr[0].line });
+  }
+  for (const id of by.keys()) if (!sumById.has(id)) reconcile.push({ settlementId: id, status: 'no_summary' });
+  if (drop.size) { const kept = rows.filter((_, ix) => !drop.has(ix)); rows.length = 0; rows.push(...kept); }
   stats.used = rows.length;
   if (!rows.length) return { ok: false, error: 'NO_ROWS', message: 'The file has a header but no readable fee or price lines.' };
-  return { ok: true, rows, stats, summaries, notes, missingOptional, convention: conv };
+  return { ok: true, rows, stats, summaries, reconcile, notes, missingOptional, convention: conv };
 }
 
 /** Fee Preview: tab-delimited, official attribute names. Unknown columns ignored, missing ones reported. */

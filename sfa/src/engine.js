@@ -3,7 +3,7 @@
 import { parseSettlement, parseFeePreview } from './parse.js';
 import { classify, isOtherLike, DICTIONARY_SOURCE } from './dictionary.js';
 
-export const DEFAULTS = { minBase: 3, minRun: 3, stepPct: 5, stepAbs: 0.10, levelTolPct: 1, levelTolAbs: 0.02, refStepPts: 1.0, priceBandPct: 10, dimTolPct: 5, previewTolPct: 5, previewTolAbs: 0.10, globalMinSkus: 3, globalSharePct: 50, globalSpreadPts: 5, maxRefs: 2000, surchargeTolAbs: 0.011 };
+export const DEFAULTS = { minBase: 3, minRun: 3, stepPct: 5, stepAbs: 0.10, levelTolPct: 1, levelTolAbs: 0.02, refStepPts: 1.0, priceBandPct: 10, dimTolPct: 5, previewTolPct: 5, previewTolAbs: 0.10, globalMinSkus: 3, globalSharePct: 50, globalSpreadPts: 5, maxRefs: 2000, baselineMinRatioPct: 10, renameMaxGapDays: 100, surchargeTolAbs: 0.011 };
 const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 10000) / 10000;
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const within = (a, b, p) => Math.abs(a - b) <= Math.max(p.levelTolAbs, Math.abs(b) * p.levelTolPct / 100);
@@ -11,7 +11,7 @@ const isStep = (a, b, p) => Math.abs(a - b) >= Math.max(p.stepAbs, Math.abs(b) *
 const fmt = (n, cur) => (n < 0 ? '-' : '') + Math.abs(r2(n)).toFixed(2) + (cur ? ' ' + cur : '');
 
 export const NOT_PROVE = {
-  D1: 'This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Only your own measurement and Amazon\'s answer can settle that. It shows what the rows in your file say.',
+  D1: 'This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. Only your own measurement and Amazon\'s answer can settle that. It shows what the rows in your file say.',
   D2: 'This does not show why the fee changed for all items, nor that the change is correct. It only shows that most items changed on the same day by a similar amount, which looks like a general rate change rather than one item\'s data.',
   D3: 'This does not show which value is right. It compares the dimensions or weight in Amazon\'s Fee Preview with the numbers you entered. If your numbers are wrong, so is this result.',
   D4: 'This does not show an error. The Fee Preview is an estimate that can be up to 72 hours old and may use data different from what was applied when your orders were charged.',
@@ -25,8 +25,9 @@ function refList(rows, file, max) { const all = rows.map((r) => ({ file, line: r
 
 export function runAudit(input = {}, userParams = {}) {
   const p = { ...DEFAULTS, ...userParams };
+  const badFiles = [];
   const files = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
-  const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [] };
+  const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [], dataQuality: [] };
   const findings = [], explained = [], unchecked = [];
   const all = []; // rows with file index
   files.forEach((text, fi) => {
@@ -34,6 +35,15 @@ export function runAudit(input = {}, userParams = {}) {
     if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message }); return; }
     health.files.push({ file: fi, rows: r.stats.used, summaryRows: r.stats.summaryRows, skipped: { badAmount: r.stats.badAmount, badDate: r.stats.badDate, ambiguousDate: r.stats.ambiguousDate, shortLine: r.stats.shortLine }, convention: r.convention, truncated: r.stats.truncated, settlementIds: [...new Set(r.rows.map((x) => x.settlementId))] });
     for (const n of r.notes) health.notes.push(`file ${fi + 1}: ${n}`);
+    { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
+      const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
+      if (sk) dq.push(`${F}: ${sk} of ${st.dataLines - st.blank - st.summaryRows} data line(s) could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);
+      if (st.truncated) dq.push(`${F}: the file looks cut off or too large. Only the part that was read is checked.`);
+      const bad = r.reconcile.filter((x) => x.status === 'mismatch');
+      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x) => `${x.settlementId}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
+      const col = r.reconcile.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${st.collapsedDuplicates} exact duplicate line(s) were removed because the settlement only adds up to its stated total without them.`);
+      const ns = r.reconcile.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${ns.length} settlement(s) have no readable summary total, so completeness could not be checked.`);
+      if (!r.summaries.length && !ns.length) dq.push(`${F}: no settlement summary row found, so completeness could not be checked.`); }
     if (r.missingOptional.includes('quantity-purchased')) health.blindSpots.push(`file ${fi + 1}: no quantity-purchased column, per-unit fees cannot be computed`);
     for (const x of r.rows) { x.file = fi; all.push(x); }
   });
@@ -51,6 +61,9 @@ export function runAudit(input = {}, userParams = {}) {
   const itemQty = new Map(); for (const x of all) if (x.desc === 'Principal' && x.qty && x.orderId) itemQty.set(x.orderId + '|' + x.orderItemCode + '|' + x.currency, x.qty);
   let noQty = 0;
   const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
+  const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
+  const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
+  for (const x of all) if (x.orderId && x.amount > 0 && /refund|reversal/i.test(x.type) && classify(x.amountType, x.desc) === 'fba_fee') refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount);
   const fee = []; // FBA fee charge rows
   for (const x of all) {
     const cls = classify(x.amountType, x.desc); x.cls = cls;
@@ -58,7 +71,8 @@ export function runAudit(input = {}, userParams = {}) {
     const q = x.qty ?? itemQty.get(x.orderId + '|' + x.orderItemCode + '|' + x.currency) ?? null;
     if (!q) { noQty++; continue; }
     if (x.t == null) { continue; }
-    fee.push({ ...x, q, unit: -x.amount / q });
+    const ch = -x.amount, rf = refundPool.get(rkey(x)) ?? 0, used = Math.min(rf, ch); if (used > 0) refundPool.set(rkey(x), rf - used);
+    fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used });
   }
   if (noQty) health.notes.push(`${noQty} FBA fee line(s) had no quantity on the line or on a matching item line and were excluded from per-unit checks.`);
   const undated = all.filter((x) => x.cls === 'fba_fee' && charge(x) && x.sku && x.t == null).length;
@@ -68,6 +82,12 @@ export function runAudit(input = {}, userParams = {}) {
   for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + x.currency; if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
   for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || a.file - b.file || a.line - b.line);
 
+  // description renames: series are keyed by SKU + description, so a rename splits the history
+  const renameNotes = new Map(); { const bySku = new Map();
+    for (const [k, arr] of series) { const [sku, desc, cur] = k.split('\u0000'); const kk = sku + '\u0000' + cur; if (!bySku.has(kk)) bySku.set(kk, []); bySku.get(kk).push({ sku, desc, first: arr[0].t, last: arr[arr.length - 1].t, fd: arr[0].day, ld: arr[arr.length - 1].day }); }
+    for (const list of bySku.values()) for (const A of list) for (const B of list) if (A !== B && A.last < B.first && (B.first - A.last) / 86400000 <= p.renameMaxGapDays) {
+      const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.`;
+      renameNotes.set(A.sku, [...(renameNotes.get(A.sku) ?? []), t]); health.dataQuality.push(t); } }
   // ---- D1 unit-fee steps
   const steps = []; const lastSegOf = new Map();
   for (const [k, arr] of series) {
@@ -121,7 +141,7 @@ export function runAudit(input = {}, userParams = {}) {
   health.rulesRun.push('D2');
   if (globalMembers.size) {
     const mem = [...globalMembers]; const skus = [...new Set(mem.map((s) => s.sku))];
-    const rowsAll = mem.flatMap((s) => s.seg.rows); const money = mem.reduce((a, s) => a + s.seg.rows.reduce((b, x) => b + x.q * (x.unit - s.prev.level), 0), 0);
+    const rowsAll = mem.flatMap((s) => s.seg.rows); const money = mem.reduce((a, s) => a + s.seg.rows.reduce((b, x) => b + x.q * (x.unit - s.prev.level) * (1 - x.refFrac), 0), 0);
     const firstDay = mem.map((s) => s.firstDay).sort()[0];
     const cur = mem[0].cur; const f0 = rowsAll[0].file;
     findings.push({ id: `D2:*:${firstDay}`, rule: 'D2', kind: 'schedule_change', sku: null, skus, firstDay, currency: cur, units: rowsAll.reduce((a, x) => a + x.q, 0), orders: new Set(rowsAll.map((x) => x.orderId)).size, deltaPerUnit: r4(median(mem.map((s) => s.seg.level - s.prev.level))), money: null, extraMoney: r2(money), formula: `${skus.length} of ${activeSkus.size} items with enough data show a higher per-unit fee from about ${firstDay}, by a similar percentage (median ${r2(median(mem.map((s) => s.pct)))}%). Extra fees in these rows = sum of units x (new per-unit fee - earlier per-unit fee) = ${fmt(money, cur)}.`, title: `Most of your items changed fee on about ${firstDay}`, confidence: 'pattern', claimable: false, ...refList(rowsAll, f0, p.maxRefs), refsFiles: [...new Set(rowsAll.map((x) => x.file))], doesNotProve: NOT_PROVE.D2, assumptions: ['Per-unit fee = fee amount divided by quantity.'] });
@@ -129,10 +149,14 @@ export function runAudit(input = {}, userParams = {}) {
   // ---- D1 findings (excluding global members)
   for (const s of upSteps) {
     if (globalMembers.has(s)) continue;
-    const rows = s.seg.rows; const money = rows.reduce((a, x) => a + x.q * (x.unit - s.prev.level), 0);
+    const rows = s.seg.rows; const grossMoney = rows.reduce((a, x) => a + x.q * (x.unit - s.prev.level), 0); const money = rows.reduce((a, x) => a + x.q * (x.unit - s.prev.level) * (1 - x.refFrac), 0); const refLines = rows.filter((x) => x.refFrac > 0).length; const refAmt = rows.reduce((a, x) => a + x.refAmt, 0); const lowBase = s.prev.level < p.baselineMinRatioPct / 100 * s.seg.level;
     const units = rows.reduce((a, x) => a + x.q, 0); const closed = s.next && s.next.level < s.seg.level && within(s.next.level, s.prev.level, p);
     const lastDay = rows[rows.length - 1].day;
-    findings.push({ id: `D1:${s.sku}:${s.firstDay}`, rule: 'D1', kind: 'sku_fee_step', sku: s.sku, firstDay: s.firstDay, lastDay, currency: s.cur, feeLine: s.desc, units, orders: new Set(rows.map((x) => x.orderId)).size, baselinePerUnit: r4(s.prev.level), newPerUnit: r4(s.seg.level), deltaPerUnit: r4(s.seg.level - s.prev.level), money: r2(money), title: `${s.sku}: ${s.desc} per unit went from ${fmt(s.prev.level)} to ${fmt(s.seg.level)} on ${s.firstDay}`, formula: `sum over ${rows.length} fee line(s) of units x (per-unit fee charged - earlier per-unit fee ${fmt(s.prev.level)}) = ${fmt(money, s.cur)} over ${units} unit(s)`, confidence: rows.length >= 2 * p.minRun ? 'consistent' : 'limited', status: closed ? 'fee went back to the earlier level on ' + s.next.rows[0].day : 'still at the new level in the last row of the file', ...refList(rows, rows[0].file, p.maxRefs), refsFiles: [...new Set(rows.map((x) => x.file))], doesNotProve: NOT_PROVE.D1, assumptions: ['Per-unit fee = fee amount / quantity from the line or its item line.', 'The earlier level is taken from at least ' + p.minBase + ' earlier lines.'], claimable: true });
+    findings.push({ id: `D1:${s.sku}:${s.firstDay}`, rule: 'D1', kind: 'sku_fee_step', sku: s.sku, firstDay: s.firstDay, lastDay, currency: s.cur, feeLine: s.desc, units, orders: new Set(rows.map((x) => x.orderId)).size, baselinePerUnit: r4(s.prev.level), newPerUnit: r4(s.seg.level), deltaPerUnit: r4(s.seg.level - s.prev.level), money: r2(money), title: `${s.sku}: ${s.desc} per unit went from ${fmt(s.prev.level)} to ${fmt(s.seg.level)} on ${s.firstDay}`, formula: `sum over ${rows.length} fee line(s) of units x (per-unit fee charged - earlier per-unit fee ${fmt(s.prev.level)}) = ${fmt(money, s.cur)} over ${units} unit(s)`, confidence: lowBase ? 'verify baseline first' : rows.length >= 2 * p.minRun ? 'consistent' : 'limited', status: closed ? 'fee went back to the earlier level on ' + s.next.rows[0].day : 'still at the new level in the last row of the file', ...refList(rows, rows[0].file, p.maxRefs), refsFiles: [...new Set(rows.map((x) => x.file))], doesNotProve: NOT_PROVE.D1, assumptions: ['Per-unit fee = fee amount / quantity from the line or its item line.', 'The earlier level is taken from at least ' + p.minBase + ' earlier lines.'], claimable: !lowBase });
+    const F = findings[findings.length - 1];
+    if (refLines) { F.grossMoney = r2(grossMoney); F.refundLines = refLines; F.formula += `. Fee reversals found in the file for ${refLines} of these line(s) (${fmt(refAmt, s.cur)}) were deducted (before deduction: ${fmt(grossMoney, s.cur)}).`; F.assumptions.push('Fee reversals are matched by order, item, SKU and fee description, and deducted up to the amount charged.'); }
+    if (lowBase) { F.baselineWarning = true; F.assumptions.push(`The earlier per-unit fee (${fmt(s.prev.level)}) is under ${p.baselineMinRatioPct}% of the new level (${fmt(s.seg.level)}). A near-zero earlier fee can come from a promotion, a rounding line or a different fee structure, so verify what the earlier level was before you rely on this amount. Not counted in totals.`); }
+    if (renameNotes.has(s.sku)) F.assumptions.push(...renameNotes.get(s.sku));
   }
   // ---- D4 charged vs preview, D3 dims
   let preview = null;
@@ -150,7 +174,7 @@ export function runAudit(input = {}, userParams = {}) {
       if (lastSeg.length < p.minRun) { unchecked.push({ rule: 'D4', sku, reason: 'The latest fee level has fewer than ' + p.minRun + ' lines.' }); continue; }
       const lvl = lastSegOf.get(k).level; const gap = lvl - pr.expectedFee;
       if (gap >= Math.max(p.previewTolAbs, pr.expectedFee * p.previewTolPct / 100)) {
-        const money = lastSeg.reduce((a, x) => a + x.q * (x.unit - pr.expectedFee), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
+        const money = lastSeg.reduce((a, x) => a + x.q * (x.unit - pr.expectedFee) * (1 - x.refFrac), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
         findings.push({ id: `D4:${sku}:${lastSeg[0].day}`, rule: 'D4', kind: 'charged_vs_preview', sku, firstDay: lastSeg[0].day, lastDay: lastSeg[lastSeg.length - 1].day, currency: cur, feeLine: desc, units, orders: new Set(lastSeg.map((x) => x.orderId)).size, baselinePerUnit: r4(pr.expectedFee), newPerUnit: r4(lvl), deltaPerUnit: r4(gap), money: r2(money), title: `${sku}: charged ${fmt(lvl)} per unit, Fee Preview expects ${fmt(pr.expectedFee)}`, formula: `sum over ${lastSeg.length} fee line(s) of units x (per-unit fee charged - Fee Preview ${pr.expectedFeeColumn} ${fmt(pr.expectedFee)}) = ${fmt(money, cur)}`, confidence: 'estimate-based', ...refList(lastSeg, lastSeg[0].file, p.maxRefs), refsFiles: [...new Set(lastSeg.map((x) => x.file))], doesNotProve: NOT_PROVE.D4, assumptions: ['The Fee Preview is an estimate and can be up to 72 hours old (Amazon documentation).', 'Column used: ' + pr.expectedFeeColumn + '. Fees for Pan-European or cross-border (EFN) sales are not compared.'], claimable: true });
       }
     }
@@ -239,8 +263,9 @@ export function runAudit(input = {}, userParams = {}) {
   if (input.claimWindow && Number(input.claimWindow.days) > 0 && input.claimWindow.asOf && String(input.claimWindow.source || '').trim()) {
     const asOf = Date.parse(input.claimWindow.asOf + 'T00:00:00Z'); for (const f of findings) { if (!f.firstDay || !Number.isFinite(asOf)) continue; const age = (asOf - Date.parse(f.firstDay + 'T00:00:00Z')) / 86400000; if (age > Number(input.claimWindow.days)) f.windowNote = `Starts ${Math.floor(age)} days before ${input.claimWindow.asOf}, which is longer than the ${input.claimWindow.days}-day window you entered (source you gave: ${String(input.claimWindow.source).slice(0, 120)}). Part of this may fall outside it.`; }
   }
+  { const bad = new Set(badFiles); for (const f of findings) { const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if ([...fl].some((x) => bad.has(x))) { f.unreliable = true; f.claimable = false; f.confidence = 'not reliable: file does not add up'; f.assumptions = [...(f.assumptions || []), 'The settlement file these lines come from does not add up to its own stated total, so rows may be missing or unreadable. Not counted in totals.']; } } }
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
   const totalsByCurrency = {}; for (const f of findings) if (f.claimable && f.money) totalsByCurrency[f.currency] = r2((totalsByCurrency[f.currency] || 0) + f.money);
   health.coverage = { rowsUsed: all.length, feeLinesUsed: fee.length, skusWithEnoughData: activeSkus.size, marketplaces: mkts, currencies: curs };
-  return { ok: true, findings, explained, unchecked, health, params: p, totalsByCurrency, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
+  return { ok: true, reliable: badFiles.length === 0, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
 }
