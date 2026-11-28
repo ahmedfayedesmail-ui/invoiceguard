@@ -36,7 +36,7 @@ const M = [
   ['D5 price-band guard off', 'src/engine.js', '> p.priceBandPct', '> 1e9'],
   ['R3 rule pack expiry check off', 'src/rulepack.js', 'if (asOf > pack.expiresOn)', 'if (false)'],
   ['R3 rule pack source requirement off', 'src/rulepack.js', "if (!String(pack.source ?? '').trim())", 'if (false)'],
-  ['R3 rule pack marketplace check off', 'src/rulepack.js', 'if (marketplaces.length && !marketplaces.some((m) => re.test(m)))', 'if (false)'],
+  ['R3 rule pack marketplace check off', 'src/rulepack.js', 'if (!named.some((m) => re.test(m)))', 'if (false)'],
   ['R3 tier boundary float tolerance off', 'src/rulepack.js', 'const e = 1e-6;', 'const e = 0;'],
   ['R3 D9 reports same-tier items', 'src/engine.js', 'else if (tf.name !== td.name)', 'else if (true)'],
   ['R3 D9 estimate becomes claimable', 'src/engine.js', "confidence: 'depends on your numbers and the rule pack', claimable: false", "confidence: 'depends on your numbers and the rule pack', claimable: true"],
