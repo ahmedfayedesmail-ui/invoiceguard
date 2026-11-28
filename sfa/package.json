@@ -5,9 +5,13 @@
  "type": "module",
  "scripts": {
   "test": "node --test --no-warnings test/*.test.js",
-  "eval": "node tools/eval.mjs"
+  "eval": "node tools/eval.mjs",
+  "mutate": "node tools/mutate.mjs"
  },
  "devDependencies": {
   "puppeteer-core": "^25.19.0"
+ },
+ "engines": {
+  "node": ">=20"
  }
 }
