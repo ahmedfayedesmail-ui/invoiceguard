@@ -17,12 +17,12 @@ export function generate(opts = {}) {
   const R = rng(o.seed); const base = Date.parse(o.startDate + 'T00:00:00Z');
   const prices = [1299, 1999, 2450, 3990, 5900, 8900]; const fees = [310, 395, 428, 515, 672, 837]; // cents
   const sku = [], cfg = {};
-  for (let i = 0; i < o.skus; i++) { const s = `SYN-SKU-${pad(i + 1, 3)}`; sku.push(s); cfg[s] = { price: prices[i % prices.length] + (i >= prices.length ? 100 * i : 0), fee: fees[i % fees.length] + (i >= fees.length ? 7 * i : 0), rate: 15, priceFn: null, feeFn: null, rateFn: null }; }
+  for (let i = 0; i < o.skus; i++) { const s = `SYN-SKU-${pad(i + 1, 3)}`; sku.push(s); cfg[s] = { price: prices[i % prices.length] + (i >= prices.length ? 100 * i : 0), fee: fees[i % fees.length] + (i >= fees.length ? 7 * i : 0), rate: o.baseRate ?? 15, priceFn: null, feeFn: null, rateFn: null }; }
   const F = o.faults;
   for (const f of F) {
     if (f.kind === 'fee_step') { const c = cfg[f.sku]; const b = c.fee; c.feeFn = (d) => (d >= f.day && (f.untilDay == null || d < f.untilDay) ? f.newFee : b); }
-    if (f.kind === 'referral_step') { const c = cfg[f.sku]; c.rateFn = (d) => (d >= f.day ? f.rate : 15); }
-    if (f.kind === 'legit_band') { const c = cfg[f.sku]; const p0 = c.price; c.priceFn = (d) => (d >= f.day ? f.newPrice : p0); c.rateFn = (d) => (d >= f.day ? f.rate : 15); }
+    if (f.kind === 'referral_step') { const c = cfg[f.sku]; c.rateFn = (d) => (d >= f.day ? f.rate : c.rate); }
+    if (f.kind === 'legit_band') { const c = cfg[f.sku]; const p0 = c.price; c.priceFn = (d) => (d >= f.day ? f.newPrice : p0); c.rateFn = (d) => (d >= f.day ? f.rate : c.rate); }
   }
   const ledger = []; const lines = []; // lines[file] = array of row-arrays
   const periods = Math.ceil(o.days / o.periodDays);
@@ -46,9 +46,10 @@ export function generate(opts = {}) {
         const dayS = fmtDay(d);
         const row = (type, atype, desc, amt, extra = {}) => { const cells = Object.fromEntries(COLS.map((k) => [k, ''])); Object.assign(cells, { 'transaction-type': type, 'order-id': oid, 'marketplace-name': o.marketplace, 'amount-type': atype, 'amount-description': desc, amount: fmtAmt(amt), 'fulfillment-id': 'AFN', 'posted-date': dayS, 'posted-date-time': o.dateFormat === 'iso' ? dayS + 'T10:00:00+00:00' : dayS + ' 10:00:00', 'order-item-code': oic, sku: s, 'shipment-id': 'SYN-SHIP-' + orderNo, ...extra }); return cells; };
         push(d, row('Order', 'ItemPrice', 'Principal', price * q, { 'quantity-purchased': String(q) }), null);
-        push(d, row('Order', 'ItemFees', 'Commission', -comm, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}), (c.rateFn && rate !== 15 && F.some((f) => f.kind === 'referral_step' && f.sku === s)) ? { kind: 'referral_step', sku: s, cents: comm - Math.round(price * q * 15 / 100), units: q, day: d } : null);
+        push(d, row('Order', 'ItemFees', 'Commission', -comm, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}), (c.rateFn && rate !== c.rate && F.some((f) => f.kind === 'referral_step' && f.sku === s)) ? { kind: 'referral_step', sku: s, cents: comm - Math.round(price * q * c.rate / 100), units: q, day: d } : null);
         const feeTag = (c.feeFn && fee !== c.fee && F.some((f) => f.kind === 'fee_step' && f.sku === s)) ? { kind: 'fee_step', sku: s, cents: (fee - c.fee) * q, units: q, day: d } : null;
         push(d, row('Order', 'ItemFees', 'FBAPerUnitFulfillmentFee', -fee * q, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}), feeTag);
+        if (o.promo && orderNo % 5 === 0) push(d, row('Order', 'Promotion', 'Promotion', -Math.round(price * q * 0.1), {}), null);
         if (global && d >= global.day) { /* global step rows are tagged 'global' for the ledger */ rowsOf(d)[rowsOf(d).length - 1].tag = { kind: 'global', sku: s, cents: (fee - c.fee) * q, units: q, day: d }; }
         if (sur && d >= sur.day) { const exp = Math.round(fee * q * sur.inputRatePct / 100), got = Math.round(fee * q * sur.chargedRatePct / 100); push(d, row('Order', 'ItemFees', sur.desc || 'FuelAndLogisticsSurcharge', -got, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}), got !== exp ? { kind: 'surcharge', sku: s, cents: got - exp, units: q, day: d } : null); }
         if (F.some((f) => f.kind === 'dup_line' && f.sku === s && f.day === d) && i === 0) { const dupCells = row('Order', 'ItemFees', 'FBAPerUnitFulfillmentFee', -fee * q, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}); push(d, dupCells, { kind: 'dup_line', sku: s, cents: fee * q, units: q, day: d, dupRef: true }); }
@@ -60,7 +61,7 @@ export function generate(opts = {}) {
   // assemble files
   const out = [];
   files.forEach((arr, fi) => {
-    const sid = 'SYN-SET-' + (100000 + fi); const start = fi * o.periodDays; const end = Math.min(o.days, start + o.periodDays) - 1;
+    const sid = (o.idPrefix ?? 'SYN-SET-') + (100000 + fi); const start = fi * o.periodDays; const end = Math.min(o.days, start + o.periodDays) - 1;
     const total = arr.reduce((a, r) => a + Math.round(parseFloat(r.cells.amount.replace(',', '.')) * 100), 0);
     const head = COLS.join('\t'); const sumCells = Object.fromEntries(COLS.map((k) => [k, ''])); Object.assign(sumCells, { 'settlement-id': sid, 'settlement-start-date': fmtDay(start), 'settlement-end-date': fmtDay(end), 'deposit-date': fmtDay(end + 1), 'total-amount': fmtAmt(total), currency: o.currency });
     const body = [COLS.map((k) => sumCells[k]).join('\t')]; const lineOf = [];
