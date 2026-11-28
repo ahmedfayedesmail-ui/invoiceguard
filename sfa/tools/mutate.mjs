@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const M = [
+  ['P1-2 D1 segmenter re-sorts the whole segment per row (quadratic)', 'src/engine.js', 'seg.push(x); rm.add(x.unit); level = rm.median(); i++; continue; }', 'seg.push(x); rm.add(x.unit); level = median(seg.map((r) => r.unit)); i++; continue; }'],
   ['S9 cut-off last line guard off', 'src/parse.js', 'if (end > 1 && lastCells.length < header.length - 1', 'if (false && end > 1 && lastCells.length < header.length - 1'],
   ['S1 reconciliation never reports a mismatch', 'src/parse.js', "else reconcile.push({ settlementId: id, status: 'mismatch', expected", "else reconcile.push({ settlementId: id, status: 'ok', expected"],
   ['S1 reconciliation tolerance huge', 'src/parse.js', 'Math.abs(b.raw - exp) <= 1)', 'Math.abs(b.raw - exp) <= 1e9)'],

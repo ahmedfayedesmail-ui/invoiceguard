@@ -117,3 +117,18 @@ test('D1 window rule: three matching lines followed by unrelated levels are not 
   assert.equal(k, seq.length, 'enough rows to build the pattern');
   const r = audit(files, g); assert.ok(!r.findings.some((f) => f.rule === 'D1' && f.sku === 'SYN-SKU-004'), 'no step is claimed from a pattern that never settles at one level');
 });
+import { RunMedian } from '../src/engine.js';
+const bigFile = (copies) => { // rows concentrated in few SKUs: the first file of a 2-SKU synthetic set, cloned with new order ids
+  const g = generate({ seed: 3, skus: 2, refundRate: 0, faults: [] }); const L = g.files[0].split('\n').filter(Boolean); const head = L[0].split('\t'); const oi = head.indexOf('order-id'), ai = head.indexOf('amount'), ti = head.indexOf('total-amount');
+  const sum = L[1].split('\t'); const out = []; let total = 0;
+  for (let c = 0; c < copies; c++) for (const l of L.slice(2)) { const cells = l.split('\t'); cells[oi] = cells[oi] + '-' + c; total += Math.round(parseFloat(cells[ai]) * 100); out.push(cells.join('\t')); }
+  sum[ti] = (total / 100).toFixed(2); return { text: [L[0], sum.join('\t'), ...out].join('\n') + '\n', rows: out.length, g };
+};
+test('P1-2: running median equals the sorted median on random sequences (including ties and negative values)', () => {
+  let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  for (let t = 0; t < 200; t++) { const rm = new RunMedian(); const xs = []; const n = 1 + Math.floor(rnd() * 60); for (let i = 0; i < n; i++) { const x = Math.round((rnd() - 0.3) * 20) / 4; xs.push(x); rm.add(x); const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; const want = s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; assert.equal(rm.median() + 0, want + 0); } }
+});
+test('P1-2: 100,000 rows (about 20,000 per fee series) concentrated in two SKUs are audited in under 2 seconds (the quadratic median took 7.8 s)', () => {
+  const b = bigFile(1500); assert.ok(b.rows >= 100000, 'rows ' + b.rows); const t = Date.now(); const r = runAudit({ settlements: [b.text] }); const ms = Date.now() - t;
+  assert.equal(r.ok, true); assert.ok(ms < 2000, `took ${ms} ms for ${b.rows} rows`);
+});

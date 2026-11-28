@@ -5,6 +5,21 @@ import { classify, isOtherLike, DICTIONARY_SOURCE } from './dictionary.js';
 import { validatePack, tierOf } from './rulepack.js';
 
 export const DEFAULTS = { minBase: 3, minRun: 3, stepPct: 5, stepAbs: 0.10, levelTolPct: 1, levelTolAbs: 0.02, refStepPts: 1.0, priceBandPct: 10, dimTolPct: 5, previewTolPct: 5, previewTolAbs: 0.10, globalMinSkus: 3, globalSharePct: 50, globalSpreadPts: 5, maxRefs: 2000, baselineMinRatioPct: 10, renameMaxGapDays: 100, surchargeTolAbs: 0.011 };
+/** Running median with two heaps: add is O(log n), median is O(1). The old code re-sorted the whole segment for every row. */
+export class RunMedian {
+  constructor() { this.lo = []; this.hi = []; } // lo: max-heap (smaller half), hi: min-heap (larger half)
+  static up(h, k, cmp) { while (k > 0) { const q = (k - 1) >> 1; if (cmp(h[k], h[q])) { [h[k], h[q]] = [h[q], h[k]]; k = q; } else break; } }
+  static down(h, k, cmp) { for (;;) { let m = k; const l = 2 * k + 1, r = l + 1; if (l < h.length && cmp(h[l], h[m])) m = l; if (r < h.length && cmp(h[r], h[m])) m = r; if (m === k) break; [h[k], h[m]] = [h[m], h[k]]; k = m; } }
+  push(h, v, cmp) { h.push(v); RunMedian.up(h, h.length - 1, cmp); }
+  pop(h, cmp) { const t = h[0], last = h.pop(); if (h.length) { h[0] = last; RunMedian.down(h, 0, cmp); } return t; }
+  add(x) {
+    const gt = (a, b) => a > b, lt = (a, b) => a < b;
+    if (!this.lo.length || x <= this.lo[0]) this.push(this.lo, x, gt); else this.push(this.hi, x, lt);
+    if (this.lo.length > this.hi.length + 1) this.push(this.hi, this.pop(this.lo, gt), lt);
+    else if (this.hi.length > this.lo.length) this.push(this.lo, this.pop(this.hi, lt), gt);
+  }
+  median() { const n = this.lo.length + this.hi.length; if (!n) return NaN; return n % 2 ? this.lo[0] : (this.lo[0] + this.hi[0]) / 2; }
+}
 const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 10000) / 10000;
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const within = (a, b, p) => Math.abs(a - b) <= Math.max(p.levelTolAbs, Math.abs(b) * p.levelTolPct / 100);
@@ -97,20 +112,20 @@ export function runAudit(input = {}, userParams = {}) {
     const [sku, desc, cur] = k.split('\u0000');
     if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, reason: `Only ${arr.length} usable ${desc} line(s). At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
     // Robust segmentation: a level is the median of its rows; a new level needs minRun rows near it inside the next 2*minRun rows and none near the old level.
-    const segs = []; let seg = [arr[0]]; const lvl = (rows) => median(rows.map((r) => r.unit)); let level = arr[0].unit;
+    const segs = []; let seg = [arr[0]]; let rm = new RunMedian(); rm.add(arr[0].unit); let level = arr[0].unit;
     let i = 1;
     while (i < arr.length) {
       const x = arr[i];
-      if (within(x.unit, level, p)) { seg.push(x); level = lvl(seg); i++; continue; }
+      if (within(x.unit, level, p)) { seg.push(x); rm.add(x.unit); level = rm.median(); i++; continue; }
       const win = arr.slice(i, i + 2 * p.minRun);
       const near = win.filter((y) => within(y.unit, x.unit, p)).length, old = win.filter((y) => within(y.unit, level, p)).length;
       const ok = isStep(x.unit, level, p) && near >= p.minRun && old === 0 && win.length >= p.minRun && near / win.length >= 0.6;
       if (ok && seg.length >= p.minBase) {
         // rows of the new segment: everything from i until the level changes again; stray rows that are not near the level stay in the segment as outliers
-        segs.push({ level, rows: seg }); seg = [x]; level = x.unit; i++;
-        while (i < arr.length) { const y = arr[i]; if (within(y.unit, level, p)) { seg.push(y); level = lvl(seg); i++; continue; }
+        segs.push({ level, rows: seg }); seg = [x]; rm = new RunMedian(); rm.add(x.unit); level = x.unit; i++;
+        while (i < arr.length) { const y = arr[i]; if (within(y.unit, level, p)) { seg.push(y); rm.add(y.unit); level = rm.median(); i++; continue; }
           const w2 = arr.slice(i, i + 2 * p.minRun); const n2 = w2.filter((z) => within(z.unit, y.unit, p)).length, o2 = w2.filter((z) => within(z.unit, level, p)).length;
-          if (isStep(y.unit, level, p) && n2 >= p.minRun && o2 === 0 && w2.length >= p.minRun && n2 / w2.length >= 0.6) break; seg.push(y); i++; }
+          if (isStep(y.unit, level, p) && n2 >= p.minRun && o2 === 0 && w2.length >= p.minRun && n2 / w2.length >= 0.6) break; seg.push(y); rm.add(y.unit); i++; }
         continue;
       }
       i++; /* stray line or run too short: left out of the level */
