@@ -105,6 +105,10 @@ export function runAudit(input = {}, userParams = {}) {
       if (sim.length >= p.globalMinSkus && sim.length >= Math.ceil(activeSkus.size * p.globalSharePct / 100)) { for (const s of sim) globalMembers.add(s); }
     }
   }
+  if (globalMembers.size) { // a sparse SKU may show its first post-change line days later: same percentage, and its earlier level was seen before the change day
+    const t0 = Math.min(...[...globalMembers].map((m) => m.seg.rows[0].t)); const med = median([...globalMembers].map((m) => m.pct));
+    for (const s of upSteps) if (!globalMembers.has(s) && s.cur === [...globalMembers][0].cur && Math.abs(s.pct - med) <= p.globalSpreadPts && s.seg.rows[0].t >= t0 && s.prev.rows[s.prev.rows.length - 1].t <= t0) globalMembers.add(s);
+  }
   health.rulesRun.push('D2');
   if (globalMembers.size) {
     const mem = [...globalMembers]; const skus = [...new Set(mem.map((s) => s.sku))];
@@ -198,7 +202,7 @@ export function runAudit(input = {}, userParams = {}) {
       health.rulesRun.push('D6'); let re; try { re = new RegExp(String(sc.descPattern).slice(0, 200), 'i'); } catch { re = null; }
       if (!re) health.rulesNotRun.push({ rules: ['D6'], reason: 'The description pattern is not valid.' });
       else {
-        const baseBy = new Map(); for (const x of all) if (x.cls === 'fba_fee' && charge(x)) { const k = x.orderId + '|' + x.orderItemCode + '|' + x.currency; baseBy.set(k, (baseBy.get(k) || 0) + -x.amount); }
+        const baseBy = new Map(); const seenBase = new Set(); for (const x of all) if (x.cls === 'fba_fee' && charge(x)) { const id = [x.type, x.orderId, x.orderItemCode, x.shipmentId, x.sku, x.desc, x.amount, x.day, x.currency].join('|'); if (seenBase.has(id)) continue; seenBase.add(id); const k = x.orderId + '|' + x.orderItemCode + '|' + x.currency; baseBy.set(k, (baseBy.get(k) || 0) + -x.amount); }
         const bySku = new Map();
         for (const x of all) { if (x.cls === 'fba_fee' || !charge(x) || !re.test(x.desc) || !x.sku || x.day == null || x.day < sc.startDate) continue; const base = baseBy.get(x.orderId + '|' + x.orderItemCode + '|' + x.currency); if (!base) continue; const exp = r2(base * Number(sc.ratePct) / 100); const gap = -x.amount - exp; if (Math.abs(gap) <= p.surchargeTolAbs) continue; if (!bySku.has(x.sku)) bySku.set(x.sku, []); bySku.get(x.sku).push({ ...x, exp, gap }); }
         for (const [sku, rows] of bySku) { const pos = rows.filter((x) => x.gap > 0); if (pos.length < 1) continue; const money = pos.reduce((a, x) => a + x.gap, 0); const cur = pos[0].currency;
