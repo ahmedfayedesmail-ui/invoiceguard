@@ -116,3 +116,12 @@ test('no network, storage or eval in shipped sfa source', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   for (const f of readdirSync(new URL('../src/', import.meta.url))) { const t = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'); for (const bad of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /localStorage|sessionStorage|indexedDB|document\.cookie/, /\beval\s*\(/, /new Function/, /child_process/, /from 'node:(http|https|net|dns|fs)'/, /require\(/]) assert.ok(!bad.test(t), `${f} contains ${bad}`); }
 });
+
+test('a short spike (fewer than the minimum run) or one stray line is not reported as a step', () => {
+  const g = generate({ seed: 41, ordersPerDay: 1.5 });
+  const lines = g.files[1].split('\n'); let hit = 0;
+  for (let i = 2; i < lines.length && hit < 2; i++) { const c = lines[i].split('\t'); if (c[13] === 'FBAPerUnitFulfillmentFee' && c[21] === 'SYN-SKU-002' && c[6] === 'Order') { const q = Number(c[22]); c[14] = String(-(9.99 * q).toFixed(2)); lines[i] = c.join('\t'); hit++; } }
+  assert.equal(hit, 2);
+  const r = runAudit({ settlements: [g.files[0], lines.join('\n'), ...g.files.slice(2)] });
+  assert.deepEqual(r.findings.filter((f) => f.rule === 'D1').map((f) => f.id), []);
+});
