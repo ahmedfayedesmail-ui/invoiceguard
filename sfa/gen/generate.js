@@ -41,13 +41,15 @@ export function generate(opts = {}) {
       for (let i = 0; i < n; i++) {
         orderNo++; const oid = `SYN-${pad(Math.floor(orderNo / 1e4), 3)}-${String(orderNo).padStart(7, '0')}`; const oic = 'OIC' + String(orderNo).padStart(8, '0'); const q = 1 + Math.floor(R() * 3);
         const price = c.priceFn ? c.priceFn(d) : c.price; let fee = c.feeFn ? c.feeFn(d) : c.fee; const rate = c.rateFn ? c.rateFn(d) : c.rate;
+        const fee0 = fee;
+        if (o.noise) { const u = R(); if (u < o.noise.alt) fee = Math.round(fee * 1.3); else if (u < o.noise.alt + 0.3) fee += R() < 0.5 ? 1 : -1; }
         let baseFee = c.fee; if (global && d >= global.day) { fee = Math.round(c.fee * (1 + global.pct / 100)); baseFee = fee; }
         const comm = Math.round(price * q * rate / 100); const refunded = R() < o.refundRate;
         const dayS = fmtDay(d);
         const row = (type, atype, desc, amt, extra = {}) => { const cells = Object.fromEntries(COLS.map((k) => [k, ''])); Object.assign(cells, { 'transaction-type': type, 'order-id': oid, 'marketplace-name': o.marketplace, 'amount-type': atype, 'amount-description': desc, amount: fmtAmt(amt), 'fulfillment-id': 'AFN', 'posted-date': dayS, 'posted-date-time': o.dateFormat === 'iso' ? dayS + 'T10:00:00+00:00' : dayS + ' 10:00:00', 'order-item-code': oic, sku: s, 'shipment-id': 'SYN-SHIP-' + orderNo, ...extra }); return cells; };
         push(d, row('Order', 'ItemPrice', 'Principal', price * q, { 'quantity-purchased': String(q) }), null);
         push(d, row('Order', 'ItemFees', 'Commission', -comm, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}), (c.rateFn && rate !== c.rate && F.some((f) => f.kind === 'referral_step' && f.sku === s)) ? { kind: 'referral_step', sku: s, cents: comm - Math.round(price * q * c.rate / 100), units: q, day: d } : null);
-        const feeTag = (c.feeFn && fee !== c.fee && F.some((f) => f.kind === 'fee_step' && f.sku === s)) ? { kind: 'fee_step', sku: s, cents: (fee - c.fee) * q, units: q, day: d } : null;
+        const feeTag = (c.feeFn && fee0 !== c.fee && F.some((f) => f.kind === 'fee_step' && f.sku === s)) ? { kind: 'fee_step', sku: s, cents: (fee0 - c.fee) * q, units: q, day: d } : null;
         push(d, row('Order', 'ItemFees', 'FBAPerUnitFulfillmentFee', -fee * q, o.feeRowQty ? { 'quantity-purchased': String(q) } : {}), feeTag);
         if (o.promo && orderNo % 5 === 0) push(d, row('Order', 'Promotion', 'Promotion', -Math.round(price * q * 0.1), {}), null);
         if (global && d >= global.day) { /* global step rows are tagged 'global' for the ledger */ rowsOf(d)[rowsOf(d).length - 1].tag = { kind: 'global', sku: s, cents: (fee - c.fee) * q, units: q, day: d }; }

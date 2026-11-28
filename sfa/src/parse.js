@@ -32,6 +32,9 @@ export function parseAmount(raw, conv) {
   return neg ? -n : n;
 }
 
+/** Dimensions and weights never have thousands separators: a single . or , is the decimal mark, whichever the file uses. */
+export function parseLoose(raw) { const s = String(raw ?? '').trim(); if (!/^\d+(?:[.,]\d{1,6})?$/.test(s)) return null; const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : null; }
+
 /** Picks the number convention of a whole file from its amount column. */
 export function detectConvention(values) {
   let comma = 0, dot = 0;
@@ -126,9 +129,10 @@ export function parseFeePreview(text) {
   const conv = detectConvention(amounts);
   const get = (c, k) => (idx[k] >= 0 ? (c[idx[k]] ?? '').trim() : '');
   const num = (c, k) => { const v = get(c, k); if (v === '') return null; const n = parseAmount(v, conv); return n; };
+  const loose = (c, k) => { const v = get(c, k); return v === '' ? null : parseLoose(v); };
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i].trim()) continue; const c = lines[i].split('\t'); const sku = get(c, 'sku'); if (!sku) { bad++; continue; }
-    rows.push({ line: i + 1, sku, asin: get(c, 'asin'), store: get(c, 'amazon-store'), price: num(c, 'your-price'), longest: num(c, 'longest-side'), median: num(c, 'median-side'), shortest: num(c, 'shortest-side'), dimUnit: get(c, 'unit-of-dimension').toLowerCase(), weight: num(c, 'item-package-weight'), weightUnit: get(c, 'unit-of-weight').toLowerCase(), currency: get(c, 'currency') || null, referralPerUnit: num(c, 'estimated-referral-fee-per-unit'), sizeTier: get(c, 'product-size-tier') || get(c, 'product-size-weight-band') || null, expectedFee: idx['expected-fulfillment-fee-per-unit'] >= 0 ? num(c, 'expected-fulfillment-fee-per-unit') : num(c, 'expected-domestic-fulfilment-fee-per-unit'), expectedFeeColumn: idx['expected-fulfillment-fee-per-unit'] >= 0 ? 'expected-fulfillment-fee-per-unit' : idx['expected-domestic-fulfilment-fee-per-unit'] >= 0 ? 'expected-domestic-fulfilment-fee-per-unit' : null });
+    rows.push({ line: i + 1, sku, asin: get(c, 'asin'), store: get(c, 'amazon-store'), price: num(c, 'your-price'), longest: loose(c, 'longest-side'), median: loose(c, 'median-side'), shortest: loose(c, 'shortest-side'), dimUnit: get(c, 'unit-of-dimension').toLowerCase(), weight: loose(c, 'item-package-weight'), weightUnit: get(c, 'unit-of-weight').toLowerCase(), currency: get(c, 'currency') || null, referralPerUnit: num(c, 'estimated-referral-fee-per-unit'), sizeTier: get(c, 'product-size-tier') || get(c, 'product-size-weight-band') || null, expectedFee: idx['expected-fulfillment-fee-per-unit'] >= 0 ? num(c, 'expected-fulfillment-fee-per-unit') : num(c, 'expected-domestic-fulfilment-fee-per-unit'), expectedFeeColumn: idx['expected-fulfillment-fee-per-unit'] >= 0 ? 'expected-fulfillment-fee-per-unit' : idx['expected-domestic-fulfilment-fee-per-unit'] >= 0 ? 'expected-domestic-fulfilment-fee-per-unit' : null });
   }
   return { ok: true, rows, badRows: bad, convention: conv, columnsPresent: FEE_PREVIEW_COLUMNS.filter((c) => idx[c] >= 0), columnsAbsent: FEE_PREVIEW_COLUMNS.filter((c) => idx[c] < 0) };
 }

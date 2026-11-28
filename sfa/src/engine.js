@@ -69,21 +69,30 @@ export function runAudit(input = {}, userParams = {}) {
   for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || a.file - b.file || a.line - b.line);
 
   // ---- D1 unit-fee steps
-  const steps = [];
+  const steps = []; const lastSegOf = new Map();
   for (const [k, arr] of series) {
     const [sku, desc, cur] = k.split('\u0000');
     if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, reason: `Only ${arr.length} usable ${desc} line(s). At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
-    let seg = [arr[0]]; let level = arr[0].unit; const segs = [];
+    // Robust segmentation: a level is the median of its rows; a new level needs minRun rows near it inside the next 2*minRun rows and none near the old level.
+    const segs = []; let seg = [arr[0]]; const lvl = (rows) => median(rows.map((r) => r.unit)); let level = arr[0].unit;
     let i = 1;
     while (i < arr.length) {
       const x = arr[i];
-      if (within(x.unit, level, p)) { seg.push(x); i++; continue; }
-      // candidate new level: needs minRun consecutive points near x.unit and a real step from the current level
-      let ok = i + p.minRun <= arr.length && isStep(x.unit, level, p);
-      if (ok) for (let j = 1; j < p.minRun; j++) if (!within(arr[i + j].unit, x.unit, p)) { ok = false; break; }
-      if (ok && seg.length >= p.minBase) { segs.push({ level, rows: seg }); seg = [x]; level = x.unit; i++; } else { i++; /* isolated outlier or run too short: not a step, left out of the level */ }
+      if (within(x.unit, level, p)) { seg.push(x); level = lvl(seg); i++; continue; }
+      const win = arr.slice(i, i + 2 * p.minRun);
+      const near = win.filter((y) => within(y.unit, x.unit, p)).length, old = win.filter((y) => within(y.unit, level, p)).length;
+      const ok = isStep(x.unit, level, p) && near >= p.minRun && old === 0 && win.length >= p.minRun && near / win.length >= 0.6;
+      if (ok && seg.length >= p.minBase) {
+        // rows of the new segment: everything from i until the level changes again; stray rows that are not near the level stay in the segment as outliers
+        segs.push({ level, rows: seg }); seg = [x]; level = x.unit; i++;
+        while (i < arr.length) { const y = arr[i]; if (within(y.unit, level, p)) { seg.push(y); level = lvl(seg); i++; continue; }
+          const w2 = arr.slice(i, i + 2 * p.minRun); const n2 = w2.filter((z) => within(z.unit, y.unit, p)).length, o2 = w2.filter((z) => within(z.unit, level, p)).length;
+          if (isStep(y.unit, level, p) && n2 >= p.minRun && o2 === 0 && w2.length >= p.minRun && n2 / w2.length >= 0.6) break; seg.push(y); i++; }
+        continue;
+      }
+      i++; /* stray line or run too short: left out of the level */
     }
-    segs.push({ level, rows: seg });
+    segs.push({ level, rows: seg }); lastSegOf.set(k, segs[segs.length - 1]);
     for (let s = 1; s < segs.length; s++) {
       const prev = segs[s - 1], cur_ = segs[s];
       if (cur_.rows.length < p.minRun) continue;
@@ -137,9 +146,9 @@ export function runAudit(input = {}, userParams = {}) {
       const [sku, desc, cur] = k.split('\u0000'); if (!/perunit/i.test(desc.replace(/[^a-z]/gi, ''))) continue;
       const pr = prevBy.get(sku); if (!pr || pr.expectedFee == null) { unchecked.push({ rule: 'D4', sku, reason: 'This SKU is not in the Fee Preview file or has no expected fee.' }); continue; }
       if (pr.currency && pr.currency !== cur) { unchecked.push({ rule: 'D4', sku, reason: `Currency differs (settlement ${cur}, Fee Preview ${pr.currency}).` }); continue; }
-      const lastSeg = (() => { const lvl = arr[arr.length - 1].unit; const run = []; for (let i = arr.length - 1; i >= 0 && within(arr[i].unit, lvl, p); i--) run.unshift(arr[i]); return run; })();
+      const lastSeg = (lastSegOf.get(k)?.rows) ?? [];
       if (lastSeg.length < p.minRun) { unchecked.push({ rule: 'D4', sku, reason: 'The latest fee level has fewer than ' + p.minRun + ' lines.' }); continue; }
-      const lvl = median(lastSeg.map((x) => x.unit)); const gap = lvl - pr.expectedFee;
+      const lvl = lastSegOf.get(k).level; const gap = lvl - pr.expectedFee;
       if (gap >= Math.max(p.previewTolAbs, pr.expectedFee * p.previewTolPct / 100)) {
         const money = lastSeg.reduce((a, x) => a + x.q * (x.unit - pr.expectedFee), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
         findings.push({ id: `D4:${sku}:${lastSeg[0].day}`, rule: 'D4', kind: 'charged_vs_preview', sku, firstDay: lastSeg[0].day, lastDay: lastSeg[lastSeg.length - 1].day, currency: cur, feeLine: desc, units, orders: new Set(lastSeg.map((x) => x.orderId)).size, baselinePerUnit: r4(pr.expectedFee), newPerUnit: r4(lvl), deltaPerUnit: r4(gap), money: r2(money), title: `${sku}: charged ${fmt(lvl)} per unit, Fee Preview expects ${fmt(pr.expectedFee)}`, formula: `sum over ${lastSeg.length} fee line(s) of units x (per-unit fee charged - Fee Preview ${pr.expectedFeeColumn} ${fmt(pr.expectedFee)}) = ${fmt(money, cur)}`, confidence: 'estimate-based', ...refList(lastSeg, lastSeg[0].file, p.maxRefs), refsFiles: [...new Set(lastSeg.map((x) => x.file))], doesNotProve: NOT_PROVE.D4, assumptions: ['The Fee Preview is an estimate and can be up to 72 hours old (Amazon documentation).', 'Column used: ' + pr.expectedFeeColumn + '. Fees for Pan-European or cross-border (EFN) sales are not compared.'], claimable: true });

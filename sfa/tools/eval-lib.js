@@ -1,15 +1,16 @@
 // Scoring, independent of the engine: compares findings with the generator's fault ledger.
-export function score(report, g, tolPct = 1, tolAbs = 0.02) {
+const dayDiff = (a, b) => (a && b ? Math.abs(Date.parse(a) - Date.parse(b)) / 86400000 : 1e9);
+export function score(report, g, tolPct = 1, tolAbs = 0.02, dateTol = 0, atLeast = false) {
   const res = { tp: {}, fp: {}, fn: {}, fpList: [], fnList: [], confidentFp: 0, confident: 0 };
   const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
   const used = new Set();
-  const moneyOk = (a, b) => Math.abs(a - b) <= Math.max(tolAbs, Math.abs(b) * tolPct / 100);
+  const moneyOk = (a, b) => (atLeast ? a >= 0.8 * b - tolAbs && a <= 4 * b + 1 : Math.abs(a - b) <= Math.max(tolAbs, Math.abs(b) * tolPct / 100));
   const matches = (f, l, rule) => {
     if (f.rule !== rule) return false;
-    if (l.kind === 'other_lump') return f.firstDay === l.firstDay && f.netAmount != null && moneyOk(-f.netAmount, l.money);
-    if (l.kind === 'global') return f.kind === 'schedule_change' && f.firstDay === l.firstDay && (l.skus || []).every((s) => (f.skus || []).includes(s));
+    if (l.kind === 'other_lump') return dayDiff(f.firstDay, l.firstDay) <= dateTol && f.netAmount != null && moneyOk(-f.netAmount, l.money);
+    if (l.kind === 'global') return f.kind === 'schedule_change' && dayDiff(f.firstDay, l.firstDay) <= dateTol && (l.skus || []).every((s) => (f.skus || []).includes(s));
     if (l.kind === 'dim_inflate') return f.sku === l.sku;
-    return f.sku === l.sku && f.firstDay === l.firstDay && (l.money == null || (f.money != null && moneyOk(f.money, l.money)));
+    return f.sku === l.sku && dayDiff(f.firstDay, l.firstDay) <= dateTol && (l.money == null || (f.money != null && moneyOk(f.money, l.money)));
   };
   for (const l of g.ledger) for (const rule of l.detectableBy) {
     const hit = report.findings.find((f, i) => !used.has(i + ':' + rule + ':' + l.id) && matches(f, l, rule));
