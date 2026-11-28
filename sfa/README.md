@@ -16,7 +16,7 @@ Rules D1-D8 are described in docs/SPEC-ADJUSTMENTS.md. Official schema facts and
 
 ## Run
     npm ci && npm test            # test/ui.test.js needs Chrome; a missing Chrome FAILS the test unless SFA_SKIP_UI=1 is set on purpose
-    npm run mutate                # 37 mutations (use: node tools/mutate.mjs 0 5 for a range), each must make the non-browser tests fail
+    npm run mutate                # 38 mutations (use: node tools/mutate.mjs 0 5 for a range), each must make the non-browser tests fail
     node tools/eval.mjs 300       # clean profile; add --noise 0.08 for the noisy profile
     open web/index.html           # any static file server
 
