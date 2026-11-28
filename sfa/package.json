@@ -1,2 +1,13 @@
-{ "name": "settlement-fee-auditor-prototype", "version": "0.0.1", "private": true, "type": "module",
-  "scripts": { "test": "node --test --no-warnings test/*.test.js", "eval": "node tools/eval.mjs" } }
+{
+ "name": "settlement-fee-auditor-prototype",
+ "version": "0.0.1",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "test": "node --test --no-warnings test/*.test.js",
+  "eval": "node tools/eval.mjs"
+ },
+ "devDependencies": {
+  "puppeteer-core": "^25.19.0"
+ }
+}

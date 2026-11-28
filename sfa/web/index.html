@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Settlement Fee Auditor (prototype, synthetic data only)</title>
+<style>
+:root{--ink:#17202a;--mut:#5d6b78;--line:#dde3ea;--ok:#0b7a43;--bad:#b42318;--warn:#8a5a00;--bg:#f6f8fa}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:900px;margin:0 auto;padding:20px 16px 60px}h1{font-size:26px;margin:8px 0}h2{font-size:18px;margin:22px 0 8px}h3{font-size:16px;margin:0 0 6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}.mut{color:var(--mut)}.small{font-size:14px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}.b-warn{background:#fff4dc;color:var(--warn)}.b-ok{background:#e6f4ec;color:var(--ok)}
+label{display:block;font-size:14px;color:var(--mut);margin-top:10px}input[type=text],input[type=number],input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%}
+button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;cursor:pointer}button.alt{background:#fff;color:#2563eb}button.sm{font-size:13px;padding:3px 10px}
+.money{font-weight:700;font-size:20px}code{background:#eef1f4;padding:1px 5px;border-radius:4px}.err{color:var(--bad)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Settlement Fee Auditor <span class="badge b-warn">prototype, synthetic data only</span></h1>
+<p class="mut">Drop your Amazon Flat File V2 settlement report (tab-delimited). The file is read on this page only. The page makes no network request and keeps nothing after you close it.</p>
+<div class="card" id="netcard"><span class="badge b-ok">Stays on this page</span> <span>Network requests made since the page loaded: <b id="netcount">0</b></span>
+<p class="small mut">This page ships a rule (Content-Security-Policy: <code>connect-src 'none'</code>) that makes your browser refuse any network call from it. You can confirm it in your browser's developer tools, Network tab.</p></div>
+<div class="card"><h3>1. Settlement report(s)</h3><input type="file" id="settle" multiple accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values">
+<label>Optional: FBA Fee Preview report (tab-delimited)</label><input type="file" id="preview" accept=".txt,.tsv,.csv,text/plain">
+<label>Optional: your own true dimensions and weight (CSV or tab: sku, longest, median, shortest, dimUnit, weight, weightUnit)</label><input type="file" id="declared" accept=".txt,.tsv,.csv,text/plain,text/csv">
+<p class="small mut">Not a settlement file? Amazon removed the old flat file and XML settlement reports on 2026-11-11. Use Flat File V2.</p>
+<p><button type="button" id="demo" class="alt">Try with SYNTHETIC demo data</button></p></div>
+<div class="card"><h3>2. Optional checks you set yourself</h3>
+<p class="small mut">These numbers are not built in because they are not verified. Enter them with where you found them. Without a source the check does not run.</p>
+<div class="grid"><div><label>Surcharge line text (for example the words in the line description)</label><input type="text" id="s-pat" maxlength="100"></div><div><label>Surcharge rate, %</label><input type="number" id="s-rate" step="0.01" min="0" max="100"></div>
+<div><label>Surcharge starts (date)</label><input type="date" id="s-start"></div><div><label>Where this rate comes from (link or document name)</label><input type="text" id="s-src" maxlength="200"></div>
+<div><label>Claim window you were told, days</label><input type="number" id="w-days" min="1"></div><div><label>Window as of (date)</label><input type="date" id="w-asof"></div>
+<div><label>Where this window comes from</label><input type="text" id="w-src" maxlength="200"></div></div>
+<p><button type="button" id="run">Check my fees</button></p></div>
+<div id="out"></div>
+<p class="small mut">Results are evidence from your own file for your own case. They do not show that Amazon made an error and do not promise any refund.</p>
+</main><script type="module" src="app.js"></script></body></html>
