@@ -15,12 +15,23 @@ Rules D1-D8 are described in docs/SPEC-ADJUSTMENTS.md. Official schema facts and
 - `tools/eval.mjs`: scores engine output against the ledger.
 
 ## Run
-    npm test                      # needs puppeteer-core and Chrome for test/ui.test.js
+    npm ci && npm test            # test/ui.test.js needs Chrome; a missing Chrome FAILS the test unless SFA_SKIP_UI=1 is set on purpose
+    npm run mutate                # 16 mutations, each must make the non-browser tests fail
     node tools/eval.mjs 300       # clean profile; add --noise 0.08 for the noisy profile
     open web/index.html           # any static file server
 
 ## Evidence
-See docs/EVAL-RESULTS.md (clean) and docs/EVAL-RESULTS-NOISY.md. Clean scores only show that the engine agrees with its own generator. The noisy profile is the more honest number. Neither is validated on real Amazon files.
+Headline, SYNTHETIC data only, never run on a real Amazon file: scored against EVERY fault the generator injected (no eligibility filter), the engine found 83.3% (1049/1259). By rule: D1 75.1% (223/297), D3 52.5% (53/101), D4 74.6% (176/236), D5 76.9% (93/121), D2/D6/D7/D8 100%.
+The per-rule 100% in docs/EVAL-RESULTS.md counts only injected faults at or above the detector's own thresholds. The 150 faults below those thresholds are controls: the engine may stay silent on them, and they are reported in the second table of that file, not dropped. Precision is 100% on the clean profile and about 98% for D1 and D4 on the noisy profile (docs/EVAL-RESULTS-NOISY.md). Clean scores show that the engine agrees with its own generator. The noisy profile is the more honest number.
+
+## Data-quality guards (added after an independent verification)
+- Each settlement is added up and compared with the total written in its own summary row. A mismatch (cut-off file, missing rows, changed total, half-unreadable file) puts a warning first on the page, in report.md and in findings.csv, marks the findings from that file "not reliable", and leaves them out of the totals.
+- Unreadable amounts, unreadable dates, ambiguous day/month dates and short lines are counted and shown.
+- Exact duplicate lines are removed only when the settlement adds up to its stated total without them. Otherwise they stay and rule D8 lists them.
+- A near-zero earlier fee (under 10% of the new level) is listed as "verify baseline first", not claimable.
+- Fee reversals on the same order line are deducted from D1, D2 and D4 money.
+- A fee description renamed mid-period is disclosed (the two series are not joined).
+- report.md and findings.csv carry the total and the double-count caveat.
 
 ## Limits, stated plainly
 - Never run on a real Amazon file. Fee-row quantity and date formats are unpublished. The engine assumes per-unit fee = amount / quantity.

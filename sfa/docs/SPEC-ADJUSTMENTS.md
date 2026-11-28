@@ -15,3 +15,12 @@ Everything here is a SYNTHETIC-data prototype. Starting spec: section 6.1 of the
 | D8 | Same order-id, description, amount repeated | Same as spec. Listing only. | Identical lines can be legitimate. |
 | Claim window | Not in D1-D8 | Optional note, computed only from a window and an as-of date the seller types with a source. | 60 days vs 6 months vs 18 months is unverified. |
 | Not built | M05 (DD+7), storage fee check (M10, v2), tier table, prior-snapshot diffing, Date Range report cross-check | Held back, listed in README. | Out of scope or unverifiable. |
+
+## Round 2 additions
+| Area | Change | Reason |
+|---|---|---|
+| All rules | Per-settlement reconciliation against the stated total. Findings from a file that does not add up are marked not reliable and left out of totals. | Truncated or partial files gave confident wrong money. |
+| D1, D2, D4 | Fee reversals on the same order line are deducted. D1 keeps grossMoney. | Refunded fees must not be claimed. |
+| D1 | Baseline under 10% of the new level: confidence "verify baseline first", not claimable. | A near-zero baseline can fake a large overcharge. |
+| Parser | Exact duplicate lines removed only when the stated total confirms it. | Whole-row duplication from a bad merge doubled money. |
+| D1 | Fee description rename disclosed. Series are not joined. | Joining would invent a link Amazon does not publish. |
