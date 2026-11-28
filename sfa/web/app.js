@@ -9,10 +9,22 @@ const tick = () => { $('#netcount').textContent = String(performance.getEntriesB
 try { new PerformanceObserver(tick).observe({ type: 'resource', buffered: false }); } catch { /* refreshed on each action */ } setInterval(tick, 1000);
 let state = { settlements: [], names: [], feePreview: null, declared: null, rulePack: null };
 const readText = async (f) => { if (f.size > 150e6) throw new Error('A file is larger than the 150 MB this page can read.'); return decodeBytes(await f.arrayBuffer()).text; };
-$('#settle').addEventListener('change', async (e) => { state.settlements = await Promise.all([...e.target.files].map(readText)); state.names = [...e.target.files].map((f) => clean(f.name, 80)); });
-$('#preview').addEventListener('change', async (e) => { state.feePreview = e.target.files[0] ? await readText(e.target.files[0]) : null; });
-$('#rulepack').addEventListener('change', async (e) => { state.rulePack = e.target.files[0] ? await readText(e.target.files[0]) : null; });
-$('#declared').addEventListener('change', async (e) => { state.declared = e.target.files[0] ? parseDeclared(await readText(e.target.files[0])) : null; });
+// P1-1: every input handler is wrapped. A failed read clears that input's state, empties the file picker and removes any findings
+// from an earlier run, so the page never shows old findings next to a new file name.
+const clearResults = () => { window.__report = null; out.replaceChildren(); };
+const failInput = (e, key, label) => {
+  if (key === 'settlements') { state.settlements = []; state.names = []; } else state[key] = null;
+  try { e.target.value = ''; } catch { /* some browsers refuse; state is already cleared */ }
+  window.__report = null; out.replaceChildren(el('div', { class: 'card', id: 'inputerr' }, el('h3', { class: 'err' }, 'That file could not be read'), el('p', {}, `${label}: ` + clean(e.__err?.message ?? 'unknown error', 200) + ' The earlier results were cleared. Nothing from this file is in use.')));
+};
+const onInput = (sel, key, label, fn) => $(sel).addEventListener('change', async (e) => {
+  clearResults();
+  try { await fn(e); } catch (err) { e.__err = err; failInput(e, key, label); }
+});
+onInput('#settle', 'settlements', 'Settlement file', async (e) => { const fs = [...e.target.files]; const texts = await Promise.all(fs.map(readText)); state.settlements = texts; state.names = fs.map((f) => clean(f.name, 80)); });
+onInput('#preview', 'feePreview', 'Fee Preview file', async (e) => { state.feePreview = e.target.files[0] ? await readText(e.target.files[0]) : null; });
+onInput('#rulepack', 'rulePack', 'Rule pack file', async (e) => { state.rulePack = e.target.files[0] ? await readText(e.target.files[0]) : null; });
+onInput('#declared', 'declared', 'Declared-tier file', async (e) => { state.declared = e.target.files[0] ? parseDeclared(await readText(e.target.files[0])) : null; });
 function parseDeclared(text) { const lines = text.split(/\r?\n/).filter(Boolean).slice(0, 5001); if (!lines.length) return null; const sep = lines[0].includes('\t') ? '\t' : ','; const head = lines[0].split(sep).map((h) => h.trim()); const idx = (n) => head.indexOf(n); return lines.slice(1).map((l) => { const c = l.split(sep); const g = (n) => (c[idx(n)] ?? '').trim(); return { sku: g('sku'), longest: g('longest'), median: g('median'), shortest: g('shortest'), dimUnit: g('dimUnit'), weight: g('weight'), weightUnit: g('weightUnit') }; }); }
 function download(name, text, type = 'text/csv') { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }, 'Download ' + name); return a; }
 function show(report, settlements) {

@@ -48,3 +48,30 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     await page.close();
   } finally { await browser.close(); server.close(); }
 });
+
+test('P1-1: a failed upload (oversize, unreadable) clears the earlier findings and the stored file, on all four inputs', { timeout: 90000, skip: process.env.SFA_SKIP_UI === '1' && 'skipped on purpose: SFA_SKIP_UI=1' }, async () => {
+  const puppeteer = (await import('puppeteer-core')).default;
+  const server = createServer((req, res) => { const p = new URL(req.url, 'http://x').pathname; const f = p === '/' ? 'web/index.html' : p.slice(1); if (!/^(web|src|gen)\//.test(f) && f !== 'web/index.html') { res.writeHead(404); return res.end(); } try { const body = readFileSync(ROOT + f); res.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); res.end(body); } catch { res.writeHead(404); res.end(); } });
+  await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
+  try {
+    const g = generate({ seed: 51, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }] });
+    const dir = mkdtempSync(tmpdir() + '/sfa-'); const paths = g.files.map((t, i) => { const p = dir + `/s${i}.txt`; writeFileSync(p, t); return p; });
+    const small = dir + '/small.txt'; writeFileSync(small, 'x\n');
+    for (const [sel, mode] of [['#settle', 'size'], ['#settle', 'read'], ['#preview', 'size'], ['#rulepack', 'size'], ['#declared', 'read']]) {
+      const page = await browser.newPage(); await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
+      await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 300)); await page.click('#run');
+      await page.waitForSelector('#out .card .money', { timeout: 20000 });
+      // make the next file fail: either report a size over the limit, or make the read itself reject
+      await page.$eval(sel, (el, mode) => { el.addEventListener('change', () => {}, { once: true }); const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { const l = orig.call(this); return [...l].map((f) => { if (mode === 'size') Object.defineProperty(f, 'size', { value: 151e6 }); else f.arrayBuffer = () => Promise.reject(new Error('read failed')); return f; }); } }); }, mode);
+      await (await page.$(sel)).uploadFile(small); await page.waitForSelector('#inputerr', { timeout: 5000 });
+      const text = await page.$eval('#out', (e) => e.textContent);
+      assert.match(text, /could not be read/, sel + ' ' + mode); assert.ok(!/What this does not prove/.test(text), 'stale findings are gone: ' + sel + ' ' + mode);
+      assert.equal(await page.evaluate(() => window.__report), null);
+      assert.equal(await page.$eval(sel, (e) => e.value), '', 'the file picker is emptied: ' + sel);
+      // a run after a failed settlement upload must not use the earlier file
+      if (sel === '#settle') { await page.click('#run'); const t2 = await page.$eval('#out', (e) => e.textContent); assert.match(t2, /Choose a settlement file first/); }
+      await page.close();
+    }
+  } finally { await browser.close(); server.close(); }
+});
