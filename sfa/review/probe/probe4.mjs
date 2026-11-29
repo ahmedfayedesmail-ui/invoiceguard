@@ -1,0 +1,11 @@
+import { runAudit } from '../../src/engine.js';
+import { findingsCsv, csvCell } from '../../src/export.js';
+const H=['settlement-id','settlement-start-date','settlement-end-date','deposit-date','total-amount','currency','transaction-type','order-id','merchant-order-id','adjustment-id','shipment-id','marketplace-name','amount-type','amount-description','amount','fulfillment-id','posted-date','posted-date-time','order-item-code','merchant-order-item-id','merchant-adjustment-item-id','sku','quantity-purchased','promotion-id'];
+const row=(o)=>{const c=new Array(H.length).fill('');for(const k in o)c[H.indexOf(k)]=String(o[k]);return c.join('\t');};
+const fee=(o)=>{const out=[];for(let i=1;i<=5;i++)out.push(row({'settlement-id':'S1',currency:'EUR','transaction-type':'Order','order-id':o.p+i,'shipment-id':'SH'+i,'marketplace-name':'Amazon.es (SYNTHETIC)','amount-type':'ItemFees','amount-description':'FBAPerUnitFulfillmentFee',amount:o.amt,'fulfillment-id':'AFN','posted-date':o.day,'posted-date-time':o.day+'T10:00:00+00:00','order-item-code':'OIC'+i,sku:o.sku,'quantity-purchased':1}));return out;};
+const file=(total,rows)=>[H.join('\t'),row({'settlement-id':'S1','total-amount':total,currency:'EUR'}),...rows].join('\n')+'\n';
+const t=file('-76.00', [...fee({amt:'-6.20',day:'2026-09-01',p:'O',sku:"=cmd|' /C calc'!A0"}),...fee({amt:'-9.00',day:'2026-09-10',p:'P',sku:"=cmd|' /C calc'!A0"})]);
+const r=runAudit({settlements:[{name:'x.tsv',text:t}]});
+console.log('findings',r.findings.map(f=>[f.rule,f.claimState,f.money,f.sku&&String(f.sku).slice(0,30)]),'totals',JSON.stringify(r.totals?.byCurrency));
+const csv=findingsCsv(r); console.log('csv line:',(csv.split('\n').find(l=>l.includes('cmd'))||'none').slice(0,260));
+console.log('csvCell("=cmd")=',JSON.stringify(csvCell("=cmd|' /C calc'!A0")),' csvCell("+1")=',JSON.stringify(csvCell('+1')),' csvCell("-5")=',JSON.stringify(csvCell('-5')));
