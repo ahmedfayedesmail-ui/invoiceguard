@@ -30,7 +30,7 @@ test('D8: identical lines in two currencies are counted per currency, never toge
 test('D7: unrecognised lines in two currencies are listed per currency', () => {
   const mk = (cur, m, sid, n0) => tsv(run(fees, 'U' + n0, n0, 1, 1, { desc: 'Totally Unknown Fee Name' }), { sid, cur, mk: m });
   const r = two(mk); const d7 = r.findings.filter((f) => f.rule === 'D7' && /description 1/.test(f.title));
-  assert.equal(d7.length, 2); assert.deepEqual(d7.map((f) => f.currency).sort(), ['EUR', 'GBP']); for (const f of d7) assert.equal(f.netAmount, -46);
+  assert.equal(d7.length, 2); assert.deepEqual(d7.map((f) => f.currency).sort(), ['EUR', 'GBP']); for (const f of d7) { assert.equal(f.netAmount, -46); assert.equal(f.lineCount, 1); assert.equal(typeof f.linesWithoutOrderOrSku, 'number'); assert.equal(f.descriptionLabel, 'description 1'); assert.equal(typeof f.amountTypeLabel, 'string'); assert.ok(f.confidenceCode); }
 });
 test('totals never add across currencies and every finding carries exactly one currency', () => {
   const r = two((cur, m, sid, n0) => tsv(run(fees, 'T' + n0, n0, 1), { sid, cur, mk: m }));

@@ -19,6 +19,8 @@ const BASE_REASON = {
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
 };
 
+/** Stable codes for the confidence label. The report branches on the code; the label is presentation. */
+export const CONFIDENCE_CODES = { 'listing only': 'listing_only', 'estimate-based': 'estimate_based', 'pattern': 'pattern', 'depends on your numbers': 'own_numbers', 'depends on your inputs': 'own_inputs', 'depends on your numbers and the rule pack': 'own_numbers_and_pack' };
 /** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
 function decide(f) {
   const reasons = [];
@@ -42,6 +44,7 @@ function decide(f) {
   delete f.proposal;
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
   if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
+  f.confidenceCode = CONFIDENCE_CODES[f.confidence] ?? 'unspecified';
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
 }
 
@@ -71,5 +74,5 @@ export function applyGate(c) {
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
     put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, note: 'claimable is the money of findings the gate set claimable. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. What a seller must still gather before filing is report-side knowledge, not stated here.' } };
+  return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
 }
