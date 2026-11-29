@@ -11,7 +11,7 @@ const BASE_REASON = {
   D2: { listing: ['LISTING_ONLY', 'An account-wide fee change is listed for you to check against Amazon announcements.'] },
   D3: { review: ['NEEDS_REVIEW', 'The dimensions comparison needs a person to check the listing and the Fee Preview.'] },
   D4: { estimate: ['ESTIMATE_ONLY', 'This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows.'] },
-  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: the fee category is set per ASIN and is not in your settlement file. The Fee Preview report may carry it, but we have not verified the column for your store or matched its names to published categories. Listed for your review, not a claim.'] },
+  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: the fee category is set per ASIN and is not in your settlement file. The Fee Preview report may carry it, but we have not verified the column for your store or matched its names to published categories. Listed for your review.'] },
   FR001: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information.'] },
   FR007: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information.'] },
   D7: { listing: ['LISTING_ONLY', 'These lines could not be classified. They are listed so you can look at them.'] },
