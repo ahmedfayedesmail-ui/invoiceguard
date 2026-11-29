@@ -40,7 +40,10 @@ const UNIT = {
   D8: ['rows with an order id', (c, all) => all.filter((x) => x.orderId).length],
 };
 import { plainToken, pl, DEFAULTS } from '../shared.js';
+import { validatePack } from '../../rulepack.js';
+import { isFulfilmentPack } from './pack.js';
 export function buildCoverage(c, findings, stateOf = () => null) {
+  const listed = !Array.isArray(c.input?.rulePack) ? [] : c.input.rulePack.map((x) => { let o = x; if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } } const stores = c.mkts?.length ? c.mkts : ['']; const vs = o && typeof o === 'object' ? [...new Set(c.input.asOf ? [c.input.asOf] : c.all.map((r) => r.day).filter(Boolean))].flatMap((d) => stores.map((m) => validatePack(o, d, [m]))) : []; const ok = vs.some((v) => v.ok); return { o, ok, disp: ok && isFulfilmentPack(o) && (c.health.rulesRun ?? []).includes('D9') ? 'selected' : ok ? 'valid_not_used' : vs.some((v) => v.code === 'PACK_OUT_OF_PERIOD') ? 'out_of_period' : 'held' }; });
   const { all, health } = c; const days = all.map((x) => x.day).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const skus = new Set(all.map((x) => x.sku).filter(Boolean));
   const feeTypes = [...new Set(all.filter((x) => x.cls === 'fba_fee').map((x) => x.desc))].sort();
@@ -71,11 +74,12 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
     // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.
     run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false },
-    packs: (() => { const raw = c.input?.rulePack; if (raw == null || raw === '') return []; let id = null; try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; id = o?.id ? String(o.id).slice(0, 80) : null; } catch { /* unparseable: id stays null */ }
+    packs: (() => { const raw = c.input?.rulePack; if (raw == null || raw === '') return [];
+      if (Array.isArray(raw)) return listed.map((e, i) => ({ id: e.o?.id ? plainToken(String(e.o.id).slice(0, 80), `fee table ${i + 1}`) : null, label: 'Fee table you supplied', disposition: e.disp, usedBy: e.disp === 'selected' ? ['D9'] : [], validFrom: e.ok ? e.o.validFrom ?? null : null, validTo: e.ok ? e.o.validTo ?? null : null, reason: PACK_SENTENCES[e.disp] })); let id = null; try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; id = o?.id ? String(o.id).slice(0, 80) : null; } catch { /* unparseable: id stays null */ }
       if (c.packV?.ok) { const used = (health.rulesRun ?? []).includes('D9'); return [{ id: id == null && !c.packV.pack.id ? null : plainToken(String(c.packV.pack.id || id), 'fee table 1'), label: 'Fee table you supplied', disposition: used ? 'selected' : 'valid_not_used', usedBy: used ? ['D9'] : [], validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, reason: PACK_SENTENCES[used ? 'selected' : 'valid_not_used'] }]; }
       { const d = c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held'; return [{ id: id == null ? null : plainToken(id, 'fee table 1'), label: 'Fee table you supplied', disposition: d, usedBy: [], validFrom: null, validTo: null, reason: PACK_SENTENCES[d] }]; } })(),
     // The packs this run actually reached: loaded, valid for the files' dates, and read by a rule that ran. A pack that was only held is not listed.
-    packsReached: c.packV?.ok && (health.rulesRun ?? []).includes('D9') ? [{ id: c.packV.pack.id, validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, usedBy: ['D9'] }] : [],
-    ...(c.packV?.ok && c.packV.pack.validFrom && c.packV.pack.validTo ? { rulesPeriod: { from: c.packV.pack.validFrom, to: c.packV.pack.validTo } } : {}),
+    packsReached: Array.isArray(c.input?.rulePack) ? listed.filter((e) => e.disp === 'selected').map((e) => ({ id: e.o.id, validFrom: e.o.validFrom ?? null, validTo: e.o.validTo ?? null, usedBy: ['D9'] })) : c.packV?.ok && (health.rulesRun ?? []).includes('D9') ? [{ id: c.packV.pack.id, validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, usedBy: ['D9'] }] : [],
+    ...(Array.isArray(c.input?.rulePack) ? (() => { const r = listed.filter((e) => e.disp === 'selected' && e.o.validFrom && e.o.validTo); return r.length ? { rulesPeriod: { from: r.map((e) => e.o.validFrom).sort()[0], to: r.map((e) => e.o.validTo).sort().pop() } } : {}; })() : c.packV?.ok && c.packV.pack.validFrom && c.packV.pack.validTo ? { rulesPeriod: { from: c.packV.pack.validFrom, to: c.packV.pack.validTo } } : {}),
   };
 }
