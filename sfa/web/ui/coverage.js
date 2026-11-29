@@ -26,8 +26,10 @@ export function coverageEl(report) {
   const unknownP = (packs ?? []).length - used.length - notUsed.length;
   const ran = (rl ?? []).filter(([, r]) => r.ran === true), skipped = (rl ?? []).filter(([, r]) => r.ran === false), unknownR = (rl ?? []).length - ran.length - skipped.length;
   const lbl = (id, r) => (typeof r.label === 'string' && r.label ? r.label : 'Check ' + clean(id, 20)); // the engine's label verbatim; the fallback is a diagnostic
-  const ranLi = ([id, r]) => el('li', {}, el('b', {}, lbl(id, r) + ': '), Number.isSafeInteger(r.examined) && Number.isSafeInteger(r.flagged) ? `${r.examined} examined, ${r.flagged} flagged` : 'ran, but the engine did not give counts');
-  const skipLi = ([id, r]) => el('li', {}, el('b', {}, lbl(id, r) + ': '), r.reasonNotRun ? clean(r.reasonNotRun, 300) : NO_REASON);
+  // perRule[].limits: the engine's own sentences (thresholds, structural blind spots), printed verbatim under the result. Absent or empty prints nothing.
+  const limitsEl = (r) => (Array.isArray(r.limits) && r.limits.some((x) => typeof x === 'string' && x) ? el('ul', { class: 'small mut limits' }, r.limits.filter((x) => typeof x === 'string' && x).map((x) => el('li', {}, clean(x, 400)))) : null);
+  const ranLi = ([id, r]) => el('li', {}, el('b', {}, lbl(id, r) + ': '), Number.isSafeInteger(r.examined) && Number.isSafeInteger(r.flagged) ? `${r.examined} examined, ${r.flagged} flagged` : 'ran, but the engine did not give counts', limitsEl(r));
+  const skipLi = ([id, r]) => el('li', {}, el('b', {}, lbl(id, r) + ': '), r.reasonNotRun ? clean(r.reasonNotRun, 300) : NO_REASON, limitsEl(r));
   return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'), head ? el('p', { id: 'coverage-run' }, head) : null,
     packs ? [group('Fee tables used', used.map(packLi)), group('Fee tables not used, and why', notUsed.map(packLi))] : el('p', { class: 'small' }, 'Which fee tables were used was not stated.'),
     rl ? [group('Checks that ran', ran.map(ranLi)), group('Checks skipped, and why', skipped.map(skipLi))] : el('p', { class: 'small' }, 'Which checks ran was not stated.'),
