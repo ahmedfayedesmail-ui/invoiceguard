@@ -1,0 +1,127 @@
+{
+ "purpose": "Strings that must never appear in seller-facing text. Assert against report, page, email and error text. Case-insensitive. See docs/product/what-we-claim.md for context and the checks that cannot be strings.",
+ "version": 1,
+ "rules": [
+  {
+   "id": "V1",
+   "refusal": 1,
+   "match": "substring",
+   "strings": [
+    "no errors found",
+    "no error found",
+    "your fees are correct",
+    "everything checks out",
+    "all fees verified",
+    "all fees are correct",
+    "fees verified",
+    "fees look correct",
+    "nothing wrong",
+    "no issues found",
+    "all clear",
+    "your fees are fine",
+    "no overcharges found",
+    "you were charged correctly",
+    "charged correctly"
+   ]
+  },
+  {
+   "id": "V2",
+   "refusal": 2,
+   "match": "substring",
+   "strings": [
+    "we recognise all",
+    "we recognize all",
+    "all fee types recognised",
+    "all fee types recognized",
+    "every fee type",
+    "all description",
+    "we know every"
+   ]
+  },
+  {
+   "id": "V4",
+   "refusal": 4,
+   "match": "substring",
+   "strings": [
+    "rates were unchanged",
+    "rates have not changed",
+    "rates never changed",
+    "rates stayed the same",
+    "rates were the same throughout",
+    "unchanged since",
+    "amazon did not change"
+   ]
+  },
+  {
+   "id": "V5",
+   "refusal": 5,
+   "match": "regex_applies_to_marketplaces",
+   "marketplaces": [
+    "ES",
+    "DE"
+   ],
+   "strings": [
+    "days left",
+    "days remaining",
+    "claim by",
+    "deadline is",
+    "expired",
+    "expires on",
+    "still within the window",
+    "outside the window"
+   ],
+   "note": "Allowed only in a sentence that also says the deadline is unconfirmed."
+  },
+  {
+   "id": "V6",
+   "refusal": 6,
+   "match": "substring",
+   "strings": [
+    "surcharge is correct",
+    "surcharge verified",
+    "surcharge to the cent",
+    "surcharge matches exactly",
+    "surcharge is its own line",
+    "surcharge appears as its own line",
+    "separate settlement line"
+   ]
+  },
+  {
+   "id": "V8",
+   "refusal": 8,
+   "match": "substring",
+   "strings": [
+    "referral fees verified",
+    "referral fees are correct",
+    "referral rate is correct",
+    "category rate is correct"
+   ]
+  },
+  {
+   "id": "V9",
+   "refusal": 9,
+   "match": "substring",
+   "strings": [
+    "amazon's threshold",
+    "amazon threshold",
+    "amazon allows a tolerance",
+    "within amazon's tolerance",
+    "immaterial",
+    "negligible"
+   ]
+  },
+  {
+   "id": "V0",
+   "refusal": "all",
+   "match": "substring",
+   "strings": [
+    "guaranteed",
+    "100% accurate",
+    "fully audited",
+    "complete audit",
+    "we checked everything",
+    "we checked all"
+   ]
+  }
+ ]
+}

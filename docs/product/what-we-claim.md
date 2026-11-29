@@ -1,0 +1,39 @@
+# What we claim, and what we refuse to claim
+
+Canonical claims policy for every seller-facing string (report, page, email, error text, test fixtures that render to a seller). Written 2026-11-29 by the rules researcher. The machine-checkable part is docs/product/forbidden-claims.json. Where a refusal cannot be a string test, the reviewer check is given.
+
+## The promise
+
+**A line we did not flag was either consistent with a published rate or was not one we can check, and the report says which.**
+
+Every refusal below follows from this sentence. "Not flagged" never means "correct".
+
+## The allowed sentence (Spanish store; adapt the store, dates and fee types per marketplace)
+
+> We check your fee lines against the fulfilment rates, referral rates and fuel and logistics surcharge rate that Amazon has published for Amazon.es. Our fee tables start on 1 February 2026. We cannot read every fee type in your settlement file, and we flag what we could not check instead of guessing. A line we do not flag was either consistent with a published rate or was not one we can check; the report says which.
+
+Per store, take the start date from the pack validFrom values in sfa/src/rulepack/packs/<store>/ (ES 2026-02-01, DE non-peak 2026-01-15) and the fee types from what the engine reaches, not from the pack list. Describe the source ("published by Amazon, card effective date X") and the limits together, up front, never in a footnote. If a claim needs "probably", cut it.
+
+## Refusals
+
+Each has: the refusal, why, and the check. String tests are in forbidden-claims.json (case-insensitive substring or regex, applied to every language we ship; add translations of each string when a language is added).
+
+1. **No verdict of correctness.** Never say fees are correct, verified, fine, or that no errors were found. Only "no difference from a published rate in the lines we could read". Why: unchecked lines exist. Check: string list (V1).
+2. **No claim to recognise EU settlement fee names.** Amazon publishes no list of settlement description strings for any EU store, and we hold no observed spellings. Matching is by structure. Anything unrecognised is listed as unchecked. Check: reviewer confirms that no seller text names a specific EU description string as "recognised" or "known", and string list (V2).
+3. **No coverage outside our dates.** ES: before 2026-02-01. DE: before 2026-01-15. Also the Jan 15 to 31 envelope rows. Check: report test that a charge dated outside a pack window is shown as "not checked: outside our fee tables" and never as consistent.
+4. **No "Amazon's rates were unchanged".** Cards carry no version string or change log, so reissue cannot be told from republication. Allowed: "we hold fee rules for this period". Check: string list (V4).
+5. **No claim deadline or document list for ES and DE.** The Amazon PDFs show a "remeasure" appeal route only. Say "we have not confirmed your deadline; check Seller Central". No countdown and no "possibly expired" verdict for ES or DE. Check: reviewer opens the ES and DE claim output and finds no deadline, days left or expiry wording unless it states it is unconfirmed (V5).
+6. **No cent-accuracy claim for the fuel and logistics surcharge.** Amazon does not say whether it is its own settlement line or inside the fulfilment line. Test with and without it only. Check: string list (V6).
+7. **No claim that Low-Price FBA, oversize, apparel or grocery weight tables, or peak outside UK and DE were checked, unless the engine reaches them in that run.** Oversize lookup is specified but unreachable. Low-Price needs price and eligibility the file does not carry. Check: coverage text is generated from what the engine reached in the run (a per-run list), never from the pack list; reviewer compares a run where oversize SKUs exist against the output.
+8. **No per-category referral verdict.** D5 is held. Check: report test that referral lines carry the held status (V8).
+9. **No suggestion that our thresholds (5% and 0.10) are Amazon's, or that smaller differences do not matter.** Say the thresholds are ours, and show the total of suppressed differences per currency. A systematic-error detector is not built. Check: string list (V9) and a report test that the suppressed total is shown per currency.
+10. **No decimal-comma amount treated as safe until the parser check passes.** Check: a fixture test with "95,00" and "1.234,56" asserting the parsed number, and a reviewer check that an unparsable amount is "unchecked", never zero.
+
+Also refused, from the same logic:
+- Naming a fee as "overcharged" or "Amazon owes you" without the published rate and its source beside it. Show the rate, the card date and the page.
+- Calling any claim route available where Amazon's US page covers only inaccurate weight or dimensions. D1, D3 and D9 routes are conditional.
+- Using US numbers or the US checklist for an EU store.
+
+## Rule of thumb
+
+Describe the sources and the limits in the same breath, as the first thing a reader meets. Undersell. If a claim needs "probably", cut it.
