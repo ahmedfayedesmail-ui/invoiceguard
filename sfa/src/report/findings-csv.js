@@ -92,6 +92,18 @@ export function findingsCsv(report, opts = {}) {
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
+      if (bucket === 'claimable' && b.claimable.ready && b.claimable.blocked) {
+        // The seller's headline is ready only; blocked is named beside it and is not added in.
+        for (const [part, label] of [['ready', 'ready to claim now'], ['blocked', 'blocked until a seller action; not added to ready']]) {
+          const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
+          r.finding_id = `TOTAL_${part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
+          r[col] = formatMinor(b.claimable[part].minor, cur);
+          r.title = `Total ${label} in ${cur} (${b.claimable[part].count} finding(s))`;
+          r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
+          r.file_data_quality = dq;
+          out.push(csvRow(FINDINGS_HEADER.map((h) => r[h])));
+        }
+      }
     }
   }
   for (const x of resolved.excluded) {
