@@ -9,7 +9,7 @@ const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const FX = fileURLToPath(new URL('./fixtures/', import.meta.url));
 
-test('E-web claim states: ready, blocked and not-claimable findings never look alike', { timeout: 120000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
+test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a live gate run): ready, blocked and not-claimable findings never look alike', { timeout: 120000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
   const puppeteer = (await import('puppeteer-core')).default;
   const server = createServer((req, res) => { const p = new URL(req.url, 'http://x').pathname; const f = p === '/' ? 'web/index.html' : p.slice(1); if (!/^(web|src)\//.test(f)) { res.writeHead(404); return res.end(); } try { res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'text/javascript' }); res.end(readFileSync(ROOT + f)); } catch { res.writeHead(404); res.end(); } });
   await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
