@@ -7,6 +7,7 @@ import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
 import { stateForCode } from './ui/run-states.js';
 import { progressText } from './ui/progress.js';
+import { coverageEl } from './ui/coverage.js';
 import { summaryEl, filingBadge, filingBlockersEl, filingActive } from './ui/filing.js';
 import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
@@ -230,7 +231,7 @@ function show(report, settlements, meta = {}) {
   // biggest problems
   const top = order.filter((f) => ['confirmed', 'needs_review', 'estimate'].includes(tierOf(f))).slice(0, 3);
   if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest problems first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
-  out.append(blindSpotsEl(report)); { const ing = ingestEl(report, rnames()); if (ing) out.append(ing); }
+  out.append(coverageEl(report)); out.append(blindSpotsEl(report)); { const ing = ingestEl(report, rnames()); if (ing) out.append(ing); }
   // controls + list
   const list = el('div', { id: 'findings' }), count = el('p', { class: 'small mut', id: 'fcount', 'aria-live': 'polite' });
   let sortMode = 'money', tierFilter = 'all', q = '';

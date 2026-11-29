@@ -16,3 +16,11 @@ Until these exist the page will say submit-readiness is unknown and will not imp
 
 ## 9. Demo audit fails the bundle's own integrity check (engine/report owners)
 On the synthetic demo, buildBundle refuses: D1 finding 1 cites rows that add to 507.60 but the reversal lines are not cited, and D4 finding 2 states 479.40 against cited rows adding to 507.60. The page shows "Downloads were not built" and lists the issues. This is correct behaviour for the page. Someone must make D1/D4 cite their reversal rows (or fix D4), and the gate must write report.totals.
+
+## 10. Coverage per run (page adapter built against a PROVISIONAL shape)
+The page renders `report.coverage` from the engine per run. It never reads a pack folder. Provisional shape, to be replaced by the engine's own:
+`coverage = { marketplace, asOf, packs: [{ id, label, status: 'used' | 'not_used', text }], checks: [{ id, label, status: 'ran' | 'skipped', text, findingCount? }] }`
+- `text` is the engine's sentence (why a pack was not used: not held, out of period, no matching rate, could not be selected; why a check was skipped: no data). Shown as it arrives.
+- `findingCount` is optional. The page prints "N flagged. Not flagged does not mean correct." only when it is given. It never counts findings itself.
+- Absent coverage prints "This run did not say which fee tables or checks it used", not a list. Unknown statuses are counted and not listed as used or checked.
+- The same structure should feed the markdown report so both agree.
