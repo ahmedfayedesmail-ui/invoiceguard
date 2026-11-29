@@ -38,12 +38,18 @@ function windowPassed(f, generatedAt) {
   const gen = String(generatedAt ?? '').slice(0, 10);
   return ISO_DAY.test(String(d.date ?? '')) && ISO_DAY.test(gen) && d.date < gen;
 }
+// The words for each routeStatus. They are fixed here, say only what the pages we hold state, and never promise payment.
+export const ROUTE_LABELS = Object.freeze({
+  loaded: 'Route stated in the Amazon pages we hold',
+  not_found: 'No route found in the Amazon pages we hold',
+  unstated: 'Route not checked for this store',
+});
 export function withFilingAxis(f, ctx = {}) {
-  const { submitState: _s, submitBlockers: _b, filingState: _fs, filingBlockers: _fb, routeStatus: _rs, ...rest0 } = f;
+  const { submitState: _s, submitBlockers: _b, filingState: _fs, filingBlockers: _fb, routeStatus: _rs, routeLabel: _rl, ...rest0 } = f;
   // routeStatus is set here with the filing axis and nowhere else: loaded (a route is stated), not_found (we looked, found none),
   // unstated (we do not say: an unverified store, an unknown marketplace, or a finding with no money figure). The page prints this field.
   const cl = claimChecklist(rest0, { marketplace: rest0.marketplace });
-  const rest = { ...rest0, routeStatus: cl.routeStatus };
+  const rest = { ...rest0, routeStatus: cl.routeStatus, routeLabel: ROUTE_LABELS[cl.routeStatus] ?? ROUTE_LABELS.unstated };
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
   if (windowPassed(rest, ctx.generatedAt)) return { ...rest, filingState: 'past_window', filingBlockers: reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_')).map((r) => ({ code: r.code, text: r.text ?? '' })) };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
