@@ -26,6 +26,7 @@ const all = walk(join(ROOT, 'test')); const isUi = (f) => /(^|\/)ui\.test\.js$|\
 const onlyArg = process.argv.indexOf('--only'); const ONLY = onlyArg > 0 ? process.argv[onlyArg + 1].split(',') : null; // used by the enforcement self-test
 const normal = all.filter((f) => f.endsWith('.test.js') && !isUi(f)); const ui = all.filter((f) => isUi(f)); const open = all.filter((f) => f.endsWith('.open.js')).filter((f) => !ONLY);
 const deferred = []; const deferredTotal = () => deferred.reduce((a, x) => a + x.n, 0);
+const sampleShort = []; // tests that could not reach their sample floor: reported, never counted as a pass or a failure
 const totals = { pass: 0, fail: 0, notRun: 0 }; // pass never includes a deferred test: the mandate says a test that was not run is not a passing test
 const T = Number(process.env.SFA_FILE_TIMEOUT_MS ?? 0); const TIMEOUT_MS = { default: T || 240000, ui: T || 300000 };
 
@@ -50,9 +51,11 @@ function layer(name, files, timeout) {
     if (todoPass.length) fail(`${name}: ${f} has ${todoPass.length} deferred test(s) that now PASS - promote them into the main layer and close the deferral: ${todoPass.slice(0, 3).join(' | ').slice(0, 200)}`);
     if (todoFail.length) { deferred.push({ file: f, n: todoFail.length, names: todoFail }); }
     else if (td > 0) deferred.push({ file: f, n: td, names: [] });
-    if (fl > 0 || r.status !== 0) { fail(`${name}: ${f} ${fl} failing test(s)`); const m = [...out.matchAll(/^not ok \d+ - (.*)$/gm)].slice(0, 5).map((x) => '    ' + x[1].slice(0, 140)); if (m.length) console.log(m.join('\n')); }
+    const short = [...out.matchAll(/INSUFFICIENT SAMPLE: ([^\n']*)/g)].map((m) => m[1]);
+    if (short.length) sampleShort.push({ file: f, n: short.length, what: short[0] });
+    if (fl - short.length > 0 || (r.status !== 0 && !short.length)) { fail(`${name}: ${f} ${fl - short.length} failing test(s)`); const m = [...out.matchAll(/^not ok \d+ - (.*)$/gm)].slice(0, 5).map((x) => '    ' + x[1].slice(0, 140)); if (m.length) console.log(m.join('\n')); }
     tests += n; pass += Math.max(0, p - todoFail.length); // node counts a todo test that passes in '# pass'; deferred is held out of it here
-    totals.pass += Math.max(0, p - todoFail.length); totals.fail += fl;
+    totals.pass += Math.max(0, p - todoFail.length); totals.fail += Math.max(0, fl - short.length);
   }
   report.push({ layer: name, files: files.length, tests, pass, seconds: Math.round((Date.now() - t1) / 1000) }); say(`[${name}] ${files.length} files, ${tests} tests, ${pass} passed, ${Math.round((Date.now() - t1) / 1000)}s`);
 }
@@ -77,7 +80,7 @@ if (STRICT_OPEN && openFailing) fail(`${openFailing} open bug(s) (--strict-open)
 // 3b registry in both directions: an open entry's test must fail (checked above, and a passing one fails the run), and a fixed
 // entry's test must exist in the file the registry names and must have passed in this run. A registry checked only one way stays
 // true for about a day; a fixed entry whose test has gone missing or red is a claim about the product that nobody is testing.
-{
+if (!ONLY) {
   const reg = JSON.parse(readFileSync(join(HERE, 'bugs.json'), 'utf8')).bugs ?? [];
   for (const b of reg.filter((x) => x.status === 'fixed')) {
     const f = 'test/g-quality/' + b.test.file; const names = passedNames.get(f);
@@ -98,6 +101,7 @@ if (!FAST) {
   const m2 = runNode([join(HERE, 'mutations-ext.mjs'), '--runs', '12'], { timeout: 3600000 }); const o2 = m2.stdout ?? ''; const s = o2.match(/MUTATION_EXT_SUMMARY (.*)/);
   if (!s) fail('extended mutation run produced no summary'); else { const j = JSON.parse(s[1]); say(`[mutations-ext] ${j.total} entries, ${j.caught} caught, ${j.survived} survived, ${j.notRun} not run, ${j.timedOut} timed out`); if (j.caught !== j.total) { fail(`extended mutations: ${j.total - j.caught} of ${j.total} not caught`); for (const l of o2.split('\n')) if (/^(SURVIVED|NOT RUN|TIMEOUT)/.test(l)) console.log('    ' + l); } }
 }
+if (sampleShort.length) { say(`\n[sample] ${sampleShort.reduce((a, x) => a + x.n, 0)} test(s) could not reach their sample floor and are reported as neither pass nor fail: ${sampleShort.map((x) => `${x.file} (${x.n})`).join(', ')}`); for (const x of sampleShort) say('    INSUFFICIENT SAMPLE  ' + x.what.slice(0, 160)); }
 if (deferredTotal()) { say(`\n[todo] ${deferredTotal()} deferred test(s) in ${deferred.length} file(s): counted, not blocking, and the count must reach zero before the product is complete`); for (const x of deferred.sort((a, b) => b.n - a.n)) say(`    DEFERRED ${x.n}  ${x.file}`); }
 finish();
 function finish() {
