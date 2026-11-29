@@ -77,6 +77,13 @@ test('C8 only known fulfilment fee lines are looked at; a step on any other line
   assert.equal(v.line, false); assert.equal(v.explained.length, 0); assert.equal(v.held.length, 0);
 });
 
+test('C17 a change published AFTER the step day cannot explain, hold or annotate it, and one long before the step is out of the window too', () => {
+  const at = (day) => eventsFor({ markets: ['US'], day, pct: 3.5, desc: 'FBAPerUnitFulfillmentFee' });
+  const on = at('2026-04-17'); assert.equal(on.explained.length, 1, 'control: the same step on the publish date is explained');
+  for (const day of ['2026-04-16', '2026-04-10']) { const v = at(day); assert.equal(v.explained.length, 0, day); assert.equal(v.held.length, 0, day); assert.equal(v.mismatched.length, 0, day); }
+  const late = at(`2026-${String(4 + 3).padStart(2, '0')}-17`); assert.equal(late.explained.length, 0); assert.equal(late.held.length, 0);
+});
+
 test('C9 end to end, the red-team cases: a step the published change cannot explain is needs_review (never claimable) with its own code and number; a step inside the tier range is held; a fuel surcharge mismatch is reported without any size reason', () => {
   const go = (fees, o, day, fix) => { const lines = [...run(rep(fees[0], 10), 'S1', 0, 1), ...run(rep(fees[1], 10), 'S1', 100, day)]; if (fix) for (const l of lines) { l['posted-date'] = l['posted-date'].replace('2026-10-', fix); l['posted-date-time'] = l['posted-date-time'].replace('2026-10-', fix); } return runAudit({ settlements: [tsv(lines, o)] }).findings.find((f) => f.rule === 'D1'); };
   const A = go([2.9, 3.2], { mk: 'Amazon.de' }, 15), B = go([2.9, 4.5], { mk: 'Amazon.de' }, 15), C = go([3, 3.5], { mk: 'Amazon.com', cur: 'USD' }, 19, '2026-04-');
