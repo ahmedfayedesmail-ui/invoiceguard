@@ -76,7 +76,7 @@ export function deriveTotals(report) {
     if (bucket === 'claimable' && hasMoney) { addClaimable(byCurrency[cur], toMinor(f.money, cur), f); continue; }
     if (bucket && hasMoney) { add(byCurrency[cur][bucket], toMinor(f.money, cur)); continue; }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
-    excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no claimable figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
+    excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no claimable figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
   }
   return { byCurrency, excluded, source: 'findings' };
 }

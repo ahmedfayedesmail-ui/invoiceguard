@@ -22,7 +22,7 @@ import { TOOL } from './version.js';
 const utf8 = (s) => new TextEncoder().encode(String(s));
 
 const WHAT = {
-  'findings.csv': 'Every finding: claim state, reason codes, the figure in its own currency, the rows cited and the next step. Totals sit in their own columns at the end.',
+  'findings.csv': 'Every finding: state, reason codes, the figure in its own currency, the rows cited and the next step. Totals sit in their own columns at the end.',
   'next-steps.csv': 'One row per finding: what to ask for, what to attach, the deadline if a sourced window exists, and paste-ready text.',
   'report.md': 'The same numbers in reading order, with the limits of each finding next to it.',
   'report.json': 'The audit report plus export annotations, for a program or an accountant\'s tool.',

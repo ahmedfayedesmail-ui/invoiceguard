@@ -66,6 +66,8 @@ export function coverageStructure(report, book) {
     rowsSkipped: n(c.rowsSkipped),
     skippedByFile: (Array.isArray(c.rowsSkippedByFile) ? c.rowsSkippedByFile : []).filter((x) => Number.isInteger(x?.file) && x.file >= 0 && isInt(x.total)).map((x) => ({ label: nm(x.file), total: x.total, reasons: Object.fromEntries(Object.keys(SKIP_REASON).filter((k) => isInt(x[k]) && x[k] > 0).map((k) => [k, x[k]])) })),
     dateRange: dr,
+    // The engine's sentences about limits that apply across every check (what its same-charge guard can and cannot see). Printed as given.
+    gateLimits: Array.isArray(c.gateLimits) ? c.gateLimits.filter((x) => typeof x === 'string' && x.trim()).map((x) => mdText(x, 400)) : [],
     rulesPeriod: rp(c.rulesPeriod),
     distinctSkus: n(c.distinctSkus),
     skusWithEnoughData: n(c.skusWithEnoughData),
@@ -124,6 +126,7 @@ export function coverageLines(report, book) {
     // A check with limits never reads as clean on a zero count: its limits are printed on the same line, after the count.
     L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}${r.limits.length ? ` Limits of this check: ${r.limits.join(' ')}` : ''}`);
   }
+  if (c.gateLimits.length) L.push(`- Limits that apply across the checks: ${c.gateLimits.join(' ')}`);
   for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);
   return L;
 }

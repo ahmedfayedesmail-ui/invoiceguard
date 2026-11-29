@@ -130,12 +130,17 @@ export function reportMarkdown(report, opts = {}) {
       { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
       if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim()) ? `, ${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim())}` : ''}`.trim());
-      if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'never counted as claimable'})`.trim());
+      if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'an estimate, never counted in any total'})`.trim());
       if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
       if (f.units != null) L.push(`- Units affected: ${f.units}`);
       if (f.orders != null) L.push(`- Orders affected: ${f.orders}`);
       L.push(`- Confidence: ${mdText(f.confidence ?? '', 80)}`);
       for (const cl of packCitationLines(f)) L.push(`- ${mdText(cl, 700)}`);
+      // The gate names the finding that already counts a shared line (overlapsWith). It prints as that finding's position in this report, never as the id.
+      if (typeof f.overlapsWith === 'string' && f.overlapsWith) {
+        const at = findings.findIndex((x) => x?.id === f.overlapsWith);
+        L.push(at >= 0 ? `- This finding and finding ${at + 1} point at the same charge line. Finding ${at + 1} is the one counted; this one is held and not added again.` : '- This finding and another finding point at the same charge line. The other one is counted; this one is held and not added again. The other finding is not in this report, so it cannot be named here.');
+      }
       L.push(`- Formula: ${mdText(f.formula, 700)}`);
       L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} ${nounFor(f.refsTotal ?? (f.refs ?? []).length, 'line')}${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
       if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);

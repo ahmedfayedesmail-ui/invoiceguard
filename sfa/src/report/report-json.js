@@ -1,6 +1,7 @@
 // report.json: the audit report itself, without any raw file text, plus the export annotations a
 // reader needs to follow it (claim state, reason codes, normalised refs, next step, and how far
 // each number could be rebuilt from the rows it cites).
+import { titleText } from './text.js';
 import { blindSpotsOf } from './blindspots.js';
 import { exportView, rankInCurrency } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
@@ -28,6 +29,8 @@ export function reportJson(report, ctx = {}) {
     return {
       ...f,
       rank,
+      // The title is composed from file text (SKU, order id, a quoted description). It goes through the one sanitiser, like every other output.
+      title: titleText(f, rank),
       rankInCurrency: inCur[i],
       claimState: state,
       reasons: reasonCodesOf(f),
