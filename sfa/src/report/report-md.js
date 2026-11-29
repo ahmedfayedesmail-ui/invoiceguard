@@ -41,7 +41,7 @@ export function reportMarkdown(report, opts = {}) {
   const part = partialInfo(report, opts.book);
   if (part.partial) {
     L.push('## Partial run: read this before any number', '');
-    L.push(mdText(part.sentence, 700));
+    L.push(mdText(part.sentence, 1400));
     for (const n of part.notRead) if (n.error) L.push(`- ${mdText(n.name, 60)}: ${mdText(n.error, 240)}`);
     L.push('');
   }

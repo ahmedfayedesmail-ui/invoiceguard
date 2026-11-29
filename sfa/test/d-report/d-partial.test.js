@@ -47,3 +47,21 @@ test('report.json passes the engine ingest fields through unchanged, nulls kept,
   const j2 = JSON.parse(dec(ents2, 'report.json'));
   for (const k of ['encodings', 'partial', 'filesNotRead', 'ingestSummary']) assert.ok(!(k in base.report) ? !(k in j2) : true, `${k} invented`);
 });
+
+test('rows the reader left out make the run partial, per file with the reason, beside every total', async () => {
+  const { fixture, GEN_AT } = await import('./d-helpers.js');
+  const { buildBundle, readZip } = await import('../../src/report/index.js');
+  const base = fixture({});
+  const r = { ...base.report, health: { ...base.report.health, files: (base.report.health.files ?? []).map((f, i) => (i === 0 ? { ...f, skipped: { badAmount: 3, badDate: 0, ambiguousDate: 1, shortLine: 0 } } : f)) } };
+  assert.ok((r.health.files ?? []).length > 0, 'vacuous: the fixture has no file health');
+  const ents = readZip((await buildBundle(r, { generatedAt: GEN_AT, sources: base.sources })).zip);
+  const d = (n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
+  const md = d('report.md');
+  assert.match(md, /PARTIAL READ: .*3 row.{1,4}s.{1,4} with an amount that could not be read, 1 row.{1,4}s.{1,4} with a date that could be read two ways/);
+  const lines = md.split('\n'); const cur = lines.filter((l) => /^- [A-Z]{3}: /.test(l) && /found in|worth chasing|nothing claimable/.test(l));
+  assert.ok(cur.length, 'vacuous: no currency line');
+  assert.ok(md.indexOf('PARTIAL READ') < md.indexOf('## What was read'), 'the statement sits above the figures');
+  assert.match(d('findings.csv'), /PARTIAL READ/);
+  const clean = { ...base.report, health: { ...base.report.health, files: base.report.health.files.map((f) => ({ ...f, skipped: { badAmount: 0, badDate: 0, ambiguousDate: 0, shortLine: 0 } })) } };
+  assert.doesNotMatch(new TextDecoder().decode(readZip((await buildBundle(clean, { generatedAt: GEN_AT, sources: base.sources })).zip).find((e) => e.name === 'report.md').bytes), /PARTIAL READ/);
+});
