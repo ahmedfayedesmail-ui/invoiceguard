@@ -1,11 +1,10 @@
 // EU/UK oversize and selected-category FBA fulfilment fee lookup (spec: docs/research/eu-oversize-lookup-spec.md).
 // Every number comes from src/oversize/data/*.json. Where the card does not decide, the answer is held_conflict or not_auditable, never a guess.
 // Pure and synchronous. Exact arithmetic (BigInt rationals), so a cent boundary is never decided by float noise.
-import { readFileSync } from 'node:fs';
+import { EU_OVERSIZE_DATA, OVERSIZE_SUPPLEMENT } from './data.js';
 
-const load = (n) => JSON.parse(readFileSync(new URL('./data/' + n, import.meta.url), 'utf8'));
-export const DATA = load('eu-oversize-and-selected-categories.json');
-export const SUPP = load('supplement.json');
+export const DATA = EU_OVERSIZE_DATA;
+export const SUPP = OVERSIZE_SUPPLEMENT;
 const P6 = DATA['oversizeLocalPanEU_effective_2026-11-02_page6'];
 const P7 = DATA['oversizeLocalPanEU_page7_nonpeak_and_peak'];
 const S8 = DATA['selectedCategoriesLocalPanEU_page8_nonpeak'];
