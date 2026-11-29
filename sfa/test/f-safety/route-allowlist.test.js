@@ -42,3 +42,23 @@ for (const [label, dom] of [['ES', 'Amazon.es'], ['DE', 'Amazon.de'], ['IT', 'Am
     }
   });
 }
+
+// S9b: the guard must hold per rule, by construction, and an absent marketplace must select the restrictive branch.
+import { nextStep } from '../../src/report/next-step.js';
+import { read } from './helpers.js';
+const ACTION_RULES = [...read('src/report/next-step.js').match(/const ACTIONS = \{[\s\S]*?\n\};/)[0].matchAll(/^  (D\d+):/gm)].map((m) => m[1]);
+const step = (rule, mk) => nextStep({ rule, sku: 'SKU1', marketplace: mk, money: 1, currency: 'EUR', claimState: 'claimable', firstDay: '2026-01-01' }, { rank: 1, state: 'claimable', fileNames: ['a.txt'], marketplace: mk });
+const printsRoute = (o) => !!o.claimType || o.attach.length > 0 || /What I am asking for:|Attached: /.test(o.paste) || !/not verified|no filing step/i.test(o.action);
+test('S9b sanity: every rule with an action is covered, and the researched store prints for each (control)', () => {
+  assert.ok(ACTION_RULES.length >= 9, 'rules found: ' + ACTION_RULES.join(','));
+  for (const rule of ACTION_RULES) assert.ok(printsRoute(step(rule, 'US')), `control: ${rule} prints nothing for the researched store`);
+});
+for (const mk of ['ES', 'DE', 'IT', 'FR', 'UK', 'NL', 'SE', 'PL', 'BE', 'IE', 'XX', 'ZZZ', 'bad value!', '']) {
+  test(`S9b every rule prints nothing for the unverified or unknown marketplace "${mk}"`, () => {
+    for (const rule of ACTION_RULES) assert.ok(!printsRoute(step(rule, mk)), `${rule} prints a route for "${mk}"`);
+  });
+}
+test('S9b fail closed: with no marketplace at all (undefined, null, empty) no rule prints a route, on any path', () => {
+  for (const mk of [undefined, null, '']) for (const rule of ACTION_RULES) assert.ok(!printsRoute(step(rule, mk)), `${rule} prints a route when the marketplace is ${JSON.stringify(mk)}`);
+  for (const rule of ACTION_RULES) { const o = nextStep({ rule, sku: 'SKU1', money: 1, currency: 'EUR', claimState: 'claimable' }, { rank: 1, state: 'claimable', fileNames: ['a.txt'] }); assert.ok(!printsRoute(o), `${rule} prints a route when no marketplace input exists`); }
+});
