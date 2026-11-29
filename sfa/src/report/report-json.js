@@ -8,6 +8,7 @@ import { claimStateOf, reasonCodesOf } from './state.js';
 import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
 import { reproduceFinding, reproducibilityMinor } from './reproduce.js';
 import { nextStep } from './next-step.js';
+import { limitsFor } from './limits.js';
 import { partialInfo } from './partial.js';
 import { TOOL } from './version.js';
 
@@ -34,6 +35,7 @@ export function reportJson(report, ctx = {}) {
       refs,
       evidenceFile: `evidence-${rank}.csv`,
       caseTextFile: `case-text-${rank}.txt`,
+      limits: limitsFor(f.rule).map((l) => ({ id: l.id, text: l.text, check: l.check })),
       nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [] }),
       reproducibility: reproduceFinding(f, { book, refs }),
     };

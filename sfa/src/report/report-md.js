@@ -10,6 +10,7 @@ import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
+import { limitsFor, limitLine } from './limits.js';
 import { partialInfo } from './partial.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
@@ -81,6 +82,13 @@ export function reportMarkdown(report, opts = {}) {
   if (opts.totalsSource) L.push(`- Totals source: ${opts.totalsSource}`);
   L.push('- ' + NOT_REFUND, '');
 
+  const ruleSet = [...new Set(findings.map((f) => f?.rule))];
+  const lim = [...new Map(ruleSet.flatMap((r) => limitsFor(r)).map((l) => [l.id, l])).values()];
+  if (lim.length) {
+    L.push('## Limits of the size and weight findings', '');
+    for (const l of lim) L.push('- ' + mdText(limitLine(l), 600));
+    L.push('');
+  }
   if (report?.ok !== false) {
     L.push('## Findings', '');
     if (!findings.length) {

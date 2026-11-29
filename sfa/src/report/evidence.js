@@ -8,6 +8,7 @@ import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, submitStateOf, submitBlockerCodes } from './state.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep as deriveNextStep } from './next-step.js';
+import { limitsFor, limitLine } from './limits.js';
 import { partialInfo } from './partial.js';
 import { comparisonRows, ROLE, ROLE_TEXT } from './comparison.js';
 
@@ -95,6 +96,7 @@ export function caseText(report, finding, book, opts = {}) {
   else if (extra && state === 'advisory') t.push(`Cost observation, not an amount to claim (advisory): ${extra} ${finding.currency ?? ''}`.trim());
   else if (extra) t.push(`Estimate, not claimable (${state}): ${extra} ${finding.currency ?? ''}`.trim());
   else t.push('Money figure: none calculated for this finding.');
+  for (const l of limitsFor(finding.rule)) t.push(`Limit: ${limitLine(l)}`);
   t.push(`How it is calculated: ${clean(finding.formula, 600)}`);
   const shown = refs.length;
   const total = finding.refsTotal ?? shown;
