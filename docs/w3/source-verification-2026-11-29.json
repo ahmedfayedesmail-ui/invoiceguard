@@ -809,5 +809,43 @@
    "authorship and posting dates are unauthenticated labels; sourceDate values were not independently verified"
   ],
   "unchanged": "ES SAFE-T conflict (60 days vs 7 days) stays HELD; both statements exist in the sources"
- }
+ },
+ "usForumChecks": [
+  {
+   "pack": "us/aged-inventory-surcharge-partial",
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/85f60e98-f93c-48fe-bee7-07917616f827",
+   "result": "all 8 age bands and rates found verbatim (181-210 $0.50, 211-240 $1.00, 241-270 $1.50, 271-300 $5.45, 301-330 $5.70, 331-365 $5.90, 366-455 $6.90 or $0.30 per unit, 456+ $7.90 or $0.35 per unit), 'Effective January 16, 2026'",
+   "author": "label Angie_Amazon, '10 months ago' (relative)",
+   "notDone": [
+    "pack says 'top two bands verified twice': the second source is the help page G201411300 (zh_CN), an unreadable shell; the other forum post f3fa3211 (News_Amazon, '2026 Updates') does not contain these figures. So only one readable source exists for every band.",
+    "pack validFrom 2026-01-15 vs post 'January 16, 2026': one-day gap already in pack notes"
+   ]
+  },
+  {
+   "pack": "us/fuel-logistics-surcharge",
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/7cbc0233-ee5b-4359-978a-dee7cad5c6f4",
+   "result": "3.5% from April 17, 2026 on FBA US and Canada and Remote Fulfillment with FBA; May 2, 2026 for Buy with Prime US and MCF; applied to fulfillment fees",
+   "author": "label News_Amazon, 'updated by moderator 8 months ago'"
+  },
+  {
+   "pack": "us/fuel-logistics-surcharge",
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/3e31fbb7-04e0-4ed4-873e-f74b1052e2ff",
+   "result": "'The 3.5% fuel and logistics-related surcharge will apply on top of holiday peak fulfillment fees'; peak increase averaging $0.32 per unit",
+   "author": "label News_Amazon, '5 months ago'; pack cites it as dated 2026-07-07, not checkable"
+  },
+  {
+   "pack": "us/fuel-logistics-surcharge",
+   "url": "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027",
+   "result": "'The FBA fuel and logistics surcharge remains unchanged' and Amazon will keep reviewing it. This is an aboutamazon.com page, the most reliable source of the four. It does not state 3.5%."
+  },
+  {
+   "pack": "us/fuel-logistics-surcharge",
+   "url": "https://supplychain.amazon.com/docs/2026-peak-card",
+   "result": "3.5% surcharge on MCF fulfillment fees (not FBA)"
+  },
+  {
+   "claim": "no Amazon source for 4.1% was found",
+   "status": "absence claim, I found no 4.1% in the two fuel posts read; not proven"
+  }
+ ]
 }
