@@ -23,8 +23,11 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     row.cleanOrEmpty = row.ran && fs.length === 0 && rule === 'D5' ? 'ran, nothing flagged (the referral category is not in a settlement file, so this rule can only hold, never clear)' : row.ran && fs.length === 0 ? (row.examined > 0 ? 'checked, nothing flagged' : row.examined === 0 ? 'nothing to check' : 'ran, nothing flagged') : null;
     return row;
   });
+  const skipOf = (f) => { const s = f.skipped ?? {}; const total = (s.badAmount || 0) + (s.badDate || 0) + (s.ambiguousDate || 0) + (s.shortLine || 0) + (s.longLine || 0); return { file: f.file, ...s, total }; };
+  const rowsSkippedByFile = health.files.map(skipOf).filter((x) => x.total > 0);
   return {
     filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
+    rowsSkipped: rowsSkippedByFile.reduce((a, x) => a + x.total, 0), rowsSkippedByFile, // rows a file could not read, with reasons: no silent data loss
     dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
     distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
   };

@@ -62,7 +62,7 @@ export function blindSpotsOf(report, opts = {}) {
   (h.files ?? []).forEach((f, i) => {
     const label = fileLabel(f?.file ?? i);
     const s = f?.skipped ?? {};
-    const parts = [['badAmount', 'rows with an amount that could not be read'], ['badDate', 'rows with a date that could not be read'], ['ambiguousDate', 'rows with a date that could be read two ways'], ['shortLine', 'lines with too few cells']].filter(([k]) => s[k] > 0);
+    const parts = [['badAmount', 'rows with an amount that could not be read'], ['badDate', 'rows with a date that could not be read'], ['ambiguousDate', 'rows with a date that could be read two ways'], ['shortLine', 'lines with too few cells'], ['longLine', 'lines with too many cells (shifted columns)']].filter(([k]) => s[k] > 0);
     if (parts.length) out.push(spot(`ROWS_SKIPPED:${label}`, 'high', `${label}: ${parts.map(([k, w]) => `${s[k]} ${w}`).join(', ')} were skipped and are not in any total.`, 'A row the reader cannot interpret is left out rather than guessed.', 'Check those lines in the original file, or download the report again.'));
     if (f?.truncated) out.push(spot(`ROWS_TRUNCATED:${label}`, 'high', `${label} was cut off at the row limit: rows after it were not checked.`, 'The file is longer than the audit reads.', 'Split the period into smaller settlement reports.'));
     if (f?.collapsedDuplicates > 0) out.push(spot(`ROWS_COLLAPSED:${label}`, 'low', `${label}: ${f.collapsedDuplicates} repeated row(s) were collapsed.`, 'Identical repeated settlement rows can come from a file uploaded twice.', 'Check that the file was not uploaded twice.'));
