@@ -7,7 +7,7 @@ export function ingestText(v) {
   let t = String(v ?? '');
   t = t.replace(/Columns not in the known list were ignored: ([^]*?)\.$/, (m, list) => `Columns not in the known list were ignored: ${list.split(', ').map((c, i) => plainToken(c, `column ${i + 1}`)).join(', ')}.`);
   t = t.replace(/"([^"]*)"/g, (m, inner) => `"${plainToken(inner, 'a value from your file')}"`);
-  t = t.replace(/(\d+) ((?:\w+ )?\w+)\(s\)/g, (m, n, w) => `${n} ${Number(n) === 1 ? w : w + 's'}`);
+  t = t.replace(/(\d+) ((?:\w+ ){0,2}\w+)\(s\)/g, (m, n, w) => `${n} ${Number(n) === 1 ? w : w + 's'}`);
   return t;
 }
 
@@ -73,7 +73,7 @@ export function loadFiles(c) {
       (health.encodings ??= []).push(enc);
       for (const i of enc.issues) health.dataQuality.push(`file ${fi + 1}: ${i.message}`.trim());
       if (d && enc.encoding && !/^utf-?8$/i.test(enc.encoding)) health.dataQuality.push(`file ${fi + 1} was read as ${enc.encoding}${enc.guessed ? ' (detected from the bytes, not stated by the file)' : ''}.`);
-      (health.ingest ??= []).push({ file: fi, items: describeSettlement(r) }); }
+      (health.ingest ??= []).push({ file: fi, items: describeSettlement(r).map((it) => (it && typeof it.text === 'string' ? { ...it, text: ingestText(it.text) } : it)) }); }
     { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = effective[fi] ?? r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
       const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
       if (sk) dq.push(`${F}: ${sk} of ${pl(st.dataLines - st.blank - st.summaryRows, 'data line', 'data lines')} could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);
