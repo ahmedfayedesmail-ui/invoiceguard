@@ -50,8 +50,12 @@ test('S13b parseSettlement: an invalid maxRows keeps the built-in cap and never 
     assert.equal(r.ok, true, 'refused for ' + String(bad));
   }
 });
-test('S13b validateDeclared: an invalid maxRows or maxBytes never throws or lifts the cap', () => {
-  for (const bad of [-5, 0, NaN, 'x', 1e12]) for (const k of ['maxRows', 'maxBytes']) assert.doesNotThrow(() => validateDeclared('sku,length,width,height\nA,1,1,1\n', { [k]: bad }), `${k}=${String(bad)}`);
+test('S13b validateDeclared: an invalid maxRows or maxBytes keeps the built-in limit, so a valid 200-row file is still read in full', () => {
+  const csv = 'sku,longest,median,shortest,dimUnit,weight,weightUnit\n' + Array.from({ length: 200 }, (_, i) => 'S' + i + ',24,16,6,cm,0.4,kg').join('\n') + '\n';
+  for (const bad of [null, -5, 0, NaN, 'x', '5', 1.5, 1e12]) for (const k of ['maxRows', 'maxBytes']) {
+    const r = validateDeclared(csv, { [k]: bad });
+    assert.equal(r.ok, true, `${k}=${String(bad)} gave ${r.error}`); assert.equal(r.rows.length, 200, `${k}=${String(bad)}`);
+  }
 });
 test('S13b truncate note: with maxRows 3, the file is cut to 3 lines, and the note says so', () => {
   const r = parseSettlement(TSV, { maxRows: 3, overCap: 'truncate' });

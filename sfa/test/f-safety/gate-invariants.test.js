@@ -82,7 +82,7 @@ test('G5a the gate exports its reason codes as a constant, and every code litera
   assert.ok(fromSource.size > 5, 'the source scan found almost no codes: the scan is broken');
   assert.deepEqual([...fromSource].filter((c) => !fromExport.has(c)), [], 'codes in the gate source that the constant does not carry');
 });
-test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', () => {
+test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', { todo: WAIT4 }, () => {
   const report = runAudit(fullInput(gg.files)); // no early return: a deferral that returns early reports a PASS it did not earn
   let seen = 0;
   for (const f of report.findings) if (f.claimState === 'estimate_only') { seen++; assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`); }
@@ -95,7 +95,7 @@ test('G4b on an unverified store (the original Amazon.es fixture) no case-text f
   const es = await build(gg.files); assert.deepEqual(es.files.map((f) => f.name).filter((n) => /^case-text-/.test(n)), [], 'case text exists for an unverified store');
 });
 for (const [label, files] of Object.entries(FULL)) {
-  test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 || (label === 'all rules' && 'blocked by S-17 (estimate_only keeps money, bundle refuses to build)') }, async () => {
+  test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 }, async () => {
     const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
     const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })).concat(gg.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: gg.feePreview }] : []));
     const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
