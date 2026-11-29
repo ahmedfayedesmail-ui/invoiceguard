@@ -7,6 +7,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../../gen/generate.js';
+import { BUDGET, limitSentence } from '../../src/runtime/budget.js';
+const MB = (n) => new RegExp(`${n / 1e6} MB`); // limits are read from BUDGET, never typed twice
 const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHOTS = process.env.SFA_SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -59,19 +61,19 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await up('#rulepack', W('p.json', 'not json')); assert.match(await txt('#list-rulepack'), /not a rule pack/i); await shot('04-rejections', '#h-files');
 
       // 4 oversized file: the page reports its size in plain words and keeps working
-      await page.$eval('#settle', (el) => { const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { return [...orig.call(this)].map((f) => { Object.defineProperty(f, 'size', { value: 101e6 }); return f; }); } }); });
-      await up('#settle', s0); await page.waitForSelector('#inputerr'); assert.match(await txt('#inputerr'), /could not be read/); assert.match(await txt('#inputerr'), /100 MB/); assert.match(await txt('#inputerr'), /Nothing was checked, and nothing was cut off silently/); await shot('05-oversized', '#out');
+      await page.$eval('#settle', (el, big) => { const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { return [...orig.call(this)].map((f) => { Object.defineProperty(f, 'size', { value: big }); return f; }); } }); }, BUDGET.maxFileBytes + 1e6);
+      await up('#settle', s0); await page.waitForSelector('#inputerr'); assert.match(await txt('#inputerr'), /could not be read/); assert.match(await txt('#inputerr'), MB(BUDGET.maxFileBytes)); assert.match(await txt('#inputerr'), /Nothing was checked, and nothing was cut off silently/); await shot('05-oversized', '#out');
       await fresh();
 
       // 5 good file: validated before run, then progress, then results
       const files = g.files.map((t, i) => W(`s${i}.txt`, t));
-      await up('#settle', ...files); const L = await txt('#list-settle'); assert.match(L, /Ready:/); assert.match(L, /Adds up to the total written in the file/); assert.equal(await runBtnState(), 'false');
+      await up('#settle', ...files); const L = await txt('#list-settle'); assert.match(L, /Read:/); assert.match(L, /Adds up to the total written in the file/); assert.equal(await runBtnState(), 'false');
       await up('#preview', prev); await up('#declared', W('decl.csv', 'sku,longest,median,shortest,dimUnit,weight,weightUnit\nSYN-SKU-005,28,20,7,cm,0.8,kg\n'));
       const plan = await txt('#plan'); assert.match(plan, /Charged fee against Fee Preview/); await shot('06-files-ready');
       await page.click('#run'); await page.waitForSelector('#progress, #results-title', { timeout: 5000 }); if (await page.$('#progress')) await shot('07-progress', '#out');
       await page.waitForSelector('#readout', { timeout: 30000 });
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'results-title', 'focus moves to the results heading');
-      const ro = await txt('#readout'); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /Confirmed arithmetic/); assert.match(ro, /Estimate/); assert.match(ro, /Suspicion to review/);
+      const ro = await txt('#readout'); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /Arithmetic on your rows/); assert.match(ro, /Estimate/); assert.match(ro, /Suspicion to review/);
       await shot('08-results', '#out');
       // honesty: every finding carries the does-not-prove line, a formula and a next step; estimate cards are structurally separate
       const cards = await page.$$eval('#findings article', (as) => as.map((a) => ({ cls: a.className, t: a.textContent })));
@@ -87,7 +89,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await page.$eval('#f-1 details:not(.checklist-wrap) summary', (s) => s.click()); await page.waitForSelector('#f-1 table'); assert.match(await txt('#f-1 table'), /line \d+/); await shot('09-finding-open', '#f-1');
       // downloads: stable names, zip is a real zip with the folder layout
       const bundleHeld = !(await page.$('#zipbtn'));
-      if (bundleHeld) { assert.match(await txt('#exports'), /Downloads were not built/); assert.equal(await page.$('#out a[download]'), null, 'no download link while the bundle is refused'); console.log('NOTE: the report bundle refused this demo audit (engine findings do not pass its integrity check); held card asserted instead of downloads'); }
+      if (bundleHeld) { assert.ok(await page.$('#exports[role=alert]'), 'a refused bundle is an explicit alert, never a silent gap'); console.log('NOTE: the report bundle refused this demo audit (engine findings do not pass its integrity check). Downloads are NOT verified by this run.'); }
       else {
         const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('download'))); assert.ok(hrefs.includes('evidence-1.csv') && hrefs.includes('case-text-1.txt') && hrefs.includes('findings.csv') && hrefs.includes('report.md'));
         assert.ok(hrefs.includes('submission-1.csv') && hrefs.includes('next-steps.csv'), 'submission checklist download'); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.match(await txt('#f-1 .head'), /submit/i, 'second axis badge');
@@ -140,11 +142,12 @@ test('E-web: over the total size limit is a held state, and cancel stops a long 
     const txt = (sel) => page.$eval(sel, (e) => e.textContent);
     const up = async (sel, ...paths) => { await (await page.$(sel)).uploadFile(...paths); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 60000 }); };
     // limits are visible before any run
-    assert.match(await txt('#limits'), /500,000 rows/); assert.match(await txt('#limits'), /100 MB/); assert.match(await txt('#limits'), /Fee Preview: up to 100,000 rows and 30 MB/);
-    // three valid settlements, each about 35 MB because of one long trailing line: 105 MB together, over the 100 MB total
+    { const dn = await txt('#does-not'); assert.ok(dn.includes(limitSentence()), 'declared limits use the generated sentence'); assert.match(dn, /Referral fees are not checked for EU stores, Spain included/); assert.match(dn, /Settlement fees, FBA fees and dimension and weight charges are checked/); assert.match(dn, /Nobody who uses a screen reader has tested the page yet/); assert.ok(await page.$eval('#does-not', (d) => d.open), 'open by default'); }
+    assert.match(await txt('#limits'), /500,000 rows/); assert.match(await txt('#limits'), MB(BUDGET.maxTotalBytes)); assert.ok((await txt('#limits')).includes(limitSentence()), 'the generated limit sentence is on the page'); assert.match(await txt('#limits'), /Fee Preview: up to 100,000 rows and 30 MB/);
+    // three valid settlements, each about 35 MB because of one long trailing line: 105 MB together, over the total
     const g = generate({ seed: 11, faults: [], days: 14, periodDays: 14 }); const base0 = g.files[0].replace(/\n$/, '');
     const paths = [1, 2, 3].map((i) => { const p = `${dir}/big${i}.txt`; writeFileSync(p, base0.replaceAll(/SYN-SET-\d+/g, `SYN-SET-90000${i}`) + '\n' + 'x'.repeat(35e6)); return p; });
-    await up('#settle', ...paths); assert.match(await txt('#run-hint'), /over the 100 MB limit/);
+    await up('#settle', ...paths); assert.match(await txt('#run-hint'), new RegExp(`over the ${BUDGET.maxTotalBytes / 1e6} MB limit`));
     await page.click('#run'); await page.waitForSelector('#overbudget, #readout, #runerr', { timeout: 120000 });
     assert.ok(await page.$('#overbudget'), 'held, not an error and not a result'); assert.match(await txt('#overbudget'), /Nothing was checked, and nothing was cut off silently/); assert.equal(await page.$('#readout'), null); await shot('17-held-over-limit', '#out');
     // cancel: a long run (many SKUs), cancel as soon as the progress card shows

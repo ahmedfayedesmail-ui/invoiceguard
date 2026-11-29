@@ -1,17 +1,23 @@
 // Settlement Fee Auditor v2: the page. No network, no storage. All text from files goes through textContent / clean().
+import { plural } from './ui/plural.js';
 import { decodeBytes } from '../src/parse.js';
 import { clean } from '../src/report/text.js';
 import { SourceBook } from '../src/report/sources.js';
 import { buildBundle } from '../src/report/bundle.js';
 import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
-import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl } from './ui/claim.js';
+import { stateForCode } from './ui/run-states.js';
+import { progressText } from './ui/progress.js';
+import { proseToken } from './ui/token.js';
+import { coverageEl } from './ui/coverage.js';
+import { summaryEl, filingBadge, filingBlockersEl, filingActive } from './ui/filing.js';
+import { routeLoaded, submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
 import { generate } from '../gen/generate.js'; // TODO(G): replace with web/demo/** when it exists
 import { createRunner } from '../src/runtime/client.js';
-import { BUDGET } from '../src/runtime/budget.js';
+import { BUDGET, limitSentence } from '../src/runtime/budget.js';
 
 const out = $('#out'), live = $('#live');
 const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
@@ -20,25 +26,26 @@ const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent 
 const SLOTS = { settle: { key: 'settlements', label: 'Settlement file' }, preview: { key: 'feePreview', label: 'Fee Preview file' }, declared: { key: 'declared', label: 'Declared-dimensions file' }, rulepack: { key: 'rulePack', label: 'Rule pack file' } };
 let state; const resetState = () => { state = { settlements: [], names: [], infos: [], feePreview: null, previewInfo: null, previewName: '', declared: null, declaredInfo: null, declaredName: '', rulePack: null, packText: null, packInfo: null, packName: '', synthetic: false }; }; resetState();
 const blobUrls = []; const clearBlobs = () => { while (blobUrls.length) URL.revokeObjectURL(blobUrls.pop()); };
-const clearResults = () => { clearBlobs(); out.replaceChildren(); };
+let runNotes = {};
+const clearResults = () => { clearBlobs(); out.replaceChildren(); if (Object.keys(runNotes).length) { runNotes = {}; renderSlots(); } };
 
 const HELD_SENTENCE = 'Nothing was checked, and nothing was cut off silently.';
 const readFile = async (f, cap = BUDGET.maxFileBytes) => { if (f.size > cap) { const e = new Error(`${clean(f.name, 60)} is ${fmtBytes(f.size)}. The limit for this file is ${fmtBytes(cap)}. ${HELD_SENTENCE} Download a shorter date range, or split the report, and add it again.`); e.tooBig = true; throw e; } return decodeBytes(await f.arrayBuffer()).text; };
 
 // ---- slot rendering ----
 const chip = (cls, name, meta, lines, onRemove, title) => el('li', { class: 'file ' + cls },
-  el('div', { class: 'row' }, el('div', {}, el('div', { class: 'nm' }, (cls === 'ok' ? 'Ready: ' : cls === 'warn' ? 'Ready, with a warning: ' : cls === 'bad' ? 'Cannot use: ' : 'Reading: ') + clean(name, 80)), meta ? el('div', { class: 'meta' }, meta) : null),
+  el('div', { class: 'row' }, el('div', {}, el('div', { class: 'nm' }, (cls === 'ok' ? 'Read: ' : cls === 'warn' ? 'Read, with a warning: ' : cls === 'bad' ? 'Cannot use: ' : 'Reading: ') + clean(name, 80)), meta ? el('div', { class: 'meta' }, meta) : null),
     onRemove ? el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Remove ' + clean(name, 80), onclick: onRemove }, 'Remove') : null),
   title ? el('p', { class: 'small', style: null }, el('b', {}, title)) : null, lines.length ? el('ul', {}, lines.map((l) => el('li', {}, l))) : null);
 const rejectChip = (name, v) => chip('bad', name, null, [`Why: ${v.why}`, `What to do: ${v.next}`], null, v.title);
-const infoMeta = (i) => i.kind === 'settlement' ? [`${num(i.settlements)} settlement(s)`, `${num(i.rows)} lines read`, i.from ? `${i.from} to ${i.to}` : null, i.currencies.join(', ') || null, i.marketplaces.join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${i.currencies.length ? ' · ' + i.currencies.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source || 'none named'} · reviewed ${i.reviewedOn ?? '?'} · expires ${i.expiresOn ?? '?'} · ${i.tiers} tier(s)`;
+const infoMeta = (i) => i.kind === 'settlement' ? [`${plural(num(i.settlements), 'settlement')}`, `${num(i.rows)} lines read`, i.from ? `${proseToken(String(i.from), 'date', 0)} to ${proseToken(String(i.to), 'date', 1)}` : null, (i.currenciesShown ?? []).join(', ') || null, (i.marketplacesShown ?? []).join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${(i.currenciesShown ?? []).length ? ' · ' + i.currenciesShown.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source ? proseToken(String(i.source), 'source', 0) : 'none named'} · reviewed ${i.reviewedOn ? proseToken(String(i.reviewedOn), 'date', 0) : '?'} · expires ${i.expiresOn ? proseToken(String(i.expiresOn), 'date', 1) : '?'} · ${plural(i.tiers, 'tier')}`;
 const sumLine = (i) => i.sum === 'ok' ? 'Adds up to the total written in the file.' : null;
 let rejections = { settle: [], preview: null, declared: null, rulepack: null };
 function renderSlots() {
   const L = $('#list-settle'); L.replaceChildren();
-  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), ...inf.warnings].filter(Boolean), () => removeSettlement(i))); });
+  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), CARRIED(neutralSettlement(i)), ...inf.warnings, runNotes[i] ? 'After checking: ' + runNotes[i] : null].filter(Boolean), () => removeSettlement(i))); });
   rejections.settle.forEach((r) => L.append(rejectChip(r.name, r.v)));
-  const one = (id, name, info, rej, remove) => { const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), info.warnings, remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
+  const one = (id, name, info, rej, remove) => { const carried = NEUTRAL[id]; const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), [CARRIED(carried), ...info.warnings], remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
   one('preview', state.previewName, state.previewInfo, rejections.preview, () => { state.feePreview = null; state.previewInfo = null; afterChange(); });
   one('declared', state.declaredName, state.declaredInfo, rejections.declared, () => { state.declared = null; state.declaredInfo = null; afterChange(); });
   one('rulepack', state.packName, state.packInfo, rejections.rulepack, () => { state.rulePack = null; state.packText = null; state.packInfo = null; afterChange(); });
@@ -48,7 +55,8 @@ function removeSettlement(i) { state.settlements.splice(i, 1); state.names.splic
 const hasWorker = typeof Worker !== 'undefined';
 // ---- declared limits, shown before any run (from src/runtime/budget.js) ----
 { const B = BUDGET, mb = (n) => (n / 1e6) + ' MB', k = (n) => num(n);
-  $('#limits-list').append(...[`Settlement files: up to ${k(B.maxRows)} rows and ${mb(B.maxFileBytes)} per file.`, `All your files together: up to ${mb(B.maxTotalBytes)}.`, `Fee Preview: up to ${k(B.maxPreviewRows)} rows and ${mb(B.maxPreviewBytes)}.`, `Your dimensions file: up to ${mb(B.maxDeclaredBytes)}.`, `Rule pack: up to ${mb(B.maxRulePackBytes)}.`, hasWorker ? 'This browser can run the check in the background, so the page stays usable.' : `This browser cannot run the check in the background. It is limited to about ${k(B.inlineMaxRows)} rows or ${mb(B.inlineMaxBytes)}, and the page may pause.`].map((t) => el('li', {}, t)));
+  $('#limits-list').append(...[limitSentence(), `Settlement files: up to ${k(B.maxRows)} rows and ${mb(B.maxFileBytes)} per file.`, `All your files together: up to ${mb(B.maxTotalBytes)}.`, `Fee Preview: up to ${k(B.maxPreviewRows)} rows and ${mb(B.maxPreviewBytes)}.`, `Your dimensions file: up to ${mb(B.maxDeclaredBytes)}.`, `Rule pack: up to ${mb(B.maxRulePackBytes)}.`, hasWorker ? 'This browser can run the check in the background, so the page stays usable.' : `This browser cannot run the check in the background. It is limited to about ${k(B.inlineMaxRows)} rows or ${mb(B.inlineMaxBytes)}, and the page may pause.`].map((t) => el('li', {}, t)));
+  $('#dn-limit').textContent = limitSentence();
   $('#limits-note').textContent = 'A file over a limit is held. ' + 'Nothing was checked, and nothing was cut off silently.'; }
 
 // ---- plan and run button ----
@@ -64,7 +72,7 @@ function renderPlan() {
   const ready = state.settlements.length > 0; const btn = $('#run');
   btn.setAttribute('aria-disabled', ready ? 'false' : 'true'); btn.textContent = ready ? `Check my fees (${state.settlements.length} settlement file${state.settlements.length > 1 ? 's' : ''})` : 'Check my fees';
   const held = state.infos.filter((i) => i.sum !== 'ok').length; const totalBytes = state.infos.reduce((a, i) => a + (i.bytes ?? 0), 0);
-  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${held} file(s) will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Everything is read in this page. Nothing is sent.') : 'Add a settlement report to begin.';
+  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${plural(held, 'file')} will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Ready to check your files.') : 'Add a settlement report to begin.';
 }
 function afterChange() { renderSlots(); renderPlan(); }
 document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { invalidateRun(); clearResults(); renderPlan(); }));
@@ -103,7 +111,7 @@ onInput('settle', 'settle', async (files) => {
   }
   state.synthetic = false;
   const dupIds = (() => { const m = new Map(); state.infos.forEach((i, k) => i.ids.forEach((id) => m.set(id, [...(m.get(id) ?? []), k + 1]))); return [...m].filter(([, a]) => a.length > 1); })();
-  if (dupIds.length) rejections.settle.push({ name: 'duplicate settlement', v: { title: 'The same settlement is in more than one file', why: `Settlement id ${clean(dupIds[0][0], 40)} appears in files ${dupIds[0][1].join(' and ')}. Counting both would double the rows.`, next: 'Remove one of the files before checking.' } });
+  if (dupIds.length) rejections.settle.push({ name: 'duplicate settlement', v: { title: 'The same settlement is in more than one file', why: `Settlement id ${proseToken(dupIds[0][0], 'settlement', 0)} appears in files ${dupIds[0][1].join(' and ')}. Counting both would double the rows.`, next: 'Remove one of the files before checking.' } });
   if (firstRej) rejectNote('settle', firstRej.name, firstRej.v);
 });
 const SINGLE_CAP = { preview: BUDGET.maxPreviewBytes, declared: BUDGET.maxDeclaredBytes, rulepack: BUDGET.maxRulePackBytes };
@@ -119,7 +127,7 @@ single('rulepack', 'rulepack', validateRulePack, 'packName', 'packInfo', 'rulePa
 for (const id of Object.keys(SLOTS)) { const d = $('#drop-' + id), inp = $('#' + id); d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over')); d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer?.files?.length) { try { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } catch { say('Your browser did not accept the dropped file. Use the Choose file button.'); } } }); }
 
 // ---- running (src/runtime: bytes go to a worker, progress is real, cancel is a terminate) ----
-const STAGE_TEXT = { read: 'Reading your files', decode: 'Decoding the text', parse: 'Reading every line', rules: 'Running the checks', gate: 'Applying the claim rules' };
+const STAGE_TEXT = { read: 'Reading your files', decode: 'Decoding the text', parse: 'Reading your file', rules: 'Running the checks', gate: 'Applying the claim rules' };
 const STAGE_ORDER = Object.keys(STAGE_TEXT);
 const runner = createRunner({ workerUrl: new URL('./worker/audit.worker.js', import.meta.url).href });
 function progressCard(onCancel) {
@@ -128,12 +136,18 @@ function progressCard(onCancel) {
   const root = el('div', { class: 'card prog', id: 'progress', role: 'status', 'aria-busy': 'true' }, el('h3', {}, 'Checking your files'), el('ol', {}, items), bar, note, el('p', {}, cancel));
   let last = '';
   const set = (stage, text, pct) => { const i = Math.max(0, STAGE_ORDER.indexOf(stage)); items.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; if (STAGE_TEXT[stage] !== last) { last = STAGE_TEXT[stage]; say(last + '. ' + text); } };
-  return { root, set };
+  const advice = el('p', { class: 'small', id: 'prog-advice' }); root.insertBefore(advice, bar);
+  const stat = el('p', { class: 'small', id: 'prog-status', role: 'status' }); root.insertBefore(stat, bar);
+  return { root, set, advise: (m) => { advice.textContent = clean(m, 400); }, status: (m) => { stat.textContent = String(m ?? ''); } }; // the stall sentence is the runtime's own (STALL_STATUS), shown as it arrives
 }
 let running = false, epoch = 0, activeHandle = null;
 const invalidateRun = () => { epoch++; if (running) { try { activeHandle?.cancel(); } catch { /* already finished */ } } };
 const noteCard = (id, cls, title, parts, focus = true) => { clearResults(); out.append(el('div', { class: 'card ' + cls, id, role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, title), parts.map((p) => el('p', { class: p.small ? 'small mut' : '' }, p.t ?? p)))); if (focus) $('#' + id).focus(); say(title); };
-const bytesOf = async (f) => ({ name: clean(f.name, 80), bytes: await f.arrayBuffer() });
+// S-18: nothing that leaves the browser (the engine report, the bundle) carries the seller's own file name. The screen maps back to it.
+const NEUTRAL = { preview: 'fee-preview.txt', declared: 'declared.txt', rulepack: 'rulepack.json' };
+const neutralSettlement = (i) => `settlement-${i + 1}.txt`; // swap for src/report neutralFileName() once it is on this branch
+const CARRIED = (n) => `Carried in the results and downloads as ${n}. Your own file name is shown only here.`;
+const bytesOf = async (f, name) => ({ name, bytes: await f.arrayBuffer() });
 async function run() {
   if (running) return;
   if (!state.settlements.length && rejections.settle.length) { noteCard('nofile', 't-held', 'Nothing was checked: the file you chose cannot be used', [...rejections.settle.map((r) => `${clean(r.name, 80)}: ${r.v.title}. ${r.v.why} ${r.v.next}`), { t: 'No result is shown. Choose a settlement report in step 1, then check again.', small: true }]); return; }
@@ -143,27 +157,26 @@ async function run() {
   const inp = inputsNow(); let texts = [];
   try {
     pc.set('read', 'Opening your files.', null);
-    const input = { settlements: await Promise.all(state.settlements.map(bytesOf)) };
-    if (state.feePreview) input.feePreview = await bytesOf(state.feePreview); if (state.declared) input.declared = await bytesOf(state.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack);
+    const input = { settlements: await Promise.all(state.settlements.map((f, i) => bytesOf(f, neutralSettlement(i)))) };
+    if (state.feePreview) input.feePreview = await bytesOf(state.feePreview, NEUTRAL.preview); if (state.declared) input.declared = await bytesOf(state.declared, NEUTRAL.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack, NEUTRAL.rulepack);
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
-    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, d.total ? `${num(d.done)} of ${num(d.total)}` : (hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), d.total ? Math.round((d.done / d.total) * 100) : null) });
+    handle = runner.start(input, { onProgress: (d) => { pc.status(''); pc.set(d.stage, progressText(d, hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. That is expected.'), null); }, onNotice: (m) => pc.advise(m), onStatus: (m) => pc.status(m) });
     activeHandle = handle; const res = await handle.promise; activeHandle = null;
     if (mine !== epoch) { running = false; return; }
     running = false;
     if (!res.ok) {
-      if (res.code === 'CANCELLED') return noteCard('cancelled', 't-held', 'Cancelled', ['Nothing was checked and no result is shown. Your files are still loaded.', { t: 'Press "Check my fees" to run again.', small: true }]);
-      if (res.code === 'OVER_BUDGET') return noteCard('overbudget', 't-held', 'Held: over the size limit', [res.message, HELD_SENTENCE, { t: 'Limits are listed under step 1.', small: true }]);
-      return noteCard('runerr', 't-held', 'The check did not run', [clean(res.message, 600), { t: 'Nothing was checked, and no result is shown.', small: true }]);
+      const st = stateForCode(res.code);
+      return noteCard(st.id, st.cls, st.title, [clean(res.message, 1200), st.held ? HELD_SENTENCE : st.note, st.again ? { t: st.again, small: true } : null].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i && !(i === 0 && res.code === 'CANCELLED')));
     }
     pc.set('gate', 'Preparing your evidence files.', 100);
     texts = await Promise.all(state.settlements.map(async (f) => decodeBytes(await f.arrayBuffer()).text));
     if (mine !== epoch) { running = false; return; }
     const dec = async (f) => decodeBytes(await f.arrayBuffer()).text;
-    const sources = state.settlements.map((f, i) => ({ source: 'settlement', fileName: state.names[i], text: texts[i] }));
-    if (state.feePreview) sources.push({ source: 'fee_preview', fileName: state.previewName, text: await dec(state.feePreview) });
-    if (state.declared) sources.push({ source: 'declared', fileName: state.declaredName, text: await dec(state.declared) });
-    if (state.packText) sources.push({ source: 'rulepack', fileName: state.packName, text: state.packText });
+    const sources = state.settlements.map((f, i) => ({ source: 'settlement', fileName: neutralSettlement(i), text: texts[i] }));
+    if (state.feePreview) sources.push({ source: 'fee_preview', fileName: NEUTRAL.preview, text: await dec(state.feePreview) });
+    if (state.declared) sources.push({ source: 'declared', fileName: NEUTRAL.declared, text: await dec(state.declared) });
+    if (state.packText) sources.push({ source: 'rulepack', fileName: NEUTRAL.rulepack, text: state.packText });
     let bundle = null, bundleError = null;
     try { bundle = await buildBundle(res.report, { generatedAt: new Date().toISOString(), sources }); } catch (e) { bundleError = e; }
     if (mine !== epoch) { running = false; return; }
@@ -174,43 +187,59 @@ $('#run').addEventListener('click', run);
 
 // ---- results ----
 const download = (name, text, type = 'text/csv', label) => { const url = URL.createObjectURL(new Blob([text], { type })); blobUrls.push(url); return el('a', { href: url, download: name }, label ?? 'Download ' + name); };
-const tierBadge = (t) => el('span', { class: 'badge ' + { confirmed: 'b-ok', needs_review: 'b-dec', estimate: 'b-warn', listing: 'b-rev', held: 'b-bad' }[t] }, { confirmed: '✓ ', needs_review: '? ', estimate: '≈ ', listing: '• ', held: '⏸ ' }[t] + TIERS[t].label);
+const tierBadge = (t) => el('span', { class: 'badge ' + { confirmed: 'b-ok', needs_review: 'b-dec', estimate: 'b-warn', listing: 'b-rev', held: 'b-bad' }[t] }, { confirmed: '', needs_review: '? ', estimate: '≈ ', listing: '• ', held: '⏸ ' }[t] + TIERS[t].label);
 const amountEl = (f) => { const a = amountOf(f); if (!a) return el('div', { class: 'mut' }, 'No amount calculated'); const lab = { confirmed: '', needs_review: '', estimate: '', held: ' (not counted)', lines: ' (sum of listed lines, not a claim)' }[a.kind]; return el('div', {}, el('span', { class: 'money ' + a.kind }, moneyText(a.value, a.currency)), lab ? el('span', { class: 'small mut' }, lab) : null); };
 
 let BUNDLE = null, BOOK = null;
 const fileOf = (name) => BUNDLE?.files.find((f) => f.name === name) ?? null;
 const fileLink = (name, label, type) => { const f = fileOf(name); if (!f) return null; const url = URL.createObjectURL(new Blob([f.bytes], { type })); blobUrls.push(url); return el('a', { href: url, download: name }, label ?? 'Download ' + name); };
+// S-18/S-23: results never carry the seller's own file name, only the neutral one the downloads carry.
+const rnames = () => state.settlements.map((_, i) => neutralSettlement(i));
 function show(report, settlements, meta = {}) {
   clearBlobs(); out.replaceChildren();
   { const local = report.reliable === false ? state.infos.flatMap((i) => i.warnings.filter((w) => /does not add up|no summary row/i.test(w))) : [];
-    const notes = [...(report.dataQuality ?? []), ...local.filter((w) => !(report.dataQuality ?? []).includes(w))];
-    if (notes.length) out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600)))))); }
+    const dqv = dataQualityView(report, rnames(), local); runNotes = dqv.runNotes; if (Object.keys(runNotes).length) renderSlots();
+    if (dqv.state === 'problems') out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), dqv.partialWithFindings ? el('p', { class: 'small' }, 'Some files were not checked. The findings below come only from the files that were.') : null, el('ul', { class: 'small' }, dqv.notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
+    else if (dqv.state === 'unsaid') out.append(el('p', { class: 'small mut', id: 'dq-unsaid' }, 'The engine did not say whether your files had data problems. Do not read this as a clean bill of health.'));
+    else out.append(el('p', { class: 'small mut', id: 'dq-clean' }, 'No data problems were reported. That does not mean the file is complete.' + (dqv.encodingUnknown ? ' How some files were decoded was not stated, so a garbled SKU would not have been flagged. Check that the SKUs look right.' : ''))); }
   if (meta.via === 'inline') out.append(el('p', { class: 'badge b-warn' }, `Your browser has no background worker, so the check ran on the page itself (limit about ${num(BUDGET.inlineMaxRows)} rows or ${BUDGET.inlineMaxBytes / 1e6} MB).`));
-  if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
+  if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), dataQualityView(report, state.names).notes.length ? el('ul', { class: 'small' }, dataQualityView(report, state.names).notes.map((d) => el('li', {}, clean(d, 600)))) : null, el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
   const S = summarise(report); const order = sortFindings(report.findings, 'importance'); BUNDLE = meta.bundle ?? null; BOOK = new SourceBook(meta.sources ?? []);
   const num_ = new Map(orderByCurrency(report.findings).map((f, i) => [f, i + 1])); // the same numbers as evidence-N.csv in the download
   let TOTALS = null; try { TOTALS = resolveTotals(report); } catch { /* totals stay unstated */ }
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
-  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title);
+  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${plural(report.findings.length, 'finding')} in ${plural(settlements.length, 'file')}` : 'No findings'); out.append(title); { const dq0 = dataQualityView(report, rnames()); if (dq0.partial) out.append(el('div', { class: 'card t-held', id: 'partial-note', role: 'alert' }, el('p', {}, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.'))); }
+  { const sm = summaryEl(report); if (sm) out.append(sm); }
   // readout: groups kept apart, engine totals only
-  const tiles = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'].map((k) => { const t = S.tiers[k]; const m = t.money ? moneyMap(t.money) : null; return el('div', { class: 'tile t-' + k, role: 'group', 'aria-label': TIERS[k].label }, el('div', { class: 'n' }, TIERS[k].label), el('div', { class: 'big' }, m ? (k === 'estimate' ? 'about ' : '') + m : t.count ? `${t.count} finding${t.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (m ? `${t.count} finding${t.count > 1 ? 's' : ''}. ` : '') + TIERS[k].meaning)); });
-  const legacy = S.legacy;
+  const specs = [];
+  for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {
+    const t = S.tiers[k];
+    if (k === 'confirmed' && filingActive(report)) continue; // the four filing figures replace the ready/blocked split
+    if (k === 'confirmed' && t.split) {
+      specs.push({ cls: 't-confirmed', label: 'Nothing holds it', money: cellsText(t.split.ready.cells), count: t.split.ready.count, meaning: 'Arithmetic on your own rows, and nothing blocks submitting. It is not a refund and Amazon decides.' });
+      specs.push({ cls: 't-blockedc', label: 'Held until something is added', money: cellsText(t.split.blocked.cells), count: t.split.blocked.count, meaning: 'The arithmetic holds, but something must be added before this can be submitted. Never counted with the amount nothing holds.' });
+      continue;
+    }
+    specs.push({ cls: 't-' + k, label: TIERS[k].label, money: filingActive(report) ? null : (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
+  }
+  const tiles = specs.map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : x.count ? `${x.count} finding${x.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (x.money ? `${x.count} finding${x.count > 1 ? 's' : ''}. ` : x.count ? '' : 'Nothing in this group. ') + x.meaning)));
+  const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
-    el('div', { class: 'tiles' }, tiles),
-    legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
-    TOTALS && claimableLines(TOTALS).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(TOTALS).map((x) => el('li', {}, x))) : null,
+        el('div', { class: 'tiles' }, tiles),
+    legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Findings of this kind can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
+    TOTALS && !filingActive(report) && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
     el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
   // biggest problems
   const top = order.filter((f) => ['confirmed', 'needs_review', 'estimate'].includes(tierOf(f))).slice(0, 3);
-  if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest problems first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
-  out.append(blindSpotsEl(report));
+  if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest fee changes and flagged lines first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
+  out.append(coverageEl(report)); out.append(blindSpotsEl(report)); { const ing = ingestEl(report, rnames()); if (ing) out.append(ing); }
   // controls + list
   const list = el('div', { id: 'findings' }), count = el('p', { class: 'small mut', id: 'fcount', 'aria-live': 'polite' });
   let sortMode = 'money', tierFilter = 'all', q = '';
   const draw = () => {
     let l = sortFindings(report.findings, sortMode); if (tierFilter !== 'all') l = l.filter((f) => tierOf(f) === tierFilter); if (q) l = l.filter((f) => (f.sku ?? '').toLowerCase().includes(q) || f.title.toLowerCase().includes(q));
-    list.replaceChildren(...l.map((f) => findingCard(f, num_.get(f), report, settlements))); count.textContent = `Showing ${l.length} of ${report.findings.length} finding(s).`;
+    list.replaceChildren(...l.map((f) => findingCard(f, num_.get(f), report, settlements))); count.textContent = `Showing ${l.length} of ${plural(report.findings.length, 'finding')}.`;
   };
   const seg = (name, legend, opts, cur, on) => el('fieldset', { class: 'seg' }, el('legend', {}, legend), opts.map(([v, t]) => { const i = el('input', { type: 'radio', name, value: v }); if (v === cur) i.checked = true; i.addEventListener('change', () => on(v)); return el('label', {}, i, el('span', {}, t)); }));
   if (report.findings.length) {
@@ -235,7 +264,7 @@ function show(report, settlements, meta = {}) {
   if (report.unchecked.length) out.append(el('details', { class: 'card' }, el('summary', {}, `What could not be checked (${report.unchecked.length})`), el('ul', {}, report.unchecked.slice(0, 100).map((u) => el('li', { class: 'small' }, `${u.rule} ${clean(u.sku ?? '', 80)}: ${clean(u.reason, 300)}`))), report.unchecked.length > 100 ? el('p', { class: 'small mut' }, `And ${report.unchecked.length - 100} more (all are in report.md).`) : null));
   const h = report.health;
   out.append(el('details', { class: 'card' }, el('summary', {}, 'Report health and files read'), el('ul', { class: 'small' }, [`Rules run: ${h.rulesRun.join(', ')}`, ...h.rulesNotRun.map((n) => `Not run (${n.rules.join(', ')}): ${clean(n.reason, 300)}`), ...h.rejected.map((n) => `File ${n.file + 1} rejected: ${clean(n.message, 300)}`), ...h.notes.map((n) => clean(n, 300)), ...h.blindSpots.map((n) => 'Blind spot: ' + clean(n, 300)), `Line dictionary: ${h.dictionary}`].map((t) => el('li', {}, t)))));
-  const t = $('#results-title'); t.focus(); t.scrollIntoView({ block: 'start' }); say(`Check finished. ${report.findings.length} finding(s): ${S.tiers.confirmed.count} confirmed, ${S.tiers.needs_review.count} need your decision, ${S.tiers.estimate.count} estimates, ${S.tiers.listing.count} suspicions, ${S.tiers.held.count} held.`);
+  const t = $('#results-title'); t.focus(); t.scrollIntoView({ block: 'start' }); say(`Check finished. ${plural(report.findings.length, 'finding')}: ${S.tiers.confirmed.count} confirmed, ${S.tiers.needs_review.count} need your decision, ${S.tiers.estimate.count} estimates, ${S.tiers.listing.count} suspicions, ${S.tiers.held.count} held.`);
 }
 
 function rowsTable(f, settlements) {
@@ -245,8 +274,8 @@ function rowsTable(f, settlements) {
   const cols = ['posted-date', 'sku', 'amount-description', 'quantity-purchased', 'amount', 'order-id']; const shown = f.refs.slice(0, 20);
   const tb = el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ['Reference', ...cols].map((c) => el('th', { scope: 'col' }, c)))));
   const body = el('tbody');
-  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(r.fileName ?? state.names[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
-  tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${f.refsTotal} row(s). ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
+  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(rnames()[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
+  tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${plural(f.refsTotal, 'row')}. ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
   return wrap;
 }
 
@@ -255,23 +284,23 @@ function findingCard(f, n, report, settlements) {
   const rows = el('div'); const det = el('details', {}, el('summary', {}, 'Show the rows, assumptions and downloads'), rows);
   det.addEventListener('toggle', () => { if (!det.open || rows.childNodes.length) return;
     rows.append(el('h4', {}, `Underlying rows (${f.refsTotal})`), rowsTable(f, settlements), f.assumptions?.length ? el('div', {}, el('h4', {}, 'Assumptions'), el('ul', { class: 'small' }, f.assumptions.map((a) => el('li', {}, clean(a, 300))))) : null,
-      f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). ${clean(f.deadline.basis, 300)}`) : null,
+      f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} ${f.deadline.windowPassed ? '(your window has passed)' : '(' + plural(f.deadline.daysLeft, 'day') + ' left), from the window you entered'}. This tool does not know Amazon's real window. ${clean(f.deadline.basis, 300)}`) : null,
       ); });
   // downloads must exist without opening the details (stable names, same numbering as the zip)
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
   const cl = checklistEl(f, n, BOOK);
   return el('article', { class: 'card finding t-' + t, id: 'f-' + n, tabindex: '-1', 'aria-labelledby': 'ft-' + n },
-    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
+    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f, routeLoaded(f, n, BOOK)) ?? submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
-    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${confidenceText(f)}`),
+    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${plural(f.refsTotal, 'row')}. ${confidenceText(f)}`),
     f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
-    f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}).`) : null,
+    f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} ${f.deadline.windowPassed ? '(your window has passed)' : '(' + plural(f.deadline.daysLeft, 'day') + ' left), from the window you entered'}. This tool does not know Amazon's real window.`) : null,
     f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
-    blockerList(f),
+    filingBadge(f) ? filingBlockersEl(f) : blockerList(f),
     el('p', { class: 'next' }, el('b', {}, 'Next step: '), ex.next),
     el('details', { class: 'checklist-wrap', open: true }, el('summary', {}, 'What Amazon asks for, and what you still need'), cl),
     dls, det);

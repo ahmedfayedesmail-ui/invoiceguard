@@ -16,3 +16,9 @@ Until these exist the page will say submit-readiness is unknown and will not imp
 
 ## 9. Demo audit fails the bundle's own integrity check (engine/report owners)
 On the synthetic demo, buildBundle refuses: D1 finding 1 cites rows that add to 507.60 but the reversal lines are not cited, and D4 finding 2 states 479.40 against cited rows adding to 507.60. The page shows "Downloads were not built" and lists the issues. This is correct behaviour for the page. Someone must make D1/D4 cite their reversal rows (or fix D4), and the gate must write report.totals.
+
+## 10. Coverage per run
+Done: the page renders the engine's canonical coverage.run, coverage.packs and coverage.perRule (7ee7bc2). Absent coverage prints that the run did not say which tables or checks it used. Unknown dispositions are counted, never listed as used or checked. The page uses no coverage shape of its own.
+
+## 11. web/methodology.html (closed)
+Main extended E's scope to this file. The privacy sentence and the Amazon-publishing sentence are fixed, and the no-verdict sweep now covers it.
