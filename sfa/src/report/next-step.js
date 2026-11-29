@@ -2,8 +2,9 @@
 // the rule and kind, the claim state and its reason codes, the rows cited, and the claim window
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
-import { STATE_TEXT, reasonCodesOf, claimLanguageAllowed } from './state.js';
-import { dataText, skuText } from './text.js';
+import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
+import { dataText, skuText, titleText } from './text.js';
+import { KNOWN } from '../dictionary.js';
 import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
@@ -92,7 +93,7 @@ export function nextStep(finding, ctx = {}) {
   const blockers = [];
   const stateBlocker = BLOCKERS[state];
   if (stateBlocker) blockers.push(stateBlocker);
-  for (const r of reasons) blockers.push(`${r.code}: ${r.text}`);
+  for (const r of reasons) blockers.push(reasonLine(r));
   if (finding.windowNote) blockers.push(finding.windowNote);
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
@@ -110,7 +111,7 @@ export function nextStep(finding, ctx = {}) {
   const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
 
   const paste = [
-    `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${dataText(finding.title, 200)}.`,
+    `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,
     figure,
     map ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
     map ? `Attached: ${map.needs}.` : '',

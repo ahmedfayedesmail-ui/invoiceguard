@@ -1,0 +1,42 @@
+// Finding ids carry raw file text (SKU, marketplace). Every place an id is shown or written must sanitise it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, GEN_AT } from './d-helpers.js';
+import { buildBundle, readZip, bundleNames, parseCsv } from '../../src/report/index.js';
+
+const EVIL = '=X<b>[a](http://evil.example/p)';
+test('a hostile finding id never becomes markup, a live link, a formula or a file name in any output', async () => {
+  const { report, sources } = fixture();
+  const ids = report.findings.map((f) => f.id);
+  const doctored = { ...report, findings: report.findings.map((f, i) => (i === 0 ? { ...f, id: `D1:${EVIL}:2026-09-21` } : f)) };
+  const b = await buildBundle(doctored, { generatedAt: GEN_AT, sources });
+  const ents = readZip(b.zip);
+  assert.deepEqual(ents.map((e) => e.name).sort(), [...new Set([...bundleNames(doctored), 'MANIFEST.txt'])].sort(), 'no entry name comes from an id');
+  assert.ok(ents.every((e) => /^(findings|next-steps)\.csv$|^report\.(md|json)$|^evidence-\d+\.csv$|^case-text-\d+\.txt$|^submission-\d+\.csv$|^MANIFEST\.txt$/.test(e.name)));
+  const dec = (n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
+  const md = dec('report.md');
+  assert.ok(!md.includes('<b>') && !/\]\(http/.test(md), 'report.md carries markup or a link from the id');
+  for (const n of ['findings.csv', 'next-steps.csv']) {
+    const rows = parseCsv(dec(n)); const col = rows[0].indexOf('finding_id');
+    for (const r of rows.slice(1)) assert.ok(!/^[=+@\-\t\r]/.test(r[col] ?? ''), `${n}: an id cell would run as a formula: ${r[col]}`);
+  }
+  for (const n of ['case-text-1.txt', 'MANIFEST.txt']) assert.ok(!/\]\(http/.test(dec(n)), `${n} carries a link made from the id`);
+  void ids;
+});
+
+test('the report and the manifest say plainly that an always-wrong fee is an estimate, never claimable money', async () => {
+  const { report, sources } = fixture();
+  const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
+  for (const n of ['report.md', 'MANIFEST.txt']) {
+    const t = new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
+    assert.ok(/always wrong, with no step in its history, is shown as an estimate and never as claimable money/.test(t), `${n} does not say it`);
+    assert.ok(/not computed/.test(t));
+  }
+});
+
+test('report.json documents that its raw id text must be sanitised by whoever displays it', async () => {
+  const { report, sources } = fixture();
+  const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
+  const j = JSON.parse(new TextDecoder().decode(ents.find((e) => e.name === 'report.json').bytes));
+  assert.ok(j.exportNotes.some((n) => /raw file text/.test(n) && /sanitise them on display/.test(n)));
+});

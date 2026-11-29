@@ -14,7 +14,7 @@ export async function runJob(id, input, post, { inline = false, yieldFn = async 
     const files = input.settlements ?? [];
     prog('read', 0, files.length, true);
     const pf = preflight(files, { inline, extras: { feePreview: input.feePreview, declared: input.declared, rulePack: input.rulePack } });
-    if (!pf.ok) { post({ type: MSG.ERROR, id, code: 'OVER_BUDGET', message: pf.reason }); return; }
+    if (!pf.ok) { post({ type: MSG.ERROR, id, code: pf.code ?? 'OVER_BUDGET', message: pf.reason }); return; }
     if (pf.advisory) post({ type: MSG.NOTICE, id, message: pf.advisory });
     const texts = [];
     for (let i = 0; i < files.length; i++) {

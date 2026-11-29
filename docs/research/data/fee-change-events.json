@@ -286,6 +286,46 @@
    "direction": "restructure",
    "explainsStep": true,
    "amountsAvailable": false
+  },
+  {
+   "date": "2027-01-15",
+   "scope": "US",
+   "what": "2027 US fulfilment fee changes announced 2026-11-05: average +0.19 USD per unit sold (about 0.8% of average selling price); some fees up, some down; per-size amounts not read. FBA fuel and logistics surcharge unchanged",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
+   ],
+   "id": "2027-01-15-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "fba_fulfilment"
+   ],
+   "direction": "mixed",
+   "magnitude": "average +0.19 USD per unit",
+   "explainsStep": true,
+   "amountsAvailable": false,
+   "note": "Future event relative to the 2026-11-29 read. Announcement says most changes take effect on 2027-01-15."
+  },
+  {
+   "date": "2027-02-01",
+   "scope": "US",
+   "what": "Storage utilization surcharge eliminated; aged inventory surcharge merged with monthly storage into one age-based rate; low-inventory-level fee changes (28 days of supply, forward and backward sales)",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
+   ],
+   "id": "2027-02-01-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "storage",
+    "aged_inventory",
+    "low_inventory_level"
+   ],
+   "direction": "mixed",
+   "explainsStep": true,
+   "amountsAvailable": false
   }
  ],
  "howToUse": "explainsStep true: a fee step on or just after effectiveDate in that marketplace and feeType may be labelled a published change IF the new amount equals the published new rate in the pack. If it differs from the pack rate it is still a finding. explainsStep false: never excuse a step.",

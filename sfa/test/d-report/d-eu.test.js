@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { windowCandidates, windowVerdict } from '../../src/report/windows.js';
+import { aprlNotice } from '../../src/report/aprl.js';
+import { euLayer } from '../../src/report/eu.js';
+import { EU_WINDOWS, EU_CHECKLISTS, SELLER_STRINGS, FEE_EVENTS } from '../../src/report/eu-data.js';
+
+test('the data copies match R\'s JSON when it is in the tree', () => {
+  for (const [f, v] of [['claim-windows-eu', EU_WINDOWS], ['eu-claim-checklists', EU_CHECKLISTS], ['seller-facing-strings', SELLER_STRINGS], ['fee-change-events', FEE_EVENTS]]) {
+    const p = new URL(`../../docs/research/data/${f}.json`, import.meta.url);
+    if (existsSync(p)) assert.deepEqual(JSON.parse(readFileSync(p, 'utf8')), v, f);
+  }
+});
+
+test('SAFE-T on ES lists the 60 and the 7 day candidates; open if inside any, expired only past every one', () => {
+  const c = windowCandidates('safet', 'ES');
+  assert.ok(c.some((x) => x.maxDays === 60) && c.some((x) => x.maxDays === 7));
+  assert.ok(c.some((x) => x.otherStore), 'the DE post is labelled as another store');
+  assert.equal(windowVerdict(c.filter((x) => x.maxDays === 60 || x.maxDays === 7), '2026-10-01', '2026-10-20').state, 'possibly_open');
+  assert.equal(windowVerdict(c, '2026-01-01', '2026-10-20').state, 'possibly_expired');
+  assert.equal(windowVerdict(c, null, '2026-10-20').state, 'unknown');
+});
+
+test('too early is shown per candidate when minDays is not reached', () => {
+  const c = [{ id: 'x', minDays: 45, maxDays: 105, anchor: 'refund_date' }];
+  assert.equal(windowVerdict(c, '2026-10-10', '2026-10-20').perCandidate[0].status, 'too_early');
+});
+
+test('APRL has three states and never suggests SAFE-T for a lost or refused return after 2026-12-10', () => {
+  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-11-01', returnOutcome: 'lost_in_transit' }, 'ES').state, 'before');
+  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11', returnOutcome: 'lost' }, 'ES').suggest, false);
+  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11', returnOutcome: 'damaged' }, 'ES').suggest, true);
+  assert.equal(aprlNotice({ aprl: true, returnOutcome: 'damaged' }, 'ES').suggest, false);
+  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11' }, 'US'), null);
+  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11' }, 'ES').singleSource, true);
+});
+
+test('ES SAFE-T gets the sourced pack, DE FBA dimensions get the single-source policy, ES does not', () => {
+  const es = euLayer({ rule: 'D8', checklistId: 'us-safet-seller-fulfilled' }, 'ES').lines.join('\n');
+  assert.match(es, /Documents:/); assert.match(es, /Not eligible:/); assert.match(es, /do not guarantee approval/);
+  const de = euLayer({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' }, 'DE');
+  assert.ok(de.flags.includes('singleSource:certifiedDimensionsDE') && /tape measure/.test(de.lines.join('\n')));
+  const esd = euLayer({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' }, 'ES');
+  assert.ok(!/tape measure/.test(esd.lines.join('\n')) && /did not find a published process/.test(esd.lines.join('\n')));
+  const inb = euLayer({ checklistId: 'us-inbound-shipment-discrepancy' }, 'ES').lines.join('\n');
+  assert.match(inb, /UK-sourced, unconfirmed for Amazon\.es/);
+});
+
+test('blind spots name the missing EU document list and the disagreeing windows', async () => {
+  const { blindSpotsOf } = await import('../../src/report/blindspots.js');
+  const spots = blindSpotsOf({ findings: [{ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'ES', claimable: true }, { rule: 'D8', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES', claimable: true }] }, {});
+  const codes = spots.map((b) => b.code).join(' ');
+  assert.match(codes, /EU_NO_PUBLISHED_DOCUMENT_LIST:ES/);
+  assert.match(codes, /CLAIM_WINDOW_UNVERIFIED:ES:D8/);
+});

@@ -4,7 +4,19 @@ import { MSG, transferList } from './protocol.js';
 import { runJob } from './worker-core.js';
 import { BUDGET } from './budget.js';
 
-export function createRunner({ workerUrl, WorkerCtor = typeof Worker !== 'undefined' ? Worker : null } = {}) {
+/**
+ * The Worker script must come from this page's own origin over http(s). Relative URLs resolve against the page. blob:, data:, javascript:, file:,
+ * other origins and URLs with credentials are refused, so the no-egress claim does not depend on the CSP alone. Throws on refusal (a wiring bug, never user input).
+ */
+export function assertSameOriginWorkerUrl(workerUrl, { base = globalThis.location?.href ?? 'http://page.invalid/', origin = globalThis.location?.origin ?? new URL(base).origin } = {}) {
+  let u; try { u = new URL(String(workerUrl), base); } catch { u = null; }
+  const bad = !u || !['http:', 'https:'].includes(u.protocol) || u.origin !== origin || u.username || u.password;
+  if (bad) { const e = new Error('WORKER_URL_REFUSED: the audit worker must be loaded from this page\'s own origin.'); e.code = 'WORKER_URL_REFUSED'; throw e; }
+  return u.href;
+}
+
+export function createRunner({ workerUrl, WorkerCtor = typeof Worker !== 'undefined' ? Worker : null, originOverride } = {}) {
+  if (workerUrl) workerUrl = assertSameOriginWorkerUrl(workerUrl, originOverride ? { origin: originOverride.origin, base: originOverride.base } : undefined);
   let seq = 0;
   const tick = () => new Promise((r) => setTimeout(r, 0));
   function start(input, { onProgress = () => {}, onNotice = () => {}, forceInline = false } = {}) {

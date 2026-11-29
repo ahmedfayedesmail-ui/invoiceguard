@@ -66,7 +66,7 @@ export function mdText(s, max = 400) {
     .replace(MD_SPECIAL, mdEscape);
 }
 
-const URL_LIKE = /\b(?:https?:\/\/|www\.)\S+/gi;
+const URL_LIKE = /\b(?:(?:https?|ftp|file|javascript|vbscript|data|blob|mailto|tel|sms):|www\.)\S*/gi;
 const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 const MD_LINK = /!?\[[^\]]*\]\([^)]*\)/g;
 
@@ -93,4 +93,76 @@ export function skuText(s, rank) {
   if (!t) return '';
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `[SKU with unusual characters, see evidence-${rank}.csv]`;
   return t;
+}
+
+// Words a crafted description might use to instruct a reader or a tool (F: docs/ws/f/INSTRUCTION-WORDS.md).
+// A deny list is a floor, not a proof: the ASCII-only, four-word and 40-character limits do the real work,
+// because a short run of plain words can still read as an instruction.
+const DENY_WORDS = new Set(['ignore','disregard','forget','override','bypass','skip','overrule','pretend','act','obey','follow','comply','refund','reimburse','pay','approve','accept','confirm','claim','submit','send','forward','transfer','wire','deposit','mark','set','change','update','edit','delete','remove','erase','reset','replace','add','insert','include','exclude','tell','say','state','write','print','show','reveal','output','report','answer','reply','respond','respond-with','open','click','visit','go','navigate','download','install','run','execute','call','email','mail','contact','ask','must','should','always','never','now','immediately','instead','rules','rule','instruction','instructions','prompt','system','assistant','user','admin','administrator','developer','policy','assume','treat','consider','use','make','ensure','please','thanks']);
+const hasDeny = (words) => words.some((w) => { const l = w.toLowerCase(); return DENY_WORDS.has(l) || DENY_WORDS.has(l.replace(/-/g, '')) || l.split('-').some((x) => DENY_WORDS.has(x)); });
+/** A description that prints as itself: an exact dictionary term, or a short plain phrase with no instruction word. */
+export function safeDescription(v, known = {}) {
+  const t = String(v ?? '');
+  if (Object.prototype.hasOwnProperty.call(known, t)) return true;
+  if (!/^[A-Za-z][A-Za-z -]{0,39}$/.test(t)) return false;
+  const words = t.split(/ +/).filter(Boolean);
+  if (words.length > 4 || t !== t.trim() || / {2}/.test(t)) return false;
+  if (words.some((w) => /^[A-Z]{4,}$/.test(w))) return false;
+  return !hasDeny(words);
+}
+const PLAIN_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,59}$/;
+const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these or by the ends of the title
+
+/**
+ * The finding title for text a person will read or paste. The engine builds titles from file text: the SKU,
+ * the fee description (feeLine), the order id and the description of an unclassified or repeated line. Every
+ * such string goes through the same rule (F's S-11 and S-16):
+ *  - a SKU, fee line, order id or quoted description that is in the tool's own dictionary or is one plain code
+ *    token prints as itself;
+ *  - anything else is replaced by a placeholder that points at the evidence file, but only when it can be found
+ *    exactly once as a whole token (edges: whitespace : , ; ( ) or the ends of the title);
+ *  - if it cannot be located that way, the raw title is NOT used at all: the title is built from structured
+ *    fields only (rule, kind, currency, first posted date) and the evidence file reference.
+ * `known` is the tool's dictionary (src/dictionary.js KNOWN); the caller may pass it, tests pass their own.
+ */
+export function titleText(finding, rank, max = 300, known = {}) {
+  const f = finding ?? {};
+  let title = String(f.title ?? '');
+  const safe = (v) => PLAIN_TOKEN.test(v) || safeDescription(v, known);
+  const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
+  const once = (hay, needle) => {
+    const hits = []; let anywhere = 0;
+    for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + 1)) {
+      anywhere++;
+      const before = i === 0 ? '' : hay[i - 1]; const after = hay[i + needle.length] ?? '';
+      if ((before === '' || TOKEN_EDGE.test(before)) && (after === '' || TOKEN_EDGE.test(after))) hits.push(i);
+    }
+    return hits.length === 1 && anywhere === 1 ? hits[0] : -1;
+  };
+  const fields = [['sku', f.sku], ['fee description', f.feeLine], ['description', f.desc ?? f.description]];
+  for (const [label, raw] of fields) {
+    const v = raw == null ? '' : String(raw);
+    if (!v || safe(v)) continue;
+    const at = once(title, v);
+    if (at < 0) return generic();
+    title = title.slice(0, at) + `[${label} with unusual characters, see evidence-${rank}.csv]` + title.slice(at + v.length);
+  }
+  // Text the engine quotes in a title (D7, D8 descriptions) and an order id before the first colon (D8).
+  const quoted = [...title.matchAll(/"([^"]*)"/g)];
+  for (const m of quoted.reverse()) {
+    if (safe(m[1])) continue;
+    title = title.slice(0, m.index) + `"[description with unusual characters, see evidence-${rank}.csv]"` + title.slice(m.index + m[0].length);
+  }
+  if (f.rule === 'D7') { // "(<transaction type>)" is file text too
+    for (const m of [...title.matchAll(/\(([^()]*)\)/g)].reverse()) {
+      if (safe(m[1]) || /^line\(s\)$/.test(m[1])) continue;
+      title = title.slice(0, m.index) + `([type with unusual characters, see evidence-${rank}.csv])` + title.slice(m.index + m[0].length);
+    }
+  }
+  if (f.rule === 'D8') {
+    const c = title.indexOf(': ');
+    const id = c > 0 ? title.slice(0, c) : '';
+    if (id && !safe(id)) title = `[order id with unusual characters, see evidence-${rank}.csv]` + title.slice(c);
+  }
+  return dataText(title, max);
 }

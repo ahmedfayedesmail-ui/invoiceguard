@@ -51,10 +51,14 @@ export function classifyRequirement(entry, finding = {}, ctx = {}) {
       if (!rowsAreWhole) return missing(rowsGap, 'Do not send this case until the rows it depends on are in the evidence.');
       if (ev.previewRows > 0) return present(`the cited rows carry part of it and the Fee Preview line for this SKU carries the rest${note ? `: ${note}` : ''}`);
       return missing(`part of this is in the cited rows; the rest is not in this bundle${note ? `: ${note}` : ''}`, 'Upload the Fee Preview file that has this SKU, or get the missing part from Seller Central.');
-    case 'rows_computed':
-      if (!rowsAreWhole) return missing(rowsGap, 'Do not send this case until the rows it depends on are in the evidence.');
-      if (typeof finding.money === 'number' && (finding.baselineRatePct != null || finding.baselinePerUnit != null)) return present(`the finding carries the expected amount the engine computed${note ? `: ${note}` : ''}`);
-      return missing(`the finding carries no engine-computed expected amount${note ? `: ${note}` : ''}`, 'State the amount you believe is correct yourself.');
+    case 'rows_computed': {
+      // The engine's number is a starting figure. What goes to Amazon is the seller's own statement of
+      // the amount they believe is correct and why, so this is never `present`.
+      const prefill = (typeof finding.money === 'number' && (finding.baselineRatePct != null || finding.baselinePerUnit != null) && rowsAreWhole)
+        ? `The engine's expected amount is a starting figure for you to confirm or correct${note ? `: ${note}` : ''}.`
+        : `The engine has no expected amount for this finding${rowsAreWhole ? '' : ` (${rowsGap})`}.`;
+      return { status: STATUS.ACTION_REQUIRED, detail: prefill, action: `Confirm or correct the amount, and write the one-sentence reason yourself: ${shown}`, prefilled: prefill.startsWith("The engine's") };
+    }
     case 'rows_check':
       return { status: STATUS.PRESENT, detail: `the bundle can be searched for this${note ? `: ${note}` : ''}`, action: 'Check it yourself before sending: Seller Central > Payments > Reimbursements for the same order or SKU in the same period.' };
     case 'fee_preview':
@@ -65,8 +69,10 @@ export function classifyRequirement(entry, finding = {}, ctx = {}) {
     case 'advice':
     case 'amazon_record':
       return null;
-    case 'engine_date': case 'seller_report': case 'seller_document': case 'seller_statement': case 'seller_record':
-      return missing(note || 'this bundle does not hold it', kind === 'seller_report' ? `Download this report from Seller Central and attach it unedited: ${shown}` : kind === 'seller_statement' ? `Write this yourself in the case: ${shown}` : `Supply it yourself: ${shown}`);
+    case 'seller_statement':
+      return { status: STATUS.ACTION_REQUIRED, detail: note || 'words only you can write: a belief, a reason or a review', action: `Write this yourself in the case: ${shown}` };
+    case 'engine_date': case 'seller_report': case 'seller_document': case 'seller_record':
+      return missing(note || 'this bundle does not hold it', kind === 'seller_report' ? `Download this report from Seller Central and attach it unedited: ${shown}` : `Supply it yourself: ${shown}`);
     default:
       return missing('this bundle does not hold it and the research does not say what produces it', `Supply it yourself: ${shown}`);
   }
@@ -97,7 +103,13 @@ export function submissionChecklist(finding, opts = {}) {
   const requirements = [];
   const decides = (checklist.amazonDecides ?? []).slice();
   const take = (list, produced, kind) => {
+    // R's row dependency: a row with `appliesOnlyIfAbsent: <id>` is not required while the row with that id is
+    // present in this bundle, and is required (shown with its own status) when that row is not present.
+    const byId = new Map(); produced.forEach((p, i) => { if (p?.id) byId.set(p.id, i); });
+    const statusOfRow = (i) => classifyRequirement(produced[i], f, { evidence, text: list[i] })?.status ?? null;
     list.forEach((r, i) => {
+      const dep = produced[i]?.appliesOnlyIfAbsent;
+      if (dep && byId.has(dep) && statusOfRow(byId.get(dep)) === STATUS.PRESENT) return;
       const c = classifyRequirement(produced[i], f, { evidence, text: r });
       if (!c) {
         if (produced[i]?.producedBy === 'amazon_record') decides.push({ text: clean(r, 300), source: checklist.sources?.[0] ?? '' });
@@ -159,7 +171,7 @@ export function submissionSummary(finding, opts = {}) {
   const sub = opts.submission ?? submissionChecklist(finding, opts);
   if (!sub.loaded) {
     const out = [dataText(sub.note ?? 'No researched claim pack covers this case.', 700)];
-    if (sub.windowOnly) out.push(`Window as sourced for this marketplace: ${dataText(sub.windowOnly.window, 600)}`);
+    if (sub.windowOnly?.lines?.length) for (const l of sub.windowOnly.lines) out.push(dataText(l, 900));
     return out;
   }
   const out = [`Claim type: ${dataText(sub.claimType, 200)} (pack ${sub.packId}). ${sub.requirements.length} published requirement(s): ${sub.counts.present} already in this bundle, ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`];

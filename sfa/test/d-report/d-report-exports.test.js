@@ -1,5 +1,7 @@
 // Workstream D: the whole-report exports. Synthetic data only.
 import test from 'node:test';
+import { titleText } from '../../src/report/text.js';
+import { KNOWN } from '../../src/dictionary.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fixture, GEN_AT, evidenceBlocks } from './d-helpers.js';
@@ -60,8 +62,8 @@ test('findings.csv: an estimate never appears in a claimable column, and an esti
 test('report.md: every finding is present with its state, formula, rows, next step and limits', () => {
   const md = reportMarkdown(report, { generatedAt: GEN_AT, totals: resolveTotals(report), book, fileNames: sources.map((s) => s.fileName) });
   assert.ok(md.includes(`Generated at: ${GEN_AT}`));
-  for (const f of report.findings) {
-    assert.ok(md.includes(mdText(f.title, 300)), `missing title for ${f.id}`);
+  for (const [i, f] of report.findings.entries()) {
+    assert.ok(md.includes(mdText(titleText(f, i + 1, 300, KNOWN), 300)), `missing title for ${f.id}`);
     assert.ok(md.includes(`Claim state: ${claimStateOf(f)}`), `missing claim state for ${f.id}`);
     assert.ok(md.includes('Formula: '), 'formula section');
     assert.ok(md.includes('- Next step: '), 'next step line');

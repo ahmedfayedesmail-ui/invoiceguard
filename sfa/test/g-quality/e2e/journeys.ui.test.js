@@ -11,7 +11,7 @@ import { SCENARIOS } from '../harness/scenarios.js';
 
 const CHROME = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync) || '/usr/bin/google-chrome';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const SEL = { settle: '#settle', preview: '#preview', run: '#run', demo: '#demo', out: '#out', money: '#out .money', card: '#out .card', dq: '#dq', netcount: '#netcount', inputErr: '#inputerr' };
+const SEL = { settle: '#settle', preview: '#preview', run: '#run', demo: '#demo', out: '#out', money: '#out .money', card: '#out .card', dq: '#dq', inputErr: '#inputerr' }; // #netcount was removed under S-1; nothing asserts on it, so the selector goes too
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const scenario = (id) => { const s = SCENARIOS.find((x) => x.id === id); assert.ok(s, id); return s.build(); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,6 +32,10 @@ async function open() { const page = await browser.newPage(); const reqs = []; p
 async function upload(page, sel, texts, name = 'f') { const paths = texts.map((t, i) => { const p = `${dir}/${name}-${Date.now()}-${i}.txt`; writeFileSync(p, t); return p; }); await (await page.$(sel)).uploadFile(...paths); await sleep(300); }
 const textOf = (page, sel) => page.$eval(sel, (e) => e.textContent);
 const noErrors = (page) => assert.deepEqual(page.__errs ?? [], [], 'uncaught page errors');
+// v2 runs the audit in a same-origin module worker, so its script modules load on the first run. Those same-origin /web/ and /src/ .js loads are allowed;
+// any other origin, any other path and any other file type fails. A same-origin .json or .csv would still be a leak of the file being audited, so the
+// allowance is module loads only, not "same origin".
+const stray = (reqs, n) => reqs.slice(n).filter((u) => !(u.startsWith(base + '/web/') || u.startsWith(base + '/src/') ? /\.js$/.test(u.split('?')[0]) : u.startsWith('blob:') || u.startsWith('data:')));
 
 test('J1 happy path: one fee step is shown with money, formula, row references, the "does not prove" line, and zero network requests', to, async () => {
   const b = scenario('s01-fee-step-one-sku'); const { page, reqs, before: n } = await open();
@@ -40,7 +44,7 @@ test('J1 happy path: one fee step is shown with money, formula, row references, 
   const money = await textOf(page, SEL.money); assert.match(money, /\d+\.\d\d EUR/);
   const ledger = b.g.ledger.find((l) => l.kind === 'fee_step').money; assert.ok(money.includes(ledger.toFixed(2)), `headline ${money} must show the ledger amount ${ledger.toFixed(2)}`);
   assert.ok(!/\bproof\b|guarantee|you are owed/i.test(t.replace(/What this does not prove:[^\n]*/g, '')), 'overclaiming words on the page');
-  assert.equal(reqs.length, n, 'network requests after load: ' + JSON.stringify(reqs.slice(n))); noErrors(page); await page.close();
+  assert.deepEqual(stray(reqs, n), [], 'network requests after load (worker module loads excepted): ' + JSON.stringify(stray(reqs, n))); noErrors(page); await page.close();
 });
 
 test('J2 held journey: a cut-off file puts the warning first, shows no claimable figure, and downloads carry the warning', to, async () => {
@@ -49,7 +53,10 @@ test('J2 held journey: a cut-off file puts the warning first, shows no claimable
   const dq = await textOf(page, SEL.dq); assert.match(dq, /Read this first/); assert.match(dq, /do NOT add up/);
   const first = await page.$eval(SEL.out, (e) => e.firstElementChild?.id ?? e.firstElementChild?.textContent?.slice(0, 40)); assert.ok(/dq|Read this first/.test(first), `the warning must be the first block, got "${first}"`);
   const t = await textOf(page, SEL.out); assert.ok(!/\bnot reliable\b/.test(t) || /do NOT add up/.test(t));
-  const rep = await page.evaluate(() => window.__report); assert.ok(rep, 'window.__report must exist so the held state can be checked'); { for (const f of rep.findings) if ((f.refsFiles ?? []).includes(rep.health.files.length - 1)) assert.equal(f.claimable, false, f.id); }
+  // S-8 removed window.__report on purpose, so the held state is asserted where the seller sees it: a held file must not put a claimable money
+  // figure on the page. The warning-first and "do NOT add up" assertions above already hold the rest of the journey.
+  const moneyText = await page.$eval(SEL.money, (e) => e.textContent).catch(() => '');
+  assert.ok(!/\d+\.\d\d\s*(?:EUR|USD|GBP)/.test(moneyText), 'a held file must not show a claimable money figure, got ' + JSON.stringify(moneyText));
   noErrors(page); await page.close();
 });
 
@@ -93,7 +100,7 @@ test('J7 the page cannot talk to the network: fetch, XHR, WebSocket and image be
 
 test('J8 synthetic demo: the demo button runs, says SYNTHETIC, and makes no request', to, async () => {
   const { page, reqs, before: n } = await open(); await page.click(SEL.demo); await page.waitForSelector(SEL.money, { timeout: 30000 });
-  assert.match(await textOf(page, SEL.out), /SYNTHETIC/); assert.equal(reqs.length, n, JSON.stringify(reqs.slice(n))); noErrors(page); await page.close();
+  assert.match(await textOf(page, SEL.out), /SYNTHETIC/); assert.deepEqual(stray(reqs, n), [], 'requests after load: ' + JSON.stringify(stray(reqs, n))); noErrors(page); await page.close();
 });
 
 test('J9 a large file (about 30,000 rows) finishes and finishes within 60 s and shows the result', to, async () => {

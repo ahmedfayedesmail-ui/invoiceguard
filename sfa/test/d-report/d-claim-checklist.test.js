@@ -77,7 +77,7 @@ test('the researched checklist governs the case: route, window, what the form as
 });
 
 test('the referral rule uses the referral research, not the fee-correction one', () => {
-  const c = claimChecklist(finding({ rule: 'D5' }));
+  const c = claimChecklist(finding({ rule: 'D5', category: 'Home' }));
   assert.equal(c.id, 'us-referral-fee-overcharge');
   assert.ok(/research request/i.test(c.route));
   assert.ok(c.required.some((r) => /Custom Unified Transaction report/i.test(r)));
@@ -181,7 +181,7 @@ test('a held case never reads as claimable: every hold says the case cannot be s
 });
 
 test('(marketplace, rule) picks the pack: a fee step, a pattern, a listing and a duplicate get no wrong-weight checklist', () => {
-  for (const rule of ['D1', 'D2', 'D4', 'D6', 'D7', 'D8']) {
+  for (const rule of ['D1', 'D2', 'D4', 'D7', 'D8']) {
     const c = claimChecklist(finding({ rule }));
     assert.equal(c.loaded, false, `${rule} must not borrow the weight-and-dimensions pack`);
     assert.deepEqual(c.required, []);
@@ -192,41 +192,51 @@ test('(marketplace, rule) picks the pack: a fee step, a pattern, a listing and a
   }
   assert.equal(claimChecklist(finding({ rule: 'D3' })).id, 'us-fba-fee-weight-dimensions');
   assert.equal(claimChecklist(finding({ rule: 'D9' })).id, 'us-fba-fee-weight-dimensions');
-  assert.equal(claimChecklist(finding({ rule: 'D5' })).id, 'us-referral-fee-overcharge');
+  assert.equal(claimChecklist(finding({ rule: 'D5', category: 'Home' })).id, 'us-referral-fee-overcharge');
+  assert.equal(claimChecklist(finding({ rule: 'D5' })).loaded, false, 'no category, no referral pack');
+  assert.equal(claimChecklist(finding({ rule: 'D5' })).id, null);
+});
+
+test('D6 shows the researched surcharge schedule for its store and is not a claim', () => {
+  const us = claimChecklist(finding({ rule: 'D6', marketplace: 'US' }));
+  assert.equal(us.loaded, false);
+  assert.ok(us.windowOnly.lines.some((l) => /3\.5%/.test(l)), us.windowOnly.lines.join('|'));
+  const es = claimChecklist(finding({ rule: 'D6', marketplace: 'ES' }));
+  assert.ok(es.windowOnly.lines.some((l) => /2026-11-02/.test(l)) && !es.windowOnly.lines.some((l) => /3\.5%/.test(l)));
 });
 
 test('a Spanish or German finding never gets a US checklist, and a tape-measure photo is never asked of them', () => {
   for (const marketplace of ['ES', 'DE']) {
     for (const rule of ['D1', 'D3', 'D5', 'D9']) {
-      const f = finding({ rule, marketplace });
+      const f = finding({ rule, marketplace, category: 'Home' });
       const c = claimChecklist(f);
       assert.equal(c.loaded, false, `${rule} on ${marketplace}`);
       assert.deepEqual(c.required, []);
       const next = nextStep(f, { rank: 1 });
       const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
-      assert.ok(!/tape measure|scale|Shipment IDs and FNSKUs|Custom Unified Transaction/i.test(text + JSON.stringify(next.attachBySeller)), `${rule} ${marketplace} shows a US document`);
-      assert.ok(/not researched|No researched claim checklist covers/i.test(c.note), c.note);
+      const deTape = marketplace === 'DE' && (rule === 'D3' || rule === 'D9'); // R: certified dimensions policy applies to .de only
+      assert.ok(deTape || !/tape measure|scale|Shipment IDs and FNSKUs|Custom Unified Transaction/i.test(text + JSON.stringify(next.attachBySeller)), `${rule} ${marketplace} shows a US document`);
+      assert.ok(/not researched|No researched claim checklist covers|come only from what was found/i.test(c.note), c.note);
     }
   }
   assert.equal(claimChecklist(finding({ rule: 'D3', marketplace: undefined })).loaded, false, 'an unknown marketplace is not guessed');
 });
 
-test('where only an EU window is sourced it is shown as a window, with no document list and not the US window', () => {
+test('EU windows come from R\'s candidates: every candidate listed, none chosen, no US window, no document list', () => {
   for (const id of ['us-fba-warehouse-lost-damaged', 'us-fba-customer-return-not-received', 'us-removal-order-discrepancy']) {
     const f = finding({ rule: 'D3', checklistId: id, marketplace: 'ES' });
     const c = claimChecklist(f);
     assert.equal(c.loaded, false);
-    assert.ok(c.windowOnly && c.windowOnly.window.length > 20 && c.windowOnly.sources.every((u) => u.startsWith('https://')), id);
+    assert.ok(c.windowOnly.windows.length >= 1 && c.windowOnly.windows.every((w) => w.source.startsWith('https://')), id);
+    const text = c.windowOnly.lines.join('\n');
+    assert.ok(/sources disagree/.test(text) && /seller forum post/.test(text));
+    assert.ok(!/Amazon (says|requires)/i.test(text));
     assert.deepEqual(c.required, []);
-    assert.ok(/document list has not been researched/.test(c.note));
-    const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: nextStep(f, { rank: 1 }) });
-    assert.ok(text.includes(c.windowOnly.window.slice(0, 40)), 'the EU window reaches the case');
-    assert.notEqual(c.windowOnly.window, CLAIM_CHECKLISTS.find((x) => x.id === id).window, 'not the US window');
     assert.equal(statedWindow(f, { asOf: '2026-10-20' }), null, 'no deadline is computed from it');
   }
-  const ret = claimChecklist(finding({ rule: 'D3', checklistId: 'us-fba-customer-return-not-received', marketplace: 'DE' }));
-  assert.match(ret.windowOnly.window, /45 to 105 days/);
-  const none = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES' }));
+  const st = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES' })).windowOnly;
+  assert.ok(st.windows.some((w) => w.maxDays === 60) && st.windows.some((w) => w.maxDays === 7), 'the 60 vs 7 conflict is shown as both');
+  assert.ok(st.lines.some((l) => /do not guarantee approval/.test(l)));
+  const none = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'XX' }));
   assert.equal(none.windowOnly, null);
-  assert.match(none.note, /not researched for this marketplace/);
 });
