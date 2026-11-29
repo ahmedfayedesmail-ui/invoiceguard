@@ -98,3 +98,15 @@ for (const width of [360, 1280]) test(`UX-4 every button, summary, select, input
     await run(); await page.$$eval('#findings details', (d) => d.forEach((x) => { x.open = true; })); bad = await smallTargets(page); assert.deepEqual(bad, [], 'results: ' + bad.join('; '));
   });
 });
+
+// ---- 8. "Adds up to the total" must not be claimed when it only adds up after repeated lines were removed --------------------------
+test('UX-8 a file whose settlement repeats (live parser): the add-time card does not say it adds up to the total, it says how many repeated lines were counted once', { timeout: 120000, skip }, async () => {
+  const l = redTeam().split('\n').filter(Boolean); const repeated = [l[0], ...Array.from({ length: 40 }, () => l.slice(1)).flat()].join('\n') + '\n';
+  await withPage({}, async (page, { add }) => {
+    await add('repeated.txt', repeated);
+    const chip = await page.$eval('#list-settle', (e) => e.textContent);
+    assert.ok(!/Adds up to the total/.test(chip), 'no adds-up claim for a file that only adds up after removing repeated lines: ' + chip);
+    assert.match(chip, /\d+ repeated lines? (was|were) counted once/, 'the repeats are counted out loud: ' + chip);
+  });
+  await withPage({}, async (page, { add }) => { await add('plain.txt', redTeam()); const chip = await page.$eval('#list-settle', (e) => e.textContent); assert.ok(!/repeated line/.test(chip), 'a normal file has no repeat note'); });
+});
