@@ -68,7 +68,7 @@ export function comparisonRows(finding, book, refs = []) {
     for (const src of citedFiles) {
       const t = table(src); const found = [];
       const [iSku, iDesc, iDay, iAmt, iQty] = ['sku', 'amount-description', 'posted-date', 'amount', 'quantity-purchased'].map(t.ix);
-      if ([iSku, iDesc, iDay, iAmt, iQty].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index)} lacks a column needed to find the earlier rows (sku, amount-description, posted-date, amount or quantity-purchased)`); continue; }
+      if ([iSku, iDesc, iDay, iAmt, iQty].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index, src.fileName)} lacks a column needed to find the earlier rows (sku, amount-description, posted-date, amount or quantity-purchased)`); continue; }
       for (let i = 1; i < src.lines.length; i++) {
         const c = src.lines[i].split('\t');
         if (cellOf(c, iSku) !== finding.sku || cellOf(c, iDesc) !== finding.feeLine) continue;
@@ -90,7 +90,7 @@ export function comparisonRows(finding, book, refs = []) {
     for (const src of citedFiles) {
       const t = table(src);
       const [iSku, iDesc, iDay, iAmt, iOrd, iItem] = ['sku', 'amount-description', 'posted-date', 'amount', 'order-id', 'order-item-code'].map(t.ix);
-      if ([iSku, iDesc, iDay, iAmt, iOrd].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index)} lacks a column needed to find the earlier rows`); continue; }
+      if ([iSku, iDesc, iDay, iAmt, iOrd].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index, src.fileName)} lacks a column needed to find the earlier rows`); continue; }
       const groups = new Map();
       for (let i = 1; i < src.lines.length; i++) {
         const c = src.lines[i].split('\t');
@@ -132,7 +132,7 @@ export function comparisonRows(finding, book, refs = []) {
         const c = src.lines[i].split('\t');
         if (cellOf(c, t.ix('order-id')) === key[0] && cellOf(c, t.ix('order-item-code')) === key[1] && numOrNull(cellOf(c, t.ix('quantity-purchased')))) { add(src, i + 1, ROLE.QUANTITY); hit++; break; }
       }
-      if (!hit) gap(`${neutralFileName(src.source, src.index)} line ${l.line} has no quantity and no other line of that order item supplies one`);
+      if (!hit) gap(`${neutralFileName(src.source, src.index, src.fileName)} line ${l.line} has no quantity and no other line of that order item supplies one`);
     }
   }
 

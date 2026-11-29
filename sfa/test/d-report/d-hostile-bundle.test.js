@@ -53,3 +53,14 @@ for (const row of ROWS) {
     assert.ok(where.length > 0, 'the string was dropped everywhere: it is no longer recoverable from evidence-N.csv or report.json');
   });
 }
+
+import { neutralFileName as _nfn, refsLabel as _rl } from '../../src/report/sources.js';
+test('the neutral file name keeps a known extension and nothing else, and refsLabel prints the same string', () => {
+  assert.equal(_nfn('settlement', 0, 'Acme-GmbH-48151623.txt'), 'settlement-1.txt');
+  assert.equal(_nfn('settlement', 1, 'x.CSV'), 'settlement-2.csv');
+  assert.equal(_nfn('settlement', 0, 'x.exe'), 'settlement-1.txt', 'an unlisted extension falls back to the role default');
+  assert.equal(_nfn('settlement', 0, 'x.ignore'), 'settlement-1.txt');
+  assert.equal(_nfn('rulepack', 0, ''), 'rulepack.json');
+  assert.equal(_nfn('fee_preview', 0, 'Acme.xlsx'), 'fee-preview.xlsx');
+  assert.equal(_rl([{ source: 'settlement', file: 1, line: 12, fileName: 'Acme-Wholesale.csv' }]), 'settlement-2.csv:12');
+});

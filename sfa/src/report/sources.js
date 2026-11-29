@@ -56,14 +56,23 @@ export function refsOf(finding, book) {
 // text) carries the neutral name only, even when the upload name is a harmless-looking plain token: a name
 // can hold a company name or an account number. MANIFEST.txt therefore prints no upload name; the SHA-256
 // lets the seller match a line to their own file. Anyone adding a manifest line must not add the name back.
-export function neutralFileName(source, index = 0) {
+export function neutralFileName(source, index = 0, uploadName = '') {
   const n = Number.isInteger(index) && index >= 0 ? index : 0;
-  if (source === 'settlement' || source == null) return `settlement-${n + 1}`;
-  const role = { fee_preview: 'fee-preview', declared: 'declared', rulepack: 'rulepack' }[source] ?? 'input';
-  return n === 0 ? role : `${role}-${n + 1}`;
+  const role = { settlement: 'settlement', fee_preview: 'fee-preview', declared: 'declared', rulepack: 'rulepack' }[source ?? 'settlement'] ?? 'input';
+  const stem = (source == null || source === 'settlement') ? `settlement-${n + 1}` : (n === 0 ? role : `${role}-${n + 1}`);
+  return stem + extensionOf(source, uploadName);
+}
+// The extension is the only part of the upload name that survives, and only from a fixed list, so the
+// seller can tell a TXT from a CSV. Anything else (including a hostile "extension") falls back to the role default.
+const EXT_OK = new Set(['.txt', '.csv', '.tsv', '.json', '.xls', '.xlsx']);
+const EXT_DEFAULT = { settlement: '.txt', fee_preview: '.txt', declared: '.csv', rulepack: '.json' };
+function extensionOf(source, uploadName) {
+  const m = /(\.[A-Za-z0-9]{2,5})$/.exec(String(uploadName ?? ''));
+  const ext = m ? m[1].toLowerCase() : '';
+  return EXT_OK.has(ext) ? ext : (EXT_DEFAULT[source ?? 'settlement'] ?? '.txt');
 }
 export function refsLabel(refs) {
-  return (refs ?? []).map((r) => `${neutralFileName(r.source, r.file)}:${r.line}`).join(', ');
+  return (refs ?? []).map((r) => `${neutralFileName(r.source, r.file, r.fileName)}:${r.line}`).join(', ');
 }
 
 /** The original line and its cells, or a plain reason why it cannot be shown. A ref that names its

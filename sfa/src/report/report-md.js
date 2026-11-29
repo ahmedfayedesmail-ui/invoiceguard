@@ -26,7 +26,7 @@ export function reportMarkdown(report, opts = {}) {
   L.push('# Settlement fee audit: evidence report', '');
   L.push(`Built by ${tool}${version} from the files you uploaded. Nothing was sent anywhere, and nothing was stored.`);
   if (opts.generatedAt) L.push(`Generated at: ${opts.generatedAt}`);
-  if (opts.fileNames?.length) L.push(`Files used: ${(opts.book ? opts.book.all().map((e) => neutralFileName(e.source, e.index)) : opts.fileNames.map((_n, i) => neutralFileName('settlement', i))).join(', ')} (named by role; MANIFEST.txt ties each to its exact bytes by SHA-256)`);
+  if (opts.fileNames?.length) L.push(`Files used: ${(opts.book ? opts.book.all().map((e) => neutralFileName(e.source, e.index, e.fileName)) : opts.fileNames.map((n, i) => neutralFileName('settlement', i, n))).join(', ')} (named by role; MANIFEST.txt ties each to its exact bytes by SHA-256)`);
   L.push('');
 
   if (report?.dataQuality?.length) {

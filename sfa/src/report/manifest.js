@@ -19,7 +19,7 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('');
   L.push('FILES YOU UPLOADED (SHA-256 of the bytes this audit read)');
   if (!(inputs ?? []).length) L.push('  none');
-  for (const i of inputs ?? []) L.push(`  ${i.sha256}  ${String(i.bytes).padStart(8)}  ${String(i.lines).padStart(7)} lines  ${neutralFileName(i.source, i.file)}`);
+  for (const i of inputs ?? []) L.push(`  ${i.sha256}  ${String(i.bytes).padStart(8)}  ${String(i.lines).padStart(7)} lines  ${neutralFileName(i.source, i.file, i.fileName)}`);
   L.push('');
   L.push('INTEGRITY CHECK BEFORE EXPORT');
   const fatal = (integrity?.issues ?? []).filter((i) => i.severity === 'fatal');
