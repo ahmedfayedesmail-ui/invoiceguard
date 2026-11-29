@@ -18,6 +18,8 @@ import { runD6 } from './rules/d6-surcharge.js';
 import { runD7 } from './rules/d7-unclassified.js';
 import { runD8 } from './rules/d8-duplicates.js';
 import { applyGate } from '../gate/apply.js';
+import { applyFeeCalendar } from './derive/calendar.js';
+import { applyClaimWindows } from './derive/windows.js';
 export { DEFAULTS, NOT_PROVE, RunMedian };
 
 /** Fixed rule order. Derived data blocks sit where the v1 code computed them, so output order is unchanged. */
@@ -48,12 +50,13 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
 
   Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); Object.assign(c, deriveGlobals(c));
   emit({ stage: 'prepare', rows: all.length, rowsTotal: all.length, rulesDone: 0 });
-  rules('D1', runD1); rules('D2', runD2);
+  rules('D1', runD1); rules('D2', runD2); applyFeeCalendar(c);
   Object.assign(c, derivePreview(c)); rules('D4', runD4);
   Object.assign(c, derivePack(c)); rules('D3', runD3); rules('D9', runD9);
   rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
   emit({ stage: 'gate', rulesDone });
 
+  applyClaimWindows(c);
   const { totalsByCurrency, totals } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
   const filesNotRead = health.rejected.filter((x) => x.file != null).map((x) => ({ file: x.file, error: x.error })); const filesAudited = health.files.map((x) => x.file);
