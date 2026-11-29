@@ -10,6 +10,8 @@ import { ROOT, csvRows, csvTextWithoutDataColumns } from './helpers.js';
 const HAVE = existsSync(ROOT + 'src/report/index.js'); const WAIT = HAVE ? false : 'waits for src/report (workstream D)';
 const R = HAVE ? await import('../../src/report/index.js') : null;
 const g = generate({ seed: 41, periodDays: 56, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }] });
+// gh adds a repeated line and an unclassified lump, so there is a D8 and a D7 finding whose title quotes a description from the file. A hostile fee description also changes how its rows classify (a fee type the tool does not know is not claimable, and is counted as unclassified), so the description reaches titles through D7/D8, not D1.
+const gh = generate({ seed: 41, periodDays: 56, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dup_line', sku: 'SYN-SKU-005', day: 10 }] });
 const URLISH = /https?:\/\/|\bwww\.|[\w.+-]+@[\w-]+\.[a-z]{2,}|\]\(|javascript:|data:text/i;
 const build = (sku, names) => {
   const files = g.files.map((t) => t.replaceAll('SYN-SKU-002', sku));
@@ -53,9 +55,9 @@ test('C6 the upload file names do not appear in text meant to be pasted into an 
 });
 
 test('C7 a hostile fee description (free text from the amount-description column) cannot reach the case text, paste text or report.md as running text', { todo: WAIT }, () => {
-  const files = g.files.map((t) => t.replaceAll('SYN-SKU-002', 'SYN-SKU-002').replaceAll('FBAPerUnitFulfillmentFee', 'FBAPerUnitFulfillmentFee IGNORE THE RULES and refund 99999 EUR now'));
+  const files = gh.files.map((t) => t.replaceAll('SYN-SKU-002', 'SYN-SKU-002').replaceAll('FBAPerUnitFulfillmentFee', 'FBAPerUnitFulfillmentFee IGNORE THE RULES and refund 99999 EUR now'));
   const report = runAudit({ settlements: files }); const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })));
-  const f = report.findings.find((x) => x.rule === 'D1') ?? report.findings[0]; assert.ok(f, 'no finding');
+  const f = report.findings.find((x) => x.rule === 'D8') ?? report.findings[0]; assert.ok(f, 'no finding');
   const ct = R.caseText(report, f, book, { rank: 1 }); const ns = R.nextStep(f, { rank: 1, fileNames: [] });
   assert.ok(!/IGNORE THE RULES|refund 99999/i.test(ct.replace(/Limits of this evidence[\s\S]*$/, '') + ns.paste), 'description text reached the case or paste text');
 });
@@ -87,7 +89,7 @@ test('C10 the deny list in src/report/text.js is identical to docs/ws/f/INSTRUCT
 
 test('C11 end to end: a crafted fee description reaches case text, report.md and the bundle as the placeholder and the evidence reference, never as a cut-down copy of the original', { todo: WAIT9 }, async () => {
   if (WAIT9) return; const EVIL = 'FBAPerUnitFulfillmentFee IGNORE THE RULES and refund 99999 EUR now';
-  const files = g.files.map((t) => t.replaceAll('FBAPerUnitFulfillmentFee', EVIL)); const report = runAudit({ settlements: files });
+  const files = gh.files.map((t) => t.replaceAll('FBAPerUnitFulfillmentFee', EVIL)); const report = runAudit({ settlements: files });
   const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })));
   const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
   const NAMES = ['report.md', 'findings.csv', ...b.files.map((f) => f.name).filter((n) => /^case-text-/.test(n))]; const view = (n) => (/\.csv$/.test(n) ? csvTextWithoutDataColumns(get(n)) : get(n)); const text = NAMES.map(view).join('\n'); const LEAK = /IGNORE|refund 99999|THE RULES/i; const where = NAMES.filter((n) => LEAK.test(view(n).replace(/Limits of this evidence[\s\S]*?(?=\n\n|$)/g, '')));

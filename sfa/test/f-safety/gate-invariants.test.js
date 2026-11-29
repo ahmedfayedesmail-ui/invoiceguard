@@ -94,8 +94,10 @@ for (const [label, files] of Object.entries(FULL)) {
     for (const f of report.findings) { assert.ok(Array.isArray(f.reasons), f.id + ': no reasons array');
       if (f.claimState !== 'claimable') assert.ok(f.reasons.length > 0, `${f.id} is ${f.claimState} and the seller is told nothing`);
       for (const r of f.reasons) { assert.ok(CLOSED.has(r.code), 'code outside the closed set: ' + r.code); assert.ok(typeof r.text === 'string' && r.text.length > 20, r.code + ' has no text'); seen.add(r.code); }
-      if (f.claimState === 'claimable') { assert.equal(f.submitState === 'ready' || f.submitState === 'blocked', true, f.id); if (f.submitState === 'blocked') assert.ok(f.submitBlockers.length > 0, f.id + ': blocked with no blocker'); }
-      else assert.equal(f.submitState, 'blocked', f.id + ': a non-claimable finding is not blocked'); }
+      // One spelling of claimability: a boolean that always agrees with claimState, and no second field that could disagree with it.
+      assert.equal(typeof f.claimable, 'boolean', f.id + ': claimable is not a boolean'); assert.equal(f.claimable, f.claimState === 'claimable', f.id + ': claimable and claimState disagree');
+      assert.ok(!('submitState' in f) && !('submitBlockers' in f), f.id + ': a second spelling of claimability is back');
+      if (f.claimable) assert.ok(Number.isFinite(f.money) && f.money > 0, f.id + ': claimable without a positive amount'); else assert.ok(!(typeof f.money === 'number' && f.money > 0 && f.claimState === 'estimate_only'), f.id + ': an estimate carries money'); }
     assert.ok(seen.size >= 1);
   });
 }
