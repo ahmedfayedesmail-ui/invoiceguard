@@ -29,5 +29,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
     dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
     distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
+    // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
+    ...(c.packV?.ok && c.packV.pack.validFrom && c.packV.pack.validTo ? { rulesPeriod: { from: c.packV.pack.validFrom, to: c.packV.pack.validTo } } : {}),
   };
 }
