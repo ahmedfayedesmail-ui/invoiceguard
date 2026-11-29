@@ -54,6 +54,10 @@ function belowOf(b) {
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   return { byCurrency, unknownCurrencySeries: unknown, percent: num(b.thresholds?.percent), amount: num(b.thresholds?.amount), note: typeof b.note === 'string' ? mdText(b.note, 300) : '' };
 }
+function shortOf(b) {
+  if (!b || typeof b !== 'object' || !isInt(b.series) || b.series <= 0) return null;
+  return { series: b.series, minRows: isInt(b.minRows) ? b.minRows : 0, renameDetected: false, note: typeof b.note === 'string' ? mdText(b.note, 400) : '' };
+}
 export function coverageStructure(report, book) {
   const c = coverageOf(report);
   if (!c) return null;
@@ -77,6 +81,8 @@ export function coverageStructure(report, book) {
     gateLimits: Array.isArray(c.gateLimits) ? c.gateLimits.filter((x) => typeof x === 'string' && x.trim()).map((x) => mdText(x, 400)) : [],
     // Counted, never a finding and no money: series whose per-unit fee moved by less than the step threshold.
     belowThreshold: belowOf(c.belowThreshold),
+    // Counted, never a finding and no money: fee changes that went back before the minimum run.
+    shortChanges: shortOf(c.shortChanges),
     rulesPeriod: rp(c.rulesPeriod),
     distinctSkus: n(c.distinctSkus),
     skusWithEnoughData: n(c.skusWithEnoughData),
@@ -140,6 +146,7 @@ export function coverageLines(report, book) {
     const per = b.byCurrency.map((x) => `${x.currency} ${x.series}`).concat(b.unknownCurrencySeries ? [`currency not readable ${b.unknownCurrencySeries}`] : []).join(', ');
     L.push(`- Fee changes below the step threshold: ${total} ${total === 1 ? 'series' : 'series'} (${per}). They are counted here only. They are not findings and carry no money.${b.note ? ` ${b.note}` : ''}`);
   }
+  if (c.shortChanges) L.push(`- Short fee changes that went back: ${c.shortChanges.series} ${c.shortChanges.series === 1 ? 'series' : 'series'} shorter than the minimum run${c.shortChanges.minRows ? ` of ${c.shortChanges.minRows} rows` : ''}. They are counted here only. They are not findings and carry no money.${c.shortChanges.note ? ` ${c.shortChanges.note}` : ''}`);
   if (c.gateLimits.length) L.push(`- Limits that apply across the checks: ${c.gateLimits.join(' ')}`);
   for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);
   return L;

@@ -6,7 +6,7 @@ import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './s
 import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
-import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
+import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, windowNotConfirmedLine, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -106,6 +106,7 @@ export function nextStep(finding, ctx = {}) {
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
   // Whether the window is settled is said beside the date the seller entered, so a date never reads as a deadline we stand behind.
   if (deadline) deadlineText += deadline.sellerEntered ? ' This is the date you entered, not a deadline we confirm.' : windowSettled(checklist) ? ' The Amazon pages we hold state this window as settled.' : ' We have not settled the real window for this claim, so treat this as an estimate, not a deadline we confirm.';
+  { const nc = windowNotConfirmedLine(checklist); if (nc && !deadlineText.includes(nc)) deadlineText += ` ${nc}`; }
   const conflict = windowConflict(finding, { checklist });
   if (conflict?.holds) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
 

@@ -64,6 +64,11 @@
  "mustFlagScoped": [
   {
    "text": "You have 12 days left to claim.",
+   "marketplace": "US",
+   "rule": "V5"
+  },
+  {
+   "text": "You have 12 days left to claim.",
    "marketplace": "ES",
    "rule": "V5"
   },
@@ -76,7 +81,7 @@
  "mustPassScoped": [
   {
    "text": "You have 12 days left to claim.",
-   "marketplace": "US"
+   "marketplace": "NL"
   }
  ]
 }

@@ -380,3 +380,18 @@ test('D1, D3 and D9 chosen by the rule have no window of their own: no stated wi
   // an explicit pack (not chosen by the rule) keeps its own window
   assert.ok(statedWindow(finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' }), {}));
 });
+
+test('excerpt_unquoted: no hold, no computed date, a visible "deadline not confirmed" line where a window would print, in the next step and the case text', () => {
+  const pack = { id: 'x1', title: 'T', marketplace: 'US (test)', claimType: 'route', window: 'Within 90 days (excerpt)', required: [], recommended: [], rejection: [], sources: ['https://s.invalid'] };
+  const run = (windowStatus) => { const checklists = [{ ...pack, windowStatus }]; const f = finding({ rule: 'D2', checklistId: 'x1', firstDay: '2026-08-01', marketplace: 'US' }); return { f, checklists, c: claimChecklist(f, { checklists, marketplace: 'US' }), n: nextStep(f, { rank: 1, asOf: '2026-10-20', checklists, marketplace: 'US' }) }; };
+  const r = run('excerpt_unquoted');
+  assert.equal(windowConflict(r.f, { checklist: r.c }), null, 'a hold was made');
+  assert.equal(statedWindow(r.f, { checklist: r.c }), null, 'a date was computed');
+  assert.ok(!r.n.blockers.some((b) => /HELD_CLAIM_WINDOW_CONFLICT/.test(b)), 'a blocker was added');
+  assert.match(r.n.deadlineText, /Deadline not confirmed: the window for this claim was read from a search excerpt of the Amazon help page, undated, and is not confirmed by a quoted sentence/);
+  const text = caseText({ ok: true, findings: [r.f] }, r.f, null, { rank: 1, nextStep: r.n, asOf: '2026-10-20' });
+  assert.match(text, /Deadline not confirmed: the window for this claim was read from a search excerpt/);
+  // the other statuses never print that line
+  for (const st of ['agreed', 'single_source', 'conflict', 'unassessed', 'no_window', 'banana', undefined]) assert.ok(!/Deadline not confirmed/.test(run(st).n.deadlineText), String(st));
+  assert.equal(run('unassessed').n.blockers.some((b) => /HELD_CLAIM_WINDOW_CONFLICT/.test(b)), true, 'unassessed still holds');
+});

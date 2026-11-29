@@ -7,7 +7,7 @@
 // status is read from R's `producedBy` data, never from the words of the requirement. Nothing here says a claim
 // will be accepted: the output is requirements and evidence, not a promise.
 import { clean, csvRow, dataText, nounFor } from './text.js';
-import { claimChecklist, windowReasonLine } from './claim-checklist.js';
+import { claimChecklist, windowReasonLine, windowNotConfirmedLine } from './claim-checklist.js';
 import { comparisonRows } from './comparison.js';
 import { marketplaceOf } from './marketplace.js';
 import { refsOf } from './sources.js';
@@ -121,6 +121,7 @@ export function submissionChecklist(finding, opts = {}) {
     window: checklist.window,
     windowStatus: checklist.windowStatus ?? null,
     windowReasonLine: windowReasonLine(checklist),
+    windowNotConfirmed: windowNotConfirmedLine(checklist),
     rejections: checklist.rejections ?? [],
     checkYourself: checklist.checkYourself ?? [],
     requirements,
@@ -172,6 +173,7 @@ export function submissionSummary(finding, opts = {}) {
   if (sub.conditional) out.push(dataText(sub.conditional, 1200));
   if (sub.requirements.length) out.push(`${sub.requirements.length} published ${nounFor(sub.requirements.length, 'requirement')}: ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`);
   if (sub.route) out.push(`Where to open this claim: ${dataText(sub.route, 1700)}`);
+  if (sub.windowNotConfirmed) out.push(sub.windowNotConfirmed);
   if (sub.window) { out.push(`Claim window: ${dataText(sub.window, 700)}`); if (sub.windowReasonLine) out.push(dataText(sub.windowReasonLine, 1000)); }
   for (const r of sub.requirements.filter((x) => true)) out.push(`- ${r.status === STATUS.ACTION_REQUIRED ? 'Action for you' : 'You must supply'}: ${dataText(r.requirement, 240)} - ${dataText(r.action, 200)}`);
   if (sub.checkYourself?.length) out.push(`Check these yourself before you raise this. A settlement file cannot show them, and this report does not say the product is eligible: ${dataText(sub.checkYourself.join('; '), 600)}.`);

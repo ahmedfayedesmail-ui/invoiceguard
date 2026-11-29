@@ -3,7 +3,7 @@
 // the cells of that line under the source file's own header. A finding that cites rows from more
 // than one file gets one block per source, separated by one blank line, each with its own header.
 import { READY_NO_DEADLINE } from './claim-form.js';
-import { windowReasonLine } from './claim-checklist.js';
+import { windowReasonLine, windowNotConfirmedLine } from './claim-checklist.js';
 import { quotedNote, clean, csvRow, dataText, skuText, titleText, nounFor } from './text.js';
 import { packCitationLines } from './citation.js';
 import { calendarLine } from './calendar-line.js';
@@ -136,6 +136,7 @@ export function caseText(report, finding, book, opts = {}) {
     if (next.deadlineText) v.push('Timing: ' + clean(next.deadlineText, 1100));
     if (next.checklist?.loaded) {
       if (next.checklist.route) v.push('Where to open this claim (Amazon\'s own route): ' + clean(next.checklist.route, 1600));
+      { const nc = windowNotConfirmedLine(next.checklist); if (nc) v.push(nc); }
       if (next.checklist.window) { v.push('Claim window as the research found it: ' + clean(next.checklist.window, 700)); const wr = windowReasonLine(next.checklist); if (wr) v.push(clean(wr, 1000)); }
       if (next.checklist.required?.length) v.push('The form asks for: ' + clean(next.checklist.required.join('; '), 600));
       if (next.checklist.recommended?.length) v.push('Also worth attaching: ' + clean(next.checklist.recommended.join('; '), 400));
