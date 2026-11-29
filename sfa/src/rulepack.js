@@ -12,6 +12,8 @@ export function safePattern(src, flags = 'i') {
   if (/\\[1-9kK]|\(\?[=!<]/.test(s)) return null;
   if (/\)\s*(?:[*+]|\{)/.test(s)) return null; // a quantified group
   if ((s.match(/[*+?]|\{\d*,?\d*\}/g) || []).length > 2) return null; // at most 2 repeats: matching stays quadratic at worst
+  // Two unbounded quantifiers (.*.*x, \w+\w+x) are CUBIC unanchored: 19 ms on one 500-char field, over an hour on 330k rows. One keeps matching quadratic at worst, which a 500-char field makes cheap.
+  if ((s.replace(/\\./g, '').match(/[*+]|\{\d+,\}/g) || []).length > 1) return null;
   try { return new RegExp(s, flags); } catch { return null; }
 }
 
