@@ -1,5 +1,5 @@
 export * from './settlement.js';
-export { parseFeePreview, FEE_PREVIEW_COLUMNS } from './feepreview.js';
+export { parseFeePreview, FEE_PREVIEW_COLUMNS, feePreviewLookup, describeFeePreviewContribution, EXPECTED_FEE_COLUMNS, FEE_LIMITS } from './feepreview.js';
 export { readTable } from './reader.js';
 export { parseDeclared, DECLARED_COLUMNS } from './declared.js';
 export { detectReportType } from './detect.js';

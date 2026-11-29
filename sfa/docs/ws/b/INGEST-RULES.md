@@ -42,3 +42,12 @@ Seed: the rules workstream's observed value sets (12 transaction-types, 7 amount
 
 ## Regression corpus (test/b-ingest/corpus)
 12 synthetic fixtures (ES and DE comma/dotted, cp1252, BOM, CRLF, quoted tab and newline, trailing summary row, duplicate header, zero quantity, summary mismatch, UK GBP split across two files). `build.mjs` rebuilds them and `expected.json` from the intended rows (independent of the parser). `corpus.test.js` checks row count, physical lines, line sum in cents per currency, reconcile status, unknown-value counts, refusals and encoding. Change a fixture only with a reviewed diff of `expected.json`. Not real seller data; real files can differ.
+
+## Fee Preview (feepreview.js) as the fallback evidence source
+Purpose: Amazon's own expected fulfilment fee per unit (`expected-fulfillment-fee-per-unit` US spelling, `expected-domestic-fulfilment-fee-per-unit` EU/UK) to compare with Amazon's own charge, with no table of ours between. Also ASIN, FNSKU, dimensions and weight per SKU.
+- Refused with a named code: `EMPTY`, `TOO_LARGE`, `TOO_MANY_ROWS` (100k lines, 30 MB), `NOT_TSV`, `MISSING_COLUMNS` (no sku, or a repeated known column), `WRONG_REPORT` (header matches another known report or has settlement-id), `UNKNOWN_SCHEMA` (a sku column but none of the columns we read).
+- Units: unit words seen in third-party samples are mapped (in/inches, cm/centimeters, oz, lb, g, kg). Any other word is not converted: the row's dimensions or weight are unusable (`hasDims`/`hasWeight` false) and counted as `unknownUnitRows`. UNVERIFIED: Amazon publishes no unit list.
+- Unreadable numbers are counted per column (`stats.unreadable`). Shifted lines and lines without a SKU are not read and counted.
+- Duplicate (store, sku): identical values count once, different values make the key ambiguous. `feePreviewLookup(result, sku, {store})` returns `found`, `ambiguous` or `absent`. SKU is byte-exact; store comparison is case-insensitive and applies only when the file has a store column. It never picks the last row.
+- `describeFeePreviewContribution(result)` states in plain words what the file lets the report compare and what it cannot show: the expected fee is Amazon's estimate from the file as downloaded, not a bill, and the dimensions are what Amazon holds, not what the product measures.
+- Every column's meaning, type and unit is unverified (Amazon publishes names only); see `src/data/report-schemas.js`.
