@@ -64,3 +64,9 @@ test('two rules that cite the same charge line cannot both be claimable: the tot
   assert.equal(by.d1.claimState, 'claimable'); assert.equal(by.d6.claimState, 'needs_review'); assert.equal(by.d6.overlapsWith, 'd1'); assert.ok(by.d6.reasons.some((r) => r.code === 'HELD_OVERLAP')); assert.equal(by.d1b.claimState, 'claimable');
   assert.equal(out.totals.byCurrency.EUR.claimable.minor, 600); assert.equal(out.totals.byCurrency.EUR.needsReview.minor, 100);
 });
+
+test('a finding carrying derive-stage holds is needs_review and shows the stage reason, not the rule generic one', () => {
+  const f = { id: 'h', rule: 'D1', proposal: 'claim', money: 5, currency: 'EUR', refs: [{ file: 0, line: 3 }], refsFiles: [], confidence: 'depends on your numbers', holds: [{ text: 'stage reason text' }] };
+  applyGate({ input: {}, health: { dataQuality: [] }, findings: [f], unchecked: [], badFiles: [], unverifiedFiles: [] });
+  assert.equal(f.claimState, 'needs_review'); assert.equal(f.claimable, false); assert.deepEqual(f.reasons.map((r) => r.text), ['stage reason text']);
+});

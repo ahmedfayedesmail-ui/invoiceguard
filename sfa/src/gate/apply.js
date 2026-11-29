@@ -33,6 +33,7 @@ function decide(f) {
   else if (f.rule === 'D7' && f.listingKind === 'known_not_audited') base = ['LISTING_ONLY', 'This is a line type we know. No check in this version covers it, so it was listed with its amount and not audited.'];
   else if (f.rule === 'D7') base = ['LISTING_ONLY', 'This description is not one of the line types we know. That is a gap in our list. It is listed with its amount so you can look at it.'];
   if (base) reasons.push({ code: base[0], text: base[1] });
+  if (f.holds?.length) { if (state === 'claimable' || state === 'needs_review') state = 'needs_review'; reasons.length = 0; for (const h of f.holds) reasons.push({ code: 'NEEDS_REVIEW', text: String(h.text) }); }
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is no money figure for this finding.` }); }
   // A figure with no currency is not money anyone can claim. The file had no currency column or a blank one: hold it, keep the figure visible, never print it as "null", never add it to a total.
   if (!/^[A-Z]{3}$/.test(String(f.currency ?? ''))) { f.currency = null; if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null) reasons.push({ code: 'HELD_CURRENCY_UNKNOWN', text: 'The file has no currency for these lines, so the figure cannot be stated as money in any currency. It is listed for review and is in no total.' }); }
