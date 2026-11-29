@@ -110,3 +110,17 @@ test('UX-8 a file whose settlement repeats (live parser): the add-time card does
   });
   await withPage({}, async (page, { add }) => { await add('plain.txt', redTeam()); const chip = await page.$eval('#list-settle', (e) => e.textContent); assert.ok(!/repeated line/.test(chip), 'a normal file has no repeat note'); });
 });
+
+// ---- 5. findings that cite the same lines are linked both ways --------------------------------------------------------------------
+test('UX-5 demo run (live): the D1 and D4 findings on the same SKU cite the same lines, and each card links to the other; a finding with no shared lines has no link', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page) => {
+    await page.click('#demo'); await page.waitForSelector('#results-title', { timeout: 90000 });
+    const cards = await page.$$eval('#findings article.finding', (a) => a.map((c) => ({ id: c.id, rule: /Rule (D\d)/.exec(c.textContent)?.[1], sku: /SYN-SKU-\d+/.exec(c.querySelector('h3').textContent)?.[0], links: [...c.querySelectorAll('.same-lines button')].map((b) => b.textContent) })));
+    const d1 = cards.find((c) => c.rule === 'D1' && c.sku === 'SYN-SKU-002'), d4 = cards.find((c) => c.rule === 'D4' && c.sku === 'SYN-SKU-002');
+    assert.ok(d1 && d4, 'the demo has a D1 and a D4 finding on SYN-SKU-002: ' + JSON.stringify(cards));
+    assert.deepEqual(d1.links, ['Go to finding ' + d4.id.slice(2)]); assert.deepEqual(d4.links, ['Go to finding ' + d1.id.slice(2)]);
+    for (const c of cards.filter((x) => x !== d1 && x !== d4)) assert.deepEqual(c.links, [], 'no shared lines, no link: ' + c.id);
+    await page.click(`#${d1.id} .same-lines button`); assert.equal(await page.evaluate(() => document.activeElement.id), d4.id, 'the link moves focus to the other card');
+    const txt = await page.$eval(`#${d1.id} .same-lines`, (e) => e.textContent); assert.ok(!/ready|claimable|worth/i.test(txt) && !/Amazon (blocked|owes)/i.test(txt), txt);
+  });
+});

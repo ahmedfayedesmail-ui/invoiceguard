@@ -289,6 +289,16 @@ function rowsTable(f, settlements) {
   return wrap;
 }
 
+// Findings that cite some of the same settlement lines. This is a fact about the citations (file and line), not a figure: the page compares no amounts and says nothing about totals.
+function sameLinesEl(f, report) {
+  const key = (r) => `${r.file}:${r.line}`; const mine = new Set((f.refs ?? []).map(key)); if (!mine.size) return null;
+  const numbering = new Map(orderByCurrency(report.findings).map((x, i) => [x, i + 1]));
+  const others = report.findings.filter((x) => x !== f && (x.refs ?? []).some((r) => mine.has(key(r))));
+  if (!others.length) return null;
+  return el('div', { class: 'small same-lines' }, el('p', {}, others.length === 1 ? `Finding ${numbering.get(others[0])} cites some of the same lines as this one.` : `${others.length} other findings cite some of the same lines as this one.`),
+    others.map((o) => el('button', { type: 'button', class: 'alt sm', onclick: () => { const c = $('#f-' + numbering.get(o)); if (c) { c.scrollIntoView({ block: 'start' }); c.focus(); } } }, 'Go to finding ' + numbering.get(o))));
+}
+
 function findingCard(f, n, report, settlements) {
   const t = tierOf(f), ex = explain(f, n), flags = reviewFlags(f, report);
   // The next step, the timing sentence and the blockers are the export's own (src/report/next-step.js, the same call the bundle makes): the page writes none of them.
@@ -306,6 +316,7 @@ function findingCard(f, n, report, settlements) {
     el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? (typeof f.filingState === 'string' ? null : submitBadge(f)), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f), routeLabelEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
+    sameLinesEl(f, report),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
     el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${plural(f.refsTotal, 'row')}. ${confidenceText(f)}${f.status ? ` Status: ${statusSentence(f.status)}` : ''}`),
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
