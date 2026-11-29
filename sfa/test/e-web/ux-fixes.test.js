@@ -88,3 +88,13 @@ for (const [width, rootPx] of [[360, 32], [180, 32], [360, 16]]) test(`UX-3 no s
     await run(); o = await overflow(page); assert.ok(o.scrollWidth <= o.vw, 'results: ' + JSON.stringify(o));
   });
 });
+
+// ---- 4. tap targets of at least 44 px -----------------------------------------------------------------------------------------
+const smallTargets = (page) => page.evaluate(() => { const bad = []; const sel = 'button, summary, select, input:not([type=file]):not([type=radio]):not([type=checkbox]), .seg label, footer a, header a, .skip, a.btn, .dl a, a[download]'; for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || (!r.width && !r.height)) continue; if (r.height < 43.5) bad.push(`${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''} "${(e.textContent || e.value || '').trim().slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`); } return bad; });
+for (const width of [360, 1280]) test(`UX-4 every button, summary, select, input and footer link is at least 44 px high at ${width}px (landing, files added, results, finding opened)`, { timeout: 120000, skip }, async () => {
+  await withPage({ width }, async (page, { add, run }) => {
+    let bad = await smallTargets(page); assert.deepEqual(bad, [], 'landing: ' + bad.join('; '));
+    await add('rt.txt', redTeam()); bad = await smallTargets(page); assert.deepEqual(bad, [], 'files added: ' + bad.join('; '));
+    await run(); await page.$$eval('#findings details', (d) => d.forEach((x) => { x.open = true; })); bad = await smallTargets(page); assert.deepEqual(bad, [], 'results: ' + bad.join('; '));
+  });
+});
