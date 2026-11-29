@@ -22,14 +22,17 @@ const check = (faults, expectedRows, expectedSumCents, label) => {
   assert.equal(f.extraMoney, expectedSumCents / 100, `${label}: the figure must still be visible in extraMoney, not lost`);
   assert.equal(claimableMoney(r), 0, `${label}: the money must not reach a claimable total`);
   assert.ok((f.refs ?? []).length === expectedRows, `${label}: every line must be cited, got ${(f.refs ?? []).length}`);
+  return f;
 };
 
 test('an unrecognised fee description is listed with its count and its signed amount', () => {
-  check([{ kind: 'other_lump', day: 30, cents: 4250, desc: 'Mystery adjustment XYZ' }], 1, 4250, 'single line');
+  const f = check([{ kind: 'other_lump', day: 30, cents: 4250, desc: 'Mystery adjustment XYZ' }], 1, 4250, 'single line');
+  assert.equal(f.rule, 'D7');
 });
 
 test('several unrecognised lines of the same description are one listing that states the row count and the sum', () => {
-  check([{ kind: 'other_lump', day: 20, cents: 1250, desc: 'Mystery adjustment XYZ' }, { kind: 'other_lump', day: 24, cents: 2000, desc: 'Mystery adjustment XYZ' }, { kind: 'other_lump', day: 30, cents: 1000, desc: 'Mystery adjustment XYZ' }], 3, 4250, 'three lines');
+  const f = check([{ kind: 'other_lump', day: 20, cents: 1250, desc: 'Mystery adjustment XYZ' }, { kind: 'other_lump', day: 24, cents: 2000, desc: 'Mystery adjustment XYZ' }, { kind: 'other_lump', day: 30, cents: 1000, desc: 'Mystery adjustment XYZ' }], 3, 4250, 'three lines');
+  assert.equal(f.rule, 'D7');
 });
 
 // NOT asserted here, and reported instead: a fee line that classifies as an FBA fee but has no SKU is dropped from findings, and the

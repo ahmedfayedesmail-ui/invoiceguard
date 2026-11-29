@@ -3,15 +3,16 @@
   "bugs": [
     {
       "id": "B1",
-      "status": "open",
+      "status": "fixed",
       "severity": "high",
       "title": "D4 (labelled estimate-based) is claimable and is added to the claimable totals, so an estimate enters the headline money figure",
       "test": {
-        "file": "property/open-bugs.open.js",
+        "file": "property/invariants.test.js",
         "name": "B1 "
       },
       "found": "property invariant I10, seed 1000",
-      "owner": "A/F (engine + gate)"
+      "owner": "A/F (engine + gate)",
+      "fixedBy": "A gate round 2 (claimState/totals shape); verified by G on 8eafb47 - the test passes there, and it is the same invariant I10 that failed on dbeb218"
     },
     {
       "id": "B2",
@@ -79,6 +80,18 @@
       "owner": "D (report)",
       "fixedBy": "D report rewrite (case text never prints a calculated difference for a non-claimable finding)",
       "verified": "QA gate re-run on the integrated tree: the test passes there"
+    },
+    {
+      "id": "B7",
+      "status": "open",
+      "severity": "medium",
+      "title": "A fee line the tool recognises as an FBA fee but cannot attribute to a SKU is dropped from findings: the 9.90 survives only as a blind-spot note that gives a count and no amount, so the money is visible nowhere (a near-miss description such as FBAPerUnitFulfillmentFeeExtra lands in the same branch)",
+      "test": {
+        "file": "property/open-bugs.open.js",
+        "name": "B7 "
+      },
+      "found": "QA gate, no-silent-loss property (G): the unrecognised-description case passed, the no-SKU branch did not",
+      "owner": "A (engine derive/fee-lines.js skips the row; D7 never sees it)"
     }
   ],
   "observations": [
