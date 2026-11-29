@@ -86,9 +86,9 @@ export function reportMarkdown(report, opts = {}) {
     const b = resolved.byCurrency[cur];
     const sm = smry.byCurrency[cur];
     L.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
+    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the finding(s) you can ask Amazon about: ${sm.deadline.text}`);
     summary.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
+    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the finding(s) you can ask Amazon about: ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }

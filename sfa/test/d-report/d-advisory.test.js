@@ -29,7 +29,7 @@ test('an advisory finding is shown as a cost in every output and is in no total'
   assert.match(row[h.indexOf('reason_codes')], /ADVISORY_COST/);
   const md = dec(ents, 'report.md');
   assert.match(md, /Cost observation: 77\.70 EUR/);
-  assert.ok(!/worth chasing[^\n]*77\.70/.test(md), 'the advisory cost is inside the ready figure');
+  assert.ok(!/you can ask Amazon about[^\n]*77\.70/.test(md), 'the advisory cost is inside the ready figure');
   const ct = dec(ents, `case-text-${f.rank}.txt`);
   assert.match(ct, /Cost observation, not an amount to claim/);
   assert.ok(!/Calculated difference/.test(ct), 'a cost is presented as a claim');

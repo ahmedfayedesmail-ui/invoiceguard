@@ -125,7 +125,7 @@ export function legacyTotalsMismatches(report, resolved) {
   return out;
 }
 
-/** worth chasing + held + no route + past the window must equal the gate's claimable figure, per currency. A gap means money was lost between the engine and the page. */
+/** ready + held + no route + past the window must equal the gate's claimable figure, per currency. A gap means money was lost between the engine and the page. */
 export function filingSplitMismatches(resolved) {
   const out = [];
   for (const [cur, b] of Object.entries(resolved?.byCurrency ?? {})) {

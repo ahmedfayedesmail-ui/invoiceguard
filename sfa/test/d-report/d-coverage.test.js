@@ -65,7 +65,7 @@ test('the answer comes before what was read: the money headline sits above "What
   const short = md.indexOf('## In short'); const read = md.indexOf('## What was read'); const totals = md.indexOf('## Totals, one currency at a time');
   assert.ok(short > 0 && short < read && read < totals, `order is wrong: summary ${short}, read ${read}, totals ${totals}`);
   const block = md.slice(short, read);
-  assert.match(block, /- EUR: .*(worth chasing|found in|nothing claimable)/);
+  assert.match(block, /- EUR: .*(you can ask Amazon about|found in|nothing claimable)/);
   assert.match(block, /is not claimed|Nothing is held as not claimed/);
 });
 

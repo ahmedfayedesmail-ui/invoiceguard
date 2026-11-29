@@ -18,6 +18,6 @@ Per finding (export view, report.json `findings[]`, findings.csv `filing_state` 
 - `deadlineUnconfirmed: true`, only on a `ready` finding whose store has no confirmed deadline (ES, DE). The sentence to render beside the figure is the constant `READY_NO_DEADLINE` exported from `src/report/index.js`. The page renders that string verbatim; it does not build one from a date.
 - `deadline` is the engine's own object (`date`, `windowPassed`, `basis`), the seller-entered window. `past_window` is set when `windowPassed` is true or `deadline.date` is before the day of `generatedAt` (no clock is read).
 
-findings.csv total rows: `TOTAL_READY`, `TOTAL_HELD`, `TOTAL_NO_ROUTE`, `TOTAL_PAST_WINDOW`.
+findings.csv total rows (the parts carry their figure in part_of_claimable, never total_claimable; an empty state has no row): `TOTAL_READY`, `TOTAL_HELD`, `TOTAL_NO_ROUTE`, `TOTAL_PAST_WINDOW`.
 
 Never printed: a number labelled ready that includes held, no-route or past-window money. Missing is absent, never 0.00.

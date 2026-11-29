@@ -322,7 +322,7 @@ test('a ready figure in a store with no confirmed deadline says so in the same b
   for (const m of ['ES', 'DE']) {
     const f = finding({ marketplace: m });
     const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
-    const head = md.split('\n').find((l) => /^- EUR: .*worth chasing/.test(l));
+    const head = md.split('\n').find((l) => /^- EUR: .*you can ask Amazon about/.test(l));
     assert.ok(head, `${m}: no ready headline`);
     const at = md.indexOf(head);
     assert.match(md.slice(at, at + 900), sent, `${m}: the ready figure is not followed by the deadline sentence`);
