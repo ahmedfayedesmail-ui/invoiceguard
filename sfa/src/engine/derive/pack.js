@@ -16,8 +16,9 @@ export function derivePack(c) {
   if (has) {
     const days = [...new Set(all.map((x) => x.day).filter(Boolean))].sort(); const asOfDay = input.asOf || days[days.length - 1];
     const stores = mkts?.length ? mkts : [''];
-    const anyOk = Boolean(packs.length) && [...new Set((input.asOf ? [input.asOf] : [...days, asOfDay]).filter(Boolean))].some((d) => stores.some((m) => packFor({ day: d, marketplace: m }).ok));
-    if (anyOk) packV = { ok: true, packs, pack: packs.length === 1 ? packs[0] : undefined };
+    const probe = []; for (const d of [...new Set((input.asOf ? [input.asOf] : [...days, asOfDay]).filter(Boolean))]) for (const m of stores) { const sel = packFor({ day: d, marketplace: m }); if (sel.ok) probe.push(sel.pack); }
+    const anyOk = probe.length > 0;
+    if (anyOk) packV = { ok: true, packs, pack: packs.length === 1 ? probe[probe.length - 1] : undefined };
     else if (Array.isArray(raw)) packV = { ok: false, reason: 'No rule pack in the list covers the days or marketplaces of these files. It is held.' };
     else packV = validatePack(raw, asOfDay, mkts);
     if (packV.ok && packs.every((q) => q?.currency && curs.length && !curs.includes(q.currency))) packV = { ok: false, reason: 'The rule pack is in a different currency than the settlement files. Tier fees are not compared across currencies. It is held.' };
