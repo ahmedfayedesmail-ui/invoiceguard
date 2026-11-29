@@ -113,7 +113,7 @@ export default [
   { id: 303, m: ["currency check accepts lowercase", "src/ingest/settlement.js", "/^[A-Z]{3}$/.test(x)", "/^[A-Za-z]{3}$/.test(x)"] },
   { id: 304, m: ["currency check not anchored", "src/ingest/settlement.js", "/^[A-Z]{3}$/.test(x)", "/[A-Z]{3}/.test(x)"] },
   { id: 305, m: ["bad currency not counted", "src/ingest/settlement.js", "badCur[kind]++; return null;", "return null;"] },
-  { id: 306, m: ["summary currency kept raw", "src/ingest/settlement.js", "currency: curOf(g(cells, 'currency'), 'summary') });", "currency: g(cells, 'currency') });"] },
+  { id: 306, m: ["summary currency kept raw", "src/ingest/settlement.js", "currency: curOf(g(cells, 'currency'), 'summary'), startDay", "currency: g(cells, 'currency'), startDay"] },
   { id: 307, m: ["row currency kept raw", "src/ingest/settlement.js", "currency: curOf(g(cells, 'currency'), 'row'),", "currency: I(g(cells, 'currency').trim()) || null,"] },
   { id: 308, m: ["bad-currency item not shown", "src/ingest/summary.js", "add('CURRENCY_UNREADABLE', (t.badCurrencyRows || 0) + (t.badCurrencySummaryRows || 0),", "add('CURRENCY_UNREADABLE', 0,"] },
   { id: 309, m: ["bad-currency stats not recorded", "src/ingest/settlement.js", "stats.badCurrencyRows = badCur.row; stats.badCurrencySummaryRows = badCur.summary;", ""] },
