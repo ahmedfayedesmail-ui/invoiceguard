@@ -1,0 +1,646 @@
+{
+ "schema": "sfa-w3-source-verification/1",
+ "fetchedOn": "2026-11-29",
+ "fetchedBy": "engine-deadlines agent (not the author of the packs)",
+ "method": "curl, HTTP status and sha256 of the bytes received; PDF text via pdftotext -layout; no login",
+ "limits": [
+  "Not real-Amazon-file accuracy: this compares our packs to Amazon documents, not to any settlement.",
+  "Help-hub pages return a 1.9 KB JavaScript shell to curl and to web_fetch: their content could NOT be verified.",
+  "Forum pages are unauthenticated Amazon-labelled posts, not Amazon policy documents; post dates are relative ('8 months ago').",
+  "Referral packs: category names found on rate-card pages 28-30, percentages NOT compared cell by cell."
+ ],
+ "sources": [
+  {
+   "url": "https://m.media-amazon.com/images/G/02/sell/images/260114-FBA-Rate-Card-ES-v1.pdf",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 1541214,
+   "sha256": "fa637c8c51167c1d30d3c965733ffe1cc179cdb5f5fd7debdc304ac86519c704",
+   "textChars": 283553,
+   "kind": "rate_card_pdf",
+   "citedBy": [
+    "de/fba-fulfilment-low-price-cep.json",
+    "de/fba-fulfilment-low-price-deonly.json",
+    "de/fba-fulfilment-standard-cep-nonpeak.json",
+    "de/fba-fulfilment-standard-deonly-nonpeak.json",
+    "es/fba-fulfilment-low-price.json",
+    "es/fba-fulfilment-standard.json"
+   ]
+  },
+  {
+   "url": "https://m.media-amazon.com/images/G/02/sell/images/260410-FBA-Rate-Card-ES.pdf",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 1900880,
+   "sha256": "82502567bbc119cc36653158fab9a16ffdb7ac4cc1bade6d4c2f1eb82a40230a",
+   "textChars": 289075,
+   "kind": "rate_card_pdf",
+   "citedBy": [
+    "de/fba-fulfilment-low-price-cep.json",
+    "de/fba-fulfilment-low-price-deonly.json",
+    "de/fba-fulfilment-standard-cep-nonpeak.json",
+    "de/fba-fulfilment-standard-deonly-nonpeak.json",
+    "es/fba-fulfilment-low-price.json",
+    "es/fba-fulfilment-standard.json"
+   ]
+  },
+  {
+   "url": "https://m.media-amazon.com/images/G/02/sell/images/260630-FBA-Rate-Card-ES1.pdf",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 2168169,
+   "sha256": "147939ecc3cab5ef9c9331e6cbe98cf1b397a6435cd167e6ac4dc9cc64e4535d",
+   "textChars": 331029,
+   "kind": "rate_card_pdf",
+   "citedBy": [
+    "de/fba-fulfilment-low-price-cep.json",
+    "de/fba-fulfilment-low-price-deonly.json",
+    "de/fba-fulfilment-standard-cep-nonpeak.json",
+    "de/fba-fulfilment-standard-deonly-nonpeak.json",
+    "es/fba-fulfilment-low-price.json",
+    "es/fba-fulfilment-standard.json"
+   ]
+  },
+  {
+   "url": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 1695972,
+   "sha256": "46ce4d1f0333a4a6b4c93cb8c5dd43d1d2efa76c25930be6c2642d0a836802ea",
+   "textChars": 303683,
+   "kind": "rate_card_pdf",
+   "citedBy": [
+    "de/aged-inventory-surcharge.json",
+    "de/fba-fulfilment-low-price-cep.json",
+    "de/fba-fulfilment-low-price-deonly.json",
+    "de/fba-fulfilment-standard-cep-nonpeak.json",
+    "de/fba-fulfilment-standard-cep-peak.json",
+    "de/fba-fulfilment-standard-deonly-nonpeak.json",
+    "de/fba-fulfilment-standard-deonly-peak.json",
+    "de/fuel-logistics-surcharge.json",
+    "de/referral-fee.json",
+    "de/storage-monthly.json",
+    "de/storage-utilisation-surcharge.json",
+    "es/aged-inventory-surcharge.json",
+    "es/fba-fulfilment-low-price.json",
+    "es/fba-fulfilment-standard.json",
+    "es/fuel-logistics-surcharge.json",
+    "es/referral-fee.json",
+    "es/storage-monthly.json",
+    "es/storage-utilisation-surcharge.json",
+    "fr/aged-inventory-surcharge.json",
+    "fr/fba-fulfilment-low-price.json",
+    "fr/fba-fulfilment-standard.json",
+    "fr/fuel-logistics-surcharge.json",
+    "fr/referral-fee.json",
+    "fr/storage-monthly.json",
+    "fr/storage-utilisation-surcharge.json",
+    "it/aged-inventory-surcharge.json",
+    "it/fba-fulfilment-low-price.json",
+    "it/fba-fulfilment-standard.json",
+    "it/fuel-logistics-surcharge.json",
+    "it/referral-fee.json",
+    "it/storage-monthly.json",
+    "it/storage-utilisation-surcharge.json",
+    "uk/aged-inventory-surcharge.json",
+    "uk/fba-fulfilment-low-price.json",
+    "uk/fba-fulfilment-standard-uk-nonpeak.json",
+    "uk/fba-fulfilment-standard-uk-peak.json",
+    "uk/fuel-logistics-surcharge.json",
+    "uk/referral-fee.json",
+    "uk/storage-monthly.json",
+    "uk/storage-utilisation-surcharge.json"
+   ]
+  },
+  {
+   "url": "https://sell.amazon.com/pricing",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 404121,
+   "sha256": "9bb1abf507f1f444adb056a50ed3183979e7a5b52a5e06f58f4c85e18761a108",
+   "textChars": 15009,
+   "kind": "web_page",
+   "citedBy": [
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sell.amazon.com/supply-chain",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 402108,
+   "sha256": "190edd563193ca5c8609fb15258d41e9d20716e48fb622181652c401da51cd82",
+   "textChars": 14575,
+   "kind": "web_page",
+   "citedBy": [
+    "us/storage-monthly.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/7273b612-67c1-44db-bfba-24eb6f3a46d9",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 304532,
+   "sha256": "1b6bee28f7af0203cd8856c8639370e455874e7412e613f5f7d9cefb1ab21eae",
+   "textChars": 10068,
+   "kind": "forum_post",
+   "citedBy": [
+    "de/fuel-logistics-surcharge.json",
+    "es/fuel-logistics-surcharge.json",
+    "fr/fuel-logistics-surcharge.json",
+    "it/fuel-logistics-surcharge.json",
+    "uk/fuel-logistics-surcharge.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/cb3452e9-3803-435b-bfc2-e3b6a10a9e42",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 374870,
+   "sha256": "80f3344506d13b63d26f1fa9cbdd9ff50bb3ef5cad372876e63de93e0ba43ea4",
+   "textChars": 15729,
+   "kind": "forum_post",
+   "citedBy": [
+    "de/fuel-logistics-surcharge.json",
+    "es/fuel-logistics-surcharge.json",
+    "fr/fuel-logistics-surcharge.json",
+    "it/fuel-logistics-surcharge.json",
+    "uk/fuel-logistics-surcharge.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d8c34b0b-86ed-4aec-9b0a-8be6eabb8fb0",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 344670,
+   "sha256": "bc82ac677dbba67116227bf50b270ffa307efc5c07f0653d3d51794855accf0d",
+   "textChars": 20871,
+   "kind": "forum_post",
+   "citedBy": [
+    "de/fba-fulfilment-standard-cep-peak.json",
+    "de/fba-fulfilment-standard-deonly-peak.json",
+    "uk/fba-fulfilment-standard-uk-peak.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/201105770",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171056,
+   "sha256": "47058450b2af3c0c533f0d43e60023b59ec92fd132aa82aa2546b95517d690e9",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/size-tier-definitions.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 173202,
+   "sha256": "20e86f85fc20522f160201fd58bc31dd93c10a174aa74b7e7ea596f5b7d6467d",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "de/referral-fee.json",
+    "es/referral-fee.json",
+    "fr/referral-fee.json",
+    "it/referral-fee.json",
+    "uk/referral-fee.json",
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/202086720?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171081,
+   "sha256": "3c0a036a1ab0400a33d06c87055bbf9815264d8749859b48672ca02ac0bbeafb",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/storage-monthly.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/G1661?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171052,
+   "sha256": "e8a7604c40a3528ba667ad87c4149637337d344082700e703fe8d231a7463e57",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "de/referral-fee.json",
+    "es/referral-fee.json",
+    "fr/referral-fee.json",
+    "it/referral-fee.json",
+    "uk/referral-fee.json",
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/G201411300?mons_sel_locale=zh_CN",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 173273,
+   "sha256": "9b1ef18b46d5608b7a509775ca5f3554a0cc2c2a60f96fc7f559920ab2a59c6b",
+   "textChars": 1064,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/aged-inventory-surcharge-partial.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/G202188810?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171088,
+   "sha256": "90b7217580580db9a41dc7e45d4ed5d47e9306b57a2e476f4e9a824b0e6f6834",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/G9N934L7Y4SFWPJ4?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171076,
+   "sha256": "683ddf54852a47be208aecb8bed8340c89e2671ede69eac265dc4495d91cfe8c",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/GEVWP48HPBLEFJEY?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171067,
+   "sha256": "276ded1f78a855e6eb098cc6b068fd33c79eed8d83c38c6c0e88c82c9c806608",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/size-tier-definitions.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/GL7U4JFSDXUTQAJ?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 173228,
+   "sha256": "c7c6a6a343ca2dacc4a18f8649885b1dd001449ad6f82352af2c2bf79f6e0ea7",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/GNJSJ7GP26PD5XWJ?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171073,
+   "sha256": "df8829cc00eb7eadd53c4c5b05387096121a9b266e56fca41ecc6f49934c5e7c",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "de/referral-fee.json",
+    "es/referral-fee.json",
+    "fr/referral-fee.json",
+    "it/referral-fee.json",
+    "uk/referral-fee.json",
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/GRRJCFXD6474GRLY?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171059,
+   "sha256": "81f283787303c5d14bcfd0d35ad8d6b59cd46652209f5998f1909f86b64a0d0b",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/KT9YKCHXMSDVJKB?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171059,
+   "sha256": "5843048952c7b728515762aa9c72e80f84040327af4ad9d22566073d0d9b49f9",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "de/referral-fee.json",
+    "es/referral-fee.json",
+    "fr/referral-fee.json",
+    "it/referral-fee.json",
+    "uk/referral-fee.json",
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/QHQGBTD7XB7EECN?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 171048,
+   "sha256": "8db53c090fb1460bde56806c6400fd3eb56f9a1f5d3c8f4c47d7db219db6b4e0",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/help/hub/reference/external/TG4BAWSY39Z98Z3?locale=en-US",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 172819,
+   "sha256": "ef0ad240219f06c69175766b9601df64fe01cf92ec9dc4462343cbf0499a0cff",
+   "textChars": 1896,
+   "kind": "help_hub_shell_unverifiable",
+   "citedBy": [
+    "de/referral-fee.json",
+    "es/referral-fee.json",
+    "fr/referral-fee.json",
+    "it/referral-fee.json",
+    "uk/referral-fee.json",
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 444119,
+   "sha256": "29cc15a83c5ccd69e2d1fb20043a23b73e4e354216da00be9033019535083741",
+   "textChars": 50669,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/2de1ef2f-e299-486c-9466-48a885c3faef",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 293945,
+   "sha256": "cb307dc6d94918c75361d02cec6f94de1631a9f3702fa7982f01c7b24a5523c2",
+   "textChars": 11193,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/3e31fbb7-04e0-4ed4-873e-f74b1052e2ff",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 448457,
+   "sha256": "04e68696de73f82f4f8b2cb75ff6f31ce03d0a47e847a374c75db778e9fc3558",
+   "textChars": 34968,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/fuel-logistics-surcharge.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/4ac20fda-cc75-4d31-8ddb-937eda840215",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 507245,
+   "sha256": "da0f7434df78e32b07e036c79baf71893d83948b762bf99c90b75fd616552bbb",
+   "textChars": 60875,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/5676ea0a25cbcbad55aa07a7b1c52cf8",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 448645,
+   "sha256": "16b9a47aeb079d783b3ffc88c7e57f44124b6ade622ce0b5240f4b580cb9f02e",
+   "textChars": 34869,
+   "kind": "forum_post",
+   "citedBy": [
+    "de/referral-fee.json",
+    "es/referral-fee.json",
+    "fr/referral-fee.json",
+    "it/referral-fee.json",
+    "uk/referral-fee.json",
+    "us/referral-fee.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/7cbc0233-ee5b-4359-978a-dee7cad5c6f4",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 422140,
+   "sha256": "3ce4890d983ad57624aa19d0f698597f8a259223d6917bc3d90d0b4e2bf252ea",
+   "textChars": 20515,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/fuel-logistics-surcharge.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/7dc3a61b-a21f-48a6-8242-bafb286f5f53",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 489175,
+   "sha256": "107fb63d973b8f9cdca14a980bd886b848d42402b93f849b4ce1d3eaa6de292a",
+   "textChars": 55293,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/81c3235d-4c44-47ba-96c5-883cecab3244",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 418687,
+   "sha256": "02782ce0f18d91426bdc92c9b5f3b8fb29a3f85162a4810ff5e01b23660971e7",
+   "textChars": 29139,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/85f60e98-f93c-48fe-bee7-07917616f827",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 460726,
+   "sha256": "5e6b26cbaeebf4b0317b3dc4c697e9a158be460ff7b6f35af9f2e91dc9ef2681",
+   "textChars": 36941,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/aged-inventory-surcharge-partial.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/969ce6b1-2baf-445a-830a-9ebcbdecf14e",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 388756,
+   "sha256": "8e7b8ca19ea0bb6402029497415e81f067a3a68bc8a0e8ba4064508f56cf07cb",
+   "textChars": 36011,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/ce0bea71-dd81-4a08-808a-893ecc1572dd",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 346767,
+   "sha256": "9402a0370ca6ab5631d6d3d8808f4ec1faab36d9fe6d621cacd1ea4d07b30a5c",
+   "textChars": 30313,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 408987,
+   "sha256": "605162d76522f00cfb9c0d9740668b757cb0343def372382152aae321860ad49",
+   "textChars": 20652,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/e2abd798-40c8-4ac3-944f-b8b17662c4b0",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 308193,
+   "sha256": "568a235856bbe699512785369dcef2fa4b7ab5cb19925a70df1edccc0b4d6c03",
+   "textChars": 20274,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/claim-windows.json"
+   ]
+  },
+  {
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/f3fa3211-820b-4e2e-a023-158a9cf55f99",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 438221,
+   "sha256": "b0ec719a5cf64cc16c255448ccf118588121bfc50350e982ad8ebce4073d58cc",
+   "textChars": 35080,
+   "kind": "forum_post",
+   "citedBy": [
+    "us/aged-inventory-surcharge-partial.json"
+   ]
+  },
+  {
+   "url": "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 56282,
+   "sha256": "3daf795b37373b7792595f733422bc8cb52a0b7da90436d54da5637a6609a4e8",
+   "textChars": 6349,
+   "kind": "web_page",
+   "citedBy": [
+    "us/fuel-logistics-surcharge.json"
+   ]
+  },
+  {
+   "url": "https://supplychain.amazon.com/docs/2026-peak-card",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 277513,
+   "sha256": "3ed0d49ec43cc01677f55b3d6692df48ccc28f99962aef9d3779bbcbc3b9aa4b",
+   "textChars": 23794,
+   "kind": "web_page",
+   "citedBy": [
+    "us/fuel-logistics-surcharge.json",
+    "us/size-tier-definitions.json",
+    "us/storage-monthly.json"
+   ]
+  },
+  {
+   "url": "https://supplychain.amazon.com/docs/peak-rate-card",
+   "fetchedOn": "2026-11-29",
+   "httpStatus": "200",
+   "bytes": 1620141,
+   "sha256": "a242f48a4c8f46b6a7f6b7c2c9d5abef70382948ffc39e9e0c70931f69ea4e46",
+   "textChars": 14845,
+   "kind": "web_page",
+   "citedBy": [
+    "us/storage-monthly.json"
+   ]
+  }
+ ],
+ "packChecks": [
+  {
+   "packs": [
+    "de/fba-fulfilment-standard-cep-nonpeak",
+    "de/fba-fulfilment-standard-deonly-nonpeak",
+    "uk/fba-fulfilment-standard-uk-nonpeak",
+    "es/fr/it fba-fulfilment-standard"
+   ],
+   "source": "261014-FBA-Rate-Card-EN.pdf p6",
+   "bands": 23,
+   "unmatched": 0,
+   "note": "each band weight and fee found in the card row for its market column"
+  },
+  {
+   "packs": [
+    "de cep peak",
+    "de deonly peak",
+    "uk peak"
+   ],
+   "source": "261014 p7 (peak columns)",
+   "bands": 23,
+   "unmatched": 0
+  },
+  {
+   "packs": [
+    "low-price de cep, de deonly, uk, fr, it, es"
+   ],
+   "source": "261014 p5",
+   "bands": 9,
+   "unmatched": 0,
+   "note": "large and extra-large envelope fees checked against the 960 g row"
+  },
+  {
+   "packs": [
+    "storage-monthly de uk fr it es"
+   ],
+   "source": "261014 p21",
+   "unmatched": 0
+  },
+  {
+   "packs": [
+    "storage-utilisation-surcharge, aged-inventory-surcharge for uk de fr it es"
+   ],
+   "source": "261014 p21",
+   "valuesChecked": "every rate present on the page",
+   "unmatched": 0
+  },
+  {
+   "packs": [
+    "referral-fee uk de fr it es"
+   ],
+   "source": "261014 pp28-30",
+   "checked": "category names only",
+   "unmatched": 0
+  }
+ ]
+}
