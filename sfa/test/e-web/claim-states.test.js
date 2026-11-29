@@ -33,6 +33,9 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
       const names = ['mine-a.txt', 'mine-b.txt'], rj = { file: 1, error: 'ENCODING', message: 'The file looks like it was saved in a different text encoding (it contains null characters). Open the file you downloaded from Amazon without re-saving it, or save it as UTF-8 text.' };
       out.dq = { partial: C.dataQualityView({ ...report, ok: true, dataQuality: [], health: { rejected: [rj] } }, names), clean: C.dataQualityView({ ...report, ok: true, dataQuality: [], health: { rejected: [] } }, names), unsaid: C.dataQualityView({ ...report, ok: false, dataQuality: undefined, health: {} }, names), text: C.dataQualityView({ ...report, dataQuality: ['file 1: 3 rows had an unreadable date.'] }, names) };
       out.enc = { guessed: C.dataQualityView({ ...report, dataQuality: [], encodings: [{ file: 0, encoding: 'utf-16le', guessed: true, bom: false, issues: [] }, { file: 1, encoding: 'utf-8', guessed: false, bom: true, issues: [] }] }, names), unknown: C.dataQualityView({ ...report, dataQuality: [], encodings: [{ file: 0, encoding: null, guessed: null, bom: null, issues: [] }] }, names), partial: C.dataQualityView({ ...report, dataQuality: [], partial: true, filesAudited: [0], filesNotRead: [{ file: 1, error: 'ENCODING' }] }, names) };
+      const sentence = 'Lines 12 to 15 were not read because the columns shifted.';
+      const ing = C.ingestEl({ ingestSummary: [{ file: 0, items: [{ code: 'LINES_NOT_READ_SHIFTED', count: 4, text: sentence, severity: 'warn' }] }, { file: 1, items: [] }] }, names);
+      out.ing = { text: ing?.textContent ?? null, has: !!ing?.querySelector('li[data-code=LINES_NOT_READ_SHIFTED]'), none: C.ingestEl({}, names), sentence };
       return { per, out, noState: t(C.submitBadge({ claimState: 'claimable' })) };
     }, report, text);
     const by = (id) => r.per.find((x) => x.id.includes(id));
@@ -51,6 +54,7 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     assert.equal(o.enc.guessed.state, 'problems'); assert.match(o.enc.guessed.notes[0], /mine-a\.txt was read as utf-16le \(detected from the bytes, not stated by the file\)/); assert.equal(o.enc.guessed.notes.length, 1, 'a declared encoding says nothing');
     assert.equal(o.enc.unknown.state, 'clean'); assert.equal(o.enc.unknown.encodingUnknown, true); assert.equal(o.enc.unknown.notes.length, 0, 'a null encoding is not claimed as fine or as a problem here');
     assert.equal(o.enc.partial.partial, true); assert.match(o.enc.partial.notes[0], /mine-b\.txt was not checked/);
+    assert.ok(o.ing.has && o.ing.text.includes(o.ing.sentence), 'the parser sentence is shown word for word'); assert.match(o.ing.text, /mine-a\.txt/); assert.equal(o.ing.none, null, 'no ingestSummary means no invented notes');
     assert.equal(o.noClaim.ready, null); assert.equal(o.noClaim.review, '20.40 EUR'); assert.match(o.noClaim.lines[0] ?? 'nothing blocked', /nothing is blocked|nothing blocked/);
     assert.equal(o.onlyEst.est, '15.00 EUR'); assert.equal(o.onlyEst.ready, null); assert.equal(o.onlyEst.review, null);
     assert.match(r.noState, /not stated/);

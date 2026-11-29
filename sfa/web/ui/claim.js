@@ -98,3 +98,13 @@ export function dataQualityView(report, names = [], localWarnings = []) {
   const encodingUnknown = encs.some((e) => e && (e.encoding == null || e.guessed == null));
   return { state, notes, runNotes, encodingUnknown, partial, partialWithFindings: partial && (report?.findings?.length ?? 0) > 0 };
 }
+
+/** ingestSummary: [{file, items:[{code, count, text, severity}]}], the parser's own sentences. Shown word for word, never reworded. Absent means the engine did not say. */
+export function ingestEl(report, names = []) {
+  const sum = report?.ingestSummary; if (!Array.isArray(sum)) return null;
+  const files = sum.filter((f) => Array.isArray(f?.items) && f.items.length);
+  const total = files.reduce((n, f) => n + f.items.length, 0);
+  return el('details', { class: 'card', id: 'ingest' }, el('summary', {}, `How each file was read (${total} note${total === 1 ? '' : 's'})`),
+    total ? files.map((f) => el('section', {}, el('h4', {}, Number.isInteger(f.file) ? clean(names[f.file] ?? 'file ' + (f.file + 1), 80) : 'A file'), el('ul', { class: 'small' }, f.items.map((i) => el('li', { 'data-code': clean(i.code, 60) }, el('span', { class: 'vh' }, (i.severity ? clean(i.severity, 20) + ': ' : '')), String(i.text ?? ''))))))
+      : el('p', { class: 'small' }, 'The reader had nothing to report about how the files were read.'));
+}
