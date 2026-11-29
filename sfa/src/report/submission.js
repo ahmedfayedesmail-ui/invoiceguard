@@ -7,7 +7,7 @@
 // status is read from R's `producedBy` data, never from the words of the requirement. Nothing here says a claim
 // will be accepted: the output is requirements and evidence, not a promise.
 import { clean, csvRow, dataText } from './text.js';
-import { claimChecklist } from './claim-checklist.js';
+import { claimChecklist, windowReasonLine } from './claim-checklist.js';
 import { comparisonRows } from './comparison.js';
 import { marketplaceOf } from './marketplace.js';
 import { refsOf } from './sources.js';
@@ -49,10 +49,11 @@ export function classifyRequirement(entry, finding = {}, ctx = {}) {
     case 'rows_computed': {
       // The engine's number is a starting figure. What goes to Amazon is the seller's own statement of
       // the amount they believe is correct and why, so this is never `present`.
-      const prefill = (typeof finding.money === 'number' && (finding.baselineRatePct != null || finding.baselinePerUnit != null) && rowsAreWhole)
+      const hasPrefill = typeof finding.money === 'number' && (finding.baselineRatePct != null || finding.baselinePerUnit != null) && rowsAreWhole;
+      const prefill = hasPrefill
         ? `The engine's expected amount is a starting figure for you to confirm or correct${note ? `: ${note}` : ''}.`
         : `The engine has no expected amount for this finding${rowsAreWhole ? '' : ` (${rowsGap})`}.`;
-      return { status: STATUS.ACTION_REQUIRED, detail: prefill, action: `Confirm or correct the amount, and write the one-sentence reason yourself: ${shown}`, prefilled: prefill.startsWith("The engine's") };
+      return { status: STATUS.ACTION_REQUIRED, detail: prefill, action: `Confirm or correct the amount, and write the one-sentence reason yourself: ${shown}`, prefilled: hasPrefill };
     }
     case 'seller_action':
       return { status: STATUS.ACTION_REQUIRED, detail: note || 'an ongoing action, not a document', action: note || 'Do this yourself after the case is open.' };
@@ -118,7 +119,8 @@ export function submissionChecklist(finding, opts = {}) {
     marketplace: checklist.marketplace ?? null,
     sources: checklist.sources ?? [],
     window: checklist.window,
-    windowConflict: checklist.windowConflict,
+    windowStatus: checklist.windowStatus ?? null,
+    windowReasonLine: windowReasonLine(checklist),
     rejections: checklist.rejections ?? [],
     checkYourself: checklist.checkYourself ?? [],
     requirements,
@@ -170,7 +172,7 @@ export function submissionSummary(finding, opts = {}) {
   if (sub.conditional) out.push(dataText(sub.conditional, 1200));
   if (sub.requirements.length) out.push(`${sub.requirements.length} published requirement(s): ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`);
   if (sub.route) out.push(`Where to open this claim: ${dataText(sub.route, 1700)}`);
-  if (sub.window) out.push(`Claim window: ${dataText(sub.window, 700)}`);
+  if (sub.window) { out.push(`Claim window: ${dataText(sub.window, 700)}`); if (sub.windowReasonLine) out.push(dataText(sub.windowReasonLine, 1000)); }
   for (const r of sub.requirements.filter((x) => true)) out.push(`- ${r.status === STATUS.ACTION_REQUIRED ? 'Action for you' : 'You must supply'}: ${dataText(r.requirement, 240)} - ${dataText(r.action, 200)}`);
   if (sub.checkYourself?.length) out.push(`Check these yourself before you raise this. A settlement file cannot show them, and this report does not say the product is eligible: ${dataText(sub.checkYourself.join('; '), 600)}.`);
   if (sub.amazonDecides?.length) {

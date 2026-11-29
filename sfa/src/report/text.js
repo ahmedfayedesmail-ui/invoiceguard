@@ -135,9 +135,23 @@ const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these
  *    fields only (rule, kind, currency, first posted date) and the evidence file reference.
  * `known` is the tool's dictionary (src/dictionary.js KNOWN); the caller may pass it, tests pass their own.
  */
+const POSITIONAL_LABEL = /^(?:(?:description|amount type) \d{1,4}|\(blank\)|no type)$/;
 export function titleText(finding, rank, max = 300, known = {}) {
   const f = finding ?? {};
   let title = String(f.title ?? '');
+  const generic0 = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
+  if (f.rule === 'D7') {
+    // The title is composed from the engine's fields, never read back out of its sentence. The engine tokenises the two labels
+    // (a plain token, or a positional reference such as "description 2"); a label of any other shape is not printed.
+    const label = (v) => (typeof v === 'string' && (PLAIN_TOKEN.test(v) || POSITIONAL_LABEL.test(v)) ? v : null);
+    const d = label(f.descriptionLabel), a = label(f.amountTypeLabel);
+    if (d == null || a == null || !Number.isInteger(f.lineCount) || f.lineCount < 0 || typeof f.netAmount !== 'number' || !Number.isFinite(f.netAmount) || !/^[A-Z]{3}$/.test(String(f.currency ?? ''))) return generic0();
+    // A name from our own dictionary is ours and prints as it is; the engine says which it is, the description text never does.
+    const name = f.descriptionSource === 'our_dictionary' && typeof f.descriptionName === 'string' && f.descriptionName ? dataText(f.descriptionName, 80) : d;
+    const why = { no_sku: ' with no SKU', no_quantity: ' with no quantity', no_date: ' with no usable date' }[f.missingForCheck] ?? '';
+    const noRef = Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? `, ${f.linesWithoutOrderOrSku} without an order or SKU` : '';
+    return dataText(`${f.lineCount} line(s) "${name}" (${a})${why} total ${f.netAmount.toFixed(2)} ${f.currency}${noRef}`, max);
+  }
   const safe = (v) => PLAIN_TOKEN.test(v) || safeDescription(v, known);
   const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
   const once = (hay, needle) => {
@@ -162,16 +176,6 @@ export function titleText(finding, rank, max = 300, known = {}) {
   for (const m of quoted.reverse()) {
     if (safe(m[1])) continue;
     title = title.slice(0, m.index) + `"[description with unusual characters, see evidence-${rank}.csv]"` + title.slice(m.index + m[0].length);
-  }
-  if (f.rule === 'D7') {
-    // The transaction type is file text too, and the engine does not carry it in its own field. Match the engine's exact shape
-    // (count, quoted description, one parenthesised type, " total ") and nothing else. A type with its own parentheses or quotes, or any
-    // other shape, does not match, so the title is withheld (generic) rather than letting a raw value through. S-24.
-    const m = /^(\d+ line\(s\) "[^"]*")(?: \(([^()"]*)\))?( total -?[\d.,]+ [A-Z]{3}(?:, \d+ without an order or SKU)?)$/.exec(title);
-    if (!m) return generic();
-    // The engine now states the type in f.amountType (A, 7ee7bc2): judge that field when it is present, the matched text otherwise.
-    const typeText = typeof f.amountType === 'string' ? f.amountType : m[2];
-    if (m[2] != null && !(safe(typeText) && safe(m[2]) || /^line\(s\)$/.test(m[2]))) title = `${m[1]} ([type with unusual characters, see evidence-${rank}.csv])${m[3]}`;
   }
   if (f.rule === 'D8') {
     const c = title.indexOf(': ');

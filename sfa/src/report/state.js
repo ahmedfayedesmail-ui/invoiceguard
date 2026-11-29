@@ -40,10 +40,13 @@ export function claimHoldsOf(finding) {
     // report's weight and dimensions). No identifier is ever asked for: no D1 to D9 finding needs the seller to obtain an ID.
     const reports = missingReports(f, { marketplace: f.marketplace });
     if (reports.length) out.push({ code: 'HELD_CLAIM_REPORT_MISSING', text: `You cannot file this yet: the claim needs ${reports.map((r) => r.replace(/\.$/, '').replace(/^The /, 'the ')).join('; ')}, and this report does not contain it.` });
-    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' });
+    const wc = windowConflict(f);
+    if (wc?.holds) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: wc.status === 'conflict' ? 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' : 'This case cannot be dated: we have not assessed the claim window for this claim type, so we state no deadline. That is not a sign that there is none.' });
   }
   return out;
 }
+
+const KNOWN_CONFIDENCE_CODES = new Set(['listing_only', 'estimate_based', 'pattern', 'own_numbers', 'own_inputs', 'own_numbers_and_pack', 'limited', 'consistent', 'verify_baseline', 'unspecified']);
 
 /** Closed reason-code set (2.10). Only codes the report can ground are produced; never a new code. */
 export function reasonCodesOf(finding) {
@@ -59,10 +62,12 @@ export function reasonCodesOf(finding) {
   if (f.deadline?.windowPassed) out.push({ code: 'WINDOW_PASSED', text: 'The first posted date is older than the claim window you entered.' });
   // A listing-only check that does show an amount in question is not a "no money" case: printing both says two opposite things.
   const hasFigure = (typeof f.money === 'number' && Number.isFinite(f.money)) || (typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney));
-  if (f.confidence === 'listing only' && !hasFigure) out.push({ code: 'NO_MONEY_BY_DESIGN', text: 'This check lists lines; it does not compute a money figure.' });
+  if ((f.claimState === 'listing_only' || f.confidenceCode === 'listing_only') && !hasFigure) out.push({ code: 'NO_MONEY_BY_DESIGN', text: 'This check lists lines; it does not compute a money figure.' });
   if (f.unreliable) out.push({ code: 'FILE_MISMATCH', text: 'A file these rows come from does not add up to its own total.' });
   if (f.unverified) out.push({ code: 'NO_SUMMARY', text: 'A file these rows come from has no readable summary total.' });
-  if (f.confidence === 'limited') out.push({ code: 'LOW_CONFIDENCE', text: 'Few rows support this pattern.' });
+  // An unknown or missing confidence code reads as the least confident, never as the most.
+  if (f.confidenceCode === 'limited') out.push({ code: 'LOW_CONFIDENCE', text: 'Few rows support this pattern.' });
+  else if (!KNOWN_CONFIDENCE_CODES.has(f.confidenceCode) || f.confidenceCode === 'unspecified') out.push({ code: 'LOW_CONFIDENCE', text: 'The engine did not state how sure this check is, so it is treated as the least sure.' });
   out.push(...claimHoldsOf(f));
   return out;
 }

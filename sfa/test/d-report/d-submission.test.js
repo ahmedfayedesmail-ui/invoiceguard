@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   submissionChecklist, submissionCsv, submissionSummary, classifyRequirement, STATUS,
-  buildBundle, readZip,
+  buildBundle, bundleNames, readZip,
 } from '../../src/report/index.js';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { CLAIM_CHECKLISTS } from '../../src/report/claim-data.js';
@@ -126,15 +126,21 @@ test('a rule the research does not cover produces a checklist that says so, not 
   assert.ok(/No researched claim checklist covers rule/.test(sub.note));
 });
 
-test('the bundle carries a submission CSV per finding, and its header is stable', async () => {
-  const b = await buildBundle(report, { generatedAt: GEN_AT, sources });
+test('the bundle carries a submission CSV for a finding with a route, its header is stable, and a finding with no route gets none', async () => {
+  const us = { ...report, findings: report.findings.map((f) => ({ ...f, marketplace: 'US' })) };
+  const b = await buildBundle(us, { generatedAt: GEN_AT, sources });
   const entries = readZip(b.zip).map((e) => e.name);
   assert.ok(entries.includes('submission-1.csv'), entries.join(','));
+  assert.deepEqual(entries, bundleNames(us), 'the file list and bundleNames disagree');
   const csv = new TextDecoder().decode(readZip(b.zip).find((e) => e.name === 'submission-1.csv').bytes);
   assert.ok(csv.startsWith('rank,pack_id,claim_type,requirement,kind,status,what_this_bundle_has,what_to_do,evidence_file,source_url'));
   assert.ok(csv.split('\n').length > 2);
+  // ES: no verified route, so no file. A one-row file of blank columns is not written.
+  const es = { ...report, findings: report.findings.map((f) => ({ ...f, marketplace: 'ES' })) };
+  const names = readZip((await buildBundle(es, { generatedAt: GEN_AT, sources })).zip).map((e) => e.name);
+  assert.ok(!names.some((n) => /^submission-/.test(n)), `a submission file for a store with no verified route: ${names.join(',')}`);
+  assert.deepEqual(names, bundleNames(es));
 });
-
 test('every required requirement of all seven researched packs produces a row, with a status and an action', () => {
   let required = 0; let recommended = 0;
   for (const pack of CLAIM_CHECKLISTS) {

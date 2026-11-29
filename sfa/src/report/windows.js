@@ -20,12 +20,12 @@ export function windowCandidates(claimType, store, data = EU_WINDOWS) {
     .map((c) => ({
       id: c.id, claimType: c.claimType, sourceStore: c.sourceStore, otherStore: String(c.sourceStore).toUpperCase() !== s,
       sourceDate: c.sourceDate, anchor: c.anchor, minDays: c.minDays ?? 0, maxDays: c.maxDays ?? null, maxMonths: c.maxMonths ?? null,
-      text: clean(c.text, 400), source: clean(c.source, 300), sourceKind: clean(c.sourceKind ?? '', 120), note: c.note ? clean(c.note, 300) : null,
+      anchorInSettlement: c.anchorInSettlement === true, text: clean(c.text, 400), source: clean(c.source, 300), sourceKind: clean(c.sourceKind ?? '', 120), note: c.note ? clean(c.note, 300) : null,
     }));
 }
 
-/** How the anchor date is found: only a refund posted-date is in a settlement file. */
-export const anchorInSettlement = (anchor, data = EU_WINDOWS) => /posted-date/.test(String(data?.anchors?.[anchor] ?? '')) && !/not in a settlement/.test(String(data?.anchors?.[anchor] ?? ''));
+/** Whether the anchor date is in a settlement file: R's boolean on the candidate, never read from the anchor's description. */
+export const anchorInSettlement = (candidate) => candidate?.anchorInSettlement === true;
 
 /** Add whole months, clamping to the last day of the target month (31 Aug + 6 months = 28 Feb, never 3 Mar). */
 export function addMonths(ms, m) {
