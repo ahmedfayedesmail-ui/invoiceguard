@@ -232,6 +232,16 @@
    "whatItSupports": "The values in this pack were also printed on cards effective 2026-02-01, 2026-04-17 and 2026-07-01, so they applied unchanged over that span on those cards' own statement of effect. The cards print no fee end date.",
    "whatItDoesNotSupport": "Dates before 2026-02-01. The Feb card footnote 6 says parcel fulfilment fees for UK, CEP, DE, FR, IT and ES were updated from 2025-12-15 and other changes from 2026-02-01; envelope rates before 2026-02-01 are not shown by it. The validFrom in this pack is unchanged and is our choice."
   },
-  "wordingRule": "WORDING RULE: this check supports saying 'we hold fee rules for this period'. It does not support saying Amazon's rates were unchanged. The cards carry no version string or change log, so a reissue with identical numbers cannot be told from a republication. Nine-month coverage is a strong inference, not a certainty."
+  "wordingRule": "WORDING RULE: this check supports saying 'we hold fee rules for this period'. It does not support saying Amazon's rates were unchanged. The cards carry no version string or change log, so a reissue with identical numbers cannot be told from a republication. Nine-month coverage is a strong inference, not a certainty.",
+  "coverageBoundary": {
+   "validFrom": "2026-01-15",
+   "basis": "Amazon footnote on the 2026 cards: parcel fees updated from 2025-12-15; the peak ended 2026-01-14. Cells identical across the cards effective 2026-02-01, 2026-04-17, 2026-07-01 and 2026-11-02.",
+   "notCovered": [
+    "2026-01-15 to 2026-01-31 envelope rows: no card we hold shows them, so they are not evidenced for that period",
+    "2026-01-15 to 2026-01-31 parcel cells are backed by the footnote and the later cards, not by a card effective in that period",
+    "the 2025 festive peak table",
+    "a reissue of a card without a changed cell"
+   ]
+  }
  }
 }
