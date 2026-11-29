@@ -1,5 +1,5 @@
 // derive/steps: D1 level segmentation per series (running median). Feeds D1, D2 and D4.
-import { median, within, isStep, RunMedian, pl, vb } from '../shared.js';
+import { median, within, isStep, RunMedian, plainToken, pl, vb } from '../shared.js';
 
 // Rows up to the point where the old level comes back. If it comes back, the new run must fill the whole look-ahead (2*minRun-1 rows): a shorter run that returns is treated as stray lines, as before.
 const untilOld = (win, level, p) => { const k = win.findIndex((y) => within(y.unit, level, p)); if (k < 0) return win; return k >= 2 * p.minRun - 1 ? win.slice(0, k) : []; };
@@ -9,7 +9,7 @@ export function deriveSteps(c) {
   const steps = []; const lastSegOf = new Map();
   for (const [k, arr] of series) {
     const [sku, desc, cur, mkt] = k.split('\u0000');
-    if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, reason: `Only ${arr.length} usable ${pl(desc, 'line', 'lines')}. At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
+    if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, reason: `Only ${pl(arr.length, 'usable line', 'usable lines')} of ${plainToken(desc, 'one fee type')}. At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
     // Robust segmentation: a level is the median of its rows; a new level needs minRun rows near it inside the next 2*minRun rows and none near the old level.
     const segs = []; let seg = [arr[0]]; let rm = new RunMedian(); rm.add(arr[0].unit); let level = arr[0].unit;
     let i = 1;
