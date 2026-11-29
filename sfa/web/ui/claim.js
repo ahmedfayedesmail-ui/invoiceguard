@@ -98,15 +98,18 @@ export function dataQualityView(report, names = [], localWarnings = []) {
   const encs = Array.isArray(report?.encodings) ? report.encodings : [];
   const guessed = [];
   for (const e of encs) { if (e && e.guessed === true && typeof e.encoding === 'string') { const m = `${label(e.file)} was read as ${proseToken(e.encoding, 'encoding', 0)} (detected from the bytes, not stated by the file). The file was read, but check that the SKUs and descriptions look right.`; guessed.push(m); if (Number.isInteger(e.file)) runNotes[e.file] = [runNotes[e.file], m].filter(Boolean).join(' '); }
-    if ((e?.issues ?? []).some((i) => i?.message) && Number.isInteger(e.file)) guessed.push(`${label(e.file)} could not be read cleanly. See file ${e.file + 1}.`); }
+    if ((e?.issues ?? []).some((i) => i?.message && i.code !== 'BOM_STRIPPED') && Number.isInteger(e.file)) guessed.push(`${label(e.file)} could not be read cleanly. See file ${e.file + 1}.`); }
   const dq = Array.isArray(report?.dataQuality) ? report.dataQuality : [];
   // A local warning that states a fact the engine's own notes already state (a settlement that does not add up, a missing summary row) is the same fact: say it once, in the engine's words.
   const sameFact = (w) => [/(does|do) not add up/i, /no summary row/i].some((re) => re.test(w) && dq.some((d) => re.test(d)));
-  const notes = [...rej, ...guessed, ...dq, ...localWarnings.filter((w) => !dq.includes(w) && !sameFact(w))];
+  // Two engine notes are plain facts about a normal file (a byte order mark was removed, the encoding the file itself declared). They are listed quietly, not in the red box. The engine's words are printed as they are.
+  const INFO = [/byte order mark was removed\.?$/i, /^file \d+ was read as [\w-]+\.?$/i]; const isInfo = (d) => typeof d === 'string' && INFO.some((re) => re.test(d.trim()));
+  const info = dq.filter(isInfo);
+  const notes = [...rej, ...guessed, ...dq.filter((d) => !isInfo(d)), ...localWarnings.filter((w) => !dq.includes(w) && !sameFact(w))];
   const state = notes.length ? 'problems' : report?.dataQuality === undefined ? 'unsaid' : 'clean';
   const partial = report?.partial === true || rejected.length > 0;
   const encodingUnknown = encs.some((e) => e && (e.encoding == null || e.guessed == null));
-  return { state, notes, runNotes, encodingUnknown, partial, partialWithFindings: partial && (report?.findings?.length ?? 0) > 0 };
+  return { state, notes, info, runNotes, encodingUnknown, partial, partialWithFindings: partial && (report?.findings?.length ?? 0) > 0 };
 }
 
 /** ingestSummary: [{file, items:[{code, count, text, severity}]}], the parser's own sentences. Shown word for word, never reworded. Absent means the engine did not say. */

@@ -143,3 +143,15 @@ test('UX-9 a truncated file (live run): "does not add up" is said once in the Re
     assert.equal(items.filter((t) => /add up/i.test(t)).length, 1, 'one add-up note: ' + items.join(' | '));
   });
 });
+
+// ---- 10. a valid UTF-16 file with a byte order mark is read, not alarmed -----------------------------------------------------------
+const utf16 = (text) => Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
+test('UX-10 UTF-16 file with a BOM (live): read normally, no red box', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page, { run, dir }) => {
+    const p = `${dir}/u16.txt`; writeFileSync(p, utf16(redTeam())); await (await page.$('#settle')).uploadFile(p); await page.waitForSelector('#list-settle li'); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 30000 });
+    const cls = await page.$eval('#list-settle li', (e) => e.className); assert.ok(!/\bbad\b/.test(cls), 'not refused: ' + cls);
+    await run();
+    assert.equal(await page.$('#dq'), null, 'no Read this first box for a BOM-marked UTF-16 file');
+    assert.match(await page.$eval('#dq-info', (e) => e.textContent), /byte order mark was removed/, 'the fact is still told, quietly, in the engine words');
+  });
+});
