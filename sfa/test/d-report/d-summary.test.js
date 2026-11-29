@@ -29,7 +29,7 @@ test('summaryOf equals the report.json totals, adds no figure, and report.md ren
 test('no generated markdown turns an absence of findings into a verdict of correctness', async () => {
   const BAD = [/no errors? (were )?found/i, /fees? (are|is) correct/i, /everything checks out/i, /all fees? (are )?verified/i, /fees? (are|is) (all )?(fine|right|accurate)/i, /no (problems|issues|mistakes) (were )?found/i, /(?<!does not show that )(?<!not ')nothing (is )?wrong/i, /matches amazon/i, /amazon (says|requires)/i];
   const base = fixture({});
-  const variants = [base.report, { ...base.report, findings: [] }, { ...base.report, findings: base.report.findings.map(({ deadline: _d, ...f }) => f) }];
+  const variants = [base.report, { ...base.report, findings: [], totalsByCurrency: {} }, { ...base.report, findings: base.report.findings.map(({ deadline: _d, ...f }) => f) }];
   for (const r of variants) {
     const ents = readZip((await buildBundle(r, { generatedAt: GEN_AT, sources: base.sources })).zip);
     for (const e of ents) {
