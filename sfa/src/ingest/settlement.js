@@ -67,7 +67,7 @@ export function parseSettlement(text, opts = {}) {
   const conv = detectConvention(amountsRaw);
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
   const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
-    quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed };
+    quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
   const summaries = [];
   const needIx = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
   for (let i = 1; i < end; i++) {
@@ -96,6 +96,7 @@ export function parseSettlement(text, opts = {}) {
   if (stats.badDateTime) notes.push(`${stats.badDateTime} row(s) had a posted-date-time that could not be read. ${stats.dayPrecisionRows ? 'The posted-date (day only) was used for ' + stats.dayPrecisionRows + ' of them, so their time of day is unknown.' : ''}`.trim());
   if (stats.unterminatedQuote || stats.strayQuote) notes.push(`${stats.unterminatedQuote + stats.strayQuote} field(s) contained a quote mark that did not close properly. They were read as plain text.`);
   if (stats.quotedMultiline) notes.push(`${stats.quotedMultiline} record(s) contain a line break inside a quoted field. Line numbers are the physical line where each record starts.`);
+  if (stats.encodingIssueCodes.includes('UTF16_NO_BOM')) notes.push('The file has no byte order mark. It was detected as ' + stats.encoding + ' and decoded that way; the encoding was detected, not declared by the file.');
   if (stats.encodingGuessed) notes.push(`The text encoding was guessed (${stats.encoding}). SKUs with non-ASCII characters are not trusted for matching.`);
   if (unknownColumns.length) notes.push('Columns not in the known list were ignored: ' + unknownColumns.slice(0, 10).join(', ') + '.');
   // Reconcile each settlement against its own summary total. A cut-off, partial, tampered or half-unreadable file does not add up.

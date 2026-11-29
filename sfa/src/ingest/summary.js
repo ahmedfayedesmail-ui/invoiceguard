@@ -16,7 +16,9 @@ export function describeSettlement(r, fileLabel = 'The file') {
   add('DATE_TIME_UNREADABLE_DAY_USED', t.dayFromBadDateTime, `${t.dayFromBadDateTime} line(s) had a posted-date-time that could not be read. Only the posted day was used for them, so their time of day is unknown.`, 'degraded');
   add('DATE_UNREADABLE', t.badDate, `${t.badDate} line(s) have no readable date. They are read but cannot be placed in time.`, 'degraded');
   add('DATE_AMBIGUOUS', t.ambiguousDate, `${t.ambiguousDate} line(s) have a day/month date that could mean two different days. It was not guessed, so those lines have no date.`, 'degraded');
-  add('ENCODING_GUESSED', t.encodingGuessed ? 1 : 0, `The text encoding was guessed (${t.encoding}). SKUs with accented or non-English characters may not match exactly.`, 'degraded');
+  const u16 = (t.encodingIssueCodes || []).includes('UTF16_NO_BOM');
+  add('ENCODING_DETECTED_UTF16', u16 ? 1 : 0, `The file has no byte order mark. It was detected as ${t.encoding} (UTF-16) and decoded that way. The encoding was detected, not declared by the file, so check that SKUs and descriptions look right.`, 'degraded');
+  add('ENCODING_GUESSED', t.encodingGuessed && !u16 ? 1 : 0, `The text encoding was guessed (${t.encoding}). SKUs with accented or non-English characters may not match exactly.`, 'degraded');
   add('ENCODING_REPLACEMENT_CHARS', t.replacementChars, `${t.replacementChars} character(s) could not be decoded. Text such as SKUs may be wrong.`, 'degraded');
   add('LINES_TRUNCATED', t.truncated ? 1 : 0, 'The file looks cut off or too large. Only the part that was read is checked.', 'degraded');
   add('QUOTES_UNCLOSED', (t.strayQuote || 0) + (t.unterminatedQuote || 0), `${(t.strayQuote || 0) + (t.unterminatedQuote || 0)} field(s) had a quote mark that did not close. They were read as plain text.`, 'info');

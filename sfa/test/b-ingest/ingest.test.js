@@ -184,3 +184,14 @@ test('German Windows-1252 file is not mistaken for Shift_JIS', () => {
   assert.equal(d.encoding, 'windows-1252'); assert.equal(d.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS'), false);
   assert.equal(parseSettlement(d.text, { decode: d }).ok, true);
 });
+
+test('BOM-less UTF-16 decodes cleanly, no replacement characters, and the UI summary says it was detected', () => {
+  for (const enc of ['utf16le', 'utf16be']) {
+    let b = Buffer.from(file({ ...base, sku: 'Käse-ü' }), 'utf16le'); if (enc === 'utf16be') b = b.swap16();
+    const d = decodeBytes(b); assert.ok(d.encoding.startsWith('utf-16')); assert.equal(d.replacementChars, 0); assert.ok(d.issues.some((i) => i.code === 'UTF16_NO_BOM'));
+    const r = parseSettlement(d.text, { decode: d }); assert.equal(r.ok, true); assert.equal(r.rows[0].sku, 'Käse-ü'); assert.equal(r.stats.replacementChars, 0);
+    assert.ok(r.notes.some((n) => /detected as utf-16/.test(n)));
+    const it = describeSettlement(r).find((x) => x.code === 'ENCODING_DETECTED_UTF16'); assert.ok(it); assert.match(it.text, /detected, not declared/);
+    assert.equal(describeSettlement(r).some((x) => x.code === 'ENCODING_GUESSED'), false);
+  }
+});
