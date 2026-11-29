@@ -21,7 +21,8 @@ const allExports = (file, seen = new Set()) => {
   return s;
 };
 const webJs = [...walk(ROOT + 'web'), ...walk(ROOT + 'src')].filter((f) => /\.(m?js)$/.test(f));
-test('S8.1 every named import in web/ and src/ resolves to a real export (dead-page tripwire)', { skip: !webJs.length && 'unverified: no web/ on this tree' }, () => {
+test('S8.1 every named import in web/ and src/ resolves to a real export (dead-page tripwire)', () => {
+  assert.ok(webJs.some((f) => f.startsWith(ROOT + 'web/')) && webJs.some((f) => f.startsWith(ROOT + 'src/')), 'no web/ or src/ modules found: a tree without the page makes this pass for nothing');
   const bad = [];
   for (const f of webJs) {
     const src = readFileSync(f, 'utf8');
@@ -44,7 +45,8 @@ test('S8.2b scope includes the page module claim.js and src/report/state.js when
   for (const rel of ['web/ui/claim.js', 'src/report/state.js']) if (existsSync(ROOT + rel)) assert.ok(webJs.includes(ROOT + rel), rel);
 });
 const STATE = ROOT + 'src/report/state.js';
-test('S8.3 src/report/state.js exports the filing names and none of the retired submit names', { skip: !existsSync(STATE) && 'unverified: no src/report/state.js on this tree' }, () => {
+test('S8.3 src/report/state.js exports the filing names and none of the retired submit names', () => {
+  assert.ok(existsSync(STATE), 'src/report/state.js is missing');
   const have = allExports(STATE);
   for (const n of ['FILING_STATES', 'filingStateOf', 'filingBlockersOf', 'filingBlockerCodes']) assert.ok(have.has(n), `missing export ${n}`);
   for (const n of ['SUBMIT_STATES', 'submitStateOf', 'submitBlockersOf', 'submitBlockerCodes']) assert.ok(!have.has(n), `retired export is back: ${n}`);
