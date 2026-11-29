@@ -8,6 +8,7 @@ export const RUN_STATES = {
   TOO_LARGE: { id: 'overbudget', cls: 't-held', title: 'Held: over the size limit', held: true, again: SPLIT },
   ENCODING: { id: 'encoding', cls: 't-held', title: 'Held: this file may be garbled', held: true, again: 'Download the report again, or save it as UTF-8 text, then add it.' },
   DECLARED_HELD: { id: 'declaredheld', cls: 't-held', title: 'Held: your dimensions file could not be used', again: 'Fix the file or remove it to run the other checks.' },
+  WORKER_DIED: { id: 'workerdied', cls: 't-held', title: 'The check stopped before it finished', note: 'No report was produced, and no findings or totals are shown.' },
   WORKER_FAILED: { id: 'workerfailed', cls: 't-held', title: 'The check could not start', note: 'Nothing was checked and no result is shown.', again: 'Reload the page and try again.' },
   FAILED: { id: 'runerr', cls: 't-held', title: 'The check did not run', note: 'Nothing was checked, and no result is shown.' },
 };

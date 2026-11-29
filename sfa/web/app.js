@@ -134,7 +134,8 @@ function progressCard(onCancel) {
   let last = '';
   const set = (stage, text, pct) => { const i = Math.max(0, STAGE_ORDER.indexOf(stage)); items.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; if (STAGE_TEXT[stage] !== last) { last = STAGE_TEXT[stage]; say(last + '. ' + text); } };
   const advice = el('p', { class: 'small', id: 'prog-advice' }); root.insertBefore(advice, bar);
-  return { root, set, advise: (m) => { advice.textContent = clean(m, 400); } };
+  const stat = el('p', { class: 'small', id: 'prog-status', role: 'status' }); root.insertBefore(stat, bar);
+  return { root, set, advise: (m) => { advice.textContent = clean(m, 400); }, status: (m) => { stat.textContent = String(m ?? ''); } }; // the stall sentence is the runtime's own (STALL_STATUS), shown as it arrives
 }
 let running = false, epoch = 0, activeHandle = null;
 const invalidateRun = () => { epoch++; if (running) { try { activeHandle?.cancel(); } catch { /* already finished */ } } };
@@ -157,7 +158,7 @@ async function run() {
     if (state.feePreview) input.feePreview = await bytesOf(state.feePreview, NEUTRAL.preview); if (state.declared) input.declared = await bytesOf(state.declared, NEUTRAL.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack, NEUTRAL.rulepack);
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
-    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, progressText(d, hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. That is expected.'), null), onNotice: (m) => pc.advise(m) });
+    handle = runner.start(input, { onProgress: (d) => { pc.status(''); pc.set(d.stage, progressText(d, hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. That is expected.'), null); }, onNotice: (m) => pc.advise(m), onStatus: (m) => pc.status(m) });
     activeHandle = handle; const res = await handle.promise; activeHandle = null;
     if (mine !== epoch) { running = false; return; }
     running = false;
