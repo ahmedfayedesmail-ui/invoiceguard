@@ -318,11 +318,11 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
 });
 
 test('a ready figure in a store with no confirmed deadline says so in the same block; the US one does not', () => {
-  const sent = /Ready to raise, but Amazon's published policy for your store states no deadline that we could find, and one may exist, so act promptly\./;
+  const sent = /The amount looks wrong, and Amazon's published policy for your store states no deadline that we could find, and one may exist, so act promptly if you decide to pursue it\./;
   for (const m of ['ES', 'DE']) {
     const f = finding({ marketplace: m });
     const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
-    const head = md.split('\n').find((l) => /^- EUR: .*ready to raise with Amazon/.test(l));
+    const head = md.split('\n').find((l) => /^- EUR: .*worth chasing/.test(l));
     assert.ok(head, `${m}: no ready headline`);
     const at = md.indexOf(head);
     assert.match(md.slice(at, at + 900), sent, `${m}: the ready figure is not followed by the deadline sentence`);

@@ -86,19 +86,19 @@ export function reportMarkdown(report, opts = {}) {
     const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
     // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
     const parts = [];
-    if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count})`);
+    if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} worth chasing (${rd.count})`);
     if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
     if (pw.count || pw.minor) parts.push(`${formatMinor(pw.minor, cur)} that is past the window you entered, so it cannot be claimed now on that window (${pw.count})`);
     if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
     if (!cl.count && !cl.minor) L.push(`- ${cur}: nothing claimable. ${notClaimed}`);
-    else if (parts.length === 1 && (rd.count || rd.minor)) L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${notClaimed}`);
+    else if (parts.length === 1 && (rd.count || rd.minor)) L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} worth chasing (${rd.count} finding(s)). ${notClaimed}`);
     else if (parts.length === 1 && (hd.count || hd.minor)) L.push(`- ${cur}: ${formatMinor(hd.minor, cur)} found in ${hd.count} finding(s), and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
     else if (parts.length === 1 && (pw.count || pw.minor)) L.push(`- ${cur}: ${formatMinor(pw.minor, cur)} found in ${pw.count} finding(s), and none of it can be claimed now: the window you entered has passed. ${notClaimed}`);
     else if (parts.length === 1) L.push(`- ${cur}: ${formatMinor(nr.minor, cur)} found in ${nr.count} finding(s). We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
     else L.push(`- ${cur}: ${formatMinor(cl.minor, cur)} found in ${cl.count} finding(s). Of that: ${parts.join('; ')}. ${notClaimed}`);
     // A ready figure whose store states no deadline says so in the same block, so it does not read as having time.
     const noDl = findings.filter((f) => f.filingState === 'ready' && f.deadlineUnconfirmed && String(f.currency ?? '').toUpperCase() === cur).length;
-    if (noDl) L.push(`- ${cur}: ${noDl} of the ready finding(s): ${READY_NO_DEADLINE}`);
+    if (noDl) L.push(`- ${cur}: ${noDl} of the worth-chasing finding(s): ${READY_NO_DEADLINE}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }

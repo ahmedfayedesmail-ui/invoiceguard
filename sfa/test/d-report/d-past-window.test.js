@@ -20,7 +20,7 @@ test('a claimable finding whose entered window has passed is past_window, in its
   assert.equal(fl.pastWindow.minor, cl.minor, 'all the claimable money is past the window');
   assert.equal(fl.ready.minor, 0);
   assert.ok(/the window you entered has passed/.test(md), 'the headline does not say so');
-  assert.ok(!new RegExp(`${formatMinor(cl.minor, f.currency)} ready to raise`).test(md), 'past-window money is called ready');
+  assert.ok(!new RegExp(`${formatMinor(cl.minor, f.currency)} worth chasing`).test(md), 'past-window money is called ready');
   assert.ok(/TOTAL_PAST_WINDOW/.test(csv));
   assert.ok(/the window you entered has passed/.test(dec(ents, `case-text-${f.rank}.txt`)));
 });

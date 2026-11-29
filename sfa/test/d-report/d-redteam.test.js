@@ -96,7 +96,7 @@ test('10: when the earlier level cannot be shown the evidence says so and no row
   const sub = submissionChecklist({ ...f, rule: 'D5', checklistId: 'us-referral-fee-overcharge' }, { rank: 1, book });
   assert.ok(sub.requirements.filter((r) => r.kind === 'required').every((r) => r.status !== 'present' || r.requirement), 'sanity');
   const rows = sub.requirements.filter((r) => /transactions concerned|date of each transaction/i.test(r.requirement));
-  assert.ok(rows.length >= 1 && rows.every((r) => r.status === 'missing'), 'present is withheld while half the claim is shown: ' + rows.map((r) => r.status).join(','));
+  assert.ok(rows.length >= 1 && rows.every((r) => r.status === 'missing' || r.status === 'action_required'), 'nothing reads as done while half the claim is shown: ' + rows.map((r) => r.status).join(','));
 });
 
 test('10: the bundle evidence file carries the evidence_role column and the case text explains it', async () => {

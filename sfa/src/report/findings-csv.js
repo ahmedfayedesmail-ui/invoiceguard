@@ -98,7 +98,7 @@ export function findingsCsv(report, opts = {}) {
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
       if (bucket === 'claimable' && b.filing?.ready && b.filing.held && b.filing.noRoute && b.filing.pastWindow) {
         // ready, held and no-route are three separate figures; none is added into another.
-        for (const [part, label] of [['ready', 'ready to raise with Amazon now'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready'], ['pastWindow', 'past the window you entered; not added to ready']]) {
+        for (const [part, label] of [['ready', 'worth chasing now'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready'], ['pastWindow', 'past the window you entered; not added to ready']]) {
           const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
           r.finding_id = `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part === 'pastWindow' ? 'PAST_WINDOW' : part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
           r[col] = formatMinor(b.filing[part].minor, cur);

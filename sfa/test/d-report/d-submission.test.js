@@ -23,7 +23,7 @@ test('every researched requirement is classified, cited, and never promises acce
   assert.equal(sub.packId, 'us-fba-weight-dimensions-page', 'D3 on US uses what the live page says, not the forum-sourced pack');
   assert.ok(sub.requirements.length >= 2, 'the page-level steps are carried');
   assert.ok(sub.requirements.every((r) => r.source.startsWith('https://')), 'each requirement cites its source');
-  assert.ok(sub.requirements.every((r) => [STATUS.PRESENT, STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(r.status)));
+  assert.ok(sub.requirements.every((r) => [STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(r.status)));
     assert.ok(sub.counts.missing >= 1, 'and it is honest about what it does not');
   assert.ok(/Nothing here says a claim will be accepted/.test(sub.note));
   assert.ok(!/will be accepted|guarantee/i.test(submissionSummary(finding(), { rank: 2 }).join(' ')));
@@ -44,29 +44,25 @@ test('the classifier reads producedBy and never the words of a requirement', () 
   const whole = { evidence: { cited: 5, complete: true, gaps: [], previewRows: 0 } };
   const withPreview = { evidence: { cited: 5, complete: true, gaps: [], previewRows: 1 } };
   const cls = (pb, f = rowsFinding, ctx = whole) => classifyRequirement(pb, f, ctx);
-  assert.equal(cls({ producedBy: 'rows' }).status, STATUS.PRESENT);
-  assert.equal(cls({ producedBy: 'rows_partial' }).status, STATUS.MISSING, 'the rest needs a Fee Preview line for the SKU');
-  assert.equal(cls({ producedBy: 'rows_partial' }, rowsFinding, withPreview).status, STATUS.PRESENT);
+  // No status says present: nothing a real finding reaches is confirmed from the seller's file. These kinds are the seller's to check.
+  assert.ok(!('PRESENT' in STATUS), 'a present status exists again: add a test that reaches it');
+  for (const pb of ['rows', 'rows_partial', 'fee_preview', 'rows_check']) for (const [f, c] of [[rowsFinding, whole], [rowsFinding, withPreview]]) assert.equal(cls({ producedBy: pb }, f, c).status, STATUS.ACTION_REQUIRED, `${pb} must never read as done`);
   assert.equal(cls({ producedBy: 'rows_computed' }, finding({ money: 5 })).status, STATUS.ACTION_REQUIRED, 'the seller writes the amount and reason even with no engine figure');
   assert.equal(cls({ producedBy: 'rows_computed' }, finding({ money: 5 })).prefilled, false);
   assert.equal(cls({ producedBy: 'rows_computed' }, finding({ rule: 'D5', money: 5, baselineRatePct: 15 })).status, STATUS.ACTION_REQUIRED, 'a belief and a rationale are the seller\'s: never present');
   const pre = cls({ producedBy: 'rows_computed' }, finding({ rule: 'D5', money: 5, baselineRatePct: 15 }));
   assert.equal(pre.prefilled, true); assert.match(pre.detail, /starting figure/); assert.match(pre.action, /one-sentence reason/);
-  const check = cls({ producedBy: 'rows_check' });
-  assert.equal(check.status, STATUS.PRESENT);
-  assert.match(check.action, /Reimbursements/, 'present with a check action');
-  assert.equal(cls({ producedBy: 'fee_preview' }).status, STATUS.MISSING);
-  assert.equal(cls({ producedBy: 'fee_preview' }, rowsFinding, withPreview).status, STATUS.PRESENT);
+  assert.match(cls({ producedBy: 'rows_check' }).action, /Reimbursements/, 'a check action');
   for (const k of ['engine_date', 'seller_report', 'seller_document', 'seller_record']) assert.equal(cls({ producedBy: k }).status, STATUS.MISSING, k);
   assert.equal(cls({ producedBy: 'seller_statement' }).status, STATUS.ACTION_REQUIRED, 'words only the seller can write');
   assert.equal(cls({ producedBy: 'seller_action' }).status, STATUS.ACTION_REQUIRED);
   assert.equal(cls({ producedBy: 'advice' }), null, 'advice has no status row');
   assert.equal(cls({ producedBy: 'amazon_record' }), null, 'what Amazon decides is its own section');
-  assert.equal(cls(undefined).status, STATUS.MISSING, 'no entry is missing, never present');
+  assert.equal(cls(undefined).status, STATUS.MISSING, 'no entry is missing');
   // Rows evidence that is not whole never reads present: half a step proves half a claim.
   const half = { evidence: { cited: 5, complete: false, gaps: ['no earlier row reproduces the stated earlier level'], previewRows: 0 } };
-  assert.equal(cls({ producedBy: 'rows' }, rowsFinding, half).status, STATUS.MISSING);
-  assert.equal(cls({ producedBy: 'rows' }, finding({ refs: [] }), { evidence: { cited: 0, complete: true, gaps: [], previewRows: 0 } }).status, STATUS.MISSING);
+  assert.equal(cls({ producedBy: 'rows' }, rowsFinding, half).status, STATUS.ACTION_REQUIRED);
+  assert.equal(cls({ producedBy: 'rows' }, finding({ refs: [] }), { evidence: { cited: 0, complete: true, gaps: [], previewRows: 0 } }).status, STATUS.ACTION_REQUIRED);
 });
 
 test('no requirement is classified by its prose: the same entry gives the same status under any wording', () => {
@@ -89,14 +85,15 @@ test('the four misclassifications the red team found stay missing', () => {
   };
   const dim = byId['us-fba-fee-weight-dimensions'].required[0];
   assert.match(dim, /weight and dimensions/i);
-  assert.equal(status('us-fba-fee-weight-dimensions', dim), STATUS.MISSING, 'weight and dimensions from a fee report with "surcharge" in its name');
+  const notDone = (v) => [STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(v);
+  assert.ok(notDone(status('us-fba-fee-weight-dimensions', dim)), 'weight and dimensions from a fee report with "surcharge" in its name');
   const loss = byId['us-fba-warehouse-lost-damaged'].required.find((r) => /date and location/i.test(r));
   assert.ok(loss);
-  assert.equal(status('us-fba-warehouse-lost-damaged', loss), STATUS.MISSING, 'date and location of the loss comes from the Inventory Ledger');
+  assert.ok(notDone(status('us-fba-warehouse-lost-damaged', loss)), 'date and location of the loss comes from the Inventory Ledger');
   const cut = byId['us-referral-fee-overcharge'].required.find((r) => /Custom Unified Transaction/i.test(r));
-  assert.equal(status('us-referral-fee-overcharge', cut), STATUS.MISSING);
+  assert.ok(notDone(status('us-referral-fee-overcharge', cut)));
   const safet = byId['us-safet-seller-fulfilled'].required[0];
-  assert.equal(status('us-safet-seller-fulfilled', safet), STATUS.PRESENT, 'SAFE-T takes an order id, RMA id or tracking id; the settlement has order-id');
+  assert.equal(status('us-safet-seller-fulfilled', safet), STATUS.ACTION_REQUIRED, 'not confirmed from the file even though SAFE-T takes an order id, RMA id or tracking id; the settlement has order-id');
 });
 
 test('seller_action is its own status and advice has no row at all', () => {
@@ -154,8 +151,8 @@ test('every required requirement of all seven researched packs produces a row, w
       const row = rows.find((r) => r.requirement.startsWith(req.slice(0, 40)));
       assert.ok(row, `pack ${pack.id} has no row for required requirement: ${req.slice(0, 60)}`);
       assert.equal(row.kind, 'required');
-      assert.ok([STATUS.PRESENT, STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(row.status), `pack ${pack.id}: bad status`);
-      if (row.status !== STATUS.PRESENT) assert.ok(row.action.length > 15, `pack ${pack.id}: no action for ${req.slice(0, 40)}`);
+      assert.ok([STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(row.status), `pack ${pack.id}: bad status`);
+      assert.ok(row.action.length > 15, `pack ${pack.id}: no action for ${req.slice(0, 40)}`);
       assert.ok(row.source.startsWith('https://'), `pack ${pack.id}: no source on ${req.slice(0, 40)}`);
     }
     for (const req of pack.recommended ?? []) { recommended++; const pbk = pack.recommendedProducedBy[pack.recommended.indexOf(req)].producedBy; if (pbk === 'advice' || pbk === 'amazon_record') continue; assert.ok(rows.some((r) => r.requirement.startsWith(req.slice(0, 40))), `pack ${pack.id} lost a recommended requirement`); }
@@ -179,9 +176,10 @@ test('R\'s row dependency, both directions: a row that applies only if another i
     requiredProducedBy: [{ id: 'g', producedBy: guide }, { id: 'b', producedBy: 'seller_statement', appliesOnlyIfAbsent: 'g' }, { producedBy: 'seller_record' }], recommended: [], amazonDecides: [] });
   const ev = { cited: 3, complete: true, gaps: [], previewRows: 0 };
   const texts = (guide) => submissionChecklist(finding({ rule: 'D5', marketplace: 'US' }), { rank: 1, evidence: ev, checklist: { loaded: true, ...pack(guide), marketplace: 'US', sources: ['https://example.invalid/s'], requiredProducedBy: pack(guide).requiredProducedBy, required: pack(guide).required, recommended: [], recommendedProducedBy: [], amazonDecides: [], route: 'r', windowConflict: false, rejections: [] } }).requirements.map((r) => `${r.requirement}=${r.status}`);
-  const present = texts('rows');
-  assert.ok(present.includes('guideline entry=present'), present.join('|'));
-  assert.ok(!present.some((x) => x.startsWith('category belief')), 'the belief row must not appear while the guideline row is present: ' + present.join('|'));
+  // With no present status the dependency can never be satisfied, so the dependent row is always shown. If present returns, restore the both-directions test.
+  const unconfirmed = texts('rows');
+  assert.ok(unconfirmed.includes('guideline entry=action_required'), unconfirmed.join('|'));
+  assert.ok(unconfirmed.includes('category belief and rationale=action_required'), 'the belief row is shown while the guideline row is unconfirmed: ' + unconfirmed.join('|'));
   const absent = texts('seller_record');
   assert.ok(absent.includes('guideline entry=missing'), absent.join('|'));
   assert.ok(absent.includes('category belief and rationale=action_required'), 'the belief row must be required when the guideline row is absent: ' + absent.join('|'));
@@ -191,5 +189,5 @@ test('the shipped referral pack carries the split and, with no way to prove the 
   const sub = submissionChecklist(finding({ rule: 'D5', category: 'Home', marketplace: 'US' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
   const rows = sub.requirements.filter((r) => /category/.test(r.requirement));
   assert.equal(rows.length, 2, rows.map((r) => r.requirement).join('|'));
-  assert.ok(rows.every((r) => r.status !== STATUS.PRESENT));
+  assert.ok(rows.every((r) => r.status === STATUS.MISSING || r.status === STATUS.ACTION_REQUIRED));
 });

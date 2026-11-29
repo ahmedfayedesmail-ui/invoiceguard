@@ -87,6 +87,12 @@ function findChecklist(finding, opts) {
  * `route` is the researched claim route in Amazon's own words; `window` is verbatim, and a window
  * that starts with CONFLICT is shown as a conflict rather than turned into a deadline.
  */
+const ROUTE_ONLY_IF = 'That route applies only to fees charged on inaccurate weight or dimensions. Confirm in Seller Central.';
+export const CONDITIONAL = {
+  D1: `The fee for this SKU changed on the date shown, and we cannot tell from your settlement file why. If Amazon changed the weight or dimensions and you believe its values are wrong, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
+  D3: `Your declared dimensions differ from the Fee Preview row for this SKU. If you believe your own figures are right, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
+  D9: `This is an estimate, not a claimable amount. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
+};
 export function claimChecklist(finding, opts = {}) {
   const f = finding ?? {};
   const found = findChecklist(f, opts);
@@ -103,7 +109,9 @@ export function claimChecklist(finding, opts = {}) {
   return {
     loaded: true,
     id: clean(hit.id, 80),
-    title: clean(hit.title, 200),
+    // A fee step, a dimension difference or a size-tier estimate is not by itself a measurement claim: no claim type is printed for these rules.
+    title: CONDITIONAL[f.rule] ? '' : clean(hit.title, 200),
+    conditional: CONDITIONAL[f.rule] ?? '',
     route: clean(hit.claimType, 1600),
     window: clean(hit.window, 700),
     windowConflict: windowConflicts(hit),

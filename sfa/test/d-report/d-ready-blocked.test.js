@@ -37,9 +37,9 @@ test('ready and blocked totals agree across report.json, findings.csv and report
       assert.equal(row[h.indexOf('total_claimable')], formatMinor(want, cur), `${cur} ${part}: findings.csv disagrees with report.json (${want} minor)`);
       checked++;
     }
-    const line = md.split('\n').find((l) => l.startsWith(`- ${cur}: `) && /found in|ready to raise/.test(l));
+    const line = md.split('\n').find((l) => l.startsWith(`- ${cur}: `) && /found in|worth chasing/.test(l));
     assert.ok(line, `${cur}: no headline line`);
-    for (const [part, words] of [['ready', 'ready to raise with Amazon'], ['held', 'that you cannot file yet, held until'], ['noRoute', 'where we could not find a documented way to claim it']]) {
+    for (const [part, words] of [['ready', 'worth chasing'], ['held', 'that you cannot file yet, held until'], ['noRoute', 'where we could not find a documented way to claim it']]) {
       if (b.filing[part].minor) assert.ok(line.includes(`${formatMinor(b.filing[part].minor, cur)} ${words}`) || line.includes(`${formatMinor(b.filing[part].minor, cur)} found in`), `${cur}: the headline does not state the ${part} figure ${formatMinor(b.filing[part].minor, cur)} beside its words: ${line}`);
     }
   }
@@ -59,7 +59,7 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   assert.ok(Object.values(d.byCurrency).some((b) => b.filing.held.minor > 0), 'vacuous: the fixture has no held money, so the held checks never ran');
 });
 
-test('when every claimable amount is blocked, the headline says none of it can be submitted and never says ready to raise', async () => {
+test('when every claimable amount is blocked, the headline says none of it can be submitted and never says worth chasing', async () => {
   const { reportMarkdown } = await import('../../src/report/index.js');
   const base = fixture({});
   const report = { ...base.report, findings: base.report.findings.map((f) => (claimStateOf(f) === 'claimable' ? { ...f, reasons: [...(f.reasons ?? []), { code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] } : f)) };
@@ -68,5 +68,5 @@ test('when every claimable amount is blocked, the headline says none of it can b
   const line = md.split('\n').find((l) => /^- EUR: .*found in/.test(l));
   assert.ok(line, 'no all-blocked headline line');
   assert.match(line, /none of it can be filed yet: it is held until HELD_CLAIM_ATTACH/);
-  assert.ok(!/- EUR: [^\n]*ready to raise/.test(md), 'an all-blocked currency still says ready to raise');
+  assert.ok(!/- EUR: [^\n]*worth chasing/.test(md), 'an all-blocked currency still says worth chasing');
 });
