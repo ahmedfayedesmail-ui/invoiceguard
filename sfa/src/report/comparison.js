@@ -67,12 +67,12 @@ function qtyLine(src, t, ord, item) {
     for (let i = 1; i < src.lines.length; i++) {
       const c = src.lines[i].split('\t');
       if (!numOrNull(cellOf(c, iQ))) continue;
-      const k = cellOf(c, iO) + '\u0000' + cellOf(c, iI);
+      const k = JSON.stringify([cellOf(c, iO), cellOf(c, iI)]); // not a joined string: a cell can hold any character
       if (!m.has(k)) m.set(k, i + 1);
     }
     e.qty.set('q', m);
   }
-  return m.get(ord + '\u0000' + item) ?? 0;
+  return m.get(JSON.stringify([ord, item])) ?? 0;
 }
 const cellOf = (cells, i) => (i < 0 ? '' : cells[i] ?? '');
 const round = (n, d) => Math.round(n * 10 ** d) / 10 ** d;

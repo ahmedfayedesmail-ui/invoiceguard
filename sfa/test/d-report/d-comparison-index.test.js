@@ -63,3 +63,15 @@ test('time: 1500 findings over a 100k-row file stay within a fixed ceiling', () 
   assert.ok(n > 1000, `vacuity guard: ${n} rows found`);
   assert.ok(ms < 3000, `${ms.toFixed(0)} ms`);
 });
+
+test('order items whose ids would collide if joined by a separator stay apart (NUL inside a cell)', () => {
+  const row = (o, it, q) => [ 'S', o, 'ItemFees', 'FBAPerUnitFulfillmentFee', '-3.10', '2026-09-20', it, 'K1', q ].join('\t');
+  const text = [HDR.join('\t'), row('a', 'b\u0000c', ''), row('a\u0000b', 'c', '2')].join('\n');
+  const book = new SourceBook([{ source: 'settlement', fileName: 'a.txt', text }]);
+  const finding = { rule: 'D1', sku: 'K1', feeLine: 'FBAPerUnitFulfillmentFee', firstDay: '2026-09-25', baselinePerUnit: 3.1 };
+  const refs = [{ source: 'settlement', file: 0, fileName: 'a.txt', line: 2 }];
+  const a = legacy(finding, book, refs); const b = comparisonRows(finding, book, refs);
+  assert.ok(a.gaps.some((g) => /no quantity/.test(g)), 'vacuity guard: the oracle reports the missing quantity');
+  assert.ok(!a.rows.some((r) => r.role === 'quantity'));
+  assert.deepEqual(b, a);
+});
