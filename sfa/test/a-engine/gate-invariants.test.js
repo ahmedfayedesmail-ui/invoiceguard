@@ -64,3 +64,21 @@ test('every D5 finding says the referral category cannot be determined, with no 
   assert.ok(d5.length >= 1);
   for (const f of d5) { assert.equal(f.referralCategoryStatus, 'not_determinable'); assert.equal(f.referralCategory, null); assert.equal(f.claimState, 'needs_review'); assert.ok(f.reasons.some((r) => r.code === 'HELD_REFERRAL_CATEGORY')); }
 });
+
+test('every finding states a signed netAmount and a netDirection; fee findings are charged (negative)', async () => {
+  const { runAudit } = await import('../../src/engine.js'); const { tsv, run, rep } = await import('./redteam/gen.mjs');
+  const r = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'ND1', 0, 1))] });
+  assert.ok(r.findings.length > 0);
+  for (const f of r.findings) {
+    assert.ok(['charged', 'credit', 'zero', 'not_stated'].includes(f.netDirection), f.id);
+    const v = f.money ?? f.extraMoney; if (v != null && f.rule !== 'D7' && f.rule !== 'D8') { assert.equal(f.netAmount, -v, f.id); assert.equal(f.netDirection, 'charged'); }
+  }
+});
+test('the gate never emits NO_MONEY_BY_DESIGN on a finding that carries money or extraMoney', async () => {
+  const { cases } = await import('../integration/golden-cases.js'); const { runAudit } = await import('../../src/engine.js');
+  let withMoney = 0;
+  for (const c of cases()) for (const f of runAudit(c.input ?? { settlements: c.texts }).findings) {
+    if (f.money != null || f.extraMoney != null) { withMoney++; assert.ok(!(f.reasons ?? []).some((x) => x.code === 'NO_MONEY_BY_DESIGN'), f.id); }
+  }
+  assert.ok(withMoney > 0);
+});

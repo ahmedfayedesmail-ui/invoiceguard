@@ -27,6 +27,10 @@ function decide(f) {
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
+  // Signed direction on every finding. netAmount: negative = an amount charged to the seller, positive = a credit to the seller. D7 and D8 send their own (signed sum of the lines).
+  // Every other money figure here is an excess FEE CHARGE (fee step, preview gap, surcharge, tier, advisory cost), so it is stated as negative. A finding with no figure states none.
+  if (f.netAmount == null) { const v = f.money ?? f.extraMoney; f.netAmount = v != null && v > 0 ? -v : null; }
+  f.netDirection = f.netAmount == null ? 'not_stated' : f.netAmount < 0 ? 'charged' : f.netAmount > 0 ? 'credit' : 'zero';
   delete f.proposal;
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
   if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
