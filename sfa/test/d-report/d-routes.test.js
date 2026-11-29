@@ -31,16 +31,27 @@ for (const m of MARKETS) {
   });
 }
 
-test('every registry entry carries its provenance: a url on an Amazon domain, a quoted sentence, a check date', () => {
+test('every verified store has a provenance entry in docs/ws/route-provenance.md: an Amazon https URL, a quoted sentence, a check date; and the source holds no URL', async () => {
+  const { readFileSync } = await import('node:fs');
+  const doc = readFileSync(new URL('../../docs/ws/route-provenance.md', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../../src/report/routes.js', import.meta.url), 'utf8');
+  assert.ok(!/https?:\/\//.test(src), 'routes.js holds a URL');
+  assert.ok(!/\bfetch\b/i.test(src), 'routes.js uses the word fetch');
+  assert.ok(Object.keys(VERIFIED_ROUTES).length > 0, 'vacuous: no verified store');
   for (const [store, e] of Object.entries(VERIFIED_ROUTES)) {
     assert.equal(e.store, store); assert.equal(e.verified, true);
-    assert.match(e.url, /^https:\/\/[a-z.-]*amazon\.[a-z.]+\//, `${store}: url`);
-    assert.ok(e.quote && e.quote.length > 20, `${store}: quote`);
+    assert.match(e.sourceId ?? '', /^[A-Z]{2}-ROUTE-\d+$/, `${store}: sourceId`);
     assert.match(e.checkedOn, /^\d{4}-\d{2}-\d{2}$/, `${store}: checkedOn`);
     assert.ok(e.path && Array.isArray(e.asksFor), `${store}: path and asksFor`);
+    const sec = doc.split(/^### /m).find((x) => x.includes(`sourceId: ${e.sourceId}`));
+    assert.ok(sec, `${store}: no section for ${e.sourceId} in route-provenance.md`);
+    assert.match(sec, /- URL: https:\/\/[a-z.-]*amazon\.[a-z.]+\//, `${store}: url on an Amazon domain`);
+    const q = /- Quote: "(.+)"/.exec(sec); assert.ok(q && q[1].length > 20, `${store}: quoted sentence`);
+    assert.match(sec, new RegExp(`- Checked on: ${e.checkedOn}`), `${store}: the doc date differs from the registry`);
   }
   assert.deepEqual([...VERIFIED_ROUTE_STORES], Object.keys(VERIFIED_ROUTES), 'the store list is derived from the object');
   assert.equal(hasVerifiedRoute('NL'), false); assert.equal(routeFor('NL'), null); assert.equal(routeFor(' us ').store, 'US');
+  for (const [s, n] of Object.entries(UNVERIFIED_ROUTE_NOTES)) assert.ok(doc.includes(`### ${s}`) && n.sourceId, `${s}: no note in the doc`);
 });
 
 test('the notes on unverified stores never make a store verified', () => {
