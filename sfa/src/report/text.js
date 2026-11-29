@@ -92,7 +92,7 @@ export function dataText(s, max = 60) {
 export function skuText(s, rank) {
   const t = dataText(s, 60);
   if (!t) return '';
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `[SKU with unusual characters, see evidence-${rank}.csv]`;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `SKU ${rank}`;
   return t;
 }
 
@@ -169,18 +169,18 @@ export function titleText(finding, rank, max = 300, known = {}) {
     if (!v || safe(v)) continue;
     const at = once(title, v);
     if (at < 0) return generic();
-    title = title.slice(0, at) + `[${label} with unusual characters, see evidence-${rank}.csv]` + title.slice(at + v.length);
+    title = title.slice(0, at) + `${label === 'sku' ? 'SKU' : label} ${rank}` + title.slice(at + v.length);
   }
   // Text the engine quotes in a title (D7, D8 descriptions) and an order id before the first colon (D8).
   const quoted = [...title.matchAll(/"([^"]*)"/g)];
   for (const m of quoted.reverse()) {
     if (safe(m[1])) continue;
-    title = title.slice(0, m.index) + `"[description with unusual characters, see evidence-${rank}.csv]"` + title.slice(m.index + m[0].length);
+    title = title.slice(0, m.index) + `"description ${rank}"` + title.slice(m.index + m[0].length);
   }
   if (f.rule === 'D8') {
     const c = title.indexOf(': ');
     const id = c > 0 ? title.slice(0, c) : '';
-    if (id && !safe(id)) title = `[order id with unusual characters, see evidence-${rank}.csv]` + title.slice(c);
+    if (id && !safe(id)) title = `order ${rank}` + title.slice(c);
   }
   return dataText(title, max);
 }

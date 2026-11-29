@@ -210,10 +210,10 @@ test('S-11: a crafted SKU or title cannot carry a link, an address or a URL into
   assert.ok(!/mail@x\.invalid/.test(text), 'no e-mail address survives');
   assert.ok(!/\]\(/.test(text), 'no markdown link survives');
   const skuLine = text.split('\n').find((l) => l.startsWith('SKU: '));
-  assert.ok(/^SKU: ([A-Za-z0-9][A-Za-z0-9._:-]*|\[SKU with unusual characters, see evidence-3\.csv\])$/.test(skuLine), 'the SKU line is either a plain SKU or a pointer to the rows: ' + skuLine);
+  assert.ok(/^SKU: ([A-Za-z0-9][A-Za-z0-9._:-]*|SKU 3)$/.test(skuLine), 'the SKU line is either a plain SKU or a positional SKU: ' + skuLine);
   const odd = finding({ sku: 'SKU<script>alert(1)</script>' });
   const oddText = caseText({ ok: true, findings: [odd] }, odd, null, { rank: 4 });
-  assert.ok(oddText.includes('[SKU with unusual characters, see evidence-4.csv]'), 'a SKU that stays odd becomes a pointer to the rows');
+  assert.ok(oddText.includes('SKU 4'), 'a SKU that stays odd becomes a positional SKU');
   const paste = nextStep(f, { rank: 3 }).paste;
   assert.ok(!/x\.invalid|y\.invalid/.test(paste) && !/mail@x\.invalid/.test(paste) && !/\]\(/.test(paste), 'the paste text is clean too');
   const md = reportMarkdown({ ok: true, findings: [f], health: {} }, { totals: resolveTotals({ findings: [f] }) });

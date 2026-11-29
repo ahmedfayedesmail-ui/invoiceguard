@@ -38,7 +38,8 @@ test('report.json documents that its raw id text must be sanitised by whoever di
   const { report, sources } = fixture();
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
   const j = JSON.parse(new TextDecoder().decode(ents.find((e) => e.name === 'report.json').bytes));
-  assert.ok(j.exportNotes.some((n) => /raw file text/.test(n) && /sanitise them on display/.test(n)));
+  assert.ok(j.exportNotes.some((n) => /data fields/.test(n) && /never inside a sentence/.test(n)) && j.exportNotes.some((n) => /sanitise it on display/.test(n)));
+  assert.ok(!j.exportNotes.some((n) => /never included|titles are raw/i.test(n)), 'no false claim about raw text');
 });
 
 import { idToken as _idt } from '../../src/report/text.js';
