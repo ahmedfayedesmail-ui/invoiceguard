@@ -1,70 +1,236 @@
+// Settlement Fee Auditor v2: the page. No network, no storage. All text from files goes through textContent / clean().
 import { runAudit } from '../src/engine.js';
-import { findingsCsv, evidencePack, reportMarkdown, clean } from '../src/export.js';
-import { generate } from '../gen/generate.js';
 import { decodeBytes } from '../src/parse.js';
-const $ = (s) => document.querySelector(s), out = $('#out');
-const el = (t, props = {}, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(props)) k === 'class' ? (e.className = v) : e.setAttribute(k, v); for (const x of kids.flat()) if (x != null) e.append(x.nodeType ? x : String(x)); return e; };
-const baseline = new Set(performance.getEntriesByType('resource').map((r) => r.name));
-const tick = () => { $('#netcount').textContent = String(performance.getEntriesByType('resource').filter((r) => !baseline.has(r.name)).length); window.__netAfterLoad = Number($('#netcount').textContent); };
-try { new PerformanceObserver(tick).observe({ type: 'resource', buffered: false }); } catch { /* refreshed on each action */ } setInterval(tick, 1000);
-let state = { settlements: [], names: [], feePreview: null, declared: null, rulePack: null };
-const readText = async (f) => { if (f.size > 150e6) throw new Error('A file is larger than the 150 MB this page can read.'); return decodeBytes(await f.arrayBuffer()).text; };
-// P1-1: every input handler is wrapped. A failed read clears that input's state, empties the file picker and removes any findings
-// from an earlier run, so the page never shows old findings next to a new file name.
-const clearResults = () => { window.__report = null; out.replaceChildren(); };
-const failInput = (e, key, label) => {
-  if (key === 'settlements') { state.settlements = []; state.names = []; } else state[key] = null;
-  try { e.target.value = ''; } catch { /* some browsers refuse; state is already cleared */ }
-  window.__report = null; out.replaceChildren(el('div', { class: 'card', id: 'inputerr' }, el('h3', { class: 'err' }, 'That file could not be read'), el('p', {}, `${label}: ` + clean(e.__err?.message ?? 'unknown error', 200) + ' The earlier results were cleared. Nothing from this file is in use.')));
-};
-const onInput = (sel, key, label, fn) => $(sel).addEventListener('change', async (e) => {
-  clearResults();
-  try { await fn(e); } catch (err) { e.__err = err; failInput(e, key, label); }
-});
-onInput('#settle', 'settlements', 'Settlement file', async (e) => { const fs = [...e.target.files]; const texts = await Promise.all(fs.map(readText)); state.settlements = texts; state.names = fs.map((f) => clean(f.name, 80)); });
-onInput('#preview', 'feePreview', 'Fee Preview file', async (e) => { state.feePreview = e.target.files[0] ? await readText(e.target.files[0]) : null; });
-onInput('#rulepack', 'rulePack', 'Rule pack file', async (e) => { state.rulePack = e.target.files[0] ? await readText(e.target.files[0]) : null; });
-onInput('#declared', 'declared', 'Declared-tier file', async (e) => { state.declared = e.target.files[0] ? parseDeclared(await readText(e.target.files[0])) : null; });
-function parseDeclared(text) { const lines = text.split(/\r?\n/).filter(Boolean).slice(0, 5001); if (!lines.length) return null; const sep = lines[0].includes('\t') ? '\t' : ','; const head = lines[0].split(sep).map((h) => h.trim()); const idx = (n) => head.indexOf(n); return lines.slice(1).map((l) => { const c = l.split(sep); const g = (n) => (c[idx(n)] ?? '').trim(); return { sku: g('sku'), longest: g('longest'), median: g('median'), shortest: g('shortest'), dimUnit: g('dimUnit'), weight: g('weight'), weightUnit: g('weightUnit') }; }); }
-function download(name, text, type = 'text/csv') { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }, 'Download ' + name); return a; }
-function show(report, settlements) {
-  window.__report = report; out.replaceChildren();
-  if (!report.ok) { out.append(el('div', { class: 'card' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, report.message))); return; }
-  if (report.dataQuality?.length) out.append(el('div', { class: 'card', id: 'dq' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, report.dataQuality.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
-  { const cl = Object.entries(report.totalsByCurrency), est = {}; for (const f of report.findings) if (!f.claimable && f.extraMoney) est[f.currency ?? ''] = (est[f.currency ?? ''] || 0) + f.extraMoney;
-    out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
-      el('div', { class: 'money' }, cl.length ? cl.map(([c, v]) => `${v.toFixed(2)} ${c}`).join(' + ') : 'No claimable money figure'),
-      el('p', { class: 'small' }, `${report.findings.length} finding(s). The figure adds the claimable findings that came from rows in your own file. Findings can overlap, so treat it as an upper bound for a case, not a refund.` + (Object.keys(est).length ? ` Estimates that are not counted: ${Object.entries(est).map(([c, v]) => `${v.toFixed(2)} ${c}`).join(', ')}.` : '')),
-      el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.'))); }
-  out.append(el('h2', {}, `Findings (${report.findings.length}), sorted by money effect`));
-  const tot = Object.entries(report.totalsByCurrency); if (tot.length) out.append(el('p', { class: 'mut small' }, 'Claimable findings added by currency: ' + tot.map(([c, v]) => `${v.toFixed(2)} ${c}`).join(', ') + '. ' + report.totalsNote));
-  if (!report.findings.length) out.append(el('div', { class: 'card' }, 'No findings. This does not mean there are no errors. See what could not be checked below.'));
-  report.findings.forEach((f, i) => {
-    const pack = evidencePack(report, f, settlements);
-    const card = el('div', { class: 'card' }, el('h3', {}, clean(f.title, 300)), f.money != null ? el('div', { class: 'money' }, `${f.money.toFixed(2)} ${f.currency ?? ''}`) : el('div', { class: 'mut' }, 'No money figure calculated'),
-      el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)), el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${f.confidence}`),
-      f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null, f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? "the window you entered has passed" : f.deadline.daysLeft + " day(s) left"}). ${clean(f.deadline.basis, 300)}`) : null, f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
-      el('p', { class: 'small' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
-      el('p', {}, download(`evidence-${i + 1}.csv`, pack.csv), ' ', download(`case-text-${i + 1}.txt`, pack.text, 'text/plain')));
-    out.append(card);
-  });
-  if (report.explained.length) out.append(el('div', { class: 'card' }, el('h3', {}, 'Seen but not flagged'), el('ul', {}, report.explained.map((e) => el('li', { class: 'small' }, clean(e.text, 400))))));
-  if (report.unchecked.length) out.append(el('div', { class: 'card' }, el('h3', {}, 'What could not be checked'), el('ul', {}, report.unchecked.slice(0, 100).map((u) => el('li', { class: 'small' }, `${u.rule} ${clean(u.sku ?? '', 80)}: ${clean(u.reason, 300)}`)))));
-  const h = report.health;
-  out.append(el('div', { class: 'card' }, el('h3', {}, 'Report health'), el('ul', { class: 'small' }, [`Rules run: ${h.rulesRun.join(', ')}`, ...h.rulesNotRun.map((n) => `Not run (${n.rules.join(', ')}): ${clean(n.reason, 300)}`), ...h.rejected.map((n) => `File ${n.file + 1} rejected: ${clean(n.message, 300)}`), ...h.notes.map((n) => clean(n, 300)), ...h.blindSpots.map((n) => 'Blind spot: ' + clean(n, 300)), `Line dictionary: ${h.dictionary}`].map((t) => el('li', {}, t)))),
-    el('p', {}, download('findings.csv', findingsCsv(report)), ' ', download('report.md', reportMarkdown(report), 'text/markdown')));
+import { clean, evidencePack } from '../src/export.js';
+import { $, el, fmtBytes, num, tick } from './ui/dom.js';
+import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
+import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
+import { findingsCsv, reportMarkdown, evidenceZip } from './ui/exports.js';
+import { generate } from '../gen/generate.js'; // TODO(G): replace with web/demo/** when it exists
+import { WORKER_URL } from './ui/config.js';
+
+const out = $('#out'), live = $('#live');
+const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
+
+// ---- state ----
+const SLOTS = { settle: { key: 'settlements', label: 'Settlement file' }, preview: { key: 'feePreview', label: 'Fee Preview file' }, declared: { key: 'declared', label: 'Declared-dimensions file' }, rulepack: { key: 'rulePack', label: 'Rule pack file' } };
+let state; const resetState = () => { state = { settlements: [], names: [], infos: [], feePreview: null, previewInfo: null, previewName: '', declared: null, declaredInfo: null, declaredName: '', rulePack: null, packInfo: null, packName: '', synthetic: false }; }; resetState();
+const blobUrls = []; const clearBlobs = () => { while (blobUrls.length) URL.revokeObjectURL(blobUrls.pop()); };
+const clearResults = () => { clearBlobs(); out.replaceChildren(); };
+
+const readFile = async (f) => { if (f.size > MAX_BYTES) { const e = new Error(`${clean(f.name, 60)} is ${fmtBytes(f.size)}. This page can read files up to 150 MB. Download a shorter date range, or split the report, and add it again.`); e.tooBig = true; throw e; } return decodeBytes(await f.arrayBuffer()).text; };
+
+// ---- slot rendering ----
+const chip = (cls, name, meta, lines, onRemove, title) => el('li', { class: 'file ' + cls },
+  el('div', { class: 'row' }, el('div', {}, el('div', { class: 'nm' }, (cls === 'ok' ? 'Ready: ' : cls === 'warn' ? 'Ready, with a warning: ' : cls === 'bad' ? 'Cannot use: ' : 'Reading: ') + clean(name, 80)), meta ? el('div', { class: 'meta' }, meta) : null),
+    onRemove ? el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Remove ' + clean(name, 80), onclick: onRemove }, 'Remove') : null),
+  title ? el('p', { class: 'small', style: null }, el('b', {}, title)) : null, lines.length ? el('ul', {}, lines.map((l) => el('li', {}, l))) : null);
+const rejectChip = (name, v) => chip('bad', name, null, [`Why: ${v.why}`, `What to do: ${v.next}`], null, v.title);
+const infoMeta = (i) => i.kind === 'settlement' ? [`${num(i.settlements)} settlement(s)`, `${num(i.rows)} lines read`, i.from ? `${i.from} to ${i.to}` : null, i.currencies.join(', ') || null, i.marketplaces.join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${i.currencies.length ? ' · ' + i.currencies.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source || 'none named'} · reviewed ${i.reviewedOn ?? '?'} · expires ${i.expiresOn ?? '?'} · ${i.tiers} tier(s)`;
+const sumLine = (i) => i.sum === 'ok' ? 'Adds up to the total written in the file.' : null;
+let rejections = { settle: [], preview: null, declared: null, rulepack: null };
+function renderSlots() {
+  const L = $('#list-settle'); L.replaceChildren();
+  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), ...inf.warnings].filter(Boolean), () => removeSettlement(i))); });
+  rejections.settle.forEach((r) => L.append(rejectChip(r.name, r.v)));
+  const one = (id, name, info, rej, remove) => { const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), info.warnings, remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
+  one('preview', state.previewName, state.previewInfo, rejections.preview, () => { state.feePreview = null; state.previewInfo = null; afterChange(); });
+  one('declared', state.declaredName, state.declaredInfo, rejections.declared, () => { state.declared = null; state.declaredInfo = null; afterChange(); });
+  one('rulepack', state.packName, state.packInfo, rejections.rulepack, () => { state.rulePack = null; state.packInfo = null; afterChange(); });
 }
-function run() {
-  const v = (s) => $(s).value.trim(); const input = { settlements: state.settlements, feePreview: state.feePreview ?? undefined, declared: state.declared ?? undefined, rulePack: state.rulePack ?? undefined };
-  if (v('#s-pat') || v('#s-rate') || v('#s-start') || v('#s-src')) input.surcharge = { descPattern: v('#s-pat'), ratePct: v('#s-rate'), startDate: v('#s-start'), source: v('#s-src') };
-  if (v('#w-days') || v('#w-asof') || v('#w-src')) input.claimWindow = { days: v('#w-days'), asOf: v('#w-asof'), source: v('#w-src') };
-  if (!state.settlements.length) { show({ ok: false, message: 'Choose a settlement file first.' }, []); return; }
-  let report; try { report = runAudit(input); } catch (e) { report = { ok: false, message: 'The file could not be read: ' + clean(e?.message, 200) }; }
-  show(report, state.settlements); tick();
+function removeSettlement(i) { state.settlements.splice(i, 1); state.names.splice(i, 1); state.infos.splice(i, 1); clearResults(); afterChange(); say('File removed.'); $('#settle').focus(); }
+
+// ---- plan and run button ----
+const val = (s) => $(s).value.trim();
+const inputsNow = () => ({ surcharge: { pat: val('#s-pat'), rate: val('#s-rate'), start: val('#s-start'), src: val('#s-src') }, window: { days: val('#w-days'), asOf: val('#w-asof'), src: val('#w-src') } });
+function renderPlan() {
+  const inp = inputsNow(); const newest = state.infos.map((i) => i.newestDay).filter(Boolean).sort().pop() ?? null; const mk = [...new Set(state.infos.flatMap((i) => i.marketplaces ?? []))];
+  const plan = planChecks({ settlements: state.settlements, feePreview: state.feePreview, declared: state.declared, rulePack: state.rulePack, newestDay: newest, marketplaces: mk, ...inp });
+  const P = $('#plan'); P.replaceChildren(...plan.map((p) => el('li', { class: p.ok ? 'yes' : 'no' }, el('span', { class: 'ic', 'aria-hidden': 'true' }, p.ok ? '✓' : '–'), el('div', {}, el('b', {}, p.label), el('span', { class: 'vh' }, p.ok ? ' will run' : ' will not run'), p.reason ? el('div', { class: 'why' }, p.reason) : null))));
+  const s = inp.surcharge, w = inp.window;
+  $('#s-msg').textContent = (s.pat || s.rate || s.start || s.src) && !(s.pat && s.rate && s.start && s.src) ? 'The surcharge check needs all four boxes: line text, rate, start date and source.' : (s.rate && (Number(s.rate) < 0 || Number(s.rate) > 100)) ? 'The rate must be between 0 and 100.' : '';
+  $('#w-msg').textContent = (w.days || w.asOf || w.src) && !(w.days && w.asOf && w.src) ? 'The deadline needs all three boxes: days, as-of date and source.' : (w.days && (Number(w.days) < 1 || Number(w.days) > 3650)) ? 'Days must be between 1 and 3650.' : '';
+  const ready = state.settlements.length > 0; const btn = $('#run');
+  btn.setAttribute('aria-disabled', ready ? 'false' : 'true'); btn.textContent = ready ? `Check my fees (${state.settlements.length} settlement file${state.settlements.length > 1 ? 's' : ''})` : 'Check my fees';
+  const held = state.infos.filter((i) => i.sum !== 'ok').length;
+  $('#run-hint').textContent = ready ? (held ? `${held} file(s) will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Everything is read in this page. Nothing is sent.') : 'Add a settlement report to begin.';
+}
+function afterChange() { renderSlots(); renderPlan(); }
+document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { clearResults(); renderPlan(); }));
+
+// ---- input handling (a failed read clears that input and any earlier results; v1 P1-1 kept) ----
+const failInput = (e, slot, err) => {
+  const key = SLOTS[slot].key;
+  if (slot === 'settle') { state.settlements = []; state.names = []; state.infos = []; rejections.settle = []; } else { state[key] = null; if (slot === 'preview') state.previewInfo = null; if (slot === 'declared') state.declaredInfo = null; if (slot === 'rulepack') state.packInfo = null; rejections[slot] = null; }
+  try { e.target.value = ''; } catch { /* state is already cleared */ }
+  clearBlobs();
+  out.replaceChildren(el('div', { class: 'card t-held', id: 'inputerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'That file could not be read'), el('p', {}, `${SLOTS[slot].label}: ${clean(err?.message ?? 'unknown error', 300)}`), el('p', { class: 'small mut' }, 'The earlier results were cleared and nothing from this file is in use. Add the file again, or a different one.')));
+  afterChange(); say('A file could not be read. Earlier results were cleared.');
+};
+const rejectNote = (slot, name, v) => {
+  clearBlobs();
+  out.replaceChildren(el('div', { class: 'card t-held', id: 'inputerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'That file cannot be used'), el('p', {}, `${SLOTS[slot].label} ${clean(name, 80)}: ${v.title}.`), el('p', { class: 'small' }, v.why + ' ' + v.next), el('p', { class: 'small mut' }, 'Earlier results were cleared. The reason is also shown next to the file box above.')));
+  say(`${v.title}. ${v.next}`);
+};
+const onInput = (id, slot, fn) => $('#' + id).addEventListener('change', async (e) => {
+  clearResults();
+  const files = [...e.target.files]; if (!files.length) return;
+  const busy = el('li', { class: 'file busy' }, el('div', { class: 'nm' }, 'Reading: ' + files.map((f) => clean(f.name, 60)).join(', ')), el('div', { class: 'meta' }, 'Checking the file before anything runs...'));
+  $('#list-' + id).append(busy); say('Reading and checking your file.');
+  try { await fn(files); } catch (err) { failInput(e, slot, err); return; }
+  try { e.target.value = ''; } catch { /* some browsers refuse */ }
+  afterChange();
+});
+onInput('settle', 'settle', async (files) => {
+  rejections.settle = []; let firstRej = null;
+  for (const f of files) {
+    const text = await readFile(f); const v = validateSettlement(text);
+    if (!v.ok) { rejections.settle.push({ name: f.name, v }); firstRej ??= { name: f.name, v }; continue; }
+    if (state.names.includes(clean(f.name, 80)) && state.infos.some((i, k) => state.names[k] === clean(f.name, 80) && i.rows === v.rows)) { rejections.settle.push({ name: f.name, v: { title: 'This file is already added', why: 'A file with the same name and the same number of lines is already in the list.', next: 'Remove the earlier copy first if you meant to replace it.' } }); continue; }
+    state.settlements.push(text); state.names.push(clean(f.name, 80)); state.infos.push(v);
+  }
+  state.synthetic = false;
+  const dupIds = (() => { const m = new Map(); state.infos.forEach((i, k) => i.ids.forEach((id) => m.set(id, [...(m.get(id) ?? []), k + 1]))); return [...m].filter(([, a]) => a.length > 1); })();
+  if (dupIds.length) rejections.settle.push({ name: 'duplicate settlement', v: { title: 'The same settlement is in more than one file', why: `Settlement id ${clean(dupIds[0][0], 40)} appears in files ${dupIds[0][1].join(' and ')}. Counting both would double the rows.`, next: 'Remove one of the files before checking.' } });
+  if (firstRej) rejectNote('settle', firstRej.name, firstRej.v);
+});
+const single = (id, slot, validator, nameKey, infoKey, valueKey, toValue) => onInput(id, slot, async ([f]) => {
+  const text = await readFile(f); const v = validator(text); rejections[slot] = null;
+  if (!v.ok) { rejections[slot] = { name: f.name, v }; state[valueKey] = null; state[infoKey] = null; rejectNote(slot, f.name, v); return; }
+  state[valueKey] = toValue(text, v); state[infoKey] = v; state[nameKey] = clean(f.name, 80);
+});
+single('preview', 'preview', validatePreview, 'previewName', 'previewInfo', 'feePreview', (t) => t);
+single('declared', 'declared', validateDeclared, 'declaredName', 'declaredInfo', 'declared', (t, v) => v.parsed);
+single('rulepack', 'rulepack', validateRulePack, 'packName', 'packInfo', 'rulePack', (t) => t);
+// drag and drop onto each box
+for (const id of Object.keys(SLOTS)) { const d = $('#drop-' + id), inp = $('#' + id); d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over')); d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer?.files?.length) { try { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } catch { say('Your browser did not accept the dropped file. Use the Choose file button.'); } } }); }
+
+// ---- running ----
+function progressCard() {
+  const bar = el('progress', { max: '100', 'aria-label': 'Check progress' }), stageEls = ['Getting your files ready', 'Checking fee lines', 'Preparing your results'].map((t) => el('li', {}, t)), note = el('p', { class: 'small mut' });
+  const root = el('div', { class: 'card prog', id: 'progress', role: 'status', 'aria-busy': 'true' }, el('h3', {}, 'Checking your files'), el('ol', {}, stageEls), bar, note);
+  const set = (i, text, pct) => { stageEls.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; say(stageEls[i].textContent + '. ' + text); };
+  return { root, set };
+}
+let running = false;
+async function auditInput(input, onProgress) {
+  if (WORKER_URL && typeof Worker !== 'undefined') {
+    try { return await new Promise((res, rej) => { const w = new Worker(WORKER_URL, { type: 'module' }); let got = false; w.onmessage = (m) => { got = true; const d = m.data; if (d.type === 'progress') onProgress(d); else if (d.type === 'result') { w.terminate(); res(d.report); } else if (d.type === 'error') { w.terminate(); rej(new Error(d.message)); } }; w.onerror = (e) => { w.terminate(); got ? rej(new Error('The check stopped unexpectedly.')) : rej(Object.assign(new Error('worker unavailable'), { noWorker: true })); }; w.postMessage({ type: 'run', id: 1, input }); }); } catch (e) { if (!e.noWorker) throw e; }
+  }
+  await tick(30); return runAudit(input);
+}
+async function run() {
+  if (running) return;
+  if (!state.settlements.length) { clearResults(); out.append(el('div', { class: 'card', id: 'nofile', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, 'Choose a settlement file first.'), el('p', { class: 'small mut' }, 'The settlement report is the one required file. Add it in step 1, then check again.'))); $('#nofile').focus(); say('Choose a settlement file first.'); return; }
+  running = true; clearResults(); const pc = progressCard(); out.append(pc.root); pc.root.scrollIntoView({ block: 'nearest' });
+  const inp = inputsNow(); const input = { settlements: state.settlements, feePreview: state.feePreview ?? undefined, declared: state.declared ?? undefined, rulePack: state.rulePack ?? undefined };
+  if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
+  if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
+  let report;
+  try {
+    for (let i = 0; i < state.settlements.length; i++) { pc.set(0, `File ${i + 1} of ${state.settlements.length}: ${state.names[i]}`, Math.round(((i + 1) / state.settlements.length) * 100)); await tick(40); }
+    pc.set(1, WORKER_URL ? 'Running in the background. You can keep reading this page.' : 'Large files can make this page pause for a few seconds. Nothing is wrong.', null); await tick(60);
+    report = await auditInput(input, (d) => pc.set(1, `${d.stage ?? 'checking'}: ${d.done ?? 0} of ${d.total ?? '?'}`, d.total ? Math.round((d.done / d.total) * 100) : null));
+    pc.set(2, 'Almost done.', 100); await tick(60);
+  } catch (e) { report = { ok: false, message: 'The file could not be read: ' + clean(e?.message, 200) }; }
+  running = false; show(report, state.settlements, { synthetic: state.synthetic });
 }
 $('#run').addEventListener('click', run);
-$('#demo').addEventListener('click', () => {
-  const g = generate({ seed: 7, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }, { kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dim_inflate', sku: 'SYN-SKU-005', factor: 1.5 }] });
-  state = { settlements: g.files, names: ['synthetic'], feePreview: g.feePreview, declared: g.declared };
-  const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared }); show(r, g.files); out.prepend(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file')); tick();
+
+// ---- results ----
+const download = (name, text, type = 'text/csv', label) => { const url = URL.createObjectURL(new Blob([text], { type })); blobUrls.push(url); return el('a', { href: url, download: name }, label ?? 'Download ' + name); };
+const tierBadge = (t) => el('span', { class: 'badge ' + { confirmed: 'b-ok', needs_review: 'b-dec', estimate: 'b-warn', listing: 'b-rev', held: 'b-bad' }[t] }, { confirmed: '✓ ', needs_review: '? ', estimate: '≈ ', listing: '• ', held: '⏸ ' }[t] + TIERS[t].label);
+const amountEl = (f) => { const a = amountOf(f); if (!a) return el('div', { class: 'mut' }, 'No amount calculated'); const lab = { confirmed: '', needs_review: '', estimate: '', held: ' (not counted)', lines: ' (sum of listed lines, not a claim)' }[a.kind]; return el('div', {}, el('span', { class: 'money ' + a.kind }, moneyText(a.value, a.currency)), lab ? el('span', { class: 'small mut' }, lab) : null); };
+
+function show(report, settlements, meta = {}) {
+  clearBlobs(); out.replaceChildren();
+  if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
+  const S = summarise(report); const order = sortFindings(report.findings, 'importance'); const num_ = new Map(order.map((f, i) => [f, i + 1]));
+  if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
+  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title);
+  if (report.dataQuality?.length) out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, report.dataQuality.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
+  // readout: groups kept apart, engine totals only
+  const tiles = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'].map((k) => { const t = S.tiers[k]; const m = t.money ? moneyMap(t.money) : null; return el('div', { class: 'tile t-' + k, role: 'group', 'aria-label': TIERS[k].label }, el('div', { class: 'n' }, TIERS[k].label), el('div', { class: 'big' }, m ? (k === 'estimate' ? 'about ' : '') + m : k === 'listing' || k === 'held' ? `${t.count} item(s)` : t.count ? 'See each finding' : 'None'), el('p', {}, `${t.count} finding(s). ${TIERS[k].meaning}`)); });
+  const legacy = S.legacy;
+  out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
+    el('div', { class: 'tiles' }, tiles),
+    legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
+    report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
+    el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
+  // biggest problems
+  const top = order.filter((f) => ['confirmed', 'needs_review', 'estimate'].includes(tierOf(f))).slice(0, 3);
+  if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest problems first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
+  // controls + list
+  const list = el('div', { id: 'findings' }), count = el('p', { class: 'small mut', id: 'fcount', 'aria-live': 'polite' });
+  let sortMode = 'money', tierFilter = 'all', q = '';
+  const draw = () => {
+    let l = sortFindings(report.findings, sortMode); if (tierFilter !== 'all') l = l.filter((f) => tierOf(f) === tierFilter); if (q) l = l.filter((f) => (f.sku ?? '').toLowerCase().includes(q) || f.title.toLowerCase().includes(q));
+    list.replaceChildren(...l.map((f) => findingCard(f, num_.get(f), report, settlements))); count.textContent = `Showing ${l.length} of ${report.findings.length} finding(s).`;
+  };
+  const seg = (name, legend, opts, cur, on) => el('fieldset', { class: 'seg' }, el('legend', {}, legend), opts.map(([v, t]) => { const i = el('input', { type: 'radio', name, value: v }); if (v === cur) i.checked = true; i.addEventListener('change', () => on(v)); return el('label', {}, i, el('span', {}, t)); }));
+  if (report.findings.length) {
+    out.append(el('h2', {}, 'All findings'), el('div', { class: 'controls' },
+      seg('sort', 'Sort by', [['money', 'Amount'], ['importance', 'Importance'], ['confidence', 'Confidence'], ['date', 'First posted']], sortMode, (v) => { sortMode = v; draw(); }),
+      seg('tier', 'Show', [['all', 'All'], ...Object.entries(TIERS).filter(([k]) => S.tiers[k].count).map(([k, t]) => [k, t.label])], tierFilter, (v) => { tierFilter = v; draw(); }),
+      el('div', {}, el('label', { for: 'q', style: null }, 'Find a SKU'), el('input', { type: 'text', id: 'q', maxlength: '80', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } }))),
+      el('p', { class: 'small mut' }, 'Amount sorts by size. Importance puts confirmed first, then decisions, estimates, suspicions and held. Confidence puts the most solid evidence first.'), count, list); draw();
+  } else out.append(el('div', { class: 'card' }, el('h3', {}, 'No findings'), el('p', {}, 'Nothing in these files crossed the checks that ran. This does not mean there are no errors.'), el('p', { class: 'small' }, 'Look at "What could not be checked" below, and add the optional files to run more checks.')));
+  // downloads
+  const mk = el('button', { type: 'button', id: 'zipbtn' }, 'Download everything (.zip)');
+  mk.addEventListener('click', () => { const z = evidenceZip(report, settlements, meta); const url = URL.createObjectURL(new Blob([z.bytes], { type: 'application/zip' })); blobUrls.push(url); const a = el('a', { href: url, download: z.name }); document.body.append(a); a.click(); a.remove(); say(`Prepared ${z.name} with ${z.entries.length} files.`); });
+  out.append(el('div', { class: 'card', id: 'exports' }, el('h2', { style: null }, 'Download your evidence'), el('p', { class: 'small' }, 'One folder, organised for a spreadsheet and for a message to Amazon. Findings are grouped the same way as on this page.'),
+    el('div', { class: 'dl' }, el('div', {}, mk, el('p', { class: 'small mut' }, 'README, report, findings table, and one evidence folder per finding.')), el('div', {}, download('report.md', reportMarkdown(report, meta), 'text/markdown', 'report.md: the full report'), el('p', { class: 'small mut' }, 'Read it, or paste it into a document.')), el('div', {}, download('findings.csv', findingsCsv(report), 'text/csv', 'findings.csv: one row per finding'), el('p', { class: 'small mut' }, 'Open in a spreadsheet. The group column keeps estimates apart.')))));
+  // what was checked
+  if (report.explained.length) out.append(el('details', { class: 'card' }, el('summary', {}, `Seen but not flagged (${report.explained.length})`), el('ul', {}, report.explained.map((e) => el('li', { class: 'small' }, clean(e.text, 400))))));
+  if (report.unchecked.length) out.append(el('details', { class: 'card' }, el('summary', {}, `What could not be checked (${report.unchecked.length})`), el('ul', {}, report.unchecked.slice(0, 100).map((u) => el('li', { class: 'small' }, `${u.rule} ${clean(u.sku ?? '', 80)}: ${clean(u.reason, 300)}`))), report.unchecked.length > 100 ? el('p', { class: 'small mut' }, `And ${report.unchecked.length - 100} more (all are in report.md).`) : null));
+  const h = report.health;
+  out.append(el('details', { class: 'card' }, el('summary', {}, 'Report health and files read'), el('ul', { class: 'small' }, [`Rules run: ${h.rulesRun.join(', ')}`, ...h.rulesNotRun.map((n) => `Not run (${n.rules.join(', ')}): ${clean(n.reason, 300)}`), ...h.rejected.map((n) => `File ${n.file + 1} rejected: ${clean(n.message, 300)}`), ...h.notes.map((n) => clean(n, 300)), ...h.blindSpots.map((n) => 'Blind spot: ' + clean(n, 300)), `Line dictionary: ${h.dictionary}`].map((t) => el('li', {}, t)))));
+  const t = $('#results-title'); t.focus(); t.scrollIntoView({ block: 'start' }); say(`Check finished. ${report.findings.length} finding(s): ${S.tiers.confirmed.count} confirmed, ${S.tiers.needs_review.count} need your decision, ${S.tiers.estimate.count} estimates, ${S.tiers.listing.count} suspicions, ${S.tiers.held.count} held.`);
+}
+
+function rowsTable(f, settlements) {
+  const wrap = el('div', { class: 'tbl' });
+  if (!f.refs?.length) { wrap.append(el('p', { class: 'small mut' }, 'No settlement rows. This finding compares numbers from two files or from your own input.')); return wrap; }
+  const cache = new Map(); const lines = (fi) => { if (!cache.has(fi)) cache.set(fi, String(settlements[fi] ?? '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)); return cache.get(fi); };
+  const cols = ['posted-date', 'sku', 'amount-description', 'quantity-purchased', 'amount', 'order-id']; const shown = f.refs.slice(0, 20);
+  const tb = el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ['Reference', ...cols].map((c) => el('th', { scope: 'col' }, c)))));
+  const body = el('tbody');
+  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(r.fileName ?? state.names[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
+  tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${f.refsTotal} row(s). ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
+  return wrap;
+}
+
+function findingCard(f, n, report, settlements) {
+  const t = tierOf(f), ex = explain(f), flags = reviewFlags(f, report);
+  const rows = el('div'); const det = el('details', {}, el('summary', {}, 'Show the rows, assumptions and downloads'), rows);
+  det.addEventListener('toggle', () => { if (!det.open || rows.childNodes.length) return;
+    rows.append(el('h4', {}, `Underlying rows (${f.refsTotal})`), rowsTable(f, settlements), f.assumptions?.length ? el('div', {}, el('h4', {}, 'Assumptions'), el('ul', { class: 'small' }, f.assumptions.map((a) => el('li', {}, clean(a, 300))))) : null,
+      f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). ${clean(f.deadline.basis, 300)}`) : null,
+      ); });
+  // downloads must exist without opening the details (stable names, same numbering as the zip)
+  const pack0 = evidencePack(report, f, settlements);
+  const dls = el('p', { class: 'small' }, download(`evidence-${n}.csv`, pack0.csv), ' ', download(`case-text-${n}.txt`, pack0.text, 'text/plain'));
+  return el('article', { class: 'card finding t-' + t, id: 'f-' + n, tabindex: '-1', 'aria-labelledby': 'ft-' + n },
+    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
+    el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f),
+    el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
+    el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
+    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${confidenceText(f)}`),
+    f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
+    f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}).`) : null,
+    f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
+    flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
+    el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
+    el('p', { class: 'next' }, el('b', {}, 'Next step: '), ex.next),
+    dls, det);
+}
+
+// ---- demo ----
+$('#demo').addEventListener('click', async () => {
+  clearResults(); let g;
+  try { g = generate({ seed: 7, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }, { kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dim_inflate', sku: 'SYN-SKU-005', factor: 1.5 }] }); } catch { out.append(el('div', { class: 'card', role: 'alert' }, 'The demo data is not available in this build.')); return; }
+  resetState(); rejections = { settle: [], preview: null, declared: null, rulepack: null };
+  state.settlements = g.files; state.synthetic = true; state.names = g.files.map((_, i) => `SYNTHETIC settlement ${i + 1}`); state.infos = g.files.map((t) => validateSettlement(t)); state.feePreview = g.feePreview; state.previewName = 'SYNTHETIC fee preview'; state.previewInfo = validatePreview(g.feePreview); state.declared = g.declared; state.declaredName = 'SYNTHETIC dimensions'; state.declaredInfo = { ok: true, kind: 'declared', rows: g.declared.length, warnings: [], level: 'ok' };
+  afterChange(); run();
 });
+afterChange();
