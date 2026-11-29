@@ -1,7 +1,7 @@
 // A: claimState "advisory" (cost-only findings FR-001, FR-007): never claimable, never in any total. Synthetic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyGate } from '../../src/gate/apply.js';
+import { applyGate, GATE_REASON_CODES } from '../../src/gate/apply.js';
 
 test('an advisory proposal gets claimState advisory, no money, and adds to no bucket', () => {
   const mk = (id, rule, proposal, money) => ({ id, rule, proposal, money, currency: 'EUR', refs: [], refsFiles: [], confidence: 'depends on your numbers' });
@@ -33,4 +33,13 @@ test('money that rests on one of our rate packs is never claimable, whatever a r
   assert.equal(by.own.claimState, 'claimable');
   assert.equal(by.pack.claimState, 'needs_review'); assert.equal(by.pack.claimable, false); assert.ok(by.pack.reasons.some((r) => r.code === 'HELD_PACK_DERIVED'));
   assert.equal(out.totals.byCurrency.EUR.claimable.minor, 300); assert.equal(out.totals.byCurrency.EUR.needsReview.minor, 300);
+});
+
+test('every reason code the gate source can emit is in GATE_REASON_CODES, and the set is frozen', async () => {
+  const fs = await import('node:fs'); const src = fs.readFileSync('src/gate/apply.js', 'utf8');
+  const found = new Set([...src.matchAll(/(?:\['|code: ')([A-Z][A-Z_0-9]+)'/g)].map((m) => m[1]));
+  for (const c of found) assert.ok(GATE_REASON_CODES[c], c);
+  assert.ok(Object.isFrozen(GATE_REASON_CODES));
+  const f = { id: 'x', rule: 'D1', proposal: 'claim', money: 3, currency: 'EUR', refs: [], refsFiles: [], confidence: 'depends on your numbers' };
+  assert.doesNotThrow(() => applyGate({ input: {}, health: { dataQuality: [] }, findings: [f], unchecked: [], badFiles: [], unverifiedFiles: [] }));
 });

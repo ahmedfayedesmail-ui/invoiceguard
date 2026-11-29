@@ -1,6 +1,6 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
 import { parseSettlement, describeSettlement } from '../../ingest/index.js';
-import { plainToken } from '../shared.js';
+import { plainToken, pl, vb } from '../shared.js';
 
 export const AGGREGATE_MAX_BYTES = 60e6;
 /** UTF-8 size of a string in bytes (the unit the page counts), without allocating a copy. Lone surrogates count 3 like TextEncoder's replacement. */
@@ -67,13 +67,13 @@ export function loadFiles(c) {
       (health.ingest ??= []).push({ file: fi, items: describeSettlement(r) }); }
     { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = effective[fi] ?? r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
       const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
-      if (sk) dq.push(`${F}: ${sk} of ${st.dataLines - st.blank - st.summaryRows} data line(s) could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);
-      if (st.replacementChars) dq.push(`${F}: ${st.replacementChars} character(s) could not be decoded (the file may not be UTF-8 text). Text such as SKUs or descriptions may be wrong, so matches can be missed.`);
+      if (sk) dq.push(`${F}: ${sk} of ${pl(st.dataLines - st.blank - st.summaryRows, 'data line', 'data lines')} could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);
+      if (st.replacementChars) dq.push(`${F}: ${pl(st.replacementChars, 'character', 'characters')} could not be decoded (the file may not be UTF-8 text). Text such as SKUs or descriptions may be wrong, so matches can be missed.`);
       if (st.truncated) dq.push(`${F}: the file looks cut off or too large. Only the part that was read is checked.`);
       const rec = effective[fi] ?? r.reconcile; const bad = rec.filter((x) => x.status === 'mismatch');
-      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x, i) => `${plainToken(x.settlementId, 'settlement ' + (i + 1))}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
-      const col = rec.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${st.collapsedDuplicates} exact duplicate line(s) were removed because the settlement only adds up to its stated total without them.`);
-      const ns = rec.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${ns.length} settlement(s) have no readable summary total, so completeness could not be checked.`);
+      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${pl(bad.length, 'settlement', 'settlements')} ${vb(bad.length, 'does', 'do')} NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x, i) => `${plainToken(x.settlementId, 'settlement ' + (i + 1))}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
+      const col = rec.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${pl(st.collapsedDuplicates, 'exact duplicate line', 'exact duplicate lines')} ${vb(st.collapsedDuplicates, 'was', 'were')} removed because the settlement only adds up to its stated total without them.`);
+      const ns = rec.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${pl(ns.length, 'settlement', 'settlements')} ${vb(ns.length, 'has', 'have')} no readable summary total, so completeness could not be checked.`);
       const covered = rec.length > 0 && rec.every((x) => x.splitAcrossFiles && x.status === 'ok'); // summary row lives in another file of the same settlement
       if (ns.length || (!r.summaries.length && !covered)) unverifiedFiles.push(fi);
       if (!r.summaries.length && !ns.length && !covered) dq.push(`${F}: no settlement summary row found, so completeness could not be checked.`); }
@@ -90,6 +90,6 @@ export function loadFiles(c) {
     for (const [k, n] of mine) seenBefore.set(k, (seenBefore.get(k) ?? 0) + n);
     usedFromBefore.clear();
   });
-  { const nDup = Object.values(dropped).reduce((s, n) => s + (n || 0), 0); if (nDup) health.dataQuality.push(`${nDup} order line(s) also appear in another file you uploaded (same order, item, description, date and amount) and were counted once.`); }
+  { const nDup = Object.values(dropped).reduce((s, n) => s + (n || 0), 0); if (nDup) health.dataQuality.push(`${pl(nDup, 'order line', 'order lines')} also ${vb(nDup, 'appears', 'appear')} in another file you uploaded (same order, item, description, date and amount) and ${vb(nDup, 'was', 'were')} counted once.`); }
   return { files, all, badFiles, unverifiedFiles, overlap };
 }
