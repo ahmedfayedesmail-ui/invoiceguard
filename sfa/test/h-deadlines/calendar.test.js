@@ -89,6 +89,7 @@ test('C9 end to end, the red-team cases: a step the published change cannot expl
   assert.match(C.calendarNote, /16\.67%/); assert.match(C.calendarNote, /does not account for it/);
   for (const f of [A, B, C, H]) { assert.equal(typeof f.calendar.text, 'string'); assert.ok(f.calendar.text.length > 20); assert.equal(f.calendar.text, f.calendar.events[0].why); assert.ok(CALENDAR_CODES[f.calendar.code], 'the code is in the exported table'); }
   assert.notEqual(A.calendar.text, B.calendar.text);
+  for (const f of [A, B, C]) assert.equal(f.calendar.text.split('does not account for it').length - 1, 1, 'the no-account clause is said once, then the limit'), assert.match(f.calendar.text, /does not account for it\. That is not proof of an overcharge/);
   const fr = go([2.9, 3.2], { mk: 'Amazon.fr' }, 15);
   assert.equal(fr.calendar, undefined, 'FR has no peak, so the peak event never excuses, holds or annotates it');
 });
