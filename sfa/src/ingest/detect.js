@@ -6,7 +6,7 @@ const MSG = {
   settlement_xml_removed: 'This is the old XML settlement report. Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.',
   unknown: 'This file was not recognised. Choose which report it is, or use the original unedited download.',
 };
-const MAP = { settlement_v2: 'settlement_v2', fba_fee_preview: 'fee_preview', settlement_v1_flat: 'settlement_v1_removed', settlement_xml: 'settlement_xml_removed' };
+const MAP = { settlement_v2: 'settlement_v2', fba_fee_preview: 'fee_preview', fba_reimbursements: 'reimbursements', ledger_detail: 'inventory_ledger', fba_customer_returns: 'customer_returns', settlement_v1_flat: 'settlement_v1_removed', settlement_xml: 'settlement_xml_removed' };
 const out = (type, confidence, encoding, delimiter, header, missing, message = '') => ({ type, confidence, encoding, delimiter, header, missing, message });
 export function detectReportType(bytesOrText) {
   let text, encoding = 'utf-8';
