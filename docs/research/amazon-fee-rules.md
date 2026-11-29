@@ -60,7 +60,7 @@ Why the Seller Central help pages are not cited: `sellercentral.amazon.com/help/
 | Start date of the previous 1.5% European surcharge | The card says "will increase from 1.5% to 2%" and gives no earlier date. | The Amazon announcement of the 1.5% surcharge. |
 | 4.1% surcharge figure | No Amazon page states it. | none; treat as not a verified rate. |
 | Referral minimum fee for Heavy Oversize and Heavy Bulky in a currency per store | The card says GBP 20 or EUR 20 and GBP 25 or EUR 25. Included. The card does not say how it combines with the percentage fee beyond "minimum". | Seller Central page for the category. |
-| What each settlement `amount-description` string means | Amazon publishes no value list (SCHEMA-VERIFIED.md section 1). | A real settlement report from a seller plus Amazon's fee descriptions. |
+| What each settlement `amount-description` string means | No value list found on the SP-API settlement report page or its removal notice (read 2026-11-29), in Amazon repo issue 5353, or in the Rate Card Europe PDFs. Seller Central help hub pages could not be read, so absence there is unknown (SCHEMA-VERIFIED.md section 1). | A real settlement report from a seller plus Amazon's fee descriptions. |
 | Fee Preview columns for the European surcharge and peak | Not stated. | A real Fee Preview file. |
 | Canada, Mexico, Japan, Brazil and other stores | Not researched in this pass. | Same method (rate card PDF for each store). |
 

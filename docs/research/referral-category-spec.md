@@ -6,7 +6,7 @@ One state only: referralCategoryStatus = not_determinable, referralCategory = nu
 Status 2026-11-29. Sources: Amazon US Fee Preview help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB), packs/<mkt>/referral-fee.json (verification.categoryAssignment), seller-facing-strings.json.
 
 ## Facts
-- Amazon assigns one fee category to each ASIN. No product-to-category map is published. The settlement file has no category.
+- Amazon assigns one fee category to each ASIN. We found no product-to-category list in the pages we read (category guidelines pages not read), so we do not know whether one exists. The settlement file has no category.
 - The US Fee Preview report documents per-SKU columns current-fee-category, future-fee-category, future-fee-category-effective-date and estimated-referral-fee-per-unit.
 - No page listing the Fee Preview columns could be read for UK, DE, ES, FR or IT (empty shells or no column table). EU columns are unverified.
 - The values of current-fee-category are not published as a list. The pack category names are verified (52 names, identical for UK, DE, FR, IT, ES, from Rate Card Europe pages 28 to 30; 38 names for the US referral fee page).
