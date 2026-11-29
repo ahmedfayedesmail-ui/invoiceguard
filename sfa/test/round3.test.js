@@ -25,7 +25,7 @@ test('rule pack: validation holds a pack with no source, no dates, expired, wron
 });
 test('D9: tier crossing is found with exact tiers, estimate computed from file units, never claimable, never in totals', () => {
   const g = gen(2); const r = go(g, { rulePack: PACK }); const f = r.findings.find((x) => x.rule === 'D9');
-  assert.ok(f, 'found'); assert.equal(f.sku, 'SYN-SKU-002'); assert.match(f.title, /SYN Standard.*SYN Small/);
+  assert.ok(f, 'found'); assert.equal(f.sku, 'SYN-SKU-002'); assert.equal(f.tierFromFeePreview, 'SYN Standard'); assert.equal(f.tierFromYourMeasurements, 'SYN Small'); assert.ok(!/SYN S/.test(f.title));
   const units = feeUnits(g, 'SYN-SKU-002'); assert.ok(units > 20); assert.equal(f.units, units); assert.equal(f.extraMoney, Math.round(units * 1.0 * 100) / 100);
   assert.equal(f.money, null); assert.equal(f.claimable, false); assert.ok(f.refsTotal > 0); assert.match(f.doesNotProve, /estimate/); assert.match(f.formula, /estimate/);
   assert.ok(f.assumptions.some((a) => /synthetic test fixture/.test(a)));
