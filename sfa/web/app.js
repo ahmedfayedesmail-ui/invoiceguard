@@ -11,7 +11,7 @@ import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, 
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
 import { generate } from '../gen/generate.js'; // TODO(G): replace with web/demo/** when it exists
 import { createRunner } from '../src/runtime/client.js';
-import { BUDGET } from '../src/runtime/budget.js';
+import { BUDGET, limitSentence } from '../src/runtime/budget.js';
 
 const out = $('#out'), live = $('#live');
 const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
@@ -48,7 +48,7 @@ function removeSettlement(i) { state.settlements.splice(i, 1); state.names.splic
 const hasWorker = typeof Worker !== 'undefined';
 // ---- declared limits, shown before any run (from src/runtime/budget.js) ----
 { const B = BUDGET, mb = (n) => (n / 1e6) + ' MB', k = (n) => num(n);
-  $('#limits-list').append(...[`Settlement files: up to ${k(B.maxRows)} rows and ${mb(B.maxFileBytes)} per file.`, `All your files together: up to ${mb(B.maxTotalBytes)}.`, `Fee Preview: up to ${k(B.maxPreviewRows)} rows and ${mb(B.maxPreviewBytes)}.`, `Your dimensions file: up to ${mb(B.maxDeclaredBytes)}.`, `Rule pack: up to ${mb(B.maxRulePackBytes)}.`, hasWorker ? 'This browser can run the check in the background, so the page stays usable.' : `This browser cannot run the check in the background. It is limited to about ${k(B.inlineMaxRows)} rows or ${mb(B.inlineMaxBytes)}, and the page may pause.`].map((t) => el('li', {}, t)));
+  $('#limits-list').append(...[limitSentence(), `Settlement files: up to ${k(B.maxRows)} rows and ${mb(B.maxFileBytes)} per file.`, `All your files together: up to ${mb(B.maxTotalBytes)}.`, `Fee Preview: up to ${k(B.maxPreviewRows)} rows and ${mb(B.maxPreviewBytes)}.`, `Your dimensions file: up to ${mb(B.maxDeclaredBytes)}.`, `Rule pack: up to ${mb(B.maxRulePackBytes)}.`, hasWorker ? 'This browser can run the check in the background, so the page stays usable.' : `This browser cannot run the check in the background. It is limited to about ${k(B.inlineMaxRows)} rows or ${mb(B.inlineMaxBytes)}, and the page may pause.`].map((t) => el('li', {}, t)));
   $('#limits-note').textContent = 'A file over a limit is held. ' + 'Nothing was checked, and nothing was cut off silently.'; }
 
 // ---- plan and run button ----
@@ -133,7 +133,9 @@ function progressCard(onCancel) {
 let running = false, epoch = 0, activeHandle = null;
 const invalidateRun = () => { epoch++; if (running) { try { activeHandle?.cancel(); } catch { /* already finished */ } } };
 const noteCard = (id, cls, title, parts, focus = true) => { clearResults(); out.append(el('div', { class: 'card ' + cls, id, role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, title), parts.map((p) => el('p', { class: p.small ? 'small mut' : '' }, p.t ?? p)))); if (focus) $('#' + id).focus(); say(title); };
-const bytesOf = async (f) => ({ name: clean(f.name, 80), bytes: await f.arrayBuffer() });
+// S-18: nothing that leaves the browser (the engine report, the bundle) carries the seller's own file name. The screen maps back to it.
+const NEUTRAL = { preview: 'fee-preview.txt', declared: 'declared.txt', rulepack: 'rulepack.json' };
+const bytesOf = async (f, name) => ({ name, bytes: await f.arrayBuffer() });
 async function run() {
   if (running) return;
   if (!state.settlements.length && rejections.settle.length) { noteCard('nofile', 't-held', 'Nothing was checked: the file you chose cannot be used', [...rejections.settle.map((r) => `${clean(r.name, 80)}: ${r.v.title}. ${r.v.why} ${r.v.next}`), { t: 'No result is shown. Choose a settlement report in step 1, then check again.', small: true }]); return; }
@@ -143,8 +145,8 @@ async function run() {
   const inp = inputsNow(); let texts = [];
   try {
     pc.set('read', 'Opening your files.', null);
-    const input = { settlements: await Promise.all(state.settlements.map(bytesOf)) };
-    if (state.feePreview) input.feePreview = await bytesOf(state.feePreview); if (state.declared) input.declared = await bytesOf(state.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack);
+    const input = { settlements: await Promise.all(state.settlements.map((f, i) => bytesOf(f, `settlement-${i + 1}.txt`))) };
+    if (state.feePreview) input.feePreview = await bytesOf(state.feePreview, NEUTRAL.preview); if (state.declared) input.declared = await bytesOf(state.declared, NEUTRAL.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack, NEUTRAL.rulepack);
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
     handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, d.total ? `${num(d.done)} of ${num(d.total)}` : (hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), d.total ? Math.round((d.done / d.total) * 100) : null) });
@@ -153,17 +155,17 @@ async function run() {
     running = false;
     if (!res.ok) {
       if (res.code === 'CANCELLED') return noteCard('cancelled', 't-held', 'Cancelled', ['Nothing was checked and no result is shown. Your files are still loaded.', { t: 'Press "Check my fees" to run again.', small: true }]);
-      if (res.code === 'OVER_BUDGET') return noteCard('overbudget', 't-held', 'Held: over the size limit', [res.message, HELD_SENTENCE, { t: 'Limits are listed under step 1.', small: true }]);
+      if (res.code === 'OVER_BUDGET' || res.code === 'TOO_LARGE') return noteCard('overbudget', 't-held', 'Held: over the size limit', [res.message, HELD_SENTENCE, { t: 'Limits are listed under step 1.', small: true }]);
       return noteCard('runerr', 't-held', 'The check did not run', [clean(res.message, 600), { t: 'Nothing was checked, and no result is shown.', small: true }]);
     }
     pc.set('gate', 'Preparing your evidence files.', 100);
     texts = await Promise.all(state.settlements.map(async (f) => decodeBytes(await f.arrayBuffer()).text));
     if (mine !== epoch) { running = false; return; }
     const dec = async (f) => decodeBytes(await f.arrayBuffer()).text;
-    const sources = state.settlements.map((f, i) => ({ source: 'settlement', fileName: state.names[i], text: texts[i] }));
-    if (state.feePreview) sources.push({ source: 'fee_preview', fileName: state.previewName, text: await dec(state.feePreview) });
-    if (state.declared) sources.push({ source: 'declared', fileName: state.declaredName, text: await dec(state.declared) });
-    if (state.packText) sources.push({ source: 'rulepack', fileName: state.packName, text: state.packText });
+    const sources = state.settlements.map((f, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text: texts[i] }));
+    if (state.feePreview) sources.push({ source: 'fee_preview', fileName: NEUTRAL.preview, text: await dec(state.feePreview) });
+    if (state.declared) sources.push({ source: 'declared', fileName: NEUTRAL.declared, text: await dec(state.declared) });
+    if (state.packText) sources.push({ source: 'rulepack', fileName: NEUTRAL.rulepack, text: state.packText });
     let bundle = null, bundleError = null;
     try { bundle = await buildBundle(res.report, { generatedAt: new Date().toISOString(), sources }); } catch (e) { bundleError = e; }
     if (mine !== epoch) { running = false; return; }
@@ -245,7 +247,7 @@ function rowsTable(f, settlements) {
   const cols = ['posted-date', 'sku', 'amount-description', 'quantity-purchased', 'amount', 'order-id']; const shown = f.refs.slice(0, 20);
   const tb = el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ['Reference', ...cols].map((c) => el('th', { scope: 'col' }, c)))));
   const body = el('tbody');
-  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(r.fileName ?? state.names[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
+  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(state.names[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
   tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${f.refsTotal} row(s). ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
   return wrap;
 }

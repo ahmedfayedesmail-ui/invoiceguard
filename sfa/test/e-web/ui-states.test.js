@@ -7,6 +7,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../../gen/generate.js';
+import { BUDGET, limitSentence } from '../../src/runtime/budget.js';
+const MB = (n) => new RegExp(`${n / 1e6} MB`); // limits are read from BUDGET, never typed twice
 const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHOTS = process.env.SFA_SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -59,8 +61,8 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await up('#rulepack', W('p.json', 'not json')); assert.match(await txt('#list-rulepack'), /not a rule pack/i); await shot('04-rejections', '#h-files');
 
       // 4 oversized file: the page reports its size in plain words and keeps working
-      await page.$eval('#settle', (el) => { const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { return [...orig.call(this)].map((f) => { Object.defineProperty(f, 'size', { value: 101e6 }); return f; }); } }); });
-      await up('#settle', s0); await page.waitForSelector('#inputerr'); assert.match(await txt('#inputerr'), /could not be read/); assert.match(await txt('#inputerr'), /100 MB/); assert.match(await txt('#inputerr'), /Nothing was checked, and nothing was cut off silently/); await shot('05-oversized', '#out');
+      await page.$eval('#settle', (el, big) => { const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { return [...orig.call(this)].map((f) => { Object.defineProperty(f, 'size', { value: big }); return f; }); } }); }, BUDGET.maxFileBytes + 1e6);
+      await up('#settle', s0); await page.waitForSelector('#inputerr'); assert.match(await txt('#inputerr'), /could not be read/); assert.match(await txt('#inputerr'), MB(BUDGET.maxFileBytes)); assert.match(await txt('#inputerr'), /Nothing was checked, and nothing was cut off silently/); await shot('05-oversized', '#out');
       await fresh();
 
       // 5 good file: validated before run, then progress, then results
@@ -140,11 +142,11 @@ test('E-web: over the total size limit is a held state, and cancel stops a long 
     const txt = (sel) => page.$eval(sel, (e) => e.textContent);
     const up = async (sel, ...paths) => { await (await page.$(sel)).uploadFile(...paths); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 60000 }); };
     // limits are visible before any run
-    assert.match(await txt('#limits'), /500,000 rows/); assert.match(await txt('#limits'), /100 MB/); assert.match(await txt('#limits'), /Fee Preview: up to 100,000 rows and 30 MB/);
-    // three valid settlements, each about 35 MB because of one long trailing line: 105 MB together, over the 100 MB total
+    assert.match(await txt('#limits'), /500,000 rows/); assert.match(await txt('#limits'), MB(BUDGET.maxTotalBytes)); assert.ok((await txt('#limits')).includes(limitSentence()), 'the generated limit sentence is on the page'); assert.match(await txt('#limits'), /Fee Preview: up to 100,000 rows and 30 MB/);
+    // three valid settlements, each about 35 MB because of one long trailing line: 105 MB together, over the total
     const g = generate({ seed: 11, faults: [], days: 14, periodDays: 14 }); const base0 = g.files[0].replace(/\n$/, '');
     const paths = [1, 2, 3].map((i) => { const p = `${dir}/big${i}.txt`; writeFileSync(p, base0.replaceAll(/SYN-SET-\d+/g, `SYN-SET-90000${i}`) + '\n' + 'x'.repeat(35e6)); return p; });
-    await up('#settle', ...paths); assert.match(await txt('#run-hint'), /over the 100 MB limit/);
+    await up('#settle', ...paths); assert.match(await txt('#run-hint'), new RegExp(`over the ${BUDGET.maxTotalBytes / 1e6} MB limit`));
     await page.click('#run'); await page.waitForSelector('#overbudget, #readout, #runerr', { timeout: 120000 });
     assert.ok(await page.$('#overbudget'), 'held, not an error and not a result'); assert.match(await txt('#overbudget'), /Nothing was checked, and nothing was cut off silently/); assert.equal(await page.$('#readout'), null); await shot('17-held-over-limit', '#out');
     // cancel: a long run (many SKUs), cancel as soon as the progress card shows
