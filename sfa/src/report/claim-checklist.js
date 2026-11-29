@@ -45,7 +45,8 @@ export const windowConflicts = (checklist) => /^conflict/i.test(String(checklist
 
 const marketOf = (f, opts) => {
   const m = opts.marketplace ?? f?.marketplace ?? null;
-  return m ? String(m).toUpperCase() : null;
+  // A marketplace is printed in prose, so it is a plain short token or it is not a marketplace we can name: null reads as "could not be told".
+  return m && /^[A-Za-z]{2,3}$/.test(String(m)) ? String(m).toUpperCase() : null;
 };
 
 /**

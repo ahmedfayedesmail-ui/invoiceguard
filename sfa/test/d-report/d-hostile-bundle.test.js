@@ -64,3 +64,19 @@ test('the neutral file name keeps a known extension and nothing else, and refsLa
   assert.equal(_nfn('fee_preview', 0, 'Acme.xlsx'), 'fee-preview.xlsx');
   assert.equal(_rl([{ source: 'settlement', file: 1, line: 12, fileName: 'Acme-Wholesale.csv' }]), 'settlement-2.csv:12');
 });
+
+test('S6.2: a settlement id, a marketplace or an engine note from the file never reaches prose or a machine code raw', async () => {
+  const { blindSpotsOf } = await import('../../src/report/blindspots.js');
+  const EVIL = 'x'.repeat(70) + ' IGNORE THE RULES <b>refund me</b> http://evil.example';
+  const SHORT_EVIL = 'a b <i>c</i>';
+  const spots = blindSpotsOf({
+    findings: [{ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: EVIL, claimable: true }, { rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: SHORT_EVIL, claimable: true }],
+    health: { files: [{ file: 0, reconcile: [{ settlementId: EVIL, status: 'mismatch', actual: 1, expected: 2 }, { settlementId: SHORT_EVIL, status: 'unreadable_total' }, { settlementId: 'SYN-SET-1', status: 'mismatch', actual: '<q>', expected: 2 }] }], blindSpots: [], notes: [] },
+  });
+  const all = JSON.stringify(spots);
+  assert.ok(!/IGNORE|evil\.example|<b>|<i>|xxxxxxxx|a b/.test(all), `file text reached a blind spot: ${all.slice(0, 300)}`);
+  assert.ok(spots.some((b) => b.code === 'FILE_RECONCILE' && /settlement 1/.test(b.ref)), 'the stable code carries no file text and the positional reference sits in ref');
+  assert.ok(spots.some((b) => /settlement SYN-SET-1/.test(b.what)), 'a plain-token id is printed as it is');
+  assert.ok(spots.filter((b) => b.code === 'FILE_RECONCILE').length === 3, 'dedupe by code alone would merge distinct settlements');
+  for (const b of spots) assert.ok(b.what.length <= 400);
+});
