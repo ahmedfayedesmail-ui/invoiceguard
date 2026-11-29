@@ -44,8 +44,36 @@ export function refsOf(finding, book) {
   const raw = Array.isArray(finding?.refs) ? finding.refs : [];
   return raw.map((r) => normaliseRef(r, book));
 }
+/**
+ * The one neutral name for an uploaded file, keyed on its role and its index in that role. The seller's
+ * own file name can carry text (a company name, or words that read as an instruction), so every
+ * seller-facing and pasteable output names a file by this, never by its upload name. The upload name
+ * stays only where file data is kept on purpose (evidence-N.csv, report.json). The SHA-256 lines in
+ * MANIFEST.txt tie each neutral name to the exact bytes. Roles: settlement-N, fee-preview, declared, rulepack.
+ */
+// RULE: the upload name survives in exactly two places, evidence-N.csv and report.json, both inside the
+// seller's own download. Every other artefact (report.md, MANIFEST.txt, findings.csv, next-steps.csv, case
+// text) carries the neutral name only, even when the upload name is a harmless-looking plain token: a name
+// can hold a company name or an account number. MANIFEST.txt therefore prints no upload name; the SHA-256
+// lets the seller match a line to their own file. Anyone adding a manifest line must not add the name back.
+export function neutralFileName(source, index = 0, uploadName = '') {
+  const n = Number.isInteger(index) && index >= 0 ? index : 0;
+  const role = { settlement: 'settlement', fee_preview: 'fee-preview', declared: 'declared', rulepack: 'rulepack' }[source ?? 'settlement'] ?? 'input';
+  const stem = (source == null || source === 'settlement') ? `settlement-${n + 1}` : (n === 0 ? role : `${role}-${n + 1}`);
+  return stem + extensionOf(source, uploadName);
+}
+// The extension is the only part of the upload name that survives, and only from a fixed list, so the
+// seller can tell a TXT from a CSV. Anything else (including a hostile "extension") falls back to the role default.
+const EXT_OK = new Set(['.txt', '.csv', '.tsv', '.json', '.xls', '.xlsx']);
+// declared: .csv is a GUESS. No evidence says a declared-values file has any particular format; it is only a default.
+const EXT_DEFAULT = { settlement: '.txt', fee_preview: '.txt', declared: '.csv', rulepack: '.json' };
+function extensionOf(source, uploadName) {
+  const m = /(\.[A-Za-z0-9]{2,5})$/.exec(String(uploadName ?? ''));
+  const ext = m ? m[1].toLowerCase() : '';
+  return EXT_OK.has(ext) ? ext : (EXT_DEFAULT[source ?? 'settlement'] ?? '.txt');
+}
 export function refsLabel(refs) {
-  return (refs ?? []).map((r) => `${r.fileName ?? `file ${r.file + 1}`}:${r.line}`).join(', ');
+  return (refs ?? []).map((r) => `${neutralFileName(r.source, r.file, r.fileName)}:${r.line}`).join(', ');
 }
 
 /** The original line and its cells, or a plain reason why it cannot be shown. A ref that names its
@@ -87,4 +115,17 @@ export function numOrNull(v) {
   if (!/^[+-]?\d*\.?\d+$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * D1's baseline rows: the lines the earlier per-unit level was read from. They are a separate list from
+ * `refs` (the rows carrying the excess) and are never merged into it, because the reproduction sums every
+ * cited row against the baseline. Returns '' when the finding has none.
+ */
+export function baselineLabel(finding, book) {
+  const raw = Array.isArray(finding?.baselineRefs) ? finding.baselineRefs : [];
+  if (!raw.length) return '';
+  const total = Number.isInteger(finding.baselineRefsTotal) ? finding.baselineRefsTotal : raw.length;
+  const list = raw.map((r) => normaliseRef({ source: 'settlement', ...r }, book)).map((r) => `${neutralFileName(r.source, r.file, r.fileName)}:${r.line}`).join(', ');
+  return `${total} line(s)${finding.baselineRefsTruncated || total > raw.length ? `, first ${raw.length} listed` : ''}; ${list}`;
 }

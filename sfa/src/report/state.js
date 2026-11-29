@@ -3,9 +3,9 @@ import { formatMinor } from './money.js';
 // `claimStateOf` is the one temporary bridge for reports produced before src/gate exists (Wave 1);
 // it is deleted when the gate lands. A report that declares schemaVersion >= 2 must carry
 // claimState itself, and is never guessed at.
-import { missingClaimIds, attachFor, windowConflict } from './claim-checklist.js';
+import { missingClaimIds, attachFor, windowConflict, claimChecklist } from './claim-checklist.js';
 
-export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unreliable_file', 'unverified_file', 'listing_only'];
+export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unreliable_file', 'unverified_file', 'listing_only', 'advisory'];
 export const STATE_TEXT = {
   claimable: 'arithmetic on rows of a file that is complete and adds up',
   needs_review: 'arithmetic on your rows, but a condition needs a person to decide before the figure is used',
@@ -13,6 +13,7 @@ export const STATE_TEXT = {
   unreliable_file: 'the file these rows come from does not add up to its own total, so nothing from it is counted',
   unverified_file: 'no readable summary total, so completeness of the file could not be checked',
   listing_only: 'listed for review; no money figure by design',
+  advisory: 'a cost observation, not money to recover; shown as cost and never counted in any total',
 };
 export const IN_TOTALS = new Set(['claimable', 'needs_review', 'estimate_only']);
 
@@ -37,13 +38,17 @@ export function reasonCodesOf(finding) {
   if (f.rule === 'D9') out.push({ code: 'NEEDS_TABLE', text: 'The amount depends on a size-tier table you loaded, not on a charge in the file.' });
   if (f.baselineWarning) out.push({ code: 'BASELINE_NEAR_ZERO', text: 'The earlier per-unit fee is near zero, so verify the earlier level before relying on the amount.' });
   if (f.deadline?.windowPassed) out.push({ code: 'WINDOW_PASSED', text: 'The first posted date is older than the claim window you entered.' });
-  if (f.confidence === 'listing only') out.push({ code: 'NO_MONEY_BY_DESIGN', text: 'This check lists lines; it does not compute a money figure.' });
+  // A listing-only check that does show an amount in question is not a "no money" case: printing both says two opposite things.
+  const hasFigure = (typeof f.money === 'number' && Number.isFinite(f.money)) || (typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney));
+  if (f.confidence === 'listing only' && !hasFigure) out.push({ code: 'NO_MONEY_BY_DESIGN', text: 'This check lists lines; it does not compute a money figure.' });
   if (f.unreliable) out.push({ code: 'FILE_MISMATCH', text: 'A file these rows come from does not add up to its own total.' });
   if (f.unverified) out.push({ code: 'NO_SUMMARY', text: 'A file these rows come from has no readable summary total.' });
   if (f.confidence === 'limited') out.push({ code: 'LOW_CONFIDENCE', text: 'Few rows support this pattern.' });
   const state = claimStateOf(f);
   if (state === 'claimable' || state === 'needs_review') {
-    const missing = missingClaimIds(f);
+    // Identifiers are asked for only where a researched checklist covers the rule. A fee correction needs the order, SKU and rows the
+    // finding already carries; the reimbursement identifiers are not part of it, and a wrong list is worse than none.
+    const missing = claimChecklist(f, { marketplace: f.marketplace }).loaded ? missingClaimIds(f) : [];
     if (missing.length) out.push({ code: 'HELD_CLAIM_ID_MISSING', text: `This case cannot be submitted until you have the ${missing.map((m) => m.label).join(', ')}, which a settlement file does not contain. The case says where to get each one.` });
     if (attachFor(f).length) out.push({ code: 'HELD_CLAIM_ATTACH', text: 'This case cannot be submitted until you attach something you must supply yourself, listed under what to attach. The bundle is your own data; it does not show that Amazon made a mistake.' });
     if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' });
@@ -106,3 +111,15 @@ export const submitBlockersOf = (finding) => {
   return raw.map((b) => ({ code: String(b?.code ?? ''), text: String(b?.text ?? '') }));
 };
 export const submitBlockerCodes = (finding) => submitBlockersOf(finding).map((b) => b.code).filter(Boolean);
+
+/**
+ * Which way the money went, in words, so a credit and a charge are never both printed as a bare positive figure.
+ * Read from the engine's own signed `netAmount` when it sends one (D7). Without it, only the rules whose figure is by
+ * definition a charge say so (an overcharge or a duplicate charge). Anything else says nothing rather than guess.
+ */
+export function directionOf(f) {
+  const n = f?.netAmount;
+  if (typeof n === 'number' && Number.isFinite(n) && n !== 0) return n < 0 ? 'charged' : 'credited';
+  if (['D1', 'D4', 'D5', 'D8'].includes(f?.rule) && typeof f?.money === 'number' && f.money > 0) return 'charged';
+  return null;
+}

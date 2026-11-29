@@ -41,7 +41,8 @@ test('S-14: a line break in an uploaded file name cannot forge a MANIFEST line',
   const text = manifestText({ generatedAt: GEN_AT, report, files: [], inputs, integrity: { ok: true }, totals: resolveTotals(report) });
   const forged = text.split('\n').filter((l) => l.startsWith('  0000') || /^\s+0{4}\s/.test(l));
   assert.equal(forged.length, 0, 'the name is cleaned, so it cannot start a new line');
-  assert.ok(text.includes('acme.txt'), 'the readable part of the name is kept');
+  assert.ok(text.includes('settlement-1'), 'the file is named by its neutral role name; the SHA-256 ties it to the bytes');
+  assert.ok(!text.includes('forged-line'), 'text from a hostile file name is not printed');
 });
 
 test('S-12: a gap must be covered by the reversal lines it names; D4 is refused until the engine states grossMoney', () => {

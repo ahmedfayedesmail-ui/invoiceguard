@@ -41,22 +41,23 @@ function add(bucket, minor) {
 export function deriveTotals(report) {
   const byCurrency = {};
   const excluded = [];
-  for (const f of report.findings ?? []) {
+  for (const [fi, f] of (report.findings ?? []).entries()) {
+    const rank = fi + 1;
     const state = claimStateOf(f);
     const cur = String(f.currency ?? '').toUpperCase();
     const hasMoney = typeof f.money === 'number' && Number.isFinite(f.money);
     const hasExtra = typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney);
     if (!cur || (!hasMoney && !hasExtra)) {
-      if (hasMoney || hasExtra) excluded.push({ id: f.id, currency: null, state, minor: null, why: 'the finding has a money figure but no currency, so it cannot be placed in any currency total' });
+      if (hasMoney || hasExtra) excluded.push({ rank, id: f.id, currency: null, state, minor: null, why: 'the finding has a money figure but no currency, so it cannot be placed in any currency total' });
       continue;
     }
     byCurrency[cur] ??= emptyBuckets();
     const bucket = BUCKET_OF[state];
-    if (state === 'estimate_only') { add(byCurrency[cur].estimate, hasExtra ? toMinor(f.extraMoney, cur) : null); if (!hasExtra && hasMoney) excluded.push({ id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
+    if (state === 'estimate_only') { add(byCurrency[cur].estimate, hasExtra ? toMinor(f.extraMoney, cur) : null); if (!hasExtra && hasMoney) excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
     if (bucket === 'claimable' && hasMoney) { addClaimable(byCurrency[cur].claimable, toMinor(f.money, cur), f); continue; }
     if (bucket && hasMoney) { add(byCurrency[cur][bucket], toMinor(f.money, cur)); continue; }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
-    excluded.push({ id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no money figure by design' : 'no figure in a form that can be totalled'}` });
+    excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no money figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
   }
   return { byCurrency, excluded, source: 'findings' };
 }
@@ -72,10 +73,20 @@ export function resolveTotals(report) {
   const mismatches = [];
   for (const [cur, v] of Object.entries(gate)) {
     const c = String(cur).toUpperCase();
-    const b = emptyBuckets();
+    let b = emptyBuckets();
     for (const [key, name] of [['claimable', 'claimable'], ['needsReview', 'needsReview'], ['estimate', 'estimate']]) {
       const cell = v?.[key];
       if (!cell) continue;
+      if (name === 'claimable' && (cell.ready != null || cell.blocked != null)) {
+        // Canonical (docs/ws/d/TOTALS-CONTRACT.md): claimable {ready, blocked}, each {money, minor, count}.
+        // Plain numbers (major units) are tolerated so a gate that emits them is read, never read as zero.
+        const part = (x) => (x != null && typeof x === 'object') ? { minor: (Number.isSafeInteger(x.minor) ? x.minor : toMinor(x.money, c)) ?? 0, count: Number(x.count ?? 0) } : { minor: toMinor(x, c) ?? 0, count: 0 };
+        const r = part(cell.ready), bl = part(cell.blocked);
+        // Built as a literal and placed once below; this module never assigns the gate-owned field name.
+        byCurrency[c] = { ...b, claimable: { minor: r.minor + bl.minor, count: r.count + bl.count, ready: r, blocked: bl, blockedBy: {} } };
+        b = byCurrency[c];
+        continue;
+      }
       const minor = typeof cell.minor === 'number' && Number.isSafeInteger(cell.minor) ? cell.minor : toMinor(cell.money, c);
       b[name] = { minor: minor ?? 0, count: Number(cell.count ?? 0) };
     }
@@ -118,6 +129,13 @@ export function totalsForExport(resolved) {
   for (const [cur, b] of Object.entries(resolved.byCurrency)) {
     byCurrency[cur] = {};
     for (const name of ['claimable', 'needsReview', 'estimate']) byCurrency[cur][name] = { money: fromMinor(b[name].minor, cur), minor: b[name].minor, count: b[name].count };
+    const cl = b.claimable;
+    if (cl.ready && cl.blocked) {
+      byCurrency[cur].claimable.ready = { money: fromMinor(cl.ready.minor, cur), minor: cl.ready.minor, count: cl.ready.count };
+      byCurrency[cur].claimable.blocked = { money: fromMinor(cl.blocked.minor, cur), minor: cl.blocked.minor, count: cl.blocked.count };
+    }
+    // held = needsReview: not claimed, never added into claimable.
+    byCurrency[cur].held = { ...byCurrency[cur].needsReview };
   }
   return { byCurrency, note: resolved.note, excluded: resolved.excluded, source: resolved.source };
 }

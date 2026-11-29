@@ -110,6 +110,15 @@ export function safeDescription(v, known = {}) {
   if (words.some((w) => /^[A-Z]{4,}$/.test(w))) return false;
   return !hasDeny(words);
 }
+/** A category-style label from a seller file (letters, digits, space, & , ' -; at most 6 words, 60 characters, no deny word
+ *  and no all-caps word of 4+ letters). Returns the label as written, or null when it is not a plain label. Never matched by similarity. */
+export function plainLabel(v) {
+  const t = String(v ?? '').trim();
+  if (!/^[A-Za-z][A-Za-z0-9 &,'-]{0,59}$/.test(t) || / {2}/.test(t)) return null;
+  const words = t.split(/[ ,&]+/).filter(Boolean);
+  if (words.length > 6 || words.some((w) => /^[A-Z]{4,}$/.test(w)) || hasDeny(words)) return null;
+  return t;
+}
 const PLAIN_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,59}$/;
 const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these or by the ends of the title
 
@@ -165,4 +174,32 @@ export function titleText(finding, rank, max = 300, known = {}) {
     if (id && !safe(id)) title = `[order id with unusual characters, see evidence-${rank}.csv]` + title.slice(c);
   }
   return dataText(title, max);
+}
+
+/**
+ * A finding id as it may sit in a spreadsheet cell that looks like a key. The raw id can embed text
+ * from the seller's file (a fee description), so it prints as itself only when it is one plain token
+ * with no instruction word in it. Otherwise it is a generated id: the rank and a stable hash of the raw
+ * id, so the same finding keeps the same id between runs and nothing from the file reaches the cell.
+ *
+ * Why 60: it is the longest plain token the report prints anywhere (PLAIN_TOKEN, dataText's default). A
+ * longer id is long enough to carry a sentence of file text, so at 61 characters the id is replaced by the
+ * generated form. If an engine id legitimately grows past 60, the CSV shows the generated id and the raw
+ * id stays in report.json: change the bound here and in PLAIN_TOKEN together, and only after F has re-run C11.
+ */
+export function idToken(raw, rank) {
+  const t = String(raw ?? '');
+  if (!t) return '';
+  const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
+  if (PLAIN_TOKEN.test(t) && t.length <= 60 && !hasDeny(parts)) return t;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `finding-${rank}-${h.toString(16).padStart(8, '0')}`;
+}
+
+/** An upload file name as it may sit next to its neutral name: only when it is one plain token with no instruction word. */
+export function fileNameText(name) {
+  const t = String(name ?? '');
+  const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
+  return PLAIN_TOKEN.test(t) && !hasDeny(parts) ? t : '';
 }

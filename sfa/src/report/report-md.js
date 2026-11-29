@@ -3,14 +3,18 @@
 // the caller passes one, and never reads the clock itself.
 import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
-import { mdText, dataText, skuText, titleText } from './text.js';
+import { mdText, dataText, skuText, titleText, idToken } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
+import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
-import { refsOf, refsLabel } from './sources.js';
+import { limitsFor, limitLine } from './limits.js';
+import { referralStatement } from './referral.js';
+import { coverageLines } from './coverage.js';
+import { partialInfo } from './partial.js';
+import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
@@ -26,9 +30,16 @@ export function reportMarkdown(report, opts = {}) {
   L.push('# Settlement fee audit: evidence report', '');
   L.push(`Built by ${tool}${version} from the files you uploaded. Nothing was sent anywhere, and nothing was stored.`);
   if (opts.generatedAt) L.push(`Generated at: ${opts.generatedAt}`);
-  if (opts.fileNames?.length) L.push(`Files used: ${opts.fileNames.map((n) => mdText(n, 120)).join(', ')}`);
+  if (opts.fileNames?.length) L.push(`Files used: ${(opts.book ? opts.book.all().map((e) => neutralFileName(e.source, e.index, e.fileName)) : opts.fileNames.map((n, i) => neutralFileName('settlement', i, n))).join(', ')} (named by role; MANIFEST.txt ties each to its exact bytes by SHA-256)`);
   L.push('');
 
+  const part = partialInfo(report, opts.book);
+  if (part.partial) {
+    L.push('## Partial run: read this before any number', '');
+    L.push(mdText(part.sentence, 700));
+    for (const n of part.notRead) if (n.error) L.push(`- ${mdText(n.name, 60)}: ${mdText(n.error, 240)}`);
+    L.push('');
+  }
   if (report?.dataQuality?.length) {
     L.push('## Read this first: problems with your file', '');
     for (const d of report.dataQuality) L.push('- ' + mdText(d, 700));
@@ -41,6 +52,10 @@ export function reportMarkdown(report, opts = {}) {
     L.push('No finding was produced, so this bundle contains no evidence about individual rows. Fix the input and run again.', '');
   }
 
+  L.push('## What was read', '');
+  for (const line of coverageLines(report, opts.book)) L.push(line);
+  L.push('');
+
   const blind = blindSpotsOf(report);
   L.push('## What this audit did not check', '');
   if (blind.length) {
@@ -51,6 +66,9 @@ export function reportMarkdown(report, opts = {}) {
   }
   L.push('')
   L.push('## Totals, one currency at a time', '');
+  // Caveats come before the figures: a caveat under a number is read after the number has been believed.
+  L.push('- ' + NOT_REFUND);
+  if (resolved.note) L.push('- ' + mdText(resolved.note, 600));
   const currencies = Object.keys(resolved.byCurrency);
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
   for (const cur of currencies) {
@@ -59,17 +77,30 @@ export function reportMarkdown(report, opts = {}) {
     const blockedNote = b.claimable?.blocked?.minor
       ? `, of which ${formatMinor(b.claimable.blocked.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}`
       : '';
+    const rd = b.claimable?.ready ?? { minor: b.claimable.minor, count: b.claimable.count }; const bl = b.claimable?.blocked ?? { minor: 0, count: 0 };
+    if (rd.count === 0 && !rd.minor && (bl.count > 0 || bl.minor)) {
+      // All the claimable money is blocked: the headline says what was found and that none of it can be submitted yet, with the blocker in the same sentence.
+      L.push(`- ${cur}: ${formatMinor(bl.minor, cur)} found in ${bl.count} finding(s), and none of it can be submitted yet: it is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}. ${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
+    } else
+    L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${bl.minor || bl.count ? `A further ${formatMinor(bl.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'} (${bl.count}). ` : ''}${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
+    if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length) L.push('- Amounts are added in whole minor units within one currency. Two currencies are never added together, and nothing is converted.', '');
   for (const x of resolved.excluded) {
-    L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${mdText(x.id ?? 'a finding', 120)}: ${mdText(x.why, 240)}`);
+    L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
   }
-  if (resolved.note) L.push('- ' + mdText(resolved.note, 600));
   if (opts.totalsSource) L.push(`- Totals source: ${opts.totalsSource}`);
   L.push('- ' + NOT_REFUND, '');
 
+  const ruleSet = [...new Set(findings.map((f) => f?.rule))];
+  const lim = [...new Map(ruleSet.flatMap((r) => limitsFor(r, report?.params)).map((l) => [l.id, l])).values()];
+  if (lim.length) {
+    L.push('## Limits that change how to read these findings', '');
+    for (const l of lim) L.push('- ' + mdText(limitLine(l), 600));
+    L.push('');
+  }
   if (report?.ok !== false) {
     L.push('## Findings', '');
     if (!findings.length) {
@@ -81,19 +112,21 @@ export function reportMarkdown(report, opts = {}) {
       const rank = i + 1;
       const state = claimStateOf(f);
       const reasons = reasonCodesOf(f);
-      const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
+      const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt });
       L.push(`### ${rank}. ${mdText(titleText(f, rank, 300, KNOWN), 300)}`, '');
       L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
+      { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
-      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})`.trim());
-      if (typeof f.extraMoney === 'number') L.push(`- Estimate: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (never counted as claimable)`.trim());
+      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionOf(f) ? `, ${directionOf(f) === 'charged' ? 'an amount charged to you' : 'an amount credited to you'}${typeof f.netAmount === 'number' ? `; the lines net to ${formatMinor(toMinor(f.netAmount, f.currency), f.currency)} ${f.currency ?? ''}` : ''}` : ''}`.trim());
+      if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'never counted as claimable'})`.trim());
       if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
       if (f.units != null) L.push(`- Units affected: ${f.units}`);
       if (f.orders != null) L.push(`- Orders affected: ${f.orders}`);
       L.push(`- Confidence: ${mdText(f.confidence ?? '', 80)}`);
       L.push(`- Formula: ${mdText(f.formula, 700)}`);
       L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} line(s)${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
+      if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
       L.push(`- Next step: ${mdText(next.action, 400)}`);
       if (next.claimType) L.push(`- What to ask for: ${mdText(next.claimType, 120)}`);
       if (next.attach.length) L.push(`- Attach: ${mdText(next.attach.join('; '), 400)}`);
@@ -125,8 +158,9 @@ export function reportMarkdown(report, opts = {}) {
 
   if (opts.files?.length) {
     L.push('## What is in this bundle', '');
-    for (const f of opts.files) L.push(`- ${f.name}: ${mdText(f.what ?? '', 200)}`);
-    L.push('- MANIFEST.txt: the SHA-256 of every file here and of every file you uploaded, so each number can be matched back to the exact file it came from.', '');
+    for (const f of opts.files) L.push(`- ${f.name}: ${mdText(f.what ?? '', 240)}`);
+    if (!opts.files.some((f) => f.name === 'MANIFEST.txt')) L.push('- MANIFEST.txt: the SHA-256 of every file here and of every file you uploaded, so each number can be matched back to the exact file it came from.');
+    L.push('');
   }
 
   if (opts.reproduction?.length) {

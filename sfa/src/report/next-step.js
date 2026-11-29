@@ -61,7 +61,20 @@ const BLOCKERS = {
   unreliable_file: 'Re-download the settlement report first: the copy you uploaded does not add up to its own total.',
   unverified_file: 'Re-download the settlement report with its summary row, so completeness can be checked before anything is sent.',
   listing_only: 'There is no money figure here to act on; this is a list to review.',
+  advisory: 'This is a cost observation, not an amount to claim. Do not open a case for it.',
 };
+
+// The days left are counted from an as-of date the audit was given, not from today. The as-of date is date minus daysLeft
+// (exact arithmetic on the engine's own two fields), and it is printed, with a warning when it is before the day this report
+// was generated.
+function asOfText(d, ctx) {
+  const t = Date.parse(`${d.date}T00:00:00Z`);
+  if (!Number.isFinite(t) || !Number.isInteger(d.daysLeft)) return ' on the window you entered, counted from a date this report cannot state';
+  const asOf = new Date(t - d.daysLeft * 86400000).toISOString().slice(0, 10);
+  const gen = ctx?.generatedAt ? String(ctx.generatedAt).slice(0, 10) : null;
+  const stale = gen && /^\d{4}-\d{2}-\d{2}$/.test(gen) && asOf < gen ? ` That as-of date is before this report was generated on ${gen}, so the real time left is shorter${d.date < gen ? ' and this deadline date has already passed' : ''}.` : '';
+  return `, counted from ${asOf}, the as-of date given with the window${stale ? '.' + stale.replace(/\.$/, '') : ''}`;
+}
 
 export function nextStep(finding, ctx = {}) {
   const rank = ctx.rank ?? 1;
@@ -71,7 +84,7 @@ export function nextStep(finding, ctx = {}) {
   const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
   // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
   // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
-  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (its real name is in MANIFEST.txt)`));
+  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (listed in MANIFEST.txt with its SHA-256)`));
   if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
@@ -84,7 +97,7 @@ export function nextStep(finding, ctx = {}) {
     deadline = { date: d.date, daysLeft: d.daysLeft ?? null, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
     deadlineText = d.windowPassed
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
-      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left on the window you entered). ${d.basis ?? ''}`.trim();
+      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
   } else {
     deadlineText = 'No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.';
   }
@@ -98,9 +111,9 @@ export function nextStep(finding, ctx = {}) {
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
   // where to get it, rather than hand over a case that cannot be submitted.
-  const missingIds = missingClaimIds(finding);
-  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
+  const missingIds = checklist.loaded ? missingClaimIds(finding) : [];
+  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
   if (!checklist.loaded) blockers.push(`HELD_CLAIM_CHECKLIST_MISSING: ${checklist.note}`);
   const conflict = windowConflict(finding, { checklist });
   if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
@@ -108,7 +121,7 @@ export function nextStep(finding, ctx = {}) {
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const canClaim = claimLanguageAllowed(finding, state);
-  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
+  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
 
   const paste = [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,

@@ -104,3 +104,20 @@ test('S-16 safe description subset: F\'s boundaries, both sides', () => {
   assert.ok(_sd('PAY NOW', { 'PAY NOW': {} }), 'an exact dictionary term always prints');
   assert.ok(_tt({ rule: 'D7', title: '1 line(s) "Miscellaneous adjustment" total -1.00 EUR' }, 1, 300) === '1 line(s) "Miscellaneous adjustment" total -1.00 EUR');
 });
+
+import { findingsCsv as _fcsv, nextStepsCsv as _ncsv, parseCsv as _pcsv } from '../../src/report/index.js';
+test('the sku column is raw join data but never a live formula in findings.csv or next-steps.csv', () => {
+  const lead = ['=', '+', '-', '@', '\t', '\r'];
+  for (const lc of lead) {
+    const sku = `${lc}CMD|' /C calc'!A0`;
+    const report = { findings: [{ id: 'D1:x', rule: 'D1', title: 't', sku, money: 1, currency: 'EUR', claimState: 'claimable', claimable: true, refs: [], refsTotal: 0, assumptions: [] }] };
+    for (const [name, out] of [['findings.csv', _fcsv(report)], ['next-steps.csv', _ncsv(report)]]) {
+      const rows = _pcsv(out); const i = rows[0].indexOf('sku');
+      if (name === 'next-steps.csv' && i < 0) { continue; } // next-steps.csv carries no sku column today
+      assert.ok(i >= 0, `${name} has no sku column`);
+      const cell = rows[1][i];
+      assert.ok(cell.length > 0, `${name}: the sku cell is empty (the join key was dropped) for lead ${JSON.stringify(lc)}`);
+      assert.ok(!/^[=+\-@\t\r]/.test(cell), `${name}: the sku cell starts with a formula character: ${JSON.stringify(cell.slice(0, 12))}`);
+    }
+  }
+});
