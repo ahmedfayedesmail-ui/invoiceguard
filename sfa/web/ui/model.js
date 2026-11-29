@@ -33,7 +33,7 @@ export function amountOf(f) {
 const CONF_RANK = { consistent: 0, limited: 1, 'estimate-based': 2, 'depends on your inputs': 2, 'depends on your numbers': 2, 'depends on your numbers and the rule pack': 2, pattern: 3, 'listing only': 3, 'verify baseline first': 3 };
 export const confidenceRank = (f) => (f.unreliable || f.unverified ? 9 : CONF_RANK[f.confidence] ?? 5);
 export const CONFIDENCE_WORDS = { consistent: 'Confidence: steady. The same level held across many lines.', limited: 'Confidence: limited. Few lines support this.', 'estimate-based': 'Confidence: estimate-based.', pattern: 'Confidence: pattern only.', 'listing only': 'Confidence: listing only.', 'verify baseline first': 'Confidence: verify the earlier fee first.', 'depends on your inputs': 'Confidence: depends on the numbers you typed.', 'depends on your numbers': 'Confidence: depends on your own measurements.', 'depends on your numbers and the rule pack': 'Confidence: depends on your measurements and the rule pack.' };
-export const confidenceText = (f) => (f.unreliable ? 'Confidence: not reliable. The file does not add up.' : f.unverified ? 'Confidence: not established. Whether the file is complete was not checked.' : CONFIDENCE_WORDS[f.confidence] ?? 'Confidence: ' + clean(f.confidence, 80) + '.');
+export const confidenceText = (f) => (f.unreliable ? 'Confidence: not reliable. The file does not add up.' : f.unverified ? 'Confidence: not established. Whether the file is complete was not checked.' : CONFIDENCE_WORDS[f.confidence] ?? 'Confidence: not stated.');
 
 const abs = (a) => (a ? Math.abs(a.value) : -1);
 /** Sort modes: money (largest amount first), importance (group, then amount), confidence (most solid first, then amount), date (earliest first posted). */
