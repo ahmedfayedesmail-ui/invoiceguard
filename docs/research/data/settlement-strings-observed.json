@@ -1,5 +1,5 @@
 {
- "purpose": "Observed-in-the-wild settlement amount-description strings. NOT published by Amazon (Amazon publishes no list). Do not hardcode as an enumeration; use only as 'seen at least once', and keep matching tolerant of unlisted values.",
+ "purpose": "Observed-in-the-wild settlement amount-description strings. NOT found in Amazon's developer documentation (Seller Central help pages could not be read, so unknown there). Do not hardcode as an enumeration; use only as 'seen at least once', and keep matching tolerant of unlisted values.",
  "accessedOn": "2026-11-29",
  "noEuStoreAttribution": "No source read attributes any string to Amazon.es, .fr, .it or .de by marketplace. None shows a Spanish-language string in the flat file. The strings are English technical codes in every source that says what it saw.",
  "sources": {

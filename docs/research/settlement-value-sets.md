@@ -178,7 +178,7 @@ Suggested fix, for the engine owner (not made here): replace the `/^fba/` patter
 
 ## EU check, 2026-11-29 (ES, DE and EU generally)
 
-Result: Amazon publishes no list of settlement description values for any EU store. We hold no observed EU fee spelling. Searched: Amazon SP-API settlement report page (https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement, and its de_DE page), the SP-API changelog, Seller Central date range report help (US G200989190, EU pay.amazon.eu/help/202121460), Spanish and German queries for the fuel and logistics surcharge and the settlement description, and the EU rate card PDFs. None carries a value list.
+Result: no list of settlement description values was found in Amazon's developer documentation, rate cards or repo issues for any EU store. Seller Central help hub pages return an empty shell and could not be read, so absence there is unknown (corrected 2026-11-29). We hold no observed EU fee spelling. Searched: Amazon SP-API settlement report page (https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement, and its de_DE page), the SP-API changelog, Seller Central date range report help (US G200989190, EU pay.amazon.eu/help/202121460), Spanish and German queries for the fuel and logistics surcharge and the settlement description, and the EU rate card PDFs. None carries a value list.
 
 What Amazon's SP-API page does say (excerpt): amount-type and amount-description "contain the type of charge or fee you have incurred"; amounts are shown "in local currency formats (for example, 95,00 for EU instead of 95.00)". So an EU file can carry a decimal comma. The parser must not read "95,00" as 9500 or as an error.
 

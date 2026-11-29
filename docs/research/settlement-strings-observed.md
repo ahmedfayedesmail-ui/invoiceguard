@@ -1,6 +1,6 @@
 # Observed settlement amount-description strings (2026-11-29)
 
-Status: OBSERVED IN THE WILD. Not published by Amazon. Amazon publishes no list of amount-type or amount-description values for any store (SP-API settlement page and the V1 to V2 changelog of 2026-03-09 give column names only). Data: docs/research/data/settlement-strings-observed.json (159 strings, each with its sources).
+Status: OBSERVED IN THE WILD. Not published by Amazon in anything I could read. Amazon's developer documentation names the columns and lists no values for amount-type or amount-description (SP-API settlement page and the V1 to V2 changelog of 2026-03-09 give column names only). Data: docs/research/data/settlement-strings-observed.json (159 strings, each with its sources).
 
 What the sources are: one seller's pasted export from the Amazon Seller Central Europe forum (17 values, store not stated, page dated 2024-11-11); the AMALYTIX German fee guide (updated 2026-10-13, built from its customer data); a parser repo with a table of 64 values (tiers say which were seen in real reports); a US row quote in an issue on Amazon's SP-API models repo (Amazon.com, 2026-08-10); a US question on Stack Overflow; two vendor docs. The replies in the forum thread are AI-generated and were not used.
 
