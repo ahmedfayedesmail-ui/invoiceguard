@@ -88,7 +88,7 @@ export function loadFiles(c) {
     }
     for (const [k, n] of mine) seenBefore.set(k, (seenBefore.get(k) ?? 0) + n);
     usedFromBefore.clear();
-    if (dropped[fi]) health.dataQuality.push(`file ${fi + 1}: ${dropped[fi]} order line(s) also appear in an earlier file (same order, item, description, date and amount) and were counted once.`);
   });
+  { const nDup = Object.values(dropped).reduce((s, n) => s + (n || 0), 0); if (nDup) health.dataQuality.push(`${nDup} order line(s) also appear in another file you uploaded (same order, item, description, date and amount) and were counted once.`); }
   return { files, all, badFiles, unverifiedFiles, overlap };
 }

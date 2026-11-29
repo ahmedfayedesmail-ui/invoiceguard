@@ -28,3 +28,14 @@ test('D8 is exercised by the golden cases, and a line repeated across two files 
   assert.equal(fwd.findings.filter((f) => f.rule === 'D8').length, 0);
   assert.deepEqual(strip(rev), strip(fwd));
 });
+
+test('the overlap note says what happened, not which file: its text is the same in either upload order', async () => {
+  const { tsv, order } = await import('./redteam/gen.mjs');
+  const a = tsv([...order(1, 4, 'S1', 3), ...order(2, 5, 'S1', 3)], { sid: '9001' });
+  const b = tsv([...order(1, 4, 'S1', 3)], { sid: '9002' });
+  const q = (r) => [...(r.health?.dataQuality ?? r.dataQuality ?? [])].sort();
+  const f = q(runAudit({ settlements: [a, b] })), v = q(runAudit({ settlements: [b, a] }));
+  assert.ok(f.some((s) => /counted once/.test(s)));
+  assert.deepEqual(v, f);
+  assert.ok(!f.some((s) => /counted once/.test(s) && /^file \d/.test(s)));
+});
