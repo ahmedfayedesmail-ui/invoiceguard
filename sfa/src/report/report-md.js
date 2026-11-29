@@ -79,10 +79,10 @@ export function reportMarkdown(report, opts = {}) {
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
   for (const cur of currencies) {
     const b = resolved.byCurrency[cur];
-    const heldCodes = Object.keys(b.claimable?.heldBy ?? {});
+    const heldCodes = Object.keys(b.filing?.heldBy ?? {});
     const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';
-    const cl = b.claimable;
-    const rd = cl.ready ?? { minor: 0, count: 0 }; const hd = cl.held ?? { minor: 0, count: 0 }; const nr = cl.noRoute ?? cl; const pw = cl.pastWindow ?? { minor: 0, count: 0 };
+    const cl = b.claimable; const fl = b.filing ?? {};
+    const rd = fl.ready ?? { minor: 0, count: 0 }; const hd = fl.held ?? { minor: 0, count: 0 }; const nr = fl.noRoute ?? cl; const pw = fl.pastWindow ?? { minor: 0, count: 0 };
     const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
     // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
     const parts = [];

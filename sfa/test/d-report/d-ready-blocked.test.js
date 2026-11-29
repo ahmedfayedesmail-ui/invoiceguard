@@ -28,9 +28,9 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   const md = dec(ents, 'report.md');
   let checked = 0;
   for (const [cur, b] of Object.entries(d.byCurrency)) {
-    const jt = json.totals.byCurrency[cur].claimable;
+    const jt = json.totals.byCurrency[cur].filing;
     for (const part of ['ready', 'held', 'noRoute']) {
-      const want = b.claimable[part].minor;
+      const want = b.filing[part].minor;
       assert.equal(jt[part].minor, want, `${cur} ${part}: report.json says ${jt[part].minor}, findings say ${want}`);
       const row = csv.find((r) => r[h.indexOf('finding_id')] === `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part.toUpperCase()}` && r[h.indexOf('currency')] === cur);
       assert.ok(row, `findings.csv has no total row for ${part} for ${cur}`);
@@ -40,7 +40,7 @@ test('ready and blocked totals agree across report.json, findings.csv and report
     const line = md.split('\n').find((l) => l.startsWith(`- ${cur}: `) && /found in|ready to raise/.test(l));
     assert.ok(line, `${cur}: no headline line`);
     for (const [part, words] of [['ready', 'ready to raise with Amazon'], ['held', 'that you cannot file yet, held until'], ['noRoute', 'where we could not find a documented way to claim it']]) {
-      if (b.claimable[part].minor) assert.ok(line.includes(`${formatMinor(b.claimable[part].minor, cur)} ${words}`) || line.includes(`${formatMinor(b.claimable[part].minor, cur)} found in`), `${cur}: the headline does not state the ${part} figure ${formatMinor(b.claimable[part].minor, cur)} beside its words: ${line}`);
+      if (b.filing[part].minor) assert.ok(line.includes(`${formatMinor(b.filing[part].minor, cur)} ${words}`) || line.includes(`${formatMinor(b.filing[part].minor, cur)} found in`), `${cur}: the headline does not state the ${part} figure ${formatMinor(b.filing[part].minor, cur)} beside its words: ${line}`);
     }
   }
   // the case text of each claimable finding states the same submit state as report.json and findings.csv
@@ -56,7 +56,7 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   }
   assert.ok(cases >= 2, 'vacuous: fewer than two claimable findings were compared');
   assert.ok(checked > 0, 'vacuous: no currency was checked');
-  assert.ok(Object.values(d.byCurrency).some((b) => b.claimable.held.minor > 0), 'vacuous: the fixture has no held money, so the held checks never ran');
+  assert.ok(Object.values(d.byCurrency).some((b) => b.filing.held.minor > 0), 'vacuous: the fixture has no held money, so the held checks never ran');
 });
 
 test('when every claimable amount is blocked, the headline says none of it can be submitted and never says ready to raise', async () => {

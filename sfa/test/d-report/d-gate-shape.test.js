@@ -25,8 +25,8 @@ for (const shape of ['canonical', 'plain-numbers']) {
     const res = resolveTotals(r);
     for (const c of cur) {
       assert.equal(res.byCurrency[c].claimable.minor, d.byCurrency[c].claimable.minor, `${c} claimable: gate shape read as ${res.byCurrency[c].claimable.minor} minor, findings say ${d.byCurrency[c].claimable.minor}`);
-      const cl = res.byCurrency[c].claimable;
-      assert.equal(cl.minor, cl.ready.minor + cl.held.minor + cl.noRoute.minor, `${c}: ready + held + no-route must equal the gate's claimable figure`);
+      const cl = res.byCurrency[c].claimable; const fl = res.byCurrency[c].filing;
+      assert.equal(cl.minor, fl.ready.minor + fl.held.minor + fl.noRoute.minor + fl.pastWindow.minor, `${c}: ready + held + no-route must equal the gate's claimable figure`);
     }
     assert.deepEqual(res.mismatches, []);
     const out = totalsForExport(res);

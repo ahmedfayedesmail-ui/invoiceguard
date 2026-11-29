@@ -28,12 +28,12 @@ test('held and no-route money stay inside claimable, three figures that add to i
   ] };
   const t = resolveTotals(report).byCurrency.EUR;
   assert.equal(t.claimable.minor, 2275);
-  assert.equal(t.claimable.ready.minor, 1000);
-  assert.equal(t.claimable.held.minor, 750);
-  assert.equal(t.claimable.noRoute.minor, 525);
-  assert.equal(t.claimable.ready.minor + t.claimable.held.minor + t.claimable.noRoute.minor, t.claimable.minor);
-  assert.equal(t.claimable.heldBy.HELD_CLAIM_REPORT_MISSING.minor, 750);
-  assert.equal(t.claimable.heldBy.HELD_CLAIM_REPORT_MISSING.count, 2);
+  assert.equal(t.filing.ready.minor, 1000);
+  assert.equal(t.filing.held.minor, 750);
+  assert.equal(t.filing.noRoute.minor, 525);
+  assert.equal(t.filing.ready.minor + t.filing.held.minor + t.filing.noRoute.minor, t.claimable.minor);
+  assert.equal(t.filing.heldBy.HELD_CLAIM_REPORT_MISSING.minor, 750);
+  assert.equal(t.filing.heldBy.HELD_CLAIM_REPORT_MISSING.count, 2);
 });
 
 test('the export view sets the filing state from the checklist: ready, held, no route stated, not claimable; and no engine submit field survives', () => {

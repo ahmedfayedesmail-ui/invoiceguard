@@ -16,9 +16,9 @@ test('a claimable finding whose entered window has passed is past_window, in its
   const f = json.findings.find((x) => x.claimState === 'claimable' && typeof x.money === 'number');
   assert.ok(f, 'vacuous: no claimable finding with money');
   assert.equal(f.filingState, 'past_window');
-  const cl = json.totals.byCurrency[f.currency].claimable;
-  assert.equal(cl.pastWindow.minor, cl.minor, 'all the claimable money is past the window');
-  assert.equal(cl.ready.minor, 0);
+  const cl = json.totals.byCurrency[f.currency].claimable; const fl = json.totals.byCurrency[f.currency].filing;
+  assert.equal(fl.pastWindow.minor, cl.minor, 'all the claimable money is past the window');
+  assert.equal(fl.ready.minor, 0);
   assert.ok(/the window you entered has passed/.test(md), 'the headline does not say so');
   assert.ok(!new RegExp(`${formatMinor(cl.minor, f.currency)} ready to raise`).test(md), 'past-window money is called ready');
   assert.ok(/TOTAL_PAST_WINDOW/.test(csv));
