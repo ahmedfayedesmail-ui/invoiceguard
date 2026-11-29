@@ -57,7 +57,7 @@ export function loadFiles(c) {
   files.forEach((text, fi) => {
     const r = parsed[fi];
     if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message }); const t = `file ${fi + 1} was not read, so it is in none of the figures in this report. ${r.message ?? ''}`.trim(); health.dataQuality.push(t); health.blindSpots.push(t); return; }
-    health.files.push({ file: fi, rows: r.stats.used, summaryRows: r.stats.summaryRows, skipped: { badAmount: r.stats.badAmount, badDate: r.stats.badDate, ambiguousDate: r.stats.ambiguousDate, shortLine: r.stats.shortLine }, convention: r.convention, truncated: r.stats.truncated, settlementIds: [...new Set(r.rows.map((x) => x.settlementId))] });
+    health.files.push({ file: fi, rows: r.stats.used, summaryRows: r.stats.summaryRows, skipped: { badAmount: r.stats.badAmount, badDate: r.stats.badDate, ambiguousDate: r.stats.ambiguousDate, shortLine: r.stats.shortLine, longLine: r.stats.longLine }, convention: r.convention, truncated: r.stats.truncated, settlementIds: [...new Set(r.rows.map((x) => x.settlementId))] });
     for (const n of r.notes) health.notes.push(`file ${fi + 1}: ${n}`);
     { const d = decodes[fi]; const enc = { file: fi, encoding: d?.encoding ?? null, guessed: d ? !!d.guessed : null, bom: d ? !!d.bom : null, issues: d && Array.isArray(d.issues) ? d.issues.map((i) => ({ code: String(i.code), message: String(i.message ?? '') })) : [] };
       (health.encodings ??= []).push(enc);
