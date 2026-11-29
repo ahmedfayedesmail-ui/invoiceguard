@@ -188,10 +188,12 @@ const amountEl = (f) => { const a = amountOf(f); if (!a) return el('div', { clas
 let BUNDLE = null, BOOK = null;
 const fileOf = (name) => BUNDLE?.files.find((f) => f.name === name) ?? null;
 const fileLink = (name, label, type) => { const f = fileOf(name); if (!f) return null; const url = URL.createObjectURL(new Blob([f.bytes], { type })); blobUrls.push(url); return el('a', { href: url, download: name }, label ?? 'Download ' + name); };
+// S-18/S-23: results never carry the seller's own file name, only the neutral one the downloads carry.
+const rnames = () => state.settlements.map((_, i) => neutralSettlement(i));
 function show(report, settlements, meta = {}) {
   clearBlobs(); out.replaceChildren();
   { const local = report.reliable === false ? state.infos.flatMap((i) => i.warnings.filter((w) => /does not add up|no summary row/i.test(w))) : [];
-    const dqv = dataQualityView(report, state.names, local); runNotes = dqv.runNotes; if (Object.keys(runNotes).length) renderSlots();
+    const dqv = dataQualityView(report, rnames(), local); runNotes = dqv.runNotes; if (Object.keys(runNotes).length) renderSlots();
     if (dqv.state === 'problems') out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), dqv.partialWithFindings ? el('p', { class: 'small' }, 'Some files were not checked. The findings below come only from the files that were.') : null, el('ul', { class: 'small' }, dqv.notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
     else if (dqv.state === 'unsaid') out.append(el('p', { class: 'small mut', id: 'dq-unsaid' }, 'The engine did not say whether your files had data problems. Do not read this as a clean bill of health.'));
     else out.append(el('p', { class: 'small mut', id: 'dq-clean' }, 'No data problems were reported. That does not mean the file is complete.' + (dqv.encodingUnknown ? ' How some files were decoded was not stated, so a garbled SKU would not have been flagged. Check that the SKUs look right.' : ''))); }
@@ -214,7 +216,7 @@ function show(report, settlements, meta = {}) {
     specs.push({ cls: 't-' + k, label: TIERS[k].label, money: (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
   }
   const tiles = specs.map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : x.count ? `${x.count} finding${x.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (x.money ? `${x.count} finding${x.count > 1 ? 's' : ''}. ` : x.count ? '' : 'Nothing in this group. ') + x.meaning)));
-  const legacy = S.legacy; const dqv0 = dataQualityView(report, state.names);
+  const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
     dqv0.partial ? el('p', { class: 'small err', id: 'partial-note' }, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.') : null,
     el('div', { class: 'tiles' }, tiles),
@@ -225,7 +227,7 @@ function show(report, settlements, meta = {}) {
   // biggest problems
   const top = order.filter((f) => ['confirmed', 'needs_review', 'estimate'].includes(tierOf(f))).slice(0, 3);
   if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest problems first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
-  out.append(blindSpotsEl(report)); { const ing = ingestEl(report, state.names); if (ing) out.append(ing); }
+  out.append(blindSpotsEl(report)); { const ing = ingestEl(report, rnames()); if (ing) out.append(ing); }
   // controls + list
   const list = el('div', { id: 'findings' }), count = el('p', { class: 'small mut', id: 'fcount', 'aria-live': 'polite' });
   let sortMode = 'money', tierFilter = 'all', q = '';
@@ -266,7 +268,7 @@ function rowsTable(f, settlements) {
   const cols = ['posted-date', 'sku', 'amount-description', 'quantity-purchased', 'amount', 'order-id']; const shown = f.refs.slice(0, 20);
   const tb = el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ['Reference', ...cols].map((c) => el('th', { scope: 'col' }, c)))));
   const body = el('tbody');
-  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(state.names[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
+  for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(rnames()[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
   tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${f.refsTotal} row(s). ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
   return wrap;
 }

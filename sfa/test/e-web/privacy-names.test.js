@@ -33,7 +33,8 @@ test('S-18: a settlement file named with a company name leaves no trace of the n
     const hay = [['zip bytes', Buffer.from(zipBytes).toString('latin1')], ...entries.flatMap((e) => [[e.name, e.name], [e.name, Buffer.from(e.bytes).toString('utf8')]])];
     for (const [where, text] of hay) for (const n of needles) assert.ok(!text.includes(n), `"${n}" found in ${where}`);
     const names = entries.map((e) => e.name); assert.ok(names.includes('MANIFEST.txt') && names.includes('report.md') && names.includes('findings.csv'));
-    // the page itself can still show them their own name on their own results
-    assert.ok((await page.$eval('#out', (e) => e.textContent)).length > 100);
+    // S-23: the results area (what a seller screenshots and sends on) never shows the seller's own file name either; only the chooser does.
+    const outText = await page.$eval('#out', (e) => e.textContent); assert.ok(outText.length > 100);
+    for (const n of needles) assert.ok(!outText.includes(n), `"${n}" found in the results area`);
   } finally { await browser.close(); server.close(); }
 });
