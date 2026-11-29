@@ -1,5 +1,6 @@
 // Workstream D: the ZIP bundle and its MANIFEST. Synthetic data only.
 import test from 'node:test';
+import { neutralFileName } from '../../src/report/sources.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fixture, GEN_AT } from './d-helpers.js';
@@ -40,8 +41,11 @@ test('MANIFEST.txt carries the tool, the time it was given, the input hashes and
   assert.ok(manifest.includes(`${TOOL.name} ${TOOL.version}`));
   assert.ok(manifest.includes(`format: ${TOOL.format}`));
   assert.ok(manifest.includes(`generatedAt: ${GEN_AT}`));
+  const seen = {};
   for (const s of sources) {
-    assert.ok(manifest.includes(s.fileName), `input ${s.fileName} is not listed`);
+    const nm = neutralFileName(s.source, seen[s.source] = (seen[s.source] ?? -1) + 1);
+    assert.ok(manifest.includes(nm), `input ${nm} is not listed`);
+    assert.ok(!manifest.includes(s.fileName), `the upload name ${s.fileName} must not be printed in MANIFEST.txt`);
     assert.ok(manifest.includes(await sha256Hex(utf8(s.text))), `input hash for ${s.fileName} is missing`);
   }
   assert.ok(manifest.includes('COLUMN RULE FOR evidence-<n>.csv'));

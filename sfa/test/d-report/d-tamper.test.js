@@ -5,6 +5,7 @@
 // file AND the manifest line for it passes the hash check; only the file list and the names are checked
 // against something the archive does not control.
 import test from 'node:test';
+import { neutralFileName } from '../../src/report/sources.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { crc32 } from 'node:zlib';
@@ -131,9 +132,11 @@ test('the manifest ties the bundle to the uploaded input: the listed SHA-256 is 
   const { report, sources } = fixture();
   const b = await buildBundle(report, { generatedAt: GEN_AT, sources });
   const man = td.decode(readZip(b.zip).find((e) => e.name === 'MANIFEST.txt').bytes);
+  const seen = {};
   for (const s of sources) {
     const h = sha(Buffer.from(s.text, 'utf8'));
-    assert.ok(man.includes(`${h}`) && new RegExp(`${h}.*${s.fileName.replace('.', '\\.')}`).test(man), `${s.fileName}: the manifest does not list the SHA-256 of the uploaded bytes`);
+    const nm = neutralFileName(s.source, seen[s.source] = (seen[s.source] ?? -1) + 1);
+    assert.ok(man.includes(`${h}`) && new RegExp(`${h}.*${nm}`).test(man), `${nm}: the manifest does not list the SHA-256 of the uploaded bytes`);
   }
   assert.match(man, /What the hashes prove:/);
   assert.match(man, /What they do not prove: who wrote this bundle/);

@@ -51,6 +51,11 @@ export function refsOf(finding, book) {
  * stays only where file data is kept on purpose (evidence-N.csv, report.json). The SHA-256 lines in
  * MANIFEST.txt tie each neutral name to the exact bytes. Roles: settlement-N, fee-preview, declared, rulepack.
  */
+// RULE: the upload name survives in exactly two places, evidence-N.csv and report.json, both inside the
+// seller's own download. Every other artefact (report.md, MANIFEST.txt, findings.csv, next-steps.csv, case
+// text) carries the neutral name only, even when the upload name is a harmless-looking plain token: a name
+// can hold a company name or an account number. MANIFEST.txt therefore prints no upload name; the SHA-256
+// lets the seller match a line to their own file. Anyone adding a manifest line must not add the name back.
 export function neutralFileName(source, index = 0) {
   const n = Number.isInteger(index) && index >= 0 ? index : 0;
   if (source === 'settlement' || source == null) return `settlement-${n + 1}`;
