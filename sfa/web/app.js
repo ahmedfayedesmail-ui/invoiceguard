@@ -6,6 +6,7 @@ import { buildBundle } from '../src/report/bundle.js';
 import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
 import { stateForCode } from './ui/run-states.js';
+import { progressText } from './ui/progress.js';
 import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
@@ -129,7 +130,8 @@ function progressCard(onCancel) {
   const root = el('div', { class: 'card prog', id: 'progress', role: 'status', 'aria-busy': 'true' }, el('h3', {}, 'Checking your files'), el('ol', {}, items), bar, note, el('p', {}, cancel));
   let last = '';
   const set = (stage, text, pct) => { const i = Math.max(0, STAGE_ORDER.indexOf(stage)); items.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; if (STAGE_TEXT[stage] !== last) { last = STAGE_TEXT[stage]; say(last + '. ' + text); } };
-  return { root, set };
+  const advice = el('p', { class: 'small', id: 'prog-advice' }); root.insertBefore(advice, bar);
+  return { root, set, advise: (m) => { advice.textContent = clean(m, 400); } };
 }
 let running = false, epoch = 0, activeHandle = null;
 const invalidateRun = () => { epoch++; if (running) { try { activeHandle?.cancel(); } catch { /* already finished */ } } };
@@ -152,7 +154,7 @@ async function run() {
     if (state.feePreview) input.feePreview = await bytesOf(state.feePreview, NEUTRAL.preview); if (state.declared) input.declared = await bytesOf(state.declared, NEUTRAL.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack, NEUTRAL.rulepack);
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
-    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, d.total ? `${num(d.done)} of ${num(d.total)}` : (hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), d.total ? Math.round((d.done / d.total) * 100) : null) });
+    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, progressText(d, hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), null), onNotice: (m) => pc.advise(m) });
     activeHandle = handle; const res = await handle.promise; activeHandle = null;
     if (mine !== epoch) { running = false; return; }
     running = false;

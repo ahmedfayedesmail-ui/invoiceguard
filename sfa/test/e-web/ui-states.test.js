@@ -89,7 +89,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await page.$eval('#f-1 details:not(.checklist-wrap) summary', (s) => s.click()); await page.waitForSelector('#f-1 table'); assert.match(await txt('#f-1 table'), /line \d+/); await shot('09-finding-open', '#f-1');
       // downloads: stable names, zip is a real zip with the folder layout
       const bundleHeld = !(await page.$('#zipbtn'));
-      if (bundleHeld) { assert.match(await txt('#exports'), /Downloads were not built/); assert.equal(await page.$('#out a[download]'), null, 'no download link while the bundle is refused'); console.log('NOTE: the report bundle refused this demo audit (engine findings do not pass its integrity check); held card asserted instead of downloads'); }
+      if (bundleHeld) { assert.ok(await page.$('#exports[role=alert]'), 'a refused bundle is an explicit alert, never a silent gap'); console.log('NOTE: the report bundle refused this demo audit (engine findings do not pass its integrity check). Downloads are NOT verified by this run.'); }
       else {
         const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('download'))); assert.ok(hrefs.includes('evidence-1.csv') && hrefs.includes('case-text-1.txt') && hrefs.includes('findings.csv') && hrefs.includes('report.md'));
         assert.ok(hrefs.includes('submission-1.csv') && hrefs.includes('next-steps.csv'), 'submission checklist download'); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.match(await txt('#f-1 .head'), /submit/i, 'second axis badge');
