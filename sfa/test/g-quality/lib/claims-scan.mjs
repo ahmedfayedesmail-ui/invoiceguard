@@ -38,6 +38,7 @@ export const hitsIn = (text, rules, marketplaces = []) => {
   return markets.flatMap((marketplace) => check(text, { rules, marketplace }).map((h) => `${h.rule} "${h.sentence.slice(0, 160)}"`));
 };
 
-export const claimsList = () => new URL('../../../docs/product/forbidden-claims.json', import.meta.url);
-export const claimsFixtures = () => new URL('../../../docs/product/forbidden-claims.fixtures.json', import.meta.url);
-export const listMissing = (url) => `waits for the rules branch to land docs/product/forbidden-claims.json (feat/sfa-v2-rules); the list is the assertion and this tree does not carry it (${url.pathname})`;
+export const claimsList = () => new URL('../../../../docs/product/forbidden-claims.json', import.meta.url);
+export const claimsFixtures = () => new URL('../../../../docs/product/forbidden-claims.fixtures.json', import.meta.url);
+import { existsSync as __ex } from 'node:fs';
+export const listMissing = (url) => __ex(url) ? false : `waits for the rules branch to land docs/product/forbidden-claims.json (feat/sfa-v2-rules); the list is the assertion and this tree does not carry it (${url.pathname})`;

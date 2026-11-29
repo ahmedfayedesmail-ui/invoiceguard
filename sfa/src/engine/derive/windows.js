@@ -72,11 +72,12 @@ export function resolveClaimWindow({ claimType, marketplace, anchors = {}, asOf 
   const state = aggregate(cands);
   const conflict = e.status === 'conflict';
   const one = !conflict && e.status !== 'single_source_may_be_superseded' && cands.length === 1 && cands[0].closesOn ? cands[0] : null;
-  const dl = one ? { date: one.closesOn, opensOn: one.opensOn, windowPassed: one.state === 'past' ? true : one.state === 'open' || one.state === 'notYetOpen' ? false : null, candidateId: one.id } : null;
+  const dl = one && e.status !== 'excerpt_unquoted' ? { date: one.closesOn, opensOn: one.opensOn, windowPassed: one.state === 'past' ? true : one.state === 'open' || one.state === 'notYetOpen' ? false : null, candidateId: one.id } : null;
   const parts = [];
   if (conflict) parts.push('Amazon sources disagree on this window, so every candidate is shown and none is picked.');
   if (e.status === 'single_source' || e.status === 'single_source_may_be_superseded') parts.push('This window comes from one Amazon-labelled post.');
   if (e.status === 'single_source_may_be_superseded') parts.push('The research notes say this post may be out of date (an older post, or a newer post for another marketplace says something different), so no single deadline is shown.');
+  if (e.status === 'excerpt_unquoted') parts.push('This window was read from a search excerpt of an Amazon help page that has no date, and no quoted sentence confirms it, so it is not treated as settled and no single deadline is shown.');
   if (state === 'undetermined' && cands.some((c) => c.anchorInFile === false)) parts.push(cands.find((c) => c.anchorInFile === false).why);
   parts.push('Confirm the window in Seller Central.');
   return { ...common, status: conflict ? 'conflict' : e.status, state, candidates: cands, deadline: dl, text: parts.join(' ') };

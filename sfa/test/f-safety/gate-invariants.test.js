@@ -67,7 +67,9 @@ const gg = generate({ seed: 41, periodDays: 56, faults: FAULTS });
 const fullInput = (files) => ({ settlements: files, feePreview: gg.feePreview, declared: gg.declared, surcharge: { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-09-01', source: 'synthetic input' }, claimWindow: { days: 60, asOf: '2026-10-20', source: 'seller note' } });
 const ghdr = gg.files[0].split('\n')[0].split('\t'); const gT = ghdr.indexOf('total-amount');
 const gmut = (fn) => gg.files.map((t, fi) => (fi !== 0 ? t : t.split('\n').map((l, i) => { if (i === 0 || !l) return l; const c = l.split('\t'); fn(c, i); return c.join('\t'); }).join('\n')));
-const FULL = { 'all rules': gg.files, 'file does not add up': gmut((c) => { if (c[gT]) c[gT] = String(Number(c[gT]) + 5); }), 'no summary total': gmut((c) => { c[gT] = ''; }) };
+// Case text exists only for a verified-route store (Amazon.com), by design: G4 runs on a US-store fixture so the case text exists.
+const US = (files) => files.map((t) => t.replace(/Amazon\.es/g, 'Amazon.com'));
+const FULL = { 'all rules': US(gg.files), 'file does not add up': US(gmut((c) => { if (c[gT]) c[gT] = String(Number(c[gT]) + 5); })), 'no summary total': US(gmut((c) => { c[gT] = ''; })) };
 // The closed set of reason codes comes from the gate itself, never from a list written here (a list here drifted: HELD_CONFIDENCE_UNSPECIFIED, HELD_PACK_DERIVED and others were missing).
 // Preferred source: an exported constant (GATE_REASON_CODES) in src/gate/apply.js, owned by A. Until it exists, G5a is red and the set is every code literal found in the gate's source, which cannot drift from what the gate can emit.
 const GATE_SRC = existsSync(ROOT + 'src/gate/apply.js') ? readFileSync(ROOT + 'src/gate/apply.js', 'utf8') : '';
@@ -87,18 +89,24 @@ test('G6 an estimate_only finding carries no charge figure in money (D4 would ot
   // Without this the test passes on a tree where the engine sets no claimState at all, which is a pass that proves nothing.
   assert.ok(seen > 0, 'no finding carries claimState estimate_only on this tree, so this test proves nothing yet');
 });
+test('G4b on an unverified store (the original Amazon.es fixture) no case-text file exists, and the US control does have one', { todo: WAIT4 }, async () => {
+  const R = await import('../../src/report/index.js'); const build = async (files) => R.buildBundle(runAudit(fullInput(files)), { book: new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text }))), generatedAt: '2026-11-29T05:00:00.000Z' });
+  const us = await build(US(gg.files)); assert.ok(us.files.some((f) => /^case-text-\d+\.txt$/.test(f.name)), 'control: no case-text file for the verified store');
+  const es = await build(gg.files); assert.deepEqual(es.files.map((f) => f.name).filter((n) => /^case-text-/.test(n)), [], 'case text exists for an unverified store');
+});
 for (const [label, files] of Object.entries(FULL)) {
   test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 || (label === 'all rules' && 'blocked by S-17 (estimate_only keeps money, bundle refuses to build)') }, async () => {
     const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
     const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })).concat(gg.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: gg.feePreview }] : []));
     const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
-    const csv = get('findings.csv'), md = get('report.md'), json = get('report.json');
+    const csv = get('findings.csv'), md = get('report.md'), json = get('report.json'); let withCase = 0;
     const { idToken } = await import('../../src/report/text.js'); const { csvRows } = await import('./helpers.js');
     const rows = csvRows(csv).slice(1); // the bundle ranks findings its own way: find each finding's rank from findings.csv, never from array order
-    report.findings.forEach((f) => { const row = rows.find((r) => r[1] === idToken(f.id, Number(r[0]))); assert.ok(row, f.id + ': not in findings.csv'); const ct = get(`case-text-${Number(row[0])}.txt`);
-      for (const r of f.reasons) { for (const [where, text] of [['findings.csv', csv], ['case text', ct], ['report.json', json]]) assert.ok(text.includes(r.code), `${f.id}: reason ${r.code} missing from ${where}`);
+    report.findings.forEach((f) => { const row = rows.find((r) => r[1] === idToken(f.id, Number(r[0]))); assert.ok(row, f.id + ': not in findings.csv'); const ctf = b.files.find((x) => x.name === `case-text-${Number(row[0])}.txt`); const ct = ctf ? new TextDecoder().decode(ctf.bytes) : null; if (ct !== null) withCase++; // a finding with no route has no case text, by design (hasRouteFiles); every other surface still carries its codes
+      for (const r of f.reasons) { for (const [where, text] of [['findings.csv', csv], ['case text', ct], ['report.json', json]].filter(([w]) => w !== 'case text' || ct !== null)) assert.ok(text.includes(r.code), `${f.id}: reason ${r.code} missing from ${where}`);
         // report.md is prose for the seller: the code or the gate's own text must be there, and the finding's state name must be
         assert.ok(md.includes(r.code) || md.includes(r.text) || md.includes(f.claimState), `${f.id}: reason ${r.code} is not conveyed in report.md`); } });
+    assert.ok(withCase > 0, 'no finding had a case-text file, so the case-text check proved nothing');
   });
   test(`G5 no finding is unclaimable without a stated reason; reasons are from the closed set and carry text (${label})`, { todo: WAIT4 }, () => {
     const report = runAudit(fullInput(files)); const seen = new Set();

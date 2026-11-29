@@ -31,7 +31,8 @@ function build() {
   const out = [];
   const add = (e) => out.push(e);
   // ---- US (pack us/claim-windows.json) ----
-  add({ claimType: 'fee-weight-dimensions', marketplace: 'US', status: usW['us-fba-fee-itemised-weight-dimensions'].status, packId: 'us-fba-fee-itemised-weight-dimensions',
+  // The pack says the status is agreed, but the 90 days was read from a search excerpt of an undated help page and no quoted sentence confirms it (docs/research/claim-ids-by-rule.md). The engine states that weaker status; packStatus keeps what the pack says.
+  add({ claimType: 'fee-weight-dimensions', marketplace: 'US', status: 'excerpt_unquoted', packStatus: usW['us-fba-fee-itemised-weight-dimensions'].status, packId: 'us-fba-fee-itemised-weight-dimensions',
     candidates: [{ id: 'us-fee-90', days: 90, anchor: 'fee_charged', publishedOn: 'undated help page', sourceUrls: usW['us-fba-fee-itemised-weight-dimensions'].sourceUrls, authoredByAmazon: true, text: usW['us-fba-fee-itemised-weight-dimensions'].startsFrom }] });
   add({ claimType: 'referral-dispute', marketplace: 'US', status: 'no_window_stated', packId: 'us-referral-fee-dispute', candidates: [], notes: usW['us-referral-fee-dispute'].notes, sourceUrls: usW['us-referral-fee-dispute'].sourceUrls });
   add({ claimType: 'lost-damaged', marketplace: 'US', status: 'conflict', heldReason: 'HELD_CLAIM_WINDOW_CONFLICT', packId: 'us-fba-warehouse-lost-damaged',

@@ -31,4 +31,5 @@ export default [
   { id: 729, m: ['calendar: events that are not about a plain fulfilment line are used', 'src/engine/derive/calendar.js', 'if (ev.explainsPlainFbaStep === false) continue;', ''] },
   { id: 732, m: ['windows: the seller note is spliced into our basis sentence again (S-30)', 'src/engine/derive/windows.js', 'a window you entered. This tool has', 'a window you entered (source you gave: ${sw.source}). This tool has'] },
   { id: 731, m: ['calendar: explained-step text prints the raw SKU again (S-29 class)', 'src/engine/derive/calendar.js', "plainToken(f.sku, 'One SKU in your file')", 'f.sku'] },
+  { id: 733, m: ['windows: an excerpt-only window gives one deadline again', 'src/engine/derive/windows.js', "const dl = one && e.status !== 'excerpt_unquoted' ?", 'const dl = one ?'] },
 ];

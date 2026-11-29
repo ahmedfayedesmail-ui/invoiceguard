@@ -87,7 +87,9 @@ test('S2.2 browser: after loading hostile files and exporting, nothing is stored
     await page.reload({ waitUntil: 'networkidle0' });
     await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector(RESULTS_DONE, { timeout: 20000 });
     const dom = await page.evaluate(() => document.documentElement.outerHTML);
-    assert.ok(dom.includes(MARK), 'sanity: the hostile SKU is shown as text');
+    // The page names a SKU by position ("SKU 1") by design: the hostile text must be absent from the page, and the exports below still hold nothing hostile.
+    assert.ok(!dom.includes(MARK), 'the hostile SKU text reached the page');
+    assert.ok(/SKU \d+/.test(await page.$eval('#out', (e) => e.textContent)), 'sanity: results are shown and name the SKU by position');
     assert.equal(await page.$('#out img, #out script, #out iframe'), null);
     // Changed with E's UI (08:31, a legitimate refinement, not a weakening): the file chooser lists the seller's own chosen files ("Ready: <name>", "Remove <name>"). That list is the chooser, not a result. The name must never be in the results, the report or any export (checked below), so the page is checked with the chooser list removed.
     const outside = await page.evaluate(() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('.nm, [aria-label^="Remove "]').forEach((e) => e.remove()); return c.outerHTML; });

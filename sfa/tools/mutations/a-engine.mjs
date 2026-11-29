@@ -98,5 +98,7 @@ export default [
   { id: 175, m: ['pack selection ignores the row store', 'src/engine/pack-select.js', 'validatePack(p, day, [store])', 'validatePack(p, day, [])'] },
   { id: 176, m: ['below-threshold series are not counted', 'src/engine/derive/steps.js', '!within(tail, lead, p) && !isStep(tail, lead, p)', '!within(tail, lead, p) && isStep(tail, lead, p)'] },
   { id: 177, m: ['ingest values not tokenised', 'src/engine/derive/load.js', "`\"${plainToken(inner, 'a value from your file')}\"`", '`"${inner}"`'] },
+  { id: 178, m: ['ingest items keep (s)', 'src/engine/derive/load.js', "{ ...it, text: ingestText(it.text) }", "{ ...it, text: it.text }"] },
+  { id: 179, m: ['D8 title claims every field identical', 'src/engine/rules/d8-duplicates.js', 'with the same values in the fields compared`', 'with every field identical`'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

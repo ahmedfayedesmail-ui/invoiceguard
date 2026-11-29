@@ -35,7 +35,7 @@ test('the claims list passes its own fixtures through this scanner', { todo: lis
   // And the reference implementation, when it is in the tree, must agree with this scanner case for case,
   // with the same marketplace supplied. A divergence is reported, not accommodated: two readings of one
   // list is how a policy rots, and the scoped cases are the only ones that can disagree about scope.
-  const ref = new URL('../../../docs/product/check-claims.mjs', import.meta.url);
+  const ref = new URL('../../../../docs/product/check-claims.mjs', import.meta.url);
   if (existsSync(ref)) {
     const { check: reference } = await import(ref.href);
     const ids = (hits) => hits.map((h) => h.rule).sort().join(',');
