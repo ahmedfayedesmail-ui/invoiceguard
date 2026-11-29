@@ -41,8 +41,9 @@ const UNIT = {
 };
 import { plainToken, pl, DEFAULTS } from '../shared.js';
 import { validatePack } from '../../rulepack.js';
+import { isFulfilmentPack } from './pack.js';
 export function buildCoverage(c, findings, stateOf = () => null) {
-  const listed = !Array.isArray(c.input?.rulePack) ? [] : c.input.rulePack.map((x) => { let o = x; if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } } const stores = c.mkts?.length ? c.mkts : ['']; const vs = o && typeof o === 'object' ? [...new Set(c.input.asOf ? [c.input.asOf] : c.all.map((r) => r.day).filter(Boolean))].flatMap((d) => stores.map((m) => validatePack(o, d, [m]))) : []; const ok = vs.some((v) => v.ok); return { o, ok, disp: ok && (c.health.rulesRun ?? []).includes('D9') ? 'selected' : ok ? 'valid_not_used' : vs.some((v) => v.code === 'PACK_OUT_OF_PERIOD') ? 'out_of_period' : 'held' }; });
+  const listed = !Array.isArray(c.input?.rulePack) ? [] : c.input.rulePack.map((x) => { let o = x; if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } } const stores = c.mkts?.length ? c.mkts : ['']; const vs = o && typeof o === 'object' ? [...new Set(c.input.asOf ? [c.input.asOf] : c.all.map((r) => r.day).filter(Boolean))].flatMap((d) => stores.map((m) => validatePack(o, d, [m]))) : []; const ok = vs.some((v) => v.ok); return { o, ok, disp: ok && isFulfilmentPack(o) && (c.health.rulesRun ?? []).includes('D9') ? 'selected' : ok ? 'valid_not_used' : vs.some((v) => v.code === 'PACK_OUT_OF_PERIOD') ? 'out_of_period' : 'held' }; });
   const { all, health } = c; const days = all.map((x) => x.day).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const skus = new Set(all.map((x) => x.sku).filter(Boolean));
   const feeTypes = [...new Set(all.filter((x) => x.cls === 'fba_fee').map((x) => x.desc))].sort();
