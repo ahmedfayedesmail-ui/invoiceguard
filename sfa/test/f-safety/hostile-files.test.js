@@ -85,10 +85,21 @@ timed('S3.11 prototype-key data: SKU, description, currency and marketplace name
 });
 
 // ---- bugs found by this audit (regression tests; todo = fails today, passes once fixed) ----
-test('S3.12 [BUG S-3, low] a currency value of __proto__ drops a claimable finding from the totals (totalsByCurrency is a plain object)', () => {
-  const r = runAudit({ settlements: g.files.map((t) => t.replaceAll('EUR', '__proto__')) });
-  const claimable = r.findings.filter((f) => f.claimable && f.money);
-  assert.ok(claimable.length > 0); assert.ok(Object.keys(r.totalsByCurrency).length > 0, 'the finding exists but the total is empty');
+test('S3.12 a currency that is not three capital letters (__proto__, constructor, toString, a blank) is held for review with its money intact, is in no total, is counted in totals.heldNoCurrency, and never touches Object.prototype', () => {
+  const base = runAudit({ settlements: g.files }); const baseClaimable = base.findings.filter((f) => f.claimable && f.money).length; assert.ok(baseClaimable > 0, 'the base fixture has claimable findings');
+  for (const cur of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'eur', 'EURO', '']) {
+    const r = runAudit({ settlements: g.files.map((t) => t.replaceAll('EUR', cur)) }); const label = JSON.stringify(cur);
+    assert.equal(r.ok, true, label); assert.deepEqual(Object.keys(Object.prototype), [], label + ': Object.prototype was touched'); assert.equal({}.polluted, undefined, label);
+    const money = r.findings.filter((f) => f.money != null || f.extraMoney != null);
+    assert.ok(money.length > 0, label + ': the findings lost their money');
+    for (const f of money) { assert.equal(f.claimable, false, label + ' ' + f.id + ': claimable without a usable currency'); assert.ok(f.claimState === 'needs_review' || f.claimState === 'estimate_only' || f.claimState === 'listing_only' || f.claimState === 'advisory' || f.claimState === 'unreliable_file' || f.claimState === 'unverified_file', label + ' ' + f.id + ': ' + f.claimState); }
+    const held = r.findings.filter((f) => f.reasons?.some((x) => x.code === 'HELD_CURRENCY_UNKNOWN')); assert.ok(held.length > 0, label + ': nothing says why the money is held');
+    assert.deepEqual(Object.keys(r.totalsByCurrency ?? {}), [], label + ': an unusable currency reached totalsByCurrency');
+    for (const k of Object.keys(r.totals?.byCurrency ?? {})) assert.match(k, /^[A-Z]{3}$/, label + ': total keyed by ' + k);
+    assert.ok(r.totals && r.totals.heldNoCurrency, label + ': totals.heldNoCurrency is missing, so held money is silently absent');
+    assert.equal(r.totals.heldNoCurrency.count, held.length, label + ': heldNoCurrency.count does not match the findings held for it');
+  }
+  assert.deepEqual(Object.keys(Object.prototype), []);
 });
 test('S3.13 [BUG S-4, low] a line description of "constructor" is classified as unclassified, not undefined', () => {
   assert.equal(classify('ItemFees', 'constructor'), 'unclassified');
