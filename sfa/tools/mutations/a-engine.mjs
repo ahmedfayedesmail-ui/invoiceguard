@@ -94,5 +94,7 @@ export default [
   { id: 171, m: ['D4 not-run rule drops its unlock text', 'src/engine/rules/d4-charged-vs-preview.js', "whatWouldUnlockIt: 'Use a Fee Preview file that has the expected fulfilment fee column.', ", ''] },
   { id: 172, m: ['Fee Preview not provided drops its unlock text', 'src/engine/derive/preview.js', "whatWouldUnlockIt: 'Upload the Fee Preview file for the same period.', ", ''] },
   { id: 173, m: ['marketCode maps an unknown name to a store', 'src/engine/market.js', "return Object.prototype.hasOwnProperty.call(STORE_CODES, tld) ? STORE_CODES[tld] : null;", "return STORE_CODES[tld] ?? 'US';"] },
+  { id: 174, m: ['pack selection picks the first of two applying tables instead of failing', 'src/engine/pack-select.js', 'if (clash) return', 'if (false) return'] },
+  { id: 175, m: ['pack selection ignores the row store', 'src/engine/pack-select.js', 'validatePack(p, day, [store])', 'validatePack(p, day, [])'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
