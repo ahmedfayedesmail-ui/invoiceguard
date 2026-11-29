@@ -14,13 +14,9 @@ import {
   reportMarkdown, findingsCsv, nextStepsCsv, reportJson, evidenceCsv, caseText, manifestText,
 } from '../../../src/report/index.js';
 import { fixture } from '../../d-report/d-helpers.js';
+import { hitsIn, claimsList, listMissing } from '../lib/claims-scan.mjs';
 
-const LIST_PATH = new URL('../../../docs/product/forbidden-claims.json', import.meta.url);
-
-// The report owner's deliberate negations. They are the most honest sentences in the product ("a total of
-// zero means 'not computed', not 'nothing is wrong'"), so they are removed before the scan instead of
-// being allowed to fail it. A sweep that cannot tell a refusal from the claim it refuses is useless.
-const NEGATIONS = [/not\s+['"`]nothing is wrong['"`]/gi, /does not show that nothing is wrong/gi];
+const LIST_PATH = claimsList();
 
 // Every writer that produces text a seller can read from one run. A writer that throws on this fixture is
 // reported by name rather than skipped: a surface we cannot render is a surface we cannot prove.
@@ -42,38 +38,7 @@ const renderAll = () => {
   return out;
 };
 
-const strip = (text) => NEGATIONS.reduce((acc, n) => acc.replace(n, ' '), text);
-
-// V5 is the one rule whose note allows the words in a sentence that also says the deadline is unconfirmed:
-// "No deadline is known from this data ... this tool does not know the real Amazon window" is the honest
-// sentence the policy asks for, and a substring match on "deadline is" reads it as the claim it refuses.
-// The exemption is per sentence, so the words are still caught anywhere they appear as a verdict.
-const ALLOW = {
-  V5: /(not (known|confirmed)|unknown|unconfirmed|does not know|we have not confirmed|no deadline)/i,
-  // V4's strings are about Amazon's rates. The manifest says the evidence files are "unchanged since this
-  // MANIFEST.txt was written", which is a statement about hashes and not about rates; a bare substring list
-  // reads it as the claim V4 refuses. Reported to the list's owner as a scope gap - the fix belongs in the
-  // list (a scope on V4, the way V5 has a note), not in a permanently growing set of exemptions here.
-  V4: /unchanged since this MANIFEST\.txt was written/i,
-};
-
-/** Every forbidden string that appears in one text, for the rules that apply to a marketplace. */
-const hitsIn = (text, rules, marketplaces = []) => {
-  const body = strip(text).toLowerCase();
-  const sentences = body.split(/(?<=[.!?])\s+|\n+/);
-  const hits = [];
-  for (const rule of rules) {
-    if (rule.match === 'regex_applies_to_marketplaces' && !rule.marketplaces.some((m) => marketplaces.includes(m))) continue;
-    for (const s of rule.strings ?? []) {
-      const needle = String(s).toLowerCase();
-      const found = sentences.some((sentence) => sentence.includes(needle) && !(ALLOW[rule.id]?.test(sentence) ?? false));
-      if (found) hits.push(`${rule.id} "${s}"`);
-    }
-  }
-  return hits;
-};
-
-const todoReason = 'waits for the rules branch to land docs/product/forbidden-claims.json (feat/sfa-v2-rules); the list is the assertion and this tree does not carry it';
+const todoReason = listMissing(LIST_PATH);
 
 test('the report half of the seller-visible surface carries no forbidden claim', { todo: todoReason }, () => {
   assert.ok(existsSync(LIST_PATH), `the claims list is not in this tree: ${LIST_PATH.pathname} - the sweep has nothing to assert against`);
