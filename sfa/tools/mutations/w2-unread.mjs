@@ -9,4 +9,7 @@ export default [
   { id: 956, m: ['W2 blank channel counted as a channel', 'src/ingest/series-holds.js', 'if (r.channel) ch.add(r.channel);', 'ch.add(r.channel || "");'] },
   { id: 957, m: ['final review 1: money findings on a SKU with identical repeated lines are no longer held', 'src/engine/index.js', 'if (dup.size) for (const f of findings)', 'if (false) for (const f of findings)'] },
   { id: 958, m: ['final review 1: the duplicate hold ignores the currency', 'src/engine/index.js', "dup.has(k + '|' + (f.currency ?? ''))); if (!sk.length) continue; const n", "dup.has(k + '|' + 'X')); if (!sk.length) continue; const n"] },
+  { id: 959, m: ['final review E: a D6 estimate with repeated identical lines stays estimate_only', 'src/gate/apply.js', "(state === 'estimate_only' && f.holds.some((h) => h.dupLines))", "(state === 'estimate_only' && false)"] },
+  { id: 960, m: ['final review A: rows with no order id are skipped by the duplicate hold', 'src/engine/index.js', "{ if (!x.sku || x.cls === 'unclassified' && !x.desc) continue; const k =", "{ if (!x.sku || !x.orderId || x.cls === 'unclassified' && !x.desc) continue; const k ="] },
+  { id: 961, m: ['final review QA D4: the duplicate hold code is not NEEDS_REVIEW', 'src/engine/index.js', "{ code: 'NEEDS_REVIEW', dupLines: true,", "{ code: 'INFO', dupLines: true,"] },
 ];
