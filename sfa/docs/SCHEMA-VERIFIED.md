@@ -45,3 +45,6 @@ CORRECTIONS TO THE W2 SPEC
 
 ## 3. Windows, rates, tier tables
 UNVERIFIED and therefore never constants: refund/claim windows (60 days vs 6 months vs 18 months in W2 sources), fuel/logistics surcharge rate (3.5% vs 4.1%), size-tier boundaries, referral-rate cards. The engine takes each as a seller input with a required source note, or does not run the rule that needs it.
+
+## Ingest status (2026-11-29, workstream B)
+Parsers now follow `docs/ws/b/INGEST-RULES.md`. Nothing in this file became verified by that change. Date formats (including `dd.mm.yyyy hh:mm:ss UTC`, grade B, one third party), the Windows-1252 fallback, and the amount-type/amount-description pair names remain UNVERIFIED practice and are reported (counted or flagged) whenever they are relied on. Full field table and source grades: `docs/research/amazon-report-formats.md`.

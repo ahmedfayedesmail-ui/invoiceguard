@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 2,
+  "schemaKind": "rate_table",
+  "id": "fr/storage-monthly",
+  "label": "Amazon.fr: FBA monthly storage fee",
+  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), page 21",
+  "sourceUrls": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+  ],
+  "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
+  "accessedOn": "2026-11-29",
+  "reviewedOn": "2026-11-29",
+  "validFrom": "2026-11-02",
+  "validTo": "2027-01-14",
+  "expiresOn": "2027-01-14",
+  "currency": "EUR",
+  "marketplacePattern": "amazon\\.fr",
+  "confidence": "high",
+  "rateTable": {
+    "unit": "EUR/m3/month",
+    "periods": {
+      "JanSep": "months 1-9",
+      "OctDec": "months 10-12"
+    },
+    "rates": {
+      "standard_size_clothing_accessories_eyewear_footwear_rucksacks_handbags": {
+        "JanSep": 19.99,
+        "OctDec": 29.23
+      },
+      "standard_size_all_other_categories": {
+        "JanSep": 27.54,
+        "OctDec": 52.2
+      },
+      "oversize": {
+        "JanSep": 21.78,
+        "OctDec": 34.49
+      },
+      "dangerous_goods_standard_size": {
+        "JanSep": 30.0,
+        "OctDec": 50.51
+      },
+      "dangerous_goods_oversize": {
+        "JanSep": 27.5,
+        "OctDec": 43.89
+      }
+    }
+  },
+  "notes": [
+    "Charged on the daily average volume stored in the calendar month, measured on the unit packaged for shipping. The settlement shows only the monthly amount; the daily volume is not in any settlement or Fee Preview file, so the fee cannot be recomputed from those files.",
+    "Columns for DE/FR/IT/ES/NL/PL/BE/IE share one set of euro rates on the card; this file is the same for each of DE, FR, IT, ES."
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: all 10 values in the FR row of the monthly storage table re-read by word position; zero differences.",
+    "caveat": "One Amazon document."
+  }
+}

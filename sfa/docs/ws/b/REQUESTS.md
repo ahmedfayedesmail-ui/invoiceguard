@@ -1,0 +1,10 @@
+# Requests from workstream B to shared-file owners
+
+1. Engine owner: `classify()` in the engine path still keys on description alone (any `FBA*` prefix becomes `fba_fee`) and Principal is hardcoded. `src/ingest/dictionary.js` exports `classifyPair(amountType, desc)` (exact pair, else `unclassified`) for the engine to use. Not changed by B.
+2. Engine owner: the engine should call `parseSettlement` from `src/ingest/index.js` (refuses over-cap files with `TOO_MANY_ROWS`/`TOO_LARGE`) and treat `ok:false` as a held state. `src/parse.js` truncates for legacy only. New stats fields to surface: `badDateTime`, `dayPrecisionRows`, `longLine`, `shiftedLines`, `quotedMultiline`, `strayQuote`, `unterminatedQuote`, `encoding`, `encodingGuessed`.
+3. Integration: `src/index.js` should export `detectReportType`, `parseDeclared` from `src/ingest/index.js`; `web/app.js` `parseDeclared` can be replaced by it. Declared-file cap and the 100 MB total across inputs are enforced by the caller (per-file caps are in the parsers).
+4. Architect: `src/data/report-schemas.js` stays where it is (not in the ownership table). Say if it should move.
+5. Engine/runtime owner: pass the decodeBytes result to parseSettlement as opts.decode (needed for ENCODING_JAPANESE refusal and encoding stats).
+6. Architect and `src/contracts/errors.js` owner: add the new report type names `reimbursements`, `inventory_ledger`, `customer_returns` (detected from schemas fba_reimbursements, ledger_detail, fba_customer_returns) to the closed type list and REPORT_TYPES. `fee_preview` is already there.
+7. Root `src/vidr.js` (outside my owned paths, edited on the parent's explicit request): added `recommendedInvoiceFormat`, `buyerEInvoiceAccountId` (raw, null when the column is absent) and `vidrChannelStats(text)`. Nothing may depend on them; the value sets are unobserved.
+8. Gap: the VIDR columns added to root `src/vidr.js` (recommendedInvoiceFormat, buyerEInvoiceAccountId, vidrChannelStats) have tests (test/b-ingest/vidr-channel.test.js) but no mutants, because the mutation runner refuses paths outside sfa/. Whoever owns src/vidr.js or the runner should decide how to cover it.

@@ -1,0 +1,64 @@
+// derive/coverage: what the run looked at, in counts a seller can read. Separates "checked and clean" from "not looked at".
+// Pure counting over rows the engine already holds. No rule is re-run and no rate or rule is assumed.
+// Seller-visible labels: what was examined, never what was found. No verdict words.
+export const RULE_LABELS = Object.freeze({
+  D1: 'Per-unit fee changes on one SKU', D2: 'Same-day fee changes across many SKUs', D3: 'Dimensions and weight, Fee Preview against your declared values',
+  D4: 'Charged fee against the Fee Preview estimate', D5: 'Referral rate at a similar price', D6: 'Surcharge recomputed from your inputs',
+  D7: 'Lines we could not classify or attribute', D8: 'Identical repeated lines', D9: 'Size tier crossing from a fee table you supplied',
+});
+// One fixed sentence per pack disposition. reason is never null: every entry in packs carries its sentence, written here, never composed by a consumer from the code.
+export const PACK_SENTENCES = Object.freeze({
+  selected: 'This fee table was used by the size tier check on the files in this run.',
+  valid_not_used: 'This fee table is valid for these files, but the check that reads it did not run (it needs a Fee Preview file and declared dimensions).',
+  out_of_period: 'This fee table does not cover the dates in these files, so it was not used.',
+  held: 'This fee table was not accepted (it is incomplete, or it does not match the marketplace or currency of these files), so it was not used.',
+  not_selected: 'A fee table was available but was not chosen for these files.',
+});
+const UNIT = {
+  D1: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D2: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D3: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D4: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D6: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D9: ['per-unit fee lines', (c, all) => all.filter((x) => x.cls === 'fba_fee' && /perunit/i.test(x.desc ?? '')).length],
+  D5: ['rows of the item-price class', (c, all) => all.filter((x) => x.cls === 'item_price').length],
+  D7: ['rows read', (c, all) => all.length],
+  D8: ['rows with an order id', (c, all) => all.filter((x) => x.orderId).length],
+};
+import { plainToken } from '../shared.js';
+export function buildCoverage(c, findings, stateOf = () => null) {
+  const { all, health } = c; const days = all.map((x) => x.day).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const skus = new Set(all.map((x) => x.sku).filter(Boolean));
+  const feeTypes = [...new Set(all.filter((x) => x.cls === 'fba_fee').map((x) => x.desc))].sort();
+  const classes = {}; for (const x of all) classes[x.cls ?? 'unclassified'] = (classes[x.cls ?? 'unclassified'] ?? 0) + 1;
+  const ran = new Set(health.rulesRun.map((r) => (typeof r === 'string' ? r : r.rule ?? r.id))); const notRan = new Map();
+  for (const n of health.rulesNotRun) for (const r of n.rules ?? [n.rule]) notRan.set(r, n.reason);
+  const perRule = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9'].map((rule) => {
+    const fs = findings.filter((f) => f.rule === rule); const u = UNIT[rule];
+    const row = { rule, label: RULE_LABELS[rule], ran: ran.has(rule), flagged: fs.length, flaggedByState: {} };
+    for (const f of fs) { const s = stateOf(f); row.flaggedByState[s] = (row.flaggedByState[s] ?? 0) + 1; }
+    if (row.ran && u) { row.examined = u[1](c, all); row.unit = u[0]; } else if (row.ran) { row.examined = null; row.unit = 'not counted for this rule'; }
+    if (!row.ran) row.reasonNotRun = notRan.get(rule) ?? 'not run';
+    // status carries the difference between "did not run" and "ran": not_run | flagged | nothing_flagged | nothing_to_examine. The sentence below never says "checked" or "ran" and never repeats the numbers; the consumer prints examined and flagged beside it.
+    row.status = !row.ran ? 'not_run' : fs.length > 0 ? 'flagged' : row.examined === 0 ? 'nothing_to_examine' : 'nothing_flagged';
+    row.cleanOrEmpty = row.status !== 'nothing_flagged' && row.status !== 'nothing_to_examine' ? null : rule === 'D5' ? 'nothing flagged. The referral category is not in a settlement file, so this rule can only hold a finding, never clear one' : rule === 'D7' ? (row.status === 'nothing_to_examine' ? 'no rows to read' : 'no unclassified lines among the rows read') : row.status === 'nothing_to_examine' ? 'nothing to examine' : 'nothing flagged';
+    return row;
+  });
+  const skipOf = (f) => { const s = f.skipped ?? {}; const total = (s.badAmount || 0) + (s.badDate || 0) + (s.ambiguousDate || 0) + (s.shortLine || 0) + (s.longLine || 0); return { file: f.file, ...s, total }; };
+  const rowsSkippedByFile = health.files.map(skipOf).filter((x) => x.total > 0);
+  return {
+    filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
+    rowsSkipped: rowsSkippedByFile.reduce((a, x) => a + x.total, 0), rowsSkippedByFile, // rows a file could not read, with reasons: no silent data loss
+    dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
+    distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
+    // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
+    // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.
+    run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false },
+    packs: (() => { const raw = c.input?.rulePack; if (raw == null || raw === '') return []; let id = null; try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; id = o?.id ? String(o.id).slice(0, 80) : null; } catch { /* unparseable: id stays null */ }
+      if (c.packV?.ok) { const used = (health.rulesRun ?? []).includes('D9'); return [{ id: id == null && !c.packV.pack.id ? null : plainToken(String(c.packV.pack.id || id), 'fee table 1'), label: 'Fee table you supplied', disposition: used ? 'selected' : 'valid_not_used', usedBy: used ? ['D9'] : [], validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, reason: PACK_SENTENCES[used ? 'selected' : 'valid_not_used'] }]; }
+      { const d = c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held'; return [{ id: id == null ? null : plainToken(id, 'fee table 1'), label: 'Fee table you supplied', disposition: d, usedBy: [], validFrom: null, validTo: null, reason: PACK_SENTENCES[d] }]; } })(),
+    // The packs this run actually reached: loaded, valid for the files' dates, and read by a rule that ran. A pack that was only held is not listed.
+    packsReached: c.packV?.ok && (health.rulesRun ?? []).includes('D9') ? [{ id: c.packV.pack.id, validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, usedBy: ['D9'] }] : [],
+    ...(c.packV?.ok && c.packV.pack.validFrom && c.packV.pack.validTo ? { rulesPeriod: { from: c.packV.pack.validFrom, to: c.packV.pack.validTo } } : {}),
+  };
+}

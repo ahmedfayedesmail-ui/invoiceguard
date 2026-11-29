@@ -1,0 +1,73 @@
+// Engine orchestration. Rules run in one fixed order; each rule returns its own findings, explained, unchecked and health lines,
+// merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
+import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList } from './shared.js';
+import { DICTIONARY_SOURCE } from '../dictionary.js';
+import { loadFiles } from './derive/load.js';
+import { deriveFeeLines } from './derive/fee-lines.js';
+import { deriveSteps } from './derive/steps.js';
+import { deriveGlobals } from './derive/globals.js';
+import { derivePreview } from './derive/preview.js';
+import { derivePack } from './derive/pack.js';
+import { buildCoverage } from './derive/coverage.js';
+import { runD1 } from './rules/d1-unit-fee-step.js';
+import { runD2 } from './rules/d2-global-change.js';
+import { runD4 } from './rules/d4-charged-vs-preview.js';
+import { runD3 } from './rules/d3-dimensions.js';
+import { runD9 } from './rules/d9-tier-crossing.js';
+import { runD5 } from './rules/d5-referral-rate.js';
+import { runD6 } from './rules/d6-surcharge.js';
+import { runD7 } from './rules/d7-unclassified.js';
+import { runD8 } from './rules/d8-duplicates.js';
+import { applyGate } from '../gate/apply.js';
+export { DEFAULTS, NOT_PROVE, RunMedian };
+
+/** Fixed rule order. Derived data blocks sit where the v1 code computed them, so output order is unchanged. */
+export const RULE_ORDER = ['D1', 'D2', 'D4', 'D3', 'D9', 'D5', 'D6', 'D7', 'D8'];
+
+function merge(c, res) {
+  c.findings.push(...res.findings); c.explained.push(...res.explained); c.unchecked.push(...res.unchecked);
+  for (const k of ['rulesRun', 'rulesNotRun', 'dataQuality', 'notes']) c.health[k].push(...res.health[k]);
+}
+
+export function runAudit(input = {}, userParams = {}, hooks = {}) {
+  // Progress goes out through hooks (third argument), never through params: the report embeds params and a function there breaks postMessage.
+  const emit = (o) => { try { if (typeof hooks?.onProgress === 'function') hooks.onProgress({ rulesTotal: RULE_ORDER.length, ...o }); } catch { /* a throwing hook never fails the run */ } };
+  let rulesDone = 0; const rules = (id, fn) => { emit({ stage: 'rules', rule: id, rulesDone }); merge(c, fn(c)); rulesDone++; emit({ stage: 'rules', rule: id, rulesDone }); };
+  if (input === null || typeof input !== 'object') input = {}; // runAudit(null) returns NO_INPUT, not a raw TypeError (F S-5)
+  const p = { ...DEFAULTS, ...userParams };
+  const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [], dataQuality: [] };
+  const findings = [], explained = [], unchecked = [];
+  if (input.declared != null && !Array.isArray(input.declared)) { input = { ...input, declared: undefined }; health.dataQuality.push('The declared dimensions were not a list, so they were ignored and the dimension check did not run.'); } // F S-5
+  const c = { input, p, health, findings, explained, unchecked };
+  emit({ stage: 'read', rulesDone: 0 });
+  Object.assign(c, loadFiles(c));
+  const { all, badFiles, unverifiedFiles } = c;
+  if (!all.length) return { ok: false, findings, explained, unchecked, health, params: p, error: health.rejected[0]?.error ?? 'NO_INPUT', message: health.rejected[0]?.message ?? 'No settlement file was given.' };
+
+  // Same settlement id in several files is normal (Amazon splits a settlement). Only repeated ORDER LINES make a duplicate upload.
+  if (c.overlap.length) { const t = 'Uploaded files ' + c.overlap.map((o) => `${o.files[0] + 1} and ${o.files[1] + 1} share ${o.shared} of ${o.of} order lines`).join('; ') + '. Findings were not run, so no row is counted twice.'; health.notes.push(t); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'Some of the same order lines appear in more than one uploaded file (' + t.replace(/\.$/, '') + '). Remove the copy and run again.' }; }
+
+  Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); Object.assign(c, deriveGlobals(c));
+  emit({ stage: 'prepare', rows: all.length, rowsTotal: all.length, rulesDone: 0 });
+  rules('D1', runD1); rules('D2', runD2);
+  Object.assign(c, derivePreview(c)); rules('D4', runD4);
+  Object.assign(c, derivePack(c)); rules('D3', runD3); rules('D9', runD9);
+  rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
+  emit({ stage: 'gate', rulesDone });
+
+  { // Finding ids must be unique. Two series of one SKU in different marketplaces or currencies can otherwise produce the same id; the id then names the currency and marketplace.
+    const seen = new Map(); for (const f of findings) seen.set(f.id, (seen.get(f.id) ?? 0) + 1);
+    const used = new Set(); for (const f of findings) { if (seen.get(f.id) > 1) { const base = `${f.id}:${f.currency ?? ''}:${f.marketplace ?? ''}`; let id = base, n = 2; while (used.has(id)) id = `${base}:${n++}`; f.id = id; } used.add(f.id); } }
+  for (const f of findings) { // see unlinkedReversals in derive/fee-lines.js: a positive fee line we could not link might reduce this figure
+    if (f.rule !== 'D1' && f.rule !== 'D4') continue;
+    const u = (c.unlinkedReversals ?? []).filter((x) => x.cur === (f.currency ?? '') && (!x.mkt || !f.marketplace || sameStore(x.mkt, f.marketplace)) && (!x.sku || x.sku === f.sku));
+    if (u.length) f.unlinkedReversals = { count: u.length, amount: r2(u.reduce((s, x) => s + x.amount, 0)), refs: u.slice(0, 10).map((x) => ({ file: x.file, line: x.line, amount: x.amount })) };
+  }
+  const { totalsByCurrency, totals } = applyGate(c);
+  health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: plainList(c.mkts, 'marketplace'), currencies: plainList(c.curs, 'currency') };
+  const coverage = buildCoverage(c, findings, (f) => f.claimState); health.coverage = { ...health.coverage, ...coverage };
+  const filesNotRead = health.rejected.filter((x) => x.file != null).map((x) => ({ file: x.file, error: x.error })); const filesAudited = health.files.map((x) => x.file);
+  // Rows a parsed file could not read are lost data too: counted per file with reasons, and they make the run partial.
+  const { rowsSkipped, rowsSkippedByFile } = coverage; // computed once, in buildCoverage
+  return { ok: true, partial: filesNotRead.length > 0 || rowsSkipped > 0, rowsSkipped, rowsSkippedByFile, blindSpots: health.blindSpots, encodings: health.encodings ?? [], ingestSummary: health.ingest ?? [], filesAudited, filesNotRead, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, coverage, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totals, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
+}

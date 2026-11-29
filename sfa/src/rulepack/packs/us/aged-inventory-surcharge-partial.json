@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "schemaKind": "rate_table",
+  "id": "us/aged-inventory-surcharge-partial",
+  "label": "Amazon US: aged inventory surcharge, effective January 2026 (all eight age bands)",
+  "marketplacePattern": "amazon\\.com",
+  "currency": "USD",
+  "source": "https://sellercentral.amazon.com/help/hub/reference/external/G201411300?mons_sel_locale=zh_CN (Amazon \"2026 US referral and FBA fee changes summary\", Chinese-language version, effective 2026-01-15) ; all eight bands: Amazon Seller Forums post by Amazon staff (account Angie_Amazon), dated 2026-02-09",
+  "sourceUrls": [
+    "https://sellercentral.amazon.com/help/hub/reference/external/G201411300?mons_sel_locale=zh_CN",
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/f3fa3211-820b-4e2e-a023-158a9cf55f99",
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/85f60e98-f93c-48fe-bee7-07917616f827"
+  ],
+  "publishedOn": "2025-10-15 (letter)",
+  "accessedOn": "2026-11-29",
+  "reviewedOn": "2026-11-29",
+  "validFrom": "2026-01-15",
+  "validTo": null,
+  "expiresOn": "2027-02-28",
+  "confidence": "medium: top two bands verified twice; lower six bands single-source (staff forum post)",
+  "rateTable": {
+    "unit": "USD per cubic foot per month (unit minimum where stated)",
+    "ageDays": [
+      {
+        "from": 181,
+        "to": 210,
+        "perCubicFoot": 0.5,
+        "excludes": "clothing, shoes, bags, jewelry, watches"
+      },
+      {
+        "from": 211,
+        "to": 240,
+        "perCubicFoot": 1.0,
+        "excludes": "clothing, shoes, bags, jewelry, watches"
+      },
+      {
+        "from": 241,
+        "to": 270,
+        "perCubicFoot": 1.5,
+        "excludes": "clothing, shoes, bags, jewelry, watches"
+      },
+      {
+        "from": 271,
+        "to": 300,
+        "perCubicFoot": 5.45
+      },
+      {
+        "from": 301,
+        "to": 330,
+        "perCubicFoot": 5.7
+      },
+      {
+        "from": 331,
+        "to": 365,
+        "perCubicFoot": 5.9
+      },
+      {
+        "from": 366,
+        "to": 455,
+        "perCubicFoot": 6.9,
+        "perUnit": 0.3,
+        "rule": "whichever is greater"
+      },
+      {
+        "from": 456,
+        "to": null,
+        "perCubicFoot": 7.9,
+        "perUnit": 0.35,
+        "rule": "whichever is greater"
+      }
+    ]
+  },
+  "notes": [
+    "Bands 366-455 and 456+ days: the translated 2026 changes page and the Amazon staff forum post agree (6.90 per cubic foot or 0.30 per unit; 7.90 or 0.35, whichever is greater).",
+    "Bands 181-365 days: Amazon staff forum post only (2026-02-09). It says effective January 16, 2026; the changes page says January 15, 2026 for fee changes generally. Do not rely on a one-day boundary.",
+    "Assessed monthly on the 15th and charged between the 18th and 22nd (same post).",
+    "The Seller Central English help page excerpt still shows an older table and is not used."
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_for_top_two_bands",
+    "readings": 2,
+    "independentSources": 2,
+    "checkedAt": "Bands 366-455 and 456+: translated 2026 changes page (G201411300) and the staff forum post 85f60e98. Bands 181-365: forum post only.",
+    "caveat": "The forum post is Amazon-staff authored but is a community post, not a help page.",
+    "perItem": {
+      "181-210": "single_source",
+      "211-240": "single_source",
+      "241-270": "single_source",
+      "271-300": "single_source",
+      "301-330": "single_source",
+      "331-365": "single_source",
+      "366-455": "verified_twice",
+      "456+": "verified_twice"
+    }
+  }
+}

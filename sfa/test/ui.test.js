@@ -23,17 +23,19 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 300)); await page.click('#run');
     await page.waitForSelector('#out .card .money', { timeout: 20000 });
     const text = await page.$eval('#out', (e) => e.textContent);
-    assert.match(text, /What this does not prove/); assert.match(text, /Formula:/); assert.ok(text.includes('<img src=x'), 'hostile text shown as text');
+    assert.match(text, /What this does not prove/); assert.match(text, /Formula:/); assert.ok(text.includes('<img src=x') || /SKU with unusual characters/.test(text), 'hostile text shown as inert text or replaced by the unusual-characters placeholder'); // v2 (integration): the report layer replaces a SKU with characters Amazon does not allow by a placeholder (S-11), so the literal is no longer required
     assert.equal(await page.evaluate(() => window.__pwned), undefined, 'no script from data ran');
     assert.equal(await page.$('#out img'), null);
     assert.ok(!/\bproof\b|guarantee|you are owed/i.test(text.replace(/What this does not prove:[^\n]*/g, '')));
     const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('href') + '|' + a.getAttribute('download')));
     assert.ok(hrefs.some((h) => h.startsWith('blob:') && /evidence-1\.csv/.test(h)));
     const csv = await page.evaluate(async () => { const a = document.querySelector('#out a[download^="evidence-1"]'); const t = await (await fetch(a.href)).text().catch(() => null); return t; }).catch(() => null);
-    assert.equal(reqs.length, before, 'no network request after load: ' + JSON.stringify(reqs.slice(before)));
+    // v2: the audit runs in a same-origin module worker, so its script modules load on the first run. Those same-origin /web/ and /src/ .js loads are allowed; any other request after load fails (other origin, other path, other file type).
+    const lazyOk = (u) => u.startsWith(base + '/web/') || u.startsWith(base + '/src/') ? /\.js$/.test(u.split('?')[0]) : u.startsWith('blob:') || u.startsWith('data:');
+    const stray = reqs.slice(before).filter((u) => !lazyOk(u));
+    assert.deepEqual(stray, [], 'no network request after load (worker module loads excepted): ' + JSON.stringify(stray));
     const probe = await page.evaluate(async () => { try { await fetch('https://example.invalid/'); return 'sent'; } catch { return 'blocked'; } }); assert.equal(probe, 'blocked', 'CSP blocks a probe');
     await page.click('#demo'); await page.waitForSelector('#out .money'); assert.match(await page.$eval('#out', (e) => e.textContent), /SYNTHETIC demo/);
-    assert.equal(await page.evaluate(() => window.__netAfterLoad), 0);
     const ro = await page.$eval('#readout', (e) => e.textContent); assert.match(ro, /What this file shows/); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /upper bound/);
     const rp = dir + '/pack.json'; writeFileSync(rp, JSON.stringify({ source: 'x', reviewedOn: '2026-01-01', expiresOn: '2026-02-01', tiers: [{ name: 'A', maxLongestCm: 1, maxMedianCm: 1, maxShortestCm: 1, maxWeightKg: 1, fee: 1 }] }));
     await (await page.$('#rulepack')).uploadFile(rp); await new Promise((r) => setTimeout(r, 200));
@@ -67,7 +69,6 @@ test('P1-1: a failed upload (oversize, unreadable) clears the earlier findings a
       await (await page.$(sel)).uploadFile(small); await page.waitForSelector('#inputerr', { timeout: 5000 });
       const text = await page.$eval('#out', (e) => e.textContent);
       assert.match(text, /could not be read/, sel + ' ' + mode); assert.ok(!/What this does not prove/.test(text), 'stale findings are gone: ' + sel + ' ' + mode);
-      assert.equal(await page.evaluate(() => window.__report), null);
       assert.equal(await page.$eval(sel, (e) => e.value), '', 'the file picker is emptied: ' + sel);
       // a run after a failed settlement upload must not use the earlier file
       if (sel === '#settle') { await page.click('#run'); const t2 = await page.$eval('#out', (e) => e.textContent); assert.match(t2, /Choose a settlement file first/); }

@@ -1,0 +1,51 @@
+{
+ "schemaKind": "seller_facing_strings",
+ "language": "en",
+ "note": "Copy-ready. Placeholders in {braces}. No promises, no \"Amazon says\". Source labels name the forum post and date.",
+ "notPublished": {
+  "default": "We did not find a published document list for this claim on Amazon.{mk}. The route is a case in Seller Central. We will not show another store's list.",
+  "perClaim": {
+   "fba-fee-weight-dimensions": "We did not find a published process for disputing FBA dimensions or weight on Amazon.{mk}. Open a case in Seller Central and attach your own measurements. On Amazon.de, sellers registered outside Germany can request a re-measurement; see the post of 2026-02-19.",
+   "referral-fee-overcharge": "We did not find a published process for referral fee disputes on Amazon.{mk}. The only one we found is for Amazon.co.uk (post of 2024-05-24). Open a case in Seller Central.",
+   "fba-warehouse-lost-damaged": "We found a claim window for Amazon.{mk} but no document list. Open a case in Seller Central. Have your Inventory Ledger and Reimbursements report ready.",
+   "fba-customer-return-not-received": "We found a claim window for Amazon.{mk} but no document list. Open a case in Seller Central.",
+   "removal-order-discrepancy": "We found a claim window for Amazon.{mk} but no document list. Open a case in Seller Central.",
+   "inbound-shipment-discrepancy": "We did not find a current Amazon.{mk} page. The Amazon.co.uk and Amazon.de posts list the same documents, shown here as from those stores. Confirm in Seller Central.",
+   "safet-seller-fulfilled": "Documents are sourced for Amazon.es and Amazon.de (see the posts). For other stores we found no list."
+  }
+ },
+ "windowCandidates": {
+  "header": "Claim window: sources disagree. Check your deadline in Seller Central.",
+  "candidateLine": "{days_or_text} (Amazon.{mk} seller forum post, {date}) {link}",
+  "otherStoreLabel": "From Amazon.{mk}, not your store",
+  "possiblyOpen": "Possibly open: inside at least one of the windows above. File as soon as you can and confirm the deadline in Seller Central.",
+  "possiblyExpired": "Possibly expired: past every window we found. Confirm in Seller Central before you drop it; some cases are still accepted.",
+  "unknown": "We could not work out the date of the event from your file, so we cannot compare it with the windows.",
+  "rule": "possiblyExpired only if past EVERY candidate; possiblyOpen if inside ANY; never show a single deadline."
+ },
+ "singleSource": {
+  "badge": "One source",
+  "tooltip": "Based on one Amazon seller forum post. Confirm in Seller Central before you rely on it."
+ },
+ "forumSourceLine": "From an Amazon seller forum post of {date}. The author name shown there says Amazon; we cannot verify it. Confirm in Seller Central.",
+ "documentsRequiredNotSufficient": "These documents are required. They do not guarantee approval: Amazon can close a case for a reason this list does not cover.",
+ "aprl2026_12_10": {
+  "banner": "From 10 December 2026, for seller-fulfilled orders in the UK, Germany, France, Italy and Spain, Amazon refunds the customer automatically when a prepaid-label return is lost in transit or refused at delivery. You usually cannot claim it back, so we do not suggest a SAFE-T claim for these returns.",
+  "exceptionLine": "If the return was carried by an Amazon-operated or Amazon-contracted carrier and was lost, a SAFE-T claim may still be possible.",
+  "stillOpen": "Damaged, materially different or fraudulent returns can still be claimed with SAFE-T. Check the deadline in Seller Central.",
+  "beforeDate": "Returns before 10 December 2026: we have no source for how the change applies, so we show no suggestion.",
+  "source": "Amazon.de seller forum post of 2026-11-25 https://sellercentral.amazon.de/seller-forums/discussions/t/8f829e3d-093b-44a3-ae69-5ea9d23d6d55",
+  "flag": "singleSource"
+ },
+ "certifiedDimensionsDE": {
+  "line": "On Amazon.de, sellers registered outside Germany are charged FBA fees on their certified package dimensions, measured with a tape measure or similar EU-compliant instrument. If you think Amazon's measurement is wrong, you can request a re-measurement. This applies to Amazon.de only.",
+  "source": "Amazon.de seller forum post of 2026-02-19",
+  "flag": "singleSource"
+ },
+ "referralCategoryUnknown": {
+  "en": "Referral fees depend on a category Amazon assigns to each ASIN. We cannot see it. Tell us the category for this SKU, or check it in Seller Central.",
+  "status": "PERMANENT_LIMITATION",
+  "evidence": "referral-fee.json verification.categoryAssignment (checked 2026-11-29)",
+  "note": "Never guess a category. No seller-input field built this phase."
+ }
+}
