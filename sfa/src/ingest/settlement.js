@@ -10,6 +10,9 @@ export { parseLoose } from './numbers.js';
 
 export const SETTLEMENT_COLUMNS = ['settlement-id', 'settlement-start-date', 'settlement-end-date', 'deposit-date', 'total-amount', 'currency', 'transaction-type', 'order-id', 'merchant-order-id', 'adjustment-id', 'shipment-id', 'marketplace-name', 'amount-type', 'amount-description', 'amount', 'fulfillment-id', 'posted-date', 'posted-date-time', 'order-item-code', 'merchant-order-item-id', 'merchant-adjustment-item-id', 'sku', 'quantity-purchased', 'promotion-id'];
 const NEEDED = ['amount-type', 'amount-description', 'amount'];
+// Without these two a refund cannot be told from an order (transaction-type) and lines cannot be grouped by order (order-id). Missing => refused by default
+// (error MISSING_CONTEXT_COLUMNS, named columns). opts.allowMissingContext:true returns the file with result.gaps for a caller that holds it for review.
+export const CONTEXT_COLUMNS = ['transaction-type', 'order-id'];
 const V1_MARKERS = ['price-type', 'item-related-fee-type', 'item-related-fee-amount', 'price-amount', 'order-fee-type'];
 // Declared budget (performance workstream): 500k data rows and 100 MB per file. Over the cap the file is REFUSED (held), never half-processed.
 export const LIMITS = { maxBytes: 100e6, maxRows: 500_000, maxFieldLen: 500 };
@@ -49,6 +52,9 @@ export function parseSettlement(text, opts = {}) {
   const idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
   const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
   if (missingNeeded.length) return { ok: false, error: 'MISSING_COLUMNS', message: 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', missing: missingNeeded };
+  const missingContext = CONTEXT_COLUMNS.filter((c) => idx[c] < 0);
+  if (missingContext.length && !opts.allowMissingContext) return { ok: false, error: 'MISSING_CONTEXT_COLUMNS', missing: missingContext, message: 'The settlement file has no ' + missingContext.join(' and no ') + ' column. Without ' + (missingContext.includes('transaction-type') ? 'transaction-type, refunds cannot be told apart from orders' : 'order-id, lines cannot be grouped by order') + ', so the amounts cannot be checked reliably. The file was not read. Use the settlement report as downloaded, with all 24 columns.' };
+  const gaps = missingContext.map((c) => ({ code: 'MISSING_COLUMN_' + c.toUpperCase().replace(/-/g, '_'), column: c, effect: c === 'transaction-type' ? 'refunds_not_distinguishable' : 'orders_not_groupable', severity: 'needs_review' }));
   const missingOptional = SETTLEMENT_COLUMNS.filter((c) => idx[c] < 0);
   const unknownColumns = header.filter((h) => h && !SETTLEMENT_COLUMNS.includes(h));
   const g = (cells, c) => { const i = idx[c]; if (i < 0) return ''; const v = cells[i] ?? ''; return v.length > lim.maxFieldLen ? v.slice(0, lim.maxFieldLen) : v; };
@@ -67,7 +73,7 @@ export function parseSettlement(text, opts = {}) {
   const conv = detectConvention(amountsRaw);
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
   const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
-    quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
+    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
   const summaries = [];
   const needIx = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
   for (let i = 1; i < end; i++) {
@@ -95,6 +101,7 @@ export function parseSettlement(text, opts = {}) {
   if (stats.longLine) notes.push(`${stats.longLine} line(s) had more columns than the header (a tab inside a field or a damaged line). They were NOT read, because every column after the extra one would be shifted. First lines: ${stats.shiftedLines.slice(0, 10).join(', ')}.`);
   if (stats.badDateTime) notes.push(`${stats.badDateTime} row(s) had a posted-date-time that could not be read. ${stats.dayPrecisionRows ? 'The posted-date (day only) was used for ' + stats.dayPrecisionRows + ' of them, so their time of day is unknown.' : ''}`.trim());
   if (stats.unterminatedQuote || stats.strayQuote) notes.push(`${stats.unterminatedQuote + stats.strayQuote} field(s) contained a quote mark that did not close properly. They were read as plain text.`);
+  if (stats.oddLineEnd) notes.push(`${stats.oddLineEnd} line end(s) had more than one carriage return before the line feed (CR CR LF). Each was read as ONE line end, so line numbers match the lines a spreadsheet shows.`);
   if (stats.quotedMultiline) notes.push(`${stats.quotedMultiline} record(s) contain a line break inside a quoted field. Line numbers are the physical line where each record starts.`);
   if (stats.encodingIssueCodes.includes('UTF16_NO_BOM')) notes.push('The file has no byte order mark. It was detected as ' + stats.encoding + ' and decoded that way; the encoding was detected, not declared by the file.');
   if (stats.encodingGuessed) notes.push(`The text encoding was guessed (${stats.encoding}). SKUs with non-ASCII characters are not trusted for matching.`);
@@ -117,6 +124,6 @@ export function parseSettlement(text, opts = {}) {
   if (drop.size) { const kept = rows.filter((_, ix) => !drop.has(ix)); rows.length = 0; rows.push(...kept); }
   stats.used = rows.length;
   if (!rows.length) return { ok: false, error: 'NO_ROWS', message: 'The file has a header but no readable fee or price lines.' };
-  return { ok: true, rows, stats, summaries, reconcile, notes, missingOptional, convention: conv };
+  return { ok: true, rows, stats, summaries, reconcile, notes, missingOptional, gaps, convention: conv };
 }
 
