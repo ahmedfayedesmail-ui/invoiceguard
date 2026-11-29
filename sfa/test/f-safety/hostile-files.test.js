@@ -50,8 +50,15 @@ timed('S3.7 mixed and wrong encodings: UTF-16 LE/BE with BOM, UTF-16 without BOM
   const t = g.files[0]; const le = new Uint8Array(2 + t.length * 2); le.set([0xff, 0xfe]); for (let i = 0; i < t.length; i++) { le[2 + 2 * i] = t.charCodeAt(i) & 255; le[3 + 2 * i] = t.charCodeAt(i) >> 8; }
   const r1 = parseSettlement(decodeBytes(le).text); assert.equal(r1.ok, true);
   const be = new Uint8Array(2 + t.length * 2); be.set([0xfe, 0xff]); for (let i = 0; i < t.length; i++) { be[2 + 2 * i] = t.charCodeAt(i) >> 8; be[3 + 2 * i] = t.charCodeAt(i) & 255; } assert.equal(parseSettlement(decodeBytes(be).text).ok, true);
-  const nobom = new Uint8Array(t.length * 2); for (let i = 0; i < t.length; i++) nobom[2 * i] = t.charCodeAt(i); const r2 = parseSettlement(decodeBytes(nobom).text); assert.equal(r2.ok, false); assert.equal(r2.error, 'ENCODING');
-  const latin = Uint8Array.from(Buffer.from(t.replace('SYN-SKU-002', 'SKU-\u00e9\u00fc'), 'latin1')); const r3 = runAudit({ settlements: [decodeBytes(latin).text] }); okOrPlainError(r3); if (r3.ok) assert.ok(r3.health.dataQuality.some((d) => /could not be decoded/.test(d)), 'latin-1 bytes not flagged');
+  // Decided with Main (08:02): BOM-less UTF-16 is auto-decoded. That is allowed only when the decode is clean, the note says the encoding was detected and not declared, and no replacement character appears silently.
+  // On a branch whose decodeBytes has no issue list yet (before workstream B merges) a refusal with ENCODING is still the accepted behaviour.
+  const nobom = new Uint8Array(t.length * 2); for (let i = 0; i < t.length; i++) nobom[2 * i] = t.charCodeAt(i); const d2 = decodeBytes(nobom); const r2 = parseSettlement(d2.text);
+  if (Array.isArray(d2.issues)) { assert.equal(d2.text, t, 'BOM-less UTF-16 did not decode to the original text'); assert.equal(d2.replacementChars, 0, 'replacement characters'); assert.equal(d2.guessed, true, 'a detected encoding must be marked as guessed'); assert.ok(d2.issues.some((x) => x.code === 'UTF16_NO_BOM' && /detect|looks like|no byte order/i.test(x.message)), 'no note that the encoding was detected, not declared'); assert.ok(!d2.text.includes('\ufffd')); assert.equal(r2.ok, true); }
+  else { assert.equal(r2.ok, false); assert.equal(r2.error, 'ENCODING'); }
+  const latin = Uint8Array.from(Buffer.from(t.replace('SYN-SKU-002', 'SKU-\u00e9\u00fc'), 'latin1')); const d3 = decodeBytes(latin); const r3 = runAudit({ settlements: [d3.text] }); okOrPlainError(r3);
+  // Same rule as BOM-less UTF-16: a clean fallback decode is fine when it is marked as a guess with a note and has no replacement characters. Before B merges the old decoder must flag it in dataQuality.
+  if (Array.isArray(d3.issues)) { assert.ok(d3.text.includes('SKU-\u00e9\u00fc'), 'Latin-1 text was not recovered'); assert.equal(d3.replacementChars, 0); assert.equal(d3.guessed, true); assert.ok(d3.issues.some((x) => x.code === 'ENCODING_FALLBACK_1252'), 'no note that the encoding was guessed'); }
+  else if (r3.ok) assert.ok(r3.health.dataQuality.some((d) => /could not be decoded/.test(d)), 'latin-1 bytes not flagged');
   okOrPlainError(runAudit({ settlements: [t.replace('SYN-SKU-002', 'A\ud800B') + '\ufeff' + t.slice(0, 200)] }));
 });
 
@@ -98,4 +105,14 @@ test('S3.16 [BUG S-6b, low] several files that are each under the per-file limit
   assert.ok(big.length < LIMITS.maxBytes);
   const r = runAudit({ settlements: [big, big, big, big] });
   assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE', 'got ' + r.error); plain(r.message);
+});
+
+// S3.17: the note that an encoding was detected or guessed must reach report.dataQuality by code (Main, 08:04: A wires decodeBytes().issues into the report; test by code name, not prose).
+test('S3.17 a detected or guessed encoding reaches report.dataQuality by code (ENCODING_DETECTED_UTF16, ENCODING_FALLBACK_1252)', { todo: 'waits for A to pass decodeBytes().issues through runAudit(opts.decode) into report.dataQuality; the opts.decode shape is taken from Main\'s message and may change' }, () => {
+  const t = g.files[0]; const nobom = new Uint8Array(t.length * 2); for (let i = 0; i < t.length; i++) nobom[2 * i] = t.charCodeAt(i);
+  const latin = Uint8Array.from(Buffer.from(t.replace('SYN-SKU-002', 'SKU-\u00e9\u00fc'), 'latin1'));
+  for (const [bytes, code] of [[nobom, 'ENCODING_DETECTED_UTF16'], [latin, 'ENCODING_FALLBACK_1252']]) {
+    const d = decodeBytes(bytes); const r = runAudit({ settlements: [d.text], decode: [d] });
+    assert.ok(r.dataQuality.some((x) => (typeof x === 'string' ? x.includes(code) : x?.code === code)), code + ' is not in report.dataQuality');
+  }
 });
