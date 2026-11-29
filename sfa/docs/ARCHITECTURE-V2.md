@@ -113,13 +113,23 @@ Rules: a tier has exactly one of `fee` or `feeBands`. Bands are ascending and co
 Lookup (the only fee lookup in the codebase): `lookupFee(pack, sidesCm, weightKg) -> {ok:true, tier, band|null, fee, basis:'tier_fee'|'band_fee'|'band_fee_plus_steps'} | {ok:false, reason}`. Outside all tiers or all bands is `ok:false` with a plain reason, never a nearest guess. `tierOf` stays for tier-only use.
 Consumers: D9 compares `lookupFee` for Fee Preview dimensions against declared dimensions; result is always `estimate_only`. The UI shows pack id, source, reviewedOn, expiresOn and the tier and band used. Proposals from the rules workstream (`docs/research/rulepack-schema-proposal.md`) are reconciled to this shape by Integration at merge; the schema changes only through this section.
 
+
+### 2.7a Amendments to 2.7 (decided 2026-11-29, binding)
+The pack stays declarative and sourced. The engine, not the pack, resolves weight and pack selection.
+1. **Documentary keys** are accepted and ignored by the numbers: `validFrom, validTo, publishedOn, accessedOn, sourceUrls, confidence, feeType, notes, schemaKind`. Unknown other keys are ignored with a validator note, never held, never used in a calculation. Numeric fields stay strictly validated.
+2. **Validity window**: optional `validFrom` (YYYY-MM-DD). The pack is held when `asOf < validFrom` or `asOf > expiresOn` (or `validTo` when present and earlier). Peak and non-peak packs are separate packs with separate windows.
+3. **Base plus step** ("base for first 100 g, then a step"): a band may carry `perExtra: {stepWeight, fee, startsAfter?}`; `startsAfter` defaults to the band's `overWeight`. Fee = band fee + fee x ceil((w - startsAfter) / stepWeight) for w above `startsAfter`.
+4. **Oversize / dimensional weight**: the tier is chosen by unit weight; the price is looked up by `pricingWeightKg`. `lookupFee(pack, sidesCm, unitWeightKg, {pricingWeightKg?})`. The engine computes `pricingWeightKg = max(unit, dimensional)` only when the pack gives a sourced `dimWeightDivisor` for that tier; an oversize tier without one is held with a reason. No divisor is built in.
+5. **Pack selection**: a pack carries `appliesTo: {marketplacePattern, programme?, category?, priceMin?, priceMax?, cep?}`. Input may be `rulePack` (one) or `rulePacks` (many). `selectPack(packs, {marketplace, asOf, programme, price, category, cep}) -> {ok:true, pack} | {ok:false, reason, candidates}`. Zero or more than one match is held (`AMBIGUOUS_MATCH`, `needs_review`) and the UI asks the seller to pick; the engine never picks between two.
+6. **No verified table, no check**: for a marketplace with no loaded valid pack (today: US tiers) D9 returns held with reason `NEEDS_TABLE`, listed in `unchecked`/`rulesNotRun`, never skipped silently.
+
 ### 2.8 Report-type detection
 `ingest/detect.js`: `detectReportType(bytesOrText) -> { type, confidence, encoding, delimiter, header:string[], missing:string[], message }`.
 `type` (closed set): `settlement_v2`, `fee_preview`, `declared_dimensions`, `rulepack_json`, `settlement_v1_removed`, `settlement_xml_removed`, `unknown`.
-`confidence`: `certain` (all required columns for that type found), `probable` (some required columns found, or two types match), `none`. Detection reads the header and first 4 KB only, never the file name, never the whole file. `probable` and `unknown` are the "needs human review" case: the page asks the seller which slot the file belongs to and does not auto-run. `*_removed` types carry the migration message. The web layer routes a dropped file to a slot from this result; parsers still validate independently.
+`confidence`: `certain` (all required columns for that type found), `probable` (some required columns found, or two types match), `none`. Detection reads the header and first 4 KB only, never the file name, never the whole file. `probable` and `unknown` are the "needs human review" case: the page asks the seller which slot the file belongs to and does not auto-run. `*_removed` types carry the migration message. The web layer routes a dropped file to a slot from this result; parsers still validate independently. The schema table in `src/data/report-schemas.js` (B) is the source for required columns, per-field provenance and the hold/warn/refuse decision of each report type.
 
 ### 2.9 Per-row provenance
-Every number the report shows traces to source lines. `Ref = { source:'settlement'|'fee_preview'|'declared'|'rulepack', file:int, fileName:string, line:int }`; `file` is the 0-based index in the input list, `line` the 1-based physical line in that file (v1 refs have only `file`, `line`; `source` defaults to `settlement`, `fileName` is added in v2 by the engine). `Row` carries `file` and `line`. A `Finding.refs` lists the lines its money is computed from (capped, with `refsTotal`, `refsTruncated`). A derived value (a level, a median, a rate) cites the refs of the rows it came from and its `formula` text names them. Exports quote the original line verbatim next to its Ref. Parsers never renumber lines (blank and summary lines keep their numbers).
+Every number the report shows traces to source lines. `Ref = { source:'settlement'|'fee_preview'|'declared'|'rulepack', file:int, fileName:string, line:int }`; `file` is the 0-based index in the input list, `line` the 1-based physical line in that file (v1 refs have only `file`, `line`; `source` defaults to `settlement`, `fileName` is added in v2 by the engine). `Row` carries `file` and `line`. A `Finding.refs` lists the lines its money is computed from (capped, with `refsTotal`, `refsTruncated`). A derived value (a level, a median, a rate) cites the refs of the rows it came from and its `formula` text names them. Exports quote the original line verbatim next to its Ref. Parsers never renumber lines (blank and summary lines keep their numbers). v1 `refList` in the engine stamps one file index on every row; v2 must use each row's own `file` (fix owned by A, test required).
 
 ### 2.10 Hold, not-claimable and needs-review states (three levels)
 | level | where it shows | shape |
@@ -154,7 +164,7 @@ Pure functions in `report/`, deterministic: they take a `generatedAt` argument a
 
 Every path under `sfa/` has exactly one owner. A workstream edits only its own paths. A needed change in another path goes in `docs/ws/<ws>/REQUESTS.md` (the requester's own file); the owner or Integration applies it. Only Integration merges.
 
-Workstreams: **I** Integration, **A** Engine and rules, **B** Ingest and parsing, **C** Runtime and performance, **D** Report and evidence, **E** Web UI/UX, **F** Safety, gate, rule pack and mutation, **G** Data, eval and quality corpus, **H** Docs, methodology and README.
+Workstreams: **I** Integration, **A** Engine, rules and gate, **B** Ingest and parsing, **C** Runtime and performance, **D** Report and evidence, **E** Web UI/UX, **F** Safety, rulepack loader/validator and mutation runner, **G** Data, eval and quality corpus, **H** Docs, methodology and README, **R** Rules data (sourced packs) and research.
 
 | Path | Owner | Notes |
 |---|---|---|
@@ -162,9 +172,12 @@ Workstreams: **I** Integration, **A** Engine and rules, **B** Ingest and parsing
 | `src/contracts/**` | I | types, error codes and reason codes, `currency.js`, validator, `rulepack-v2.md` |
 | `src/ingest/**` | B | parsers, decode, `detect.js`, dictionary (`dictionary.js` moves here) |
 | `src/engine/**` (incl. `rules/`, `derive/`) | A | |
-| `src/gate/**` | F | claimability and totals |
+| `src/gate/**` | A | claimability and totals; rules and gate are one honesty surface, split by one hand |
 | `src/safety/**` | F | safePattern, sanitize, limits |
-| `src/rulepack/**` | F | validate, `lookupFee`, tierOf; implements section 2.7 |
+| `src/rulepack/*.js` (loader, validator, `lookupFee`, `selectPack`) | F | implements section 2.7 |
+| `src/rulepack/packs/**` | R | sourced pack DATA only (rules workstream) |
+| `src/data/report-schemas.js`, `docs/research/amazon-report-formats.md` | B | report formats, per-field provenance, hold/warn/refuse table; feeds `ingest/detect.js` |
+| `docs/research/**` (all other files) | R | |
 | `src/report/**` | D | includes `zip.js`, bundle, evidence (section 2.12) |
 | `src/runtime/**` | C | |
 | `src/engine.js` (legacy facade) | A | re-export only |
@@ -182,7 +195,8 @@ Workstreams: **I** Integration, **A** Engine and rules, **B** Ingest and parsing
 | `tools/mutations/a-engine.mjs` | A | mutation manifest, anchors for A's code |
 | `tools/mutations/b-ingest.mjs` | B | |
 | `tools/mutations/d-report.mjs` | D | |
-| `tools/mutations/f-safety.mjs` | F | gate, safety, rulepack |
+| `tools/mutations/f-safety.mjs` | F | safety, rulepack loader |
+| `tools/mutations/a-gate.mjs` | A | gate anchors (create when gate moves) |
 | `tools/mutations/c-runtime.mjs`, `e-web.mjs` | C, E | |
 | `tools/bench/**` | C | |
 | `tools/check-no-network.mjs` | F | static scan for network APIs and CSP |
@@ -197,7 +211,7 @@ Workstreams: **I** Integration, **A** Engine and rules, **B** Ingest and parsing
 | `test/*.test.js` (v1 files) | I | frozen legacy; edited only by Integration when a move forces an import change |
 | `test/contracts/**`, `test/integration/**` | I | cross-module and golden-master tests |
 | `docs/ARCHITECTURE-V2.md`, `docs/PROGRESS.md`, `docs/integration/**` | I | |
-| `docs/ws/a/**` ... `docs/ws/h/**` | A..H each own letter | notes, requests, change logs |
+| `docs/ws/a/**` ... `docs/ws/h/**`, `docs/ws/r/**` | each owns its letter | notes, requests, change logs |
 | `docs/SPEC-ADJUSTMENTS.md` | A | |
 | `docs/SCHEMA-VERIFIED.md` | B | source list for dictionary and columns |
 | `docs/EVAL-RESULTS.md`, `docs/EVAL-RESULTS-NOISY.md` | G | |

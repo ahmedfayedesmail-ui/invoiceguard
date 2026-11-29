@@ -114,7 +114,9 @@ test('scale: 100k+ rows run within the time budget and memory stays bounded', ()
 
 test('no network, storage or eval in shipped sfa source', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
-  for (const f of readdirSync(new URL('../src/', import.meta.url))) { const t = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'); for (const bad of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /localStorage|sessionStorage|indexedDB|document\.cookie/, /\beval\s*\(/, /new Function/, /child_process/, /from 'node:(http|https|net|dns|fs)'/, /require\(/]) assert.ok(!bad.test(t), `${f} contains ${bad}`); }
+  const { join } = await import('node:path'); const { fileURLToPath } = await import('node:url'); const root = fileURLToPath(new URL('../src/', import.meta.url));
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.js') ? [join(d, e.name)] : []));
+  for (const f of walk(root).map((x) => x.slice(root.length))) { const t = readFileSync(root + f, 'utf8'); for (const bad of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /localStorage|sessionStorage|indexedDB|document\.cookie/, /\beval\s*\(/, /new Function/, /child_process/, /from 'node:(http|https|net|dns|fs)'/, /require\(/]) assert.ok(!bad.test(t), `${f} contains ${bad}`); }
 });
 
 test('a short spike (fewer than the minimum run) or one stray line is not reported as a step', () => {
