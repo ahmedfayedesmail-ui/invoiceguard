@@ -20,7 +20,7 @@ const BASE_REASON = {
 };
 
 /** Stable codes for the confidence label. The report branches on the code; the label is presentation. */
-export const CONFIDENCE_CODES = { 'listing only': 'listing_only', 'estimate-based': 'estimate_based', 'pattern': 'pattern', 'depends on your numbers': 'own_numbers', 'depends on your inputs': 'own_inputs', 'depends on your numbers and the rule pack': 'own_numbers_and_pack' };
+export const CONFIDENCE_CODES = { 'listing only': 'listing_only', 'estimate-based': 'estimate_based', 'pattern': 'pattern', 'verify baseline first': 'verify_baseline', 'consistent': 'consistent', 'limited': 'limited', 'depends on your numbers': 'own_numbers', 'depends on your inputs': 'own_inputs', 'depends on your numbers and the rule pack': 'own_numbers_and_pack' };
 /** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
 function decide(f) {
   const reasons = [];
@@ -34,6 +34,9 @@ function decide(f) {
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
   // A figure with no currency is not money anyone can claim. The file had no currency column or a blank one: hold it, keep the figure visible, never print it as "null", never add it to a total.
   if (!/^[A-Z]{3}$/.test(String(f.currency ?? ''))) { f.currency = null; if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null) reasons.push({ code: 'HELD_CURRENCY_UNKNOWN', text: 'The file has no currency for these lines, so the figure cannot be stated as money in any currency. It is listed for review and is in no total.' }); }
+  // 'unspecified' means a rule proposed a finding with a confidence label the gate has no code for. The gate does not guess: it is the least confident code, and a claimable finding that carries it is held for review.
+  f.confidenceCode = CONFIDENCE_CODES[f.confidence] ?? 'unspecified';
+  if (f.confidenceCode === 'unspecified' && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_CONFIDENCE_UNSPECIFIED', text: 'This finding carries no recognised confidence label, so it is held for review and not counted as claimable.' }); }
   if (f.unlinkedReversals && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_UNLINKED_REVERSAL', text: `${f.unlinkedReversals.count} positive fulfilment fee line(s) (${f.unlinkedReversals.amount.toFixed(2)} in total) have no order-id, so they cannot be linked to the charge they reverse. If they reverse part of this amount, the figure is too high. They were not netted. Check them before claiming.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
@@ -44,7 +47,6 @@ function decide(f) {
   delete f.proposal;
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
   if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
-  f.confidenceCode = CONFIDENCE_CODES[f.confidence] ?? 'unspecified';
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
 }
 

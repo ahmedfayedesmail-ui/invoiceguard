@@ -17,7 +17,7 @@ export function deriveFeeLines(c) {
   const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
   const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
   const reversalRowsOf = new Map(); // the reversal lines behind each pool entry: file, line, amount (what a finding cites as the rows it netted off)
-  for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') { refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount); if (!reversalRowsOf.has(rkey(x))) reversalRowsOf.set(rkey(x), []); reversalRowsOf.get(rkey(x)).push({ file: x.file, line: x.line, amount: x.amount }); }
+  for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') { refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount); if (!reversalRowsOf.has(rkey(x))) reversalRowsOf.set(rkey(x), []); reversalRowsOf.get(rkey(x)).push({ file: x.file, line: x.line, amount: x.amount, kind: 'fee_reversal', amountType: x.amountType }); }
   // A positive FBA fee line with no order-id cannot be linked to the charge it reverses (on reversal rows of a V2 file the order-id can be empty). It is not netted and not ignored: it is listed here and the findings it could change are held.
   const unlinkedReversals = []; for (const x of all) if (!x.orderId && classify(x.amountType, x.desc) === 'fba_fee' && x.amount > 0) unlinkedReversals.push({ cur: x.currency ?? '', mkt: x.marketplace ?? '', sku: x.sku ?? '', amount: x.amount, file: x.file, line: x.line });
   const fee = []; // FBA fee charge rows
