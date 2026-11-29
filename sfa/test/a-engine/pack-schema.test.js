@@ -81,3 +81,12 @@ test('every perRule and packs entry carries a label that states what was examine
   const cov = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-06-01' }).coverage;
   for (const e of [...cov.perRule, ...cov.packs]) { assert.ok(typeof e.label === 'string' && e.label.length > 3, e.rule ?? e.id); assert.ok(!/verified|correct|clean|checked out|proven|reliable/i.test(e.label), e.label); }
 });
+
+test('health.partial is true exactly when some row was skipped in some file', () => {
+  const good = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
+  const r0 = runAudit({ settlements: [good] }); assert.equal(typeof r0.health.partial, 'boolean');
+  const r1 = runAudit({ settlements: [good.replace('\t20.00\t', '\tabc\t')] });
+  assert.equal(r1.health.partial, true);
+  const sk = r1.health.files.some((f) => Object.values(f.skipped).some((n) => n > 0));
+  assert.equal(r1.health.partial, sk); assert.equal(r0.health.partial, r0.health.files.some((f) => Object.values(f.skipped).some((n) => n > 0)));
+});

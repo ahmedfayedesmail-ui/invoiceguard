@@ -66,6 +66,8 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   const { totalsByCurrency, totals } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
   const coverage = buildCoverage(c, findings, (f) => f.claimState); health.coverage = { ...health.coverage, ...coverage };
+  // health.partial: computed once here. True when any file had any row skipped (bad amount, bad date, ambiguous date, short line). Consumers read it, none recompute it. The top-level `partial` is a different fact (a whole file was not read).
+  health.partial = health.files.some((f) => Object.values(f.skipped ?? {}).some((n) => n > 0));
   const filesNotRead = health.rejected.filter((x) => x.file != null).map((x) => ({ file: x.file, error: x.error })); const filesAudited = health.files.map((x) => x.file);
   return { ok: true, partial: filesNotRead.length > 0, blindSpots: health.blindSpots, encodings: health.encodings ?? [], ingestSummary: health.ingest ?? [], filesAudited, filesNotRead, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, coverage, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totals, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
 }
