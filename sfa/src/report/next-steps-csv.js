@@ -2,7 +2,7 @@
 // when a sourced window exists. Everything here comes from the finding and the claim window the
 // seller entered; where the data does not say, the row says so.
 import { exportView } from './view.js';
-import { csvRow } from './text.js';
+import { csvRow, idToken } from './text.js';
 import { claimStateOf } from './state.js';
 import { nextStep } from './next-step.js';
 
@@ -16,7 +16,7 @@ export function nextStepsCsv(report, opts = {}) {
     const state = claimStateOf(f);
     const n = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
     const row = {
-      rank, finding_id: f.id ?? '', rule: f.rule ?? '', claim_state: state, claim_type: n.claimType ?? '',
+      rank, finding_id: idToken(f.id, rank), rule: f.rule ?? '', claim_state: state, claim_type: n.claimType ?? '',
       action: n.action, attach: n.attach.join('; '),
       deadline_date: n.deadline?.date ?? '', deadline_days_left: n.deadline?.daysLeft ?? '',
       deadline_window_passed: n.deadline ? (n.deadline.windowPassed ? 'yes' : 'no') : '',

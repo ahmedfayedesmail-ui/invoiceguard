@@ -166,3 +166,19 @@ export function titleText(finding, rank, max = 300, known = {}) {
   }
   return dataText(title, max);
 }
+
+/**
+ * A finding id as it may sit in a spreadsheet cell that looks like a key. The raw id can embed text
+ * from the seller's file (a fee description), so it prints as itself only when it is one plain token
+ * with no instruction word in it. Otherwise it is a generated id: the rank and a stable hash of the raw
+ * id, so the same finding keeps the same id between runs and nothing from the file reaches the cell.
+ */
+export function idToken(raw, rank) {
+  const t = String(raw ?? '');
+  if (!t) return '';
+  const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
+  if (PLAIN_TOKEN.test(t) && t.length <= 60 && !hasDeny(parts)) return t;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `finding-${rank}-${h.toString(16).padStart(8, '0')}`;
+}

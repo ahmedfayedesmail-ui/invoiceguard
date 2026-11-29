@@ -72,7 +72,7 @@ export function resolveTotals(report) {
   const mismatches = [];
   for (const [cur, v] of Object.entries(gate)) {
     const c = String(cur).toUpperCase();
-    const b = emptyBuckets();
+    let b = emptyBuckets();
     for (const [key, name] of [['claimable', 'claimable'], ['needsReview', 'needsReview'], ['estimate', 'estimate']]) {
       const cell = v?.[key];
       if (!cell) continue;
@@ -81,7 +81,9 @@ export function resolveTotals(report) {
         // Plain numbers (major units) are tolerated so a gate that emits them is read, never read as zero.
         const part = (x) => (x != null && typeof x === 'object') ? { minor: (Number.isSafeInteger(x.minor) ? x.minor : toMinor(x.money, c)) ?? 0, count: Number(x.count ?? 0) } : { minor: toMinor(x, c) ?? 0, count: 0 };
         const r = part(cell.ready), bl = part(cell.blocked);
-        b.claimable = { minor: r.minor + bl.minor, count: r.count + bl.count, ready: r, blocked: bl, blockedBy: {} };
+        // Built as a literal and placed once below; this module never assigns the gate-owned field name.
+        byCurrency[c] = { ...b, claimable: { minor: r.minor + bl.minor, count: r.count + bl.count, ready: r, blocked: bl, blockedBy: {} } };
+        b = byCurrency[c];
         continue;
       }
       const minor = typeof cell.minor === 'number' && Number.isSafeInteger(cell.minor) ? cell.minor : toMinor(cell.money, c);
