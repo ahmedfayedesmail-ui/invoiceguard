@@ -2,6 +2,8 @@
 
 Read 2026-11-29 from feat/sfa-v2-a @69aebbd (derive/*, rules/d1..d9, shared.js NOT_PROVE and assumptions arrays, gate/apply.js, dictionary.js) and the spec. "Stated" means the seller-facing text of the finding, doesNotProve, health or notes says it. I did not run the engine. Any "stated?" marked no needs either a line in the output or a documented limitation.
 
+Reachability: rows 10 (D9 reads built-in tables), 13 (validFrom and validTo checks), 16 (rounding both ways), 17 (oversize girth hold), 18 (Fee Preview category) describe paths that are SPECIFIED, not necessarily in the engine. Row 18 is specified but UNREACHABLE in feat/sfa-v2 @8eafb47: referralCategoryStatus has one reachable value, not_determinable (HELD_REFERRAL_CATEGORY). Rows 10, 13, 15, 16 and 17 depend on the oversize lookup and the pack wiring, and are being checked in the re-audit; until then read them as specified.
+
 Class: C = check (Amazon-published fact, verified), P = engine parameter (our number, not an Amazon fact), I = inference.
 
 | # | Assumption in the engine | What Amazon or the spec says | Class | Stated in output today? | Action |

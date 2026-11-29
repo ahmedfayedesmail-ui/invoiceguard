@@ -1,5 +1,8 @@
 # Spec: referral fee category source and string precedence
 
+## Reachable in this version (feat/sfa-v2 @8eafb47, per the main agent's report of A's engine)
+One state only: referralCategoryStatus = not_determinable, referralCategory = null, reason code HELD_REFERRAL_CATEGORY. No category map is consulted. No pack id or pack date exists for D5. The rest of this document is SPECIFIED BUT UNREACHABLE: referralCategoryStoreNotRead, referralCategoryNotMatched and the exact-match compute path cannot occur today. Condition that makes them reachable: a real Fee Preview file whose current-fee-category values equal the published pack names (US first; EU only when a real EU file shows its columns and values). Do not describe any of them as a capability of this version.
+
 Status 2026-11-29. Sources: Amazon US Fee Preview help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB), packs/<mkt>/referral-fee.json (verification.categoryAssignment), seller-facing-strings.json.
 
 ## Facts
