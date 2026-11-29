@@ -69,4 +69,13 @@ export default [
   { id: 259, m: ["RP PII-drop contribution not stated", "src/ingest/reports.js", "if (res.stats.piiColumnsDropped.length) add('CR_PII_DROPPED'", "if (false) add('CR_PII_DROPPED'"] },
   { id: 260, m: ["RP not-proven statement dropped (reimbursement)", "src/ingest/reports.js", "add('RB_NOT_PROVEN', 1,", "add('RB_NOT_PROVEN', 0,"] },
   { id: 261, m: ["RP ledger unreconciled counted wrong", "src/ingest/reports.js", "rows.filter((x) => x.unreconciledQty).length, `${rows.filter", "rows.length, `${rows.filter"] },
+  { id: 262, m: ["V1 refusal on any legacy marker again (hybrid refused)", "src/ingest/settlement.js", "if (legacyColumnsIgnored.length && !NEEDED.every((c) => header.includes(c))) return {", "if (legacyColumnsIgnored.length) return {"] },
+  { id: 263, m: ["V1 refusal never fires", "src/ingest/settlement.js", "if (legacyColumnsIgnored.length && !NEEDED.every((c) => header.includes(c))) return {", "if (false) return {"] },
+  { id: 264, m: ["V1 refusal needs all V2 columns absent", "src/ingest/settlement.js", "!NEEDED.every((c) => header.includes(c))", "NEEDED.every((c) => !header.includes(c))"] },
+  { id: 265, m: ["legacy columns not recorded in stats", "src/ingest/settlement.js", "unknownColumns, legacyColumnsIgnored, missingColumns", "unknownColumns, legacyColumnsIgnored: [], missingColumns"] },
+  { id: 266, m: ["legacy blind spot not shown", "src/ingest/summary.js", "add('LEGACY_COLUMNS_NOT_READ', (t.legacyColumnsIgnored || []).length,", "add('LEGACY_COLUMNS_NOT_READ', 0,"] },
+  { id: 267, m: ["missing settlement-id not shown", "src/ingest/summary.js", "mc.includes('settlement-id') ? 1 : 0", "0"] },
+  { id: 268, m: ["missing marketplace-name not shown", "src/ingest/summary.js", "mc.includes('marketplace-name') ? 1 : 0", "0"] },
+  { id: 269, m: ["no-posted-date fires on one missing", "src/ingest/summary.js", "mc.includes('posted-date') && mc.includes('posted-date-time')", "mc.includes('posted-date')"] },
+  { id: 270, m: ["no-posted-date never fires", "src/ingest/summary.js", "mc.includes('posted-date') && mc.includes('posted-date-time') ? 1 : 0", "0"] },
 ];
