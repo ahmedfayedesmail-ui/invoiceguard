@@ -10,8 +10,8 @@ export const BUDGET = {
   maxDeclaredBytes: 5e6,     // declared dimensions: same figure as the parser (src/ingest/declared.js DECLARED_LIMITS), so a seller never sees two different caps
   maxDeclaredRows: 50_000,
   maxRulePackBytes: 1e6,
-  inlineMaxRows: 50_000,     // main-thread fallback (no Worker): blocks the page, so it is held to a small run
-  inlineMaxBytes: 8e6,
+  inlineMaxRows: 10_000,     // main-thread fallback (no Worker): blocks the page. 49k rows blocked 2.8 s at 4x and 4.7 s at 6x slowdown, so it is held to a small run
+  inlineMaxBytes: 1.5e6,
   progressEveryMs: 250,
   cancelWithinMs: 1000,
 };

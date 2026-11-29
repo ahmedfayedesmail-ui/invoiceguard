@@ -2,12 +2,12 @@
 
 | | Worker (normal) | Main-thread fallback (no Worker) |
 |---|---|---|
-| bytes, all inputs together (settlements + Fee Preview + declared + rule pack) | 100 MB | 8 MB |
+| bytes, all inputs together (settlements + Fee Preview + declared + rule pack) | 100 MB | 1.5 MB |
 | Fee Preview | 100,000 rows, 30 MB | same inside the total |
 | declared dimensions, rule pack | 50,000 lines and 5 MB (same as the ingest parser), 1 MB | same |
-| rows per run (all settlement files together, data lines) | 500,000 | 50,000 |
-| bytes per run | 100 MB | 8 MB |
-| bytes per file | 100 MB | 8 MB |
+| rows per run (all settlement files together, data lines) | 500,000 | 10,000 |
+| bytes per run | 100 MB | 1.5 MB |
+| bytes per file | 100 MB | 1.5 MB |
 | progress event | at least every 250 ms when the engine reports it, a stage event otherwise | same |
 | cancel | under 1 s (Worker terminate), asserted in Chrome | stops at the next step boundary |
 | page thread block | under 100 ms (asserted in Chrome: measured 3 to 7 ms) | about the audit time: 0.5 s at cap on the reference box |
