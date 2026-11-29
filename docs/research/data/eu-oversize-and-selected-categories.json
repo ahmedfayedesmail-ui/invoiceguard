@@ -1175,5 +1175,27 @@
  "checks": {
   "rows": 168,
   "ok": 168
- }
+ },
+ "conflictsInAmazonCard": [
+  {
+   "id": "UK-small-oversize-per-kg",
+   "what": "UK Small oversize, per kg above 760 g",
+   "candidates": [
+    {
+     "value": 0.25,
+     "page": 6,
+     "label": "+0.25/kg"
+    },
+    {
+     "value": 0.22,
+     "page": 7,
+     "label": "+0.22/kg non-peak and peak columns"
+    }
+   ],
+   "everyOtherCellEqual": "All other UK, CEP and DE-only oversize cells are identical on pages 6 and 7.",
+   "readOn": "2026-11-29",
+   "status": "HELD_CONFLICT",
+   "instruction": "Never pick one. Compute with both and show both, or refuse the amount for UK small oversize above 760 g."
+  }
+ ]
 }

@@ -1,19 +1,105 @@
 {
-  "status": "VERIFIED_NUMBERS_NOT_LOADABLE_IN_SCHEMA_2_7",
-  "why": "The tier is chosen by unit weight and box size, but the fee band is chosen by shipping weight (greater of unit weight and dimensional weight). Schema 2.7 has one weight field per tier, so it cannot hold both.",
-  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf , page 6 (non-peak) and page 7 (peak; UK oversize values equal non-peak), effective 2 November 2026",
-  "accessedOn": "2026-11-29",
-  "currency": "GBP",
-  "marketplace": "amazon.co.uk",
-  "dimensionalWeightKg": "length x width x height in cm / 5000",
-  "tiers": [
-    {"name": "Small oversize", "box_cm": [61,46,46], "maxUnitWeightKg": 1.76, "maxDimWeightKg": 25.82, "fee_upTo_0.76kg": 3.49, "perKgAbove_0.76kg": 0.25},
-    {"name": "Standard oversize light", "box_cm": [101,60,60], "maxUnitWeightKg": 15, "maxDimWeightKg": 72.72, "fee_upTo_0.76kg": 4.35, "perKgAbove_0.76kg": 0.15},
-    {"name": "Standard oversize heavy", "box_cm": [101,60,60], "unitWeightOverKg": 15, "maxUnitWeightKg": 23, "maxDimWeightKg": 72.72, "fee_upTo_15.76kg": 6.58, "perKgAbove_15.76kg": 0.08},
-    {"name": "Standard oversize large", "box_cm": [120,60,60], "maxUnitWeightKg": 23, "maxDimWeightKg": 86.40, "fee_upTo_0.76kg": 5.67, "perKgAbove_0.76kg": 0.07},
-    {"name": "Bulky oversize", "boxOver_cm": [120,60,60], "maxUnitWeightKg": 23, "maxDimWeightKg": 126, "fee_upTo_0.76kg": 10.20, "perKgAbove_0.76kg": 0.24},
-    {"name": "Heavy oversize", "unitWeightOverKg": 23, "maxUnitWeightKg": 31.5, "maxDimWeightKg": 126, "fee_upTo_31.5kg": 13.04, "perKgAbove_31.5kg": 0.09},
-    {"name": "Special oversize", "condition": "unit weight over 31.5 kg, or longest side over 175 cm, or girth over 360 cm", "fees_by_unit_weight": [{"upToKg": 30, "fee": 16.22}, {"upToKg": 40, "fee": 17.24}, {"upToKg": 50, "fee": 34.38}, {"upToKg": 60, "fee": 42.04}], "perKgAbove_60kg": 0.35}
-  ],
-  "note": "Read from the rendered page image and the pdf text on 2026-11-29; the other store columns (DE, FR, IT, ES, ...) are on the same page and are not copied here."
+ "status": "VERIFIED_NUMBERS_NOT_LOADABLE_IN_SCHEMA_2_7",
+ "why": "The tier is chosen by unit weight and box size, but the fee band is chosen by shipping weight (greater of unit weight and dimensional weight). Schema 2.7 has one weight field per tier, so it cannot hold both.",
+ "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf , page 6 (non-peak) and page 7 (peak; UK oversize values equal non-peak), effective 2 November 2026",
+ "accessedOn": "2026-11-29",
+ "currency": "GBP",
+ "marketplace": "amazon.co.uk",
+ "dimensionalWeightKg": "length x width x height in cm / 5000",
+ "tiers": [
+  {
+   "name": "Small oversize",
+   "box_cm": [
+    61,
+    46,
+    46
+   ],
+   "maxUnitWeightKg": 1.76,
+   "maxDimWeightKg": 25.82,
+   "fee_upTo_0.76kg": 3.49,
+   "perKgAbove_0.76kg": 0.25
+  },
+  {
+   "name": "Standard oversize light",
+   "box_cm": [
+    101,
+    60,
+    60
+   ],
+   "maxUnitWeightKg": 15,
+   "maxDimWeightKg": 72.72,
+   "fee_upTo_0.76kg": 4.35,
+   "perKgAbove_0.76kg": 0.15
+  },
+  {
+   "name": "Standard oversize heavy",
+   "box_cm": [
+    101,
+    60,
+    60
+   ],
+   "unitWeightOverKg": 15,
+   "maxUnitWeightKg": 23,
+   "maxDimWeightKg": 72.72,
+   "fee_upTo_15.76kg": 6.58,
+   "perKgAbove_15.76kg": 0.08
+  },
+  {
+   "name": "Standard oversize large",
+   "box_cm": [
+    120,
+    60,
+    60
+   ],
+   "maxUnitWeightKg": 23,
+   "maxDimWeightKg": 86.4,
+   "fee_upTo_0.76kg": 5.67,
+   "perKgAbove_0.76kg": 0.07
+  },
+  {
+   "name": "Bulky oversize",
+   "boxOver_cm": [
+    120,
+    60,
+    60
+   ],
+   "maxUnitWeightKg": 23,
+   "maxDimWeightKg": 126,
+   "fee_upTo_0.76kg": 10.2,
+   "perKgAbove_0.76kg": 0.24
+  },
+  {
+   "name": "Heavy oversize",
+   "unitWeightOverKg": 23,
+   "maxUnitWeightKg": 31.5,
+   "maxDimWeightKg": 126,
+   "fee_upTo_31.5kg": 13.04,
+   "perKgAbove_31.5kg": 0.09
+  },
+  {
+   "name": "Special oversize",
+   "condition": "unit weight over 31.5 kg, or longest side over 175 cm, or girth over 360 cm",
+   "fees_by_unit_weight": [
+    {
+     "upToKg": 30,
+     "fee": 16.22
+    },
+    {
+     "upToKg": 40,
+     "fee": 17.24
+    },
+    {
+     "upToKg": 50,
+     "fee": 34.38
+    },
+    {
+     "upToKg": 60,
+     "fee": 42.04
+    }
+   ],
+   "perKgAbove_60kg": 0.35
+  }
+ ],
+ "note": "Read from the rendered page image and the pdf text on 2026-11-29; the other store columns (DE, FR, IT, ES, ...) are on the same page and are not copied here.",
+ "conflict": "Small oversize perKgAbove_0.76kg is 0.25 on card page 6 and 0.22 on page 7 (non-peak and peak). Card conflict, HELD. See eu-oversize-and-selected-categories.json conflictsInAmazonCard. The statement that page 7 equals non-peak holds for every other cell."
 }
