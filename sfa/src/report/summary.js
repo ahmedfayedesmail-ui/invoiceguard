@@ -41,12 +41,12 @@ export function summaryOf(report, opts = {}) {
     if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} you can ask Amazon about (${rd.count})`);
     if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
     if (pw.count || pw.minor) parts.push(`${formatMinor(pw.minor, cur)} that is past the window you entered, so it cannot be claimed now on that window (${pw.count})`);
-    if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
+    if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} with no claim route stated, so the claim requirements are not stated here (${nr.count})`);
     if (!cl.count && !cl.minor) headline = (`no money we can point to in your files. ${notClaimed}`);
     else if (parts.length === 1 && (rd.count || rd.minor)) headline = (`${formatMinor(rd.minor, cur)} you can ask Amazon about (${rd.count} ${nounFor(rd.count, 'finding')}). ${notClaimed}`);
     else if (parts.length === 1 && (hd.count || hd.minor)) headline = (`${formatMinor(hd.minor, cur)} found in ${hd.count} ${nounFor(hd.count, 'finding')}, and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
     else if (parts.length === 1 && (pw.count || pw.minor)) headline = (`${formatMinor(pw.minor, cur)} found in ${pw.count} ${nounFor(pw.count, 'finding')}, and none of it can be claimed now: the window you entered has passed. ${notClaimed}`);
-    else if (parts.length === 1) headline = (`${formatMinor(nr.minor, cur)} found in ${nr.count} ${nounFor(nr.count, 'finding')}. We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
+    else if (parts.length === 1) headline = (`${formatMinor(nr.minor, cur)} found in ${nr.count} ${nounFor(nr.count, 'finding')}. No claim route is stated for any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
     else headline = (`${formatMinor(cl.minor, cur)} found in ${cl.count} ${nounFor(cl.count, 'finding')}. Of that: ${parts.join('; ')}. ${notClaimed}`);
     // A ready figure whose store states no deadline says so in the same block, so it does not read as having time.
     const noDl = findings.filter((f) => f.filingState === 'ready' && f.deadlineUnconfirmed && String(f.currency ?? '').toUpperCase() === cur).length;

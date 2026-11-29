@@ -93,7 +93,7 @@ export function caseText(report, finding, book, opts = {}) {
     v.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what you can ask Amazon about.`);
   } else if (fil === 'past_window') {
     v.push(`Filing state: the window you entered has passed${finding.deadline?.date ? ` (it ended ${clean(finding.deadline.date, 20)})` : ''}, so this money cannot be claimed now on that window. This amount is not part of what you can ask Amazon about.`);
-  } else if (fil === 'no_route_stated') v.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what you can ask Amazon about.');
+  } else if (fil === 'no_route_stated') v.push('Filing state: money found, but no claim route is stated for it. This amount is not part of what you can ask Amazon about.');
   if (reasons.length) v.push(`Reason codes: ${clean(reasonText(reasons), 600)}`);
   if (finding.sku) t.push(`SKU: ${skuText(finding.sku, rank)}`);
   if (finding.firstDay) t.push(`First posted: ${finding.firstDay}`);
@@ -133,7 +133,7 @@ export function caseText(report, finding, book, opts = {}) {
     if (next.claimType) v.push('What to ask for: ' + clean(next.claimType, 120));
     if (next.attach?.length) v.push('Attach from this bundle: ' + clean(next.attach.join('; '), 400));
     if (next.attachBySeller?.length) v.push('You must also attach (your own): ' + clean(next.attachBySeller.join('; '), 400));
-    if (next.deadlineText) v.push('Timing: ' + clean(next.deadlineText, 400));
+    if (next.deadlineText) v.push('Timing: ' + clean(next.deadlineText, 1100));
     if (next.checklist?.loaded) {
       if (next.checklist.route) v.push('Where to open this claim (Amazon\'s own route): ' + clean(next.checklist.route, 1600));
       if (next.checklist.window) { v.push('Claim window as the research found it: ' + clean(next.checklist.window, 700)); const wr = windowReasonLine(next.checklist); if (wr) v.push(clean(wr, 1000)); }

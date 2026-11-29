@@ -148,7 +148,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Next step: ${mdText(next.action, 400)}`);
       if (next.claimType) L.push(`- What to ask for: ${mdText(next.claimType, 120)}`);
       if (next.attach.length) L.push(`- Attach: ${mdText(next.attach.join('; '), 400)}`);
-      L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
+      L.push(`- Timing: ${mdText(next.deadlineText, 1100)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
       if (quotedNote(f.deadline?.sourceNote)) L.push(`- ${quotedNote(f.deadline.sourceNote)}`);

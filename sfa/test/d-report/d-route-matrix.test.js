@@ -103,3 +103,17 @@ test('the check bites: a planted route sentence or file on an unverified store i
   const md = ents.find((e) => e.name === 'report.md');
   assert.ok(routeArtefacts(ents.map((e) => (e === md ? { ...e, bytes: enc(dec(e.bytes) + '\n- case-text-<n>.txt is paste-ready text.') } : e))).some((x) => /legend/.test(x)), 'a planted legend line was not found');
 });
+
+test('an unverified store reads "Route not checked for this store" everywhere and never "No route found" or "no documented way"', async () => {
+  let rows = 0;
+  for (const s of STORES.filter((x) => !hasVerifiedRoute(x.code))) {
+    const { ents } = await build(s.name);
+    for (const e of ents) {
+      const t = dec(e.bytes);
+      assert.ok(!/No route found|documented way to claim|could not find a documented/.test(t), `${s.label} ${e.name} uses the wording of a route that was looked for and not found`);
+    }
+    const f = parseCsv(dec(ents.find((e) => e.name === 'findings.csv').bytes)); const h = f[0];
+    for (const r of f.slice(1).filter((x) => /^\d+$/.test(x[h.indexOf('rank')] ?? ''))) { assert.equal(r[h.indexOf('route_label')], 'Route not checked for this store', s.label); rows++; }
+  }
+  assert.ok(rows > 20, 'vacuous');
+});

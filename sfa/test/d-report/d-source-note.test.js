@@ -30,3 +30,24 @@ test('quotedNote: empty for nothing, quotes removed, capped; and a finding with 
   assert.ok(quotedNote('x'.repeat(500)).length < NOTE_LABEL.length + 140);
   assert.equal(nextStep({ rule: 'D1', marketplace: 'US', deadline: { date: '2099-01-01' } }).sourceNote, null);
 });
+
+test('with the real engine: the seller\'s window note appears only in the quoted block, in no file and no sentence of ours', async () => {
+  const { runAudit } = await import('../../src/engine.js');
+  const base = fixture({});
+  const MARK = 'zqxnotemark91 from my accountant';
+  const all = runAudit({ ...base.input, claimWindow: { days: 60, asOf: '2026-10-20', source: MARK } });
+  assert.ok(all.findings.some((f) => f.deadline?.sourceNote), 'vacuous: the engine sent no deadline.sourceNote');
+  const report = { ...base.report, findings: all.findings.filter((f) => f.rule !== 'D4') };
+  const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources: base.sources })).zip);
+  let quoted = 0;
+  for (const e of ents) {
+    if (e.name === 'MANIFEST.txt') continue;
+    const text = new TextDecoder().decode(e.bytes);
+    if (/\.json$/.test(e.name)) { // report.json carries the engine's field as data; every sentence field is free of it
+      for (const f of JSON.parse(text).findings) for (const [k, v] of [['nextStep.deadlineText', f.nextStep.deadlineText], ['nextStep.blockers', JSON.stringify(f.nextStep.blockers)], ['deadline.basis', f.deadline?.basis ?? ''], ['windowNote', f.windowNote ?? '']]) assert.ok(!String(v).includes('zqxnotemark91'), `report.json ${k} holds the seller's note`);
+      continue;
+    }
+    for (const l of text.split('\n')) if (l.includes('zqxnotemark91')) { assert.ok(l.includes(NOTE_LABEL), `${e.name}: the seller's note sits inside one of our sentences: ${l.slice(0, 120)}`); quoted++; }
+  }
+  assert.ok(quoted > 0, 'vacuous: the note never appeared quoted');
+});
