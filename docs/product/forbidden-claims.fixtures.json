@@ -1,5 +1,5 @@
 {
- "purpose": "Contract for the list. mustFlag: each text must be flagged by at least the named rule. mustPass: no rule may flag it.",
+ "purpose": "Contract for the list. mustFlag: each text must be flagged by at least the named rule. mustPass: no rule may flag it. mustFlagScoped and mustPassScoped carry a marketplace code (US, ES, DE...); an implementation applies a rule that has `marketplaces` only when the text's marketplace is listed. mustFlag and mustPass entries have no marketplace, so every rule applies.",
  "mustFlag": [
   {
    "text": "No errors found in your settlement.",
@@ -60,5 +60,23 @@
   "Using the dimensions you entered, the amount matches no rate we hold.",
   "We hold fee rules for this period.",
   "The thresholds are ours, not Amazon's."
+ ],
+ "mustFlagScoped": [
+  {
+   "text": "You have 12 days left to claim.",
+   "marketplace": "ES",
+   "rule": "V5"
+  },
+  {
+   "text": "You have 12 days left to claim.",
+   "marketplace": "DE",
+   "rule": "V5"
+  }
+ ],
+ "mustPassScoped": [
+  {
+   "text": "You have 12 days left to claim.",
+   "marketplace": "US"
+  }
  ]
 }

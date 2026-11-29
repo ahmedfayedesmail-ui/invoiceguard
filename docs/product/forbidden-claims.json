@@ -248,8 +248,8 @@
   "strings": "A rule matches a sentence when the sentence contains any of the strings.",
   "requireInSentence": "Optional. When present, the rule matches only if the same sentence also contains any of these. Use it to make the rule about a subject (rates, fees) instead of about a phrase.",
   "exceptInSentence": "Optional. When present, a sentence containing any of these is the honest or denying form and is never flagged by this rule.",
-  "appliesToMarketplaces": "Optional. Rule applies to text about these stores; if the store of the text is not known, apply it.",
   "stableIds": "Rule ids never change meaning. A rule is narrowed or widened only by editing its fields, with a fixture added to forbidden-claims.fixtures.json that shows the change.",
-  "reference": "check-claims.mjs is the reference implementation; the fixtures file is the contract for any other implementation."
+  "reference": "check-claims.mjs is the reference implementation; the fixtures file is the contract for any other implementation.",
+  "marketplaces": "Optional. Field name is `marketplaces`. Rule applies to text about these stores; if the store of the text is not known, apply it."
  }
 }

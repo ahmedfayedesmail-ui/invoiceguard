@@ -13,7 +13,7 @@ export function check(text, { marketplace } = {}) {
   for (const sentence of sentences(text)) {
     const s = sentence.toLowerCase();
     for (const r of LIST.rules) {
-      if (r.appliesToMarketplaces && marketplace && !r.appliesToMarketplaces.includes(marketplace)) continue;
+      if (r.marketplaces && marketplace && !r.marketplaces.includes(marketplace)) continue;
       if (!has(s, r.strings)) continue;
       if (r.requireInSentence && !has(s, r.requireInSentence)) continue;
       if (r.exceptInSentence && has(s, r.exceptInSentence)) continue;
@@ -25,8 +25,8 @@ export function check(text, { marketplace } = {}) {
 if (process.argv[2] === '--fixtures') {
   const fx = JSON.parse(readFileSync(dir + 'forbidden-claims.fixtures.json', 'utf8'));
   let bad = 0;
-  for (const c of fx.mustFlag) if (!check(c.text).some((h) => h.rule === c.rule)) { bad++; console.log('MISSED', c.rule, c.text); }
-  for (const t of fx.mustPass) { const h = check(t); if (h.length) { bad++; console.log('FALSE FLAG', h.map((x) => x.rule).join(','), t); } }
+  for (const c of [...fx.mustFlag, ...(fx.mustFlagScoped ?? [])]) if (!check(c.text, { marketplace: c.marketplace }).some((h) => h.rule === c.rule)) { bad++; console.log('MISSED', c.rule, c.marketplace ?? '', c.text); }
+  for (const c of [...fx.mustPass.map((text) => ({ text })), ...(fx.mustPassScoped ?? [])]) { const h = check(c.text, { marketplace: c.marketplace }); if (h.length) { bad++; console.log('FALSE FLAG', h.map((x) => x.rule).join(','), c.marketplace ?? '', c.text); } }
   console.log(bad ? `${bad} failure(s)` : 'fixtures ok'); process.exit(bad ? 1 : 0);
 } else if (process.argv[2]) {
   const hits = check(readFileSync(process.argv[2], 'utf8'));
