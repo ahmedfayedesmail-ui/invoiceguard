@@ -58,6 +58,8 @@ export function withFilingAxis(f, ctx = {}) {
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
   if (windowPassed(rest, ctx.generatedAt)) return { ...rest, filingState: 'past_window', filingBlockers: reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_')).map((r) => ({ code: r.code, text: r.text ?? '' })) };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
+  // Fail closed: a window date with no readable report date cannot be judged past or open, so the money is held, never ready.
+  if (rest.deadline?.date && !ISO_DAY.test(String(ctx.generatedAt ?? '').slice(0, 10))) return { ...rest, filingState: 'held', filingBlockers: [...held.map((r) => ({ code: r.code, text: r.text ?? '' })), { code: 'HELD_REPORT_DATE_UNREADABLE', text: 'The date this report was built is missing, so we cannot tell whether the window you entered has passed.' }] };
   if (held.length) return { ...rest, filingState: 'held', filingBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
   if (!cl.loaded || !hasRouteFiles(rest)) return { ...rest, filingState: 'no_route_stated', filingBlockers: [] };
   // The route is stated but the store's deadline is not: the ready figure carries that in the same sentence.

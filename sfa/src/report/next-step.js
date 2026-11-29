@@ -3,7 +3,7 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
-import { dataText, skuText, titleText, nounFor } from './text.js';
+import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
@@ -126,6 +126,7 @@ export function nextStep(finding, ctx = {}) {
   ].filter(Boolean).join(' ');
 
   return {
+    sourceNote: quotedNote(finding.deadline?.sourceNote) || null,
     hasRoute: !eu,
     claimType: eu ? null : map?.claimType ?? null,
     action,

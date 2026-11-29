@@ -3,7 +3,7 @@
 // the caller passes one, and never reads the clock itself.
 import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
-import { mdText, dataText, skuText, titleText, idToken, nounFor } from './text.js';
+import { quotedNote, mdText, dataText, skuText, titleText, idToken, nounFor } from './text.js';
 import { packCitationLines } from './citation.js';
 import { KNOWN } from '../dictionary.js';
 import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
@@ -151,6 +151,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
+      if (quotedNote(f.deadline?.sourceNote)) L.push(`- ${quotedNote(f.deadline.sourceNote)}`);
       for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) if (line !== next.action) L.push('- ' + mdText(line, 700));
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');

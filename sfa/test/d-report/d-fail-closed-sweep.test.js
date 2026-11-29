@@ -43,3 +43,14 @@ test('the sweep bites: a guard that opens on a missing input is caught', () => {
   assert.equal(open(undefined), true, 'the planted guard must open on a missing input, or this check proves nothing');
   assert.notEqual([undefined, null, ''].every((m) => open(m) === false), true);
 });
+
+test('fail closed: a window date with no readable report date is held, never ready or open', () => {
+  const f = { ...D1, claimState: 'claimable', reasons: [], deadline: { date: '2026-12-31', windowPassed: false, basis: 'x' } };
+  for (const gen of [undefined, '', 'not a date']) {
+    const v = exportView({ findings: [f] }, base.book, { generatedAt: gen }).findings[0];
+    assert.notEqual(v.filingState, 'ready', `generatedAt ${JSON.stringify(gen)}`);
+    assert.equal(v.filingState, 'held');
+    assert.ok(v.filingBlockers.some((b) => b.code === 'HELD_REPORT_DATE_UNREADABLE'));
+  }
+  assert.ok(!exportView({ findings: [f] }, base.book, { generatedAt: GEN_AT }).findings[0].filingBlockers.some((b) => b.code === 'HELD_REPORT_DATE_UNREADABLE'), 'with a readable date the date hold is not applied: it is not blanket');
+});

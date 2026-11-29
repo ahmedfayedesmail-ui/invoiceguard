@@ -1,12 +1,12 @@
 // Workstream D: route artefacts exist if and only if a verified route is on file for the store.
 // Artefacts: the action, attach and claim_type cells, paste text, "What I am asking for" / "Attached" lines, case-text-N.txt,
 // submission-N.csv, the Next step sentence, and every legend line that names a file. The store list is not written here: it is every
-// marketplace code the report knows (marketplace.js TLD), plus blank and unknown values, and the predicate is routes.js.
+// marketplace code the report knows (engine/market.js), plus blank and unknown values, and the predicate is routes.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { buildBundle, readZip, parseCsv, bundleNames } from '../../src/report/index.js';
-import { TLD } from '../../src/report/marketplace.js';
+import { STORE_CODES as TLD } from '../../src/engine/market.js';
 import { hasVerifiedRoute } from '../../src/report/routes.js';
 
 const dec = (b) => new TextDecoder().decode(b);
