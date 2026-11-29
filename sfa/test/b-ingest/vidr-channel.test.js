@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVidr, vidrChannelStats } from '../../../src/vidr.js';
+import { parseVidr, vidrChannelStats } from '../../src/ingest/vidr.js';
 const H = ['order-id', 'shipping-id', 'transaction-id', 'transaction-type', 'quantity-purchased', 'recommended-invoice-format', 'buyer-e-invoice-account-id'];
 const t = (h, ...rows) => [h.join('\t'), ...rows.map((r) => r.join('\t'))].join('\n') + '\n';
 test('vidr: new columns are read raw, empty string stays empty string', () => {
