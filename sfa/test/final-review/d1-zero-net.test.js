@@ -16,3 +16,8 @@ test('credits that cancel the whole excess leave no D1 finding and no claimable 
   assert.equal(d1(r).length, 0, 'no D1 finding for a net-zero step');
   assert.equal(r.claimable?.minor ?? 0, 0);
 });
+test('a partial credit leaves a positive net excess: the D1 finding stays, for the net amount only', () => {
+  const part = step().filter((r) => r['amount-type'] === 'ItemFees').map((r) => ({ ...r, 'transaction-type': 'Refund', amount: '1.00' }));
+  const f = d1(audit([...base(), ...step(), ...part]));
+  assert.equal(f.length, 1); assert.equal(f[0].money, 9); // 5 x (2.80 - 1.00)
+});
