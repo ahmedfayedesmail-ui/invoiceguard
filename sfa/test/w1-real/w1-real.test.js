@@ -101,3 +101,14 @@ test('h2 currency only on the summary row: the same D1 step is needs_review, cur
   assert.ok(d1.reasons.some((x) => x.code === 'NEEDS_REVIEW' && /one currency/.test(x.text)));
   assert.ok(d1.assumptions.some((x) => /Currency stated as assumed/.test(x)));
 });
+
+// Monthly fee with no order id and no SKU posted in two settlement files. Expectations by hand: one file lists 39.99 (subscription) and 1.50 (storage).
+// Two files list 79.98 (the fee twice, 2 lines) and 3.50, and the engine counts 1 repeated line worth 39.99. Whether a real fee repeats across files is unverified.
+test('g2 SKU-less monthly fee repeated in two files: counted in each, disclosed as possibleRepeat 1 line / 39.99, never silently merged', () => {
+  const one = runAudit({ settlements: [T('g2a-monthly-fee-file1.tsv')] });
+  assert.deepEqual(one.findings.map((x) => x.extraMoney).sort((a, b) => a - b), [1.5, 39.99]); assert.deepEqual(one.dataQuality, []);
+  const two = runAudit({ settlements: [T('g2a-monthly-fee-file1.tsv'), T('g2b-monthly-fee-file2-repeat.tsv')] });
+  assert.equal(two.ok, true); assert.deepEqual(two.findings.map((x) => x.extraMoney).sort((a, b) => a - b), [3.5, 79.98]);
+  assert.deepEqual(two.findings.map((x) => x.possibleRepeat).filter(Boolean), [{ lines: 1, amount: 39.99 }]);
+  assert.ok(two.dataQuality.some((t) => /1 line with no order id and no SKU also appears in another file/.test(t)));
+});
