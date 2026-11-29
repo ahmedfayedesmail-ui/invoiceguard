@@ -337,7 +337,7 @@ $('#demo').addEventListener('click', async () => {
   const F = (t, n) => new File([t], n, { type: 'text/plain' });
   state.settlements = g.files.map((t, i) => F(t, `SYNTHETIC-settlement-${i + 1}.txt`)); state.synthetic = true; state.names = state.settlements.map((f) => f.name); state.infos = g.files.map((t) => validateSettlement(t));
   state.feePreview = F(g.feePreview, 'SYNTHETIC-fee-preview.txt'); state.previewName = state.feePreview.name; state.previewInfo = validatePreview(g.feePreview);
-  const dcsv = ['sku,longest,median,shortest,dimUnit,weight,weightUnit', ...g.declared.map((d) => [d.sku, d.longest, d.median, d.shortest, d.dimUnit, d.weight, d.weightUnit].join(','))].join('\n');
+  const dcsv = ['sku,longest,median,shortest,dimUnit,weight,weightUnit', ...g.declared.map((d) => [d.sku, d.longest, d.median, d.shortest, d.dimUnit, Number(d.weight.toFixed(3)), d.weightUnit].join(',') /* the generator gives 0.6000000000000001; the parser rightly refuses it, so the demo file is written at 3 decimals */)].join('\n');
   state.declared = F(dcsv, 'SYNTHETIC-dimensions.csv'); state.declaredName = state.declared.name; state.declaredInfo = validateDeclared(dcsv);
   afterChange(); run();
 });

@@ -155,3 +155,15 @@ test('UX-10 UTF-16 file with a BOM (live): read normally, no red box', { timeout
     assert.match(await page.$eval('#dq-info', (e) => e.textContent), /byte order mark was removed/, 'the fact is still told, quietly, in the engine words');
   });
 });
+
+// ---- 11. the demo opens calmly -------------------------------------------------------------------------------------------------
+test('UX-11 demo (live): the first thing in the results is not a red warning', { timeout: 120000, skip }, async () => {
+  await withPage({ width: 360 }, async (page) => {
+    await page.click('#demo'); await page.waitForSelector('#results-title', { timeout: 90000 });
+    const kids = await page.$$eval('#out > *', (k) => k.map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${x.className}`.slice(0, 60)));
+    const firstAlarm = kids.findIndex((k) => /t-held|alert/.test(k)); const title = kids.findIndex((k) => /#results-title/.test(k));
+    assert.ok(firstAlarm === -1 || firstAlarm > title, 'no red card before the results heading: ' + kids.slice(0, 5).join(' | '));
+    const sy = await page.evaluate(() => { const t = document.querySelector('#results-title').getBoundingClientRect().top; return t; });
+    assert.ok(sy < 900, 'the results heading is near the top of the first screen: ' + sy);
+  });
+});
