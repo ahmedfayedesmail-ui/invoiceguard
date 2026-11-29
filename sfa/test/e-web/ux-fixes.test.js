@@ -124,3 +124,22 @@ test('UX-5 demo run (live): the D1 and D4 findings on the same SKU cite the same
     const txt = await page.$eval(`#${d1.id} .same-lines`, (e) => e.textContent); assert.ok(!/ready|claimable|worth/i.test(txt) && !/Amazon (blocked|owes)/i.test(txt), txt);
   });
 });
+
+// ---- 9. a sentence is said once -----------------------------------------------------------------------------------------------
+const count = (hay, re) => (hay.match(new RegExp(re.source, 'gi')) ?? []).length;
+test('UX-9 a rejected file (live parser): the what-to-do sentence appears once on the page', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page, { dir }) => {
+    for (const [name, body] of [['old.txt', 'settlement-id\ttotal-amount\n1\t2\n'], ['x.json', '{"a":1}\n']]) {
+      const p = `${dir}/${name}`; writeFileSync(p, body); await (await page.$('#settle')).uploadFile(p); await new Promise((r) => setTimeout(r, 800));
+      const body_ = await page.$eval('body', (e) => e.innerText);
+      for (const sentence of [/Download the Flat File V2 settlement report/, /Open the file you downloaded without re-saving it/, /A settlement report is a tab-delimited text file/]) assert.ok(count(body_, sentence) <= 1, `${name}: ${sentence} appears ${count(body_, sentence)} times`);
+    }
+  });
+});
+test('UX-9 a truncated file (live run): "does not add up" is said once in the Read this first box', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page, { add, run }) => {
+    await add('cut.txt', truncated()); await run();
+    const items = await page.$$eval('#dq li', (l) => l.map((x) => x.textContent)); assert.ok(items.length >= 1);
+    assert.equal(items.filter((t) => /add up/i.test(t)).length, 1, 'one add-up note: ' + items.join(' | '));
+  });
+});

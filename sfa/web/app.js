@@ -93,8 +93,8 @@ const failInput = (e, slot, err) => {
 };
 const rejectNote = (slot, name, v) => {
   clearBlobs();
-  out.replaceChildren(el('div', { class: 'card t-held', id: 'inputerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'That file cannot be used'), el('p', {}, `${SLOTS[slot].label} ${clean(name, 80)}: ${v.title}.`), el('p', { class: 'small' }, v.why + ' ' + v.next), el('p', { class: 'small mut' }, 'Earlier results were cleared. The reason is also shown next to the file box above.')));
-  say(`${v.title}. ${v.next}`);
+  out.replaceChildren(el('div', { class: 'card t-held', id: 'inputerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'That file cannot be used'), el('p', {}, `${SLOTS[slot].label} ${clean(name, 80)}: ${v.title}.`), el('p', { class: 'small mut' }, 'The reason and what to do are written next to the file box above. Earlier results were cleared.')));
+  say(`${v.title}.`);
 };
 const onInput = (id, slot, fn) => $('#' + id).addEventListener('change', async (e) => {
   invalidateRun(); clearResults();
