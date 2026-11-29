@@ -7,6 +7,7 @@ import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
 import { stateForCode } from './ui/run-states.js';
 import { progressText } from './ui/progress.js';
+import { summaryEl, filingBadge, filingBlockersEl, filingActive } from './ui/filing.js';
 import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
@@ -203,11 +204,12 @@ function show(report, settlements, meta = {}) {
   const num_ = new Map(orderByCurrency(report.findings).map((f, i) => [f, i + 1])); // the same numbers as evidence-N.csv in the download
   let TOTALS = null; try { TOTALS = resolveTotals(report); } catch { /* totals stay unstated */ }
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
-  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title);
+  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title); { const sm = summaryEl(report); if (sm) out.append(sm); }
   // readout: groups kept apart, engine totals only
   const specs = [];
   for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {
     const t = S.tiers[k];
+    if (k === 'confirmed' && filingActive(report)) continue; // the four filing figures replace the ready/blocked split
     if (k === 'confirmed' && t.split) {
       specs.push({ cls: 't-confirmed', label: 'Ready to submit', money: cellsText(t.split.ready.cells), count: t.split.ready.count, meaning: 'Arithmetic on your own rows, and nothing blocks submitting. It is not a refund and Amazon decides.' });
       specs.push({ cls: 't-blockedc', label: 'Claimable, but blocked from submitting', money: cellsText(t.split.blocked.cells), count: t.split.blocked.count, meaning: 'The arithmetic holds, but something must be added before this can be submitted. Never counted as ready.' });
@@ -221,7 +223,7 @@ function show(report, settlements, meta = {}) {
     dqv0.partial ? el('p', { class: 'small err', id: 'partial-note' }, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.') : null,
     el('div', { class: 'tiles' }, tiles),
     legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
-    TOTALS && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
+    TOTALS && !filingActive(report) && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
     el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
   // biggest problems
@@ -284,7 +286,7 @@ function findingCard(f, n, report, settlements) {
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
   const cl = checklistEl(f, n, BOOK);
   return el('article', { class: 'card finding t-' + t, id: 'f-' + n, tabindex: '-1', 'aria-labelledby': 'ft-' + n },
-    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
+    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
@@ -294,7 +296,7 @@ function findingCard(f, n, report, settlements) {
     f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
-    blockerList(f),
+    filingBadge(f) ? filingBlockersEl(f) : blockerList(f),
     el('p', { class: 'next' }, el('b', {}, 'Next step: '), ex.next),
     el('details', { class: 'checklist-wrap', open: true }, el('summary', {}, 'What Amazon asks for, and what you still need'), cl),
     dls, det);
