@@ -73,6 +73,10 @@ test('H7 dates: missing, impossible, before the card and after its window are re
   assert.equal(L({ ...ok, chargeDate: '2026-11-02' }).status, 'computed');
   assert.equal(L({ ...ok, chargeDate: '2027-01-14' }).status, 'computed');
   assert.deepEqual(codes(L({ ...ok, chargeDate: '2027-01-15' })), ['DATE_AFTER_CARD_WINDOW']);
+  // R2: the end is the researcher's peak-window choice and the text says so; it never claims the card ends then
+  const after = L({ ...ok, chargeDate: '2027-01-15' }).reasons[0].text;
+  assert.match(after, /^Peak window ended, next rate card not read\./); assert.match(after, /card itself states no end date/);
+  assert.match(SUPP.validTo.what, /Chosen by the research owner/); assert.match(SUPP.validTo.what, /no end date/);
 });
 test('H8 Germany needs the programme; other networks are not read', () => {
   const de = { store: 'DE', sidesCm: [46, 5, 5], unitWeightKg: 0.2, ...base };

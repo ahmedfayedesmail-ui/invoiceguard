@@ -32,7 +32,8 @@
   ],
   "validTo": {
     "date": "2027-01-14",
-    "source": "validTo of every packs/*/fba-fulfilment-*.json read from this card (peak window end). No later card has been read, so later charges are refused rather than priced from this one."
+    "what": "End of the peak window (UK, DE). Chosen by the research owner as this lookup's window end for every store. The card states an effective date of 2 November 2026 and no end date.",
+    "source": "ruling R2, docs/research/eu-oversize-lookup-spec.md, 2026-11-29; matches validTo in packs/*/fba-fulfilment-*.json"
   },
   "girth": {
     "note": "The verified data gives 'girth over 360 cm' for Special oversize without a definition. The card's own Bulky box (175 x 60 x 60) would have girth 415 under longest + 2 x (median + shortest), so that formula cannot be the card's. The lookup treats anything inside the Bulky box as not special by girth, and refuses an item outside it when longest + median + shortest or 2 x (median + shortest) exceeds 360.",
