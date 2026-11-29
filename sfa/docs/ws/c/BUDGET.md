@@ -25,7 +25,7 @@ Not built. A true streaming parse cannot work with the current rules: D1 sorts a
 
 ## Published limits, by device (decision of main, 2026-11-29)
 - Proven on a simulated mid-range phone (6x slowdown, 1 shared core): 100,000 rows in 11.6 s, no page block over 100 ms, cancel under 1 s. Published as the phone figure.
-- Above 100,000 rows the page shows an advisory (preflight `advisory`, runtime `notice` message): "only verified on a desktop browser. On a phone it may be slow or fail." The run is allowed up to the 500,000-row cap.
+- Above 100,000 rows the page shows an advisory (preflight `advisory`, runtime `notice` message): "only verified on a desktop browser. On a phone it may be slow or run out of memory." The run is allowed up to the 500,000-row cap.
 - 500,000 rows (about 5 s on the reference core, about 1.1 GB) is a DESKTOP figure. No phone number for it is published until it is measured on real hardware.
 - A real monthly settlement file is usually well under 50,000 rows, so the proven figure covers the normal case.
 - Target device for the low-memory question: mid-range Android, 4 GB RAM, about 1.5 to 2 GB available to the tab. NOT EMULATED: `--js-flags=--max-old-space-size` did not constrain the Worker, and this box cannot cap Chrome's memory. Whether 500k (about 1.1 GB, over the Worker, page and report together) fits that budget is unmeasured. 100k (about 0.26 GB) is the proven size. This is stated rather than guessed.

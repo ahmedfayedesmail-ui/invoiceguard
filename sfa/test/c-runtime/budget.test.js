@@ -43,6 +43,6 @@ test('Fee Preview has its own byte and row caps', () => {
 test('above the size proven on a simulated phone (100k rows) the run is allowed but carries an advisory; at or below it does not', () => {
   const f = (n) => [{ name: 'a', bytes: Buffer.alloc(n + 1, 10) }]; // n data lines
   assert.equal(preflight(f(100_000)).advisory, undefined);
-  const r = preflight(f(150_000)); assert.equal(r.ok, true); assert.match(r.advisory, /only verified on a desktop/); assert.match(r.advisory, /it may be slow or fail/);
+  const r = preflight(f(150_000)); assert.equal(r.ok, true); assert.match(r.advisory, /only verified on a desktop/); assert.match(r.advisory, /it may be slow or run out of memory/);
   assert.equal(BUDGET.provenSlowDeviceRows, 100_000);
 });
