@@ -33,11 +33,11 @@ test('S1: file cut at a line boundary is flagged, its findings are not claimable
   const lines = g.files[last].split('\n'); const cut = lines.slice(0, 2 + Math.floor((lines.length - 3) * 0.4)).join('\n') + '\n';
   const files = [...g.files.slice(0, last), cut]; const r = audit(files, g);
   assert.ok(mismatchOf(r).length >= 1); assert.equal(r.reliable, false);
-  assert.ok(r.dataQuality.some((x) => /do NOT add up/.test(x)));
+  assert.ok(r.dataQuality.some((x) => /does? NOT add up/.test(x)));
   const f = d1(r); if (f) { assert.equal(f.claimable, false); assert.match(f.confidence, /not reliable/); }
   for (const x of r.findings.filter((x) => x.unreliable)) assert.equal(x.claimable, false);
   assert.ok(!r.totalsByCurrency.EUR || r.totalsByCurrency.EUR < (clean.totalsByCurrency.EUR ?? 0) + 0.001);
-  assert.match(reportMarkdown(r), /do NOT add up/); assert.match(findingsCsv(r), /do NOT add up/);
+  assert.match(reportMarkdown(r), /does? NOT add up/); assert.match(findingsCsv(r), /does? NOT add up/);
 });
 test('S1: summary total multiplied by 3, and every second row deleted, are both caught', () => {
   const g = base(); const lines = g.files[0].split('\n'); const head = lines[0].split('\t'); const s = lines[1].split('\t'); const i = head.indexOf('total-amount');
@@ -96,7 +96,7 @@ test('S4: fee reversals on refunded order lines are deducted from D1 money', () 
 test('S5: every data row duplicated: duplicates removed because the total only adds up without them, and the seller is told', () => {
   const g = base(); const clean = d1(audit(g.files, g));
   const files = g.files.map((t) => { const l = t.split('\n').filter(Boolean); return [l[0], l[1], ...l.slice(2).flatMap((x) => [x, x])].join('\n') + '\n'; });
-  const r = audit(files, g); assert.equal(d1(r).money, clean.money); assert.ok(r.dataQuality.some((x) => /duplicate line\(s\) were removed/.test(x)));
+  const r = audit(files, g); assert.equal(d1(r).money, clean.money); assert.ok(r.dataQuality.some((x) => /duplicate lines? (was|were) removed/.test(x)));
   assert.ok(r.health.files.every((f) => f.collapsedDuplicates > 0)); assert.equal(r.reliable, true);
 });
 test('S5: identical lines that the total confirms are real are kept (D8 lists them, nothing is removed)', () => {
@@ -111,8 +111,11 @@ test('S6: a fee description renamed mid-period is disclosed', () => {
 test('S8: report.md and findings.csv carry the total and the double-count caveat', () => {
   const g = base(); const r = audit(g.files, g); assert.ok(r.totalsByCurrency.EUR > 0);
   const md = reportMarkdown(r), csv = findingsCsv(r);
-  assert.match(md, /## Total/); assert.ok(md.includes(r.totalsByCurrency.EUR.toFixed(2))); assert.match(md, /double count/);
-  assert.match(csv, /,TOTAL,/); assert.match(csv, /double count/); assert.match(csv, /file_data_quality/);
+  // Property (was: the text says "double count"): the same money is never counted twice in the claimable total. The gate now enforces it (HELD_OVERLAP: a second finding that claims a fee row another claimable finding already claims is held),
+  // so no row is cited by two claimable findings, and the text says estimates and review money are never added to the claimable figure. The old sentence warned of a hazard the gate now removes.
+  assert.match(md, /## Totals/); assert.ok(md.includes(r.totalsByCurrency.EUR.toFixed(2))); assert.match(md, /never counted|not counted in that figure/);
+  const claimed = new Map(); for (const f of r.findings.filter((x) => x.claimState === 'claimable')) for (const ref of (f.refs ?? [])) { const k = ref.file + ':' + ref.line; assert.ok(!claimed.has(k), `row ${k} is cited by two claimable findings (${claimed.get(k)} and ${f.id}): the total double counts it`); claimed.set(k, f.id); }
+  assert.match(csv, /,TOTAL,/); assert.match(csv, /never added to the money we can point to/); assert.match(csv, /file_data_quality/);
   const two = runAudit({ settlements: g.files, feePreview: g.feePreview }); assert.ok(two.findings.filter((f) => f.rule === 'D1' || f.rule === 'D4').length >= 1);
 });
 test('D1 window rule: three matching lines followed by unrelated levels are not a step (guards the 60% window rule)', () => {
