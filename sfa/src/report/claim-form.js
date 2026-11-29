@@ -19,7 +19,7 @@ export const FORM_PACK = {
   id: FORM_PACK_ID,
   title: 'FBA fees reimbursement: weight and dimensions',
   claimType: 'Open a research request with Selling Partner Support, type "remeasure" in the search box and follow the widget. Amazon reimburses only fees it confirms were charged on inaccurate weight or dimensions, and where your measurement and Amazon\'s differ, Amazon\'s governs. Confirm the current rules in Seller Central: Amazon\'s policy changes and your own account is authoritative.',
-  window: 'Within 90 days of the date the fee was charged.',
+  window: 'Within 90 days of the date the fee was charged (read from a search excerpt of the Amazon help page, undated, and not confirmed by a quoted sentence).',
   required: [
     'Your own review of the dimensions against what you expected.',
     'The weight and dimension data used in the fee, taken from the matching fee report (for example the Monthly Storage Fees report or the Aged Inventory Surcharge report).',

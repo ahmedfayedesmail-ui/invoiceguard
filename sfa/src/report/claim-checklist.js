@@ -12,7 +12,7 @@ import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON, WINDOW_STATUS_VALUES, W
 import { marketCode } from './marketplace.js';
 import { hasVerifiedRoute } from './routes.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
-import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
+import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
 /**
  * Which researched checklist governs an engine rule, for the marketplace it was researched in.
@@ -75,12 +75,12 @@ export const marketOf = (f, opts = {}) => {
  * (marketplace, rule) -> pack. A pack is returned only when it was researched for the finding's own
  * marketplace. `why` says plainly why nothing is returned, so the case never shows a borrowed list.
  */
-export const EU_UNVERIFIED = (market) => (market ? `We have not verified how to file this on the ${market} marketplace, so no filing step is given here.` : 'We could not tell which marketplace these rows are from, so no filing step is given here.');
+export const EU_UNVERIFIED = (market, named = false) => (market ? `We have not verified how to file this on the ${market} marketplace, so no filing step is given here.` : named ? 'We have not verified how to file this on the marketplace your files name, so no filing step is given here.' : 'We could not tell which marketplace these rows are from, so no filing step is given here.');
 function findChecklist(finding, opts) {
   const r = findChecklistInner(finding, opts);
   const market = marketOf(finding ?? {}, opts);
   // A store with no verified route: the pack is research, and a route printed is an instruction a seller acts on. Only the window candidates stay.
-  if (!hasVerifiedRoute(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
+  if (!hasVerifiedRoute(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market, typeof (opts.marketplace ?? finding?.marketplace) === 'string' && String(opts.marketplace ?? finding?.marketplace).trim() !== ''), eu: true };
   return r;
 }
 function findChecklistInner(finding, opts) {
@@ -231,7 +231,8 @@ export function windowConflict(finding, opts = {}) {
  * and never a date. The window is a STATED BASIS, not a deadline this tool can promise.
  */
 export const STATED_WINDOWS = {
-  [FORM_PACK_ID]: { text: '90 days from the date the fee was charged', days: FORM_WINDOW_DAYS },
+  // No end date is computed for this pack: its window is read from a search excerpt of an undated page and is not confirmed by a quoted sentence.
+  [FORM_PACK_ID]: { text: '90 days from the date the fee was charged, read from a search excerpt of the Amazon help page, undated, and not confirmed by a quoted sentence', days: null },
   'us-fba-customer-return-not-received': { text: 'no sooner than 60 days and no later than 18 months after the customer refund or replacement', minDays: 60, days: 548 },
   'us-inbound-shipment-discrepancy': { text: 'after the shipment is closed and within 9 months', days: 274 },
 };
