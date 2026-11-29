@@ -59,6 +59,8 @@ export function reportMarkdown(report, opts = {}) {
     const blockedNote = b.claimable?.blocked?.minor
       ? `, of which ${formatMinor(b.claimable.blocked.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}`
       : '';
+    const rd = b.claimable?.ready ?? { minor: b.claimable.minor, count: b.claimable.count }; const bl = b.claimable?.blocked ?? { minor: 0, count: 0 };
+    L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to claim (${rd.count} finding(s)). ${bl.minor ? `A further ${formatMinor(bl.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'} (${bl.count}). ` : ''}${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). Never added together.`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
