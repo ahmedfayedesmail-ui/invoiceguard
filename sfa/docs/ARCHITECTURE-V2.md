@@ -1,0 +1,183 @@
+# SFA v2 architecture
+
+Status: design of record for branch `feat/sfa-v2` (base `feat/settlement-fee-auditor` @ 0d12bfc). Author: Integration Lead. Date: 2026-11-29.
+Scope: everything under `sfa/`. Nothing here touches `main`, production config, or any server.
+
+## 0. Non-negotiables (every workstream, every PR)
+
+1. Zero network. No `fetch`, XHR, WebSocket, beacon, `import()` of a URL, remote font/script/image. CSP keeps `connect-src 'none'`. Any CSP change is made only by Integration and needs the network test to stay green.
+2. No runtime dependencies. No build step the owner cannot run free. Source files are the shipped files (ES modules, served as static files). Dev-only dependency allowed: `puppeteer-core` (already present).
+3. Never invent fee rules. Every rule, dictionary entry, tier or rate must come from a seller-loaded, dated, sourced input, or from a source listed in `docs/SCHEMA-VERIFIED.md`. A new check without a cited source is held, not shipped.
+4. Honesty invariant: money is `claimable` only if (a) it is arithmetic on rows of the seller's own files, (b) the file is complete and reconciles, (c) no hold applies. Estimates (D9 and anything like it) never enter totals. Every finding carries formula, row refs, assumptions and a "does not prove" line. The report states that it does not prove Amazon owes money.
+5. Synthetic data only. No real seller file enters the repo, tests or logs.
+6. Test suite stays green at every merge. Mutation suite must catch every mutation.
+
+## 1. Target module map
+
+```
+sfa/
+  src/
+    index.js            public API facade (the only import path the web layer and tools use)
+    contracts/          shared shapes, error codes, schemaVersion, report validator
+    ingest/             bytes/text -> normalized rows (settlement, fee preview, declared dims)
+    engine/             orchestration + rules D1..D9 + derived series
+      rules/            one file per rule
+      derive/           shared derived data (fee lines, series, steps)
+    gate/               the single place that decides claimable / held / estimate and totals
+    safety/             pattern guard, text sanitizing, limits
+    rulepack/           seller-loaded tier table validation and lookup
+    report/             findings CSV, markdown, evidence pack, case text
+    runtime/            worker protocol, chunked reading, progress, cancel
+    engine.js parse.js export.js rulepack.js   legacy facades, re-export only (kept until Wave 4)
+  web/                  static page (CSP, UI, styles, worker entry, demo data, static pages)
+  gen/ corpus/ fixtures/  synthetic data and generators
+  tools/                eval, mutation runner + manifests, benchmarks, checks
+  test/                 per-workstream test dirs, plus frozen legacy tests
+  docs/
+```
+
+Layering (imports may only point down this list; a violation is a bug):
+`contracts` < `safety` < `ingest`, `rulepack` < `engine/derive` < `engine/rules` < `engine` < `gate` < `report` < `index` < `runtime` < `web`.
+`engine/rules/*` never import each other; they share only `derive/*` and `contracts`. `report` and `web` never recompute money or claimability; they read what `gate` set.
+
+## 2. Contracts between modules
+
+All objects are plain JSON-safe data (structured-clone safe, so they cross a Worker boundary). Shapes are written as JSDoc typedefs in `src/contracts/types.js` (Integration owns). Field names below are the ones the v1 code already uses; v2 adds fields, it does not rename.
+
+### 2.1 ingest -> engine
+`parseSettlement(text, opts) -> SettlementParse`
+- ok: `{ ok:true, rows:Row[], summaries, reconcile:Reconcile[], stats, notes:string[], missingOptional:string[], convention }`
+- error: `{ ok:false, error:ErrCode, message:string, missing?:string[] }`
+- `Row` = `{ line, settlementId, type, orderId, orderItemCode, shipmentId, adjustmentItemId, sku, amountType, desc, amount:number, qty:number|null, currency, marketplace, day:'YYYY-MM-DD'|null, t:number|null, ... }`. `line` is the 1-based line in the source file; it is the row reference used everywhere downstream.
+- `Reconcile` = `{ settlementId, status:'ok'|'ok_after_duplicate_collapse'|'mismatch'|'no_summary'|'unreadable_total', expected?, actual? }`
+- `parseFeePreview(text) -> {ok:true, rows:PreviewRow[], badRows, convention, columnsPresent, columnsAbsent} | {ok:false,error,message}`
+- `parseDeclared(text) -> Declared[] | null` (moves out of `web/app.js` into `ingest/`).
+- `ErrCode` (closed set): `EMPTY TOO_LARGE ENCODING OLD_FORMAT_XML OLD_FORMAT_V1 NOT_TSV MISSING_COLUMNS NO_ROWS NO_INPUT`. New codes are added to `contracts/errors.js` by Integration on request.
+- Rule: unreadable input is counted and reported, never guessed. A parser never throws on hostile content; it returns `ok:false` or counts the cell in `stats`.
+
+### 2.2 engine
+`runAudit(input, params?) -> AuditReport`
+- `input` = `{ settlements: string[] | {name,text}[], feePreview?, declared?, rulePack?, asOf?, surcharge?:{descPattern,ratePct,startDate,source}, claimWindow?:{days,asOf,source} }`
+- Rule module contract (`engine/rules/dN-*.js`): `export const rule = { id:'D1', run(ctx) -> RuleResult }` where `ctx` is read-only `{ rows, fee, series, derived, preview, declared, packV, input, params }` and `RuleResult` = `{ findings:Finding[], explained:Explained[], unchecked:Unchecked[], notRun?:{rules:string[],reason:string}, notes?:string[], dataQuality?:string[] }`. A rule never sets `claimable`; it proposes `money` and an `evidenceClass` (`'arithmetic' | 'estimate'`). Rules are pure and deterministic.
+- Rule order (declared in `engine/index.js`, one list): D1, D2, D4, D3, D9, D5, D6, D7, D8. `derived` carries D1's `steps` and `lastSegOf` for D2/D4.
+- `Finding` = `{ id, rule, kind, sku, firstDay, lastDay?, currency, money:number|null, extraMoney?, units, orders, title, formula, assumptions:string[], refs:{file,line}[], refsTotal, refsTruncated, confidence, doesNotProve, evidenceClass, claimState, claimable }` (+ rule-specific fields kept from v1).
+
+### 2.3 gate (held / not claimable states)
+`applyGate(findings, ctxFlags) -> { findings, totalsByCurrency, totalsNote, reliable, completenessChecked }`. This is the only code that writes `claimState`, `claimable`, `unreliable`, `unverified`, and the only code that builds totals.
+
+`claimState` (closed set, v2 adds the field; `claimable` stays as a derived boolean for old consumers):
+| state | meaning | in totals |
+|---|---|---|
+| `claimable` | arithmetic on rows of a complete, reconciling file | yes |
+| `estimate_only` | needs a seller-loaded table (D9) | never, shown as `extraMoney` |
+| `unreliable_file` | a file's settlement lines do not add to its own total | no |
+| `unverified_file` | no readable summary row, completeness unknown | no |
+| `listing_only` | no money figure by design (D3, D7, some D8) | n/a |
+
+Invariants (tested, mutation-guarded): `claimable === (claimState==='claimable')`; `totals == sum(money of claimable findings)` per currency; no `estimate_only` finding has `money` set; amounts are never added across currencies.
+
+Held at rule level (not findings) appear in `AuditReport.unchecked` (`{rule, sku?, reason}`) and `health.rulesNotRun` (`{rules[], reason}`). Whole-run hold: `{ ok:false, error, message }` with `findings: []`. Held reasons are plain sentences for the seller, never codes.
+
+### 2.4 AuditReport (engine/gate -> report, web, runtime)
+`{ schemaVersion:2, ok, reliable, completenessChecked, dataQuality:string[], findings, explained, unchecked, health:{files,rejected,rulesRun,rulesNotRun,notes,dictionary,blindSpots,dataQuality,coverage}, params, totalsByCurrency, totalsNote }`. Validated by `contracts/validate-report.js`; every module test may call it.
+
+### 2.5 report
+Pure functions of `(AuditReport, settlementTexts)`: `findingsCsv(report)`, `reportMarkdown(report)`, `evidencePack(report, finding, texts) -> {csv, text}`. All output text passes `safety/sanitize` (`clean`, `csvCell`: formula neutralizing, control and bidi characters removed). They must print the "does not prove" line and the not-claimable note for any non-`claimable` state, and never print "Calculated difference" for a non-claimable finding.
+
+### 2.6 runtime (new) and web
+- `runtime/protocol.js`: messages `{type:'run', id, input}` -> `{type:'progress', id, stage, done, total}` ... -> `{type:'result', id, report}` | `{type:'error', id, message}`; `{type:'cancel', id}`. Stages: `read decode parse rules gate`.
+- `web/worker/audit.worker.js` (module worker, same origin, no blob URL) runs `src/index.js` `runAudit`. The page falls back to main-thread run if `Worker` is unavailable.
+- Web calls only `src/index.js` and `src/runtime/*`. It renders from `AuditReport`; all strings from files go through `textContent` or `clean`.
+- Performance budgets (checked by `tools/bench`, relative not absolute, never a flaky wall-clock assert in the test suite): 500k rows without freezing the UI thread; progress at least every 250 ms; cancel responds under 1 s.
+
+## 3. Data flow, one audit end to end
+
+1. Seller picks files. `web` reads each `File` (size check against `safety/limits`), decodes with `ingest/decode` (UTF-8, UTF-16 BOM). On failure of any input the page clears that input and all earlier results (v1 fix P1-1 kept).
+2. `web` builds `input` and posts `run` to the worker (or calls `runAudit` directly).
+3. `ingest` parses each settlement: header check, V1/XML rejection, number and date convention detection, row normalization, per-settlement reconciliation against the file's own summary rows, duplicate-collapse. Fee Preview and declared dimensions parse likewise.
+4. `engine` builds `ctx`: classifies lines (`ingest/dictionary`), pairs fee reversals, derives fee lines and per-SKU series, runs D1 segmentation once.
+5. Rules run in the fixed order, each returning a `RuleResult`. Rules that lack inputs return `notRun` with a reason.
+6. `gate` assigns `claimState`, applies file reliability, claim-window deadlines, builds totals, sets `reliable` and `completenessChecked`.
+7. `contracts` validates the report shape (dev/test only; cheap check in production).
+8. `report` renders CSV/markdown/evidence on demand; `web` shows: data-quality first, then totals with the not-a-refund line, findings, "seen but not flagged", "could not be checked", report health.
+9. Nothing is stored or sent. Closing the tab discards everything.
+
+## 4. DIRECTORY OWNERSHIP TABLE
+
+Every path under `sfa/` has exactly one owner. A workstream edits only its own paths. A needed change in another path goes in `docs/ws/<ws>/REQUESTS.md` (the requester's own file); the owner or Integration applies it. Only Integration merges.
+
+Workstreams: **I** Integration, **A** Engine and rules, **B** Ingest and parsing, **C** Runtime and performance, **D** Report and evidence, **E** Web UI/UX, **F** Safety, gate, rule pack and mutation, **G** Data, eval and quality corpus, **H** Docs, methodology and README.
+
+| Path | Owner | Notes |
+|---|---|---|
+| `src/index.js` | I | public facade |
+| `src/contracts/**` | I | types, error codes, validator |
+| `src/ingest/**` | B | parsers, decode, dictionary (`dictionary.js` moves here) |
+| `src/engine/**` (incl. `rules/`, `derive/`) | A | |
+| `src/gate/**` | F | claimability and totals |
+| `src/safety/**` | F | safePattern, sanitize, limits |
+| `src/rulepack/**` | F | validate, tierOf |
+| `src/report/**` | D | |
+| `src/runtime/**` | C | |
+| `src/engine.js` (legacy facade) | A | re-export only |
+| `src/parse.js`, `src/dictionary.js` (legacy facades) | B | re-export only |
+| `src/export.js` (legacy facade) | D | re-export only |
+| `src/rulepack.js` (legacy facade) | F | re-export only |
+| `web/index.html` | E | CSP meta line is locked: change only via Integration |
+| `web/app.js`, `web/ui/**`, `web/styles/**`, `web/i18n/**` | E | |
+| `web/worker/**` | C | |
+| `web/demo/**` | G | generated static demo data; `web` no longer imports `gen/` |
+| `web/pages/**` (methodology, FAQ, how-to-get-files) | H | `web/methodology.html` moves here |
+| `gen/**`, `corpus/**`, `fixtures/**` | G | |
+| `tools/eval.mjs`, `tools/eval-lib.js`, `tools/freeze-corpus.mjs`, `tools/build-demo.mjs` | G | |
+| `tools/mutate.mjs` (runner only) | F | |
+| `tools/mutations/a-engine.mjs` | A | mutation manifest, anchors for A's code |
+| `tools/mutations/b-ingest.mjs` | B | |
+| `tools/mutations/d-report.mjs` | D | |
+| `tools/mutations/f-safety.mjs` | F | gate, safety, rulepack |
+| `tools/mutations/c-runtime.mjs`, `e-web.mjs` | C, E | |
+| `tools/bench/**` | C | |
+| `tools/check-no-network.mjs` | F | static scan for network APIs and CSP |
+| `tools/run-tests.mjs` | I | recursive runner |
+| `test/a-engine/**` | A | |
+| `test/b-ingest/**` | B | |
+| `test/c-runtime/**` | C | |
+| `test/d-report/**` | D | |
+| `test/e-web/**` | E | browser tests, need Chrome |
+| `test/f-safety/**` | F | |
+| `test/g-quality/**` | G | eval gates |
+| `test/*.test.js` (v1 files) | I | frozen legacy; edited only by Integration when a move forces an import change |
+| `test/contracts/**`, `test/integration/**` | I | cross-module and golden-master tests |
+| `docs/ARCHITECTURE-V2.md`, `docs/PROGRESS.md`, `docs/integration/**` | I | |
+| `docs/ws/a/**` ... `docs/ws/h/**` | A..H each own letter | notes, requests, change logs |
+| `docs/SPEC-ADJUSTMENTS.md` | A | |
+| `docs/SCHEMA-VERIFIED.md` | B | source list for dictionary and columns |
+| `docs/EVAL-RESULTS.md`, `docs/EVAL-RESULTS-NOISY.md` | G | |
+| `docs/PRICING-HYPOTHESIS.md` | H | commercial only, payments stay OFF |
+| `README.md` | H | |
+| `package.json`, `package-lock.json` | I | scripts: `test`, `mutate`, `eval`, `bench`, `check` |
+| `CHANGELOG.md` | I | |
+
+Merge rules that keep conflicts near zero:
+- One owner per file means no two branches edit the same file. The only shared files (`package.json`, `src/index.js`, `README.md` edits, CSP) are Integration-only.
+- New code goes into new files in the owner's directory. Moving code between owners is done only in Wave 0 by Integration.
+- Tests: each workstream adds `test/<letter>-*/` files only. Names are unique by directory.
+- Mutation anchors live in the owner's manifest next to the owner's code, so a code move never breaks another workstream's manifest.
+- Facades re-export from the new location, so v1 tests keep passing until Wave 4.
+
+## 5. Integration order
+
+- **Wave 0 (Integration, before any workstream branches rebase):** create the directory skeleton and facades; split `tools/mutate.mjs` into runner + per-owner manifests with unchanged anchors; add `tools/run-tests.mjs` (recursive, `SFA_SKIP_UI`), `contracts/`, golden-master test that freezes `runAudit` output on `corpus/regression-v1.json` and on 20 seeded generator runs. Tag `sfa-v2-wave0`. All workstreams branch from or rebase onto this tag. Gate: 78 tests and 38 mutations unchanged.
+- **Wave 1 (leaf modules, no cross dependencies):** F (safety, rulepack, gate skeleton, network check), B (ingest split + parseDeclared), D (report), G (corpus, demo data, eval). Order inside the wave: F, B, D, G.
+- **Wave 2:** A (rules split on top of the new ingest and gate; golden master must stay byte-identical), then C (runtime, worker; needs a stable `src/index.js`).
+- **Wave 3:** E (UI on worker + new report), then H (docs, pages, README, methodology text matching the final behavior).
+- **Wave 4:** remove legacy facades if no importer remains, final full run: tests, all mutations, eval clean and noisy, bench, network check, real Chrome UI test. Draft PR to `feat/settlement-fee-auditor` base is not opened against `main`; the owner reviews.
+After each merge: full non-UI suite, then the mutation manifests of the merged workstream, then UI test at the end of each wave.
+
+## 6. Top five architectural risks
+
+1. **Behavior drift while splitting the monolith.** `engine.js` is 320 dense lines with shared mutable state between rules (D1 steps feed D2 and D4, D3 feeds D9). Mitigation: golden-master snapshot before any move, fixed rule order in one list, `derived` produced once, byte-identical output required for the split.
+2. **Mutation suite is anchored on source text and file paths.** Moving code silently turns mutations into no-ops or errors, which would fake "37/38 caught". Mitigation: per-owner manifests, runner fails if an anchor is not found exactly once.
+3. **Honesty erosion by parallel work.** UI, report and new rules can each re-derive "claimable" or add a number next to a hold. Mitigation: one gate, `claimState` enum, report and web read only that, invariant tests and mutations at gate and report level.
+4. **Scale and the worker boundary.** 150 MB / 1M rows means the file text, rows, series and a cloned report coexist in memory, and a worker plus strict CSP (`default-src 'none'`) can break silently. Mitigation: same-origin module worker (no blob), pass file bytes not rows, report only after gate, relative-time bench instead of wall-clock asserts (the 2 s scale test already flaked), Chrome test asserts worker runs with zero requests.
+5. **Unsourced fee facts creeping in.** More features pull toward built-in tier tables, rates and dictionary guesses. Mitigation: rule 3 above, every dictionary or rule change cites `SCHEMA-VERIFIED.md` or loads from a dated, sourced, expiring seller pack; `check` fails on a new built-in numeric fee table.
