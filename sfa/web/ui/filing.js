@@ -42,7 +42,7 @@ export function summaryEl(report) {
   const unconf = Object.values(fil).reduce((n, f) => n + (Number.isSafeInteger(f?.[FIELD.deadlineCount]) ? f[FIELD.deadlineCount] : 0), 0);
   const lines = [];
   if (unconf > 0 && typeof R.READY_NO_DEADLINE === 'string') lines.push(R.READY_NO_DEADLINE); // D's sentence, verbatim
-  return el('div', { class: 'card', id: 'summary' }, el('h3', {}, 'What this file shows'), el('div', { class: 'tiles', id: 'filing-tiles' }, tiles),
+  return el('div', { class: 'card', id: 'summary' }, el('h3', {}, 'In short'), el('div', { class: 'tiles', id: 'filing-tiles' }, tiles),
     lines.length ? el('ul', { class: 'small', id: 'deadline-lines' }, lines.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'small mut' }, 'These four add up to the claimable money, and none is counted in another. Nothing here shows that Amazon owes you money.'));
 }
