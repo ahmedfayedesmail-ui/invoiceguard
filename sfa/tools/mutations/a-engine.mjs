@@ -70,8 +70,10 @@ export default [
   { id: 144, m: ['D5 reads Principal under any amount-type again', 'src/engine/rules/d5-referral-rate.js', "x.cls === 'item_price' && x.desc === 'Principal' && x.amount > 0", "x.desc === 'Principal' && x.amount > 0"] },
   { id: 148, m: ['a claimable finding with an unrecognised confidence label is no longer held (gate)', 'src/gate/apply.js', "if (f.confidenceCode === 'unspecified' && state === 'claimable') {", "if (false && state === 'claimable') {"] },
   { id: 149, m: ['reversal rows lose their type', 'src/engine/derive/fee-lines.js', ", kind: 'fee_reversal', amountType: x.amountType }", ' }'] },
-  { id: 150, m: ['the loader drops periodEndDate', 'src/rulepack.js', 'periodEndDate: isDay(pack.periodEndDate) ? pack.periodEndDate : null, ', ''] },
+  { id: 150, m: ['the loader drops periodEndDate', 'src/rulepack.js', 'periodEndDate: isDay(pack.periodEndDate) ? pack.periodEndDate : null, periodEndSource: pack.periodEndSource == null ? null : String(pack.periodEndSource).slice(0, 40), citation:', 'citation:'] },
   { id: 151, m: ['D7 prints a seller-file description as ours', 'src/engine/rules/d7-unclassified.js', "descriptionSource: ourName(d) ? 'our_dictionary' : 'seller_file', descriptionName: ourName(d),", "descriptionSource: 'our_dictionary', descriptionName: String(d),"] },
   { id: 152, m: ['D7 loses the no_date code', 'src/engine/rules/d7-unclassified.js', "why === 'no_date' ? 'no_date' : null,", 'null,'] },
+  { id: 153, m: ['D9 drops the pack citation', 'src/engine/rules/d9-tier-crossing.js', "packId: pk.id, packCitation: pk.citation,", ''] },
+  { id: 154, m: ['loader drops the source URLs from the citation', 'src/rulepack.js', ".slice(0, 5), publishedOn:", ".slice(0, 0), publishedOn:"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

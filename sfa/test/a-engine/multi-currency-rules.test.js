@@ -96,3 +96,12 @@ test('D3: the finding names the marketplace of the Fee Preview row its figures c
   const g = gen2(); const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared }); const f = r.findings.find((x) => x.rule === 'D3');
   assert.ok(f); assert.match(f.marketplace, /amazon/i); assert.match(f.formula, /Fee Preview row for Amazon/);
 });
+test('D9 carries the citation of the pack it used: packId, source URLs, dates, and the period end with its source', () => {
+  const g = gen2(); const pk = { ...(typeof PACK === 'string' ? JSON.parse(PACK) : PACK), id: 'cite/x', sourceUrls: ['https://example.test/rate-card.pdf'], publishedOn: '2026-10-14', accessedOn: '2026-11-29', periodEndDate: '2027-01-14', periodEndSource: 'ours' };
+  const f = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: JSON.stringify(pk) }).findings.find((x) => x.rule === 'D9');
+  assert.ok(f); assert.equal(f.packId, 'cite/x');
+  assert.deepEqual(f.packCitation.sourceUrls, ['https://example.test/rate-card.pdf']);
+  assert.equal(f.packCitation.publishedOn, '2026-10-14'); assert.equal(f.packCitation.accessedOn, '2026-11-29');
+  assert.equal(f.packCitation.periodEndDate, '2027-01-14'); assert.equal(f.packCitation.periodEndSource, 'ours');
+  assert.equal(f.claimable, false);
+});
