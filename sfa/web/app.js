@@ -162,7 +162,7 @@ async function run() {
     running = false;
     if (!res.ok) {
       const st = stateForCode(res.code);
-      return noteCard(st.id, st.cls, st.title, [clean(res.message, 600), st.held ? HELD_SENTENCE : st.note, st.again ? { t: st.again, small: true } : null].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i && !(i === 0 && res.code === 'CANCELLED')));
+      return noteCard(st.id, st.cls, st.title, [clean(res.message, 1200), st.held ? HELD_SENTENCE : st.note, st.again ? { t: st.again, small: true } : null].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i && !(i === 0 && res.code === 'CANCELLED')));
     }
     pc.set('gate', 'Preparing your evidence files.', 100);
     texts = await Promise.all(state.settlements.map(async (f) => decodeBytes(await f.arrayBuffer()).text));
