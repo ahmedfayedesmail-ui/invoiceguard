@@ -15,7 +15,7 @@
  "label": "Amazon.es: FBA standard fulfilment fee",
  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
  "expiresOn": "2027-01-14",
- "validFrom": "2026-11-02",
+ "validFrom": "2026-02-01",
  "validTo": "2027-01-14",
  "currency": "EUR",
  "marketplacePattern": "amazon\\.es",
@@ -196,14 +196,16 @@
   }
  ],
  "notes": [
-  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card), which appears as its own settlement line.",
+  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card). Amazon does not say in any document read whether a settlement shows the surcharge as its own line or inside the fulfilment fee line. Compare a settlement unit fee with the card fee both without and with the surcharge, and do not assume which one applies.",
   "Weight passed to the lookup must be the shipping weight Amazon uses: unit weight for envelopes; the greater of unit weight and dimensional weight (L x W x H cm / 5000) for parcels, except the categories listed in the rate card footnote 4 (clothing, footwear, grocery, etc.), which use unit weight and have a different table (not shipped).",
   "Oversize and special oversize tiers are NOT in this pack: their tier depends on unit weight while the fee band depends on shipping weight, which the v2 schema cannot hold. Raw verified numbers are in docs/research/data/.",
   "Parcel tiers in the \"selected categories\" table (base + per 100 g) are not in this pack.",
   "Add 0.10 (GBP/EUR) per unit for lithium battery and dangerous goods items (rate card footnote 1); not modelled.",
   "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
   "The rate card lists no festive-peak table for this store and says fulfilment fees revert to unchanged rates on 2027-01-15. expiresOn is set to 2027-01-14 only because a new card is likely; Amazon states no expiry.",
-  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read."
+  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read.",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29.",
+  "validFrom 2026-02-01 is OUR CHOICE, not an Amazon start date. It is the effective date of the earliest of three Amazon cards (2026-02-01, 2026-04-17, 2026-07-01) that print the same ES Standard cells as the 2026-11-02 card. Jan 15 to 31 envelope rows are not shown on any card read."
  ],
  "verification": {
   "checkedOn": "2026-11-29",
@@ -211,6 +213,36 @@
   "readings": 2,
   "independentSources": 1,
   "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 6: every fee cell and weight limit (25 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
-  "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+  "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees.",
+  "crossCardCheck": {
+   "checkedOn": "2026-11-29",
+   "result": "identical: all 25 fee cells in the ES column equal the same rows on three earlier Amazon rate cards (Spanish-language 'Tarifas europeas', page 6), matched by row order and weight limit, one text extraction (pdftotext layout)",
+   "cards": [
+    {
+     "effective": "2026-02-01",
+     "url": "https://m.media-amazon.com/images/G/02/sell/images/260114-FBA-Rate-Card-ES-v1.pdf"
+    },
+    {
+     "effective": "2026-04-17",
+     "url": "https://m.media-amazon.com/images/G/02/sell/images/260410-FBA-Rate-Card-ES.pdf"
+    },
+    {
+     "effective": "2026-07-01",
+     "url": "https://m.media-amazon.com/images/G/02/sell/images/260630-FBA-Rate-Card-ES1.pdf"
+    }
+   ],
+   "whatItSupports": "The values in this pack were also printed on cards effective 2026-02-01, 2026-04-17 and 2026-07-01, so they applied unchanged over that span on those cards' own statement of effect. The cards print no fee end date.",
+   "whatItDoesNotSupport": "Dates before 2026-02-01. The Feb card footnote 6 says parcel fulfilment fees for UK, CEP, DE, FR, IT and ES were updated from 2025-12-15 and other changes from 2026-02-01; envelope rates before 2026-02-01 are not shown by it. The validFrom in this pack is unchanged and is our choice."
+  },
+  "coverageBoundary": {
+   "validFrom": "2026-02-01",
+   "basis": "cross-card identity: three Amazon documents, same cells, zero differences",
+   "notCovered": [
+    "2026-01-15 to 2026-01-31 envelope rows",
+    "the 2025 festive peak table",
+    "a reissue of a card without a changed cell"
+   ]
+  },
+  "wordingRule": "WORDING RULE: this check supports saying 'we hold fee rules for this period'. It does not support saying Amazon's rates were unchanged. The cards carry no version string or change log, so a reissue with identical numbers cannot be told from a republication. Nine-month coverage is a strong inference, not a certainty."
  }
 }

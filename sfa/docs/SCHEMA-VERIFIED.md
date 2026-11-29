@@ -43,8 +43,15 @@ CORRECTIONS TO THE W2 SPEC
 - "expected-fulfillment-fee-per-unit" is US/Canada; EU uses expected-domestic-fulfilment-fee-per-unit (plus two EFN columns). The engine picks the domestic column and says EFN sales are not compared.
 - units for dimensions and weight come from unit-of-dimension and unit-of-weight; the engine converts or refuses if a unit is unknown.
 
-## 3. Windows, rates, tier tables
-UNVERIFIED and therefore never constants: refund/claim windows (60 days vs 6 months vs 18 months in W2 sources), fuel/logistics surcharge rate (3.5% vs 4.1%), size-tier boundaries, referral-rate cards. The engine takes each as a seller input with a required source note, or does not run the rule that needs it.
+## 3. Windows, rates, tier tables (updated 2026-11-29; supersedes the earlier "all UNVERIFIED" text)
+- Fuel and logistics surcharge: PUBLISHED by Amazon. US 3.5% of fulfilment fees from 2026-04-17 (FBA and Remote Fulfillment with FBA) and 3.5% for MCF and Buy with Prime from 2026-05-02; EU 1.5% from 2026-04-17 and 2% from 2026-11-02. The 4.1% in the older W2 sources is not found on any Amazon page read. Events with sources: docs/research/data/fee-change-events.json.
+- EU fulfilment tier tables (UK, DE, FR, IT, ES): held as packs, cross-checked on three cards. Coverage and limits: docs/research/pack-verification.md. No US tier table is held.
+- Referral rate cards: category rates for the 2026-01-05 cuts are in the events file; the full referral card is not held (D5 stays held).
+- Refund and claim windows: still UNVERIFIED as constants. US candidates are in the claim-windows data with their sources; ES and DE have no confirmed deadline. The engine takes the window as a seller input or states that it is unknown.
+- The engine does not know the item's size tier from a settlement row. See docs/product/what-we-claim.md refusal 11.
+
+## 4. Settlement report V2 detail (2026-11-29)
+Full column set, differences from the removed formats, how V2 can be recognised (nothing Amazon documents; a header rule inferred by the researcher), and what is not documented about amount and date formats: docs/research/settlement-v2-spec.md and docs/research/data/settlement-v2-spec.json. This file's section 1 remains the verified statement of what Amazon publishes; the spec adds sources for observed behaviour. Accepted input is Flat File V2 only; the removed XML and V1 flat file are refused.
 
 ## Ingest status (2026-11-29, workstream B)
 Parsers now follow `docs/ws/b/INGEST-RULES.md`. Nothing in this file became verified by that change. Date formats (including `dd.mm.yyyy hh:mm:ss UTC`, grade B, one third party), the Windows-1252 fallback, and the amount-type/amount-description pair names remain UNVERIFIED practice and are reported (counted or flagged) whenever they are relied on. Full field table and source grades: `docs/research/amazon-report-formats.md`.

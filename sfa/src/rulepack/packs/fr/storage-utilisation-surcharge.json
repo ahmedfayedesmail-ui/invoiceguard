@@ -1,68 +1,69 @@
 {
-  "schemaVersion": 2,
-  "schemaKind": "rate_table",
-  "id": "fr/storage-utilisation-surcharge",
-  "label": "Amazon.fr: FBA storage utilisation surcharge",
-  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), page 21",
-  "sourceUrls": [
-    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ "schemaVersion": 2,
+ "schemaKind": "rate_table",
+ "id": "fr/storage-utilisation-surcharge",
+ "label": "Amazon.fr: FBA storage utilisation surcharge",
+ "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), page 21",
+ "sourceUrls": [
+  "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ ],
+ "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": "2026-11-02",
+ "validTo": "2027-01-14",
+ "expiresOn": "2027-01-14",
+ "currency": "EUR",
+ "marketplacePattern": "amazon\\.fr",
+ "confidence": "high",
+ "rateTable": {
+  "unit": "EUR/m3/month",
+  "appliesTo": "professional sellers, products outside clothing, eyewear, shoes and bags; ratio computed per size tier on the last day of the month as average daily inventory volume divided by average daily shipped volume over the past 13 weeks",
+  "ratioWeeks": [
+   {
+    "overRatio": 22,
+    "upToRatio": 28,
+    "standard": 14.85,
+    "oversize": 4.29
+   },
+   {
+    "overRatio": 28,
+    "upToRatio": 36,
+    "standard": 27.05,
+    "oversize": 7.92
+   },
+   {
+    "overRatio": 36,
+    "upToRatio": 44,
+    "standard": 37.61,
+    "oversize": 13.37
+   },
+   {
+    "overRatio": 44,
+    "upToRatio": 52,
+    "standard": 46.55,
+    "oversize": 17.33
+   },
+   {
+    "overRatio": 52,
+    "upToRatio": null,
+    "standard": 76.87,
+    "oversize": 23.1
+   }
   ],
-  "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
-  "accessedOn": "2026-11-29",
-  "reviewedOn": "2026-11-29",
-  "validFrom": "2026-11-02",
-  "validTo": "2027-01-14",
-  "expiresOn": "2027-01-14",
-  "currency": "EUR",
-  "marketplacePattern": "amazon\\.fr",
-  "confidence": "high",
-  "rateTable": {
-    "unit": "EUR/m3/month",
-    "appliesTo": "professional sellers, products outside clothing, eyewear, shoes and bags; ratio computed per size tier on the last day of the month as average daily inventory volume divided by average daily shipped volume over the past 13 weeks",
-    "ratioWeeks": [
-      {
-        "overRatio": 22,
-        "upToRatio": 28,
-        "standard": 14.85,
-        "oversize": 4.29
-      },
-      {
-        "overRatio": 28,
-        "upToRatio": 36,
-        "standard": 27.05,
-        "oversize": 7.92
-      },
-      {
-        "overRatio": 36,
-        "upToRatio": 44,
-        "standard": 37.61,
-        "oversize": 13.37
-      },
-      {
-        "overRatio": 44,
-        "upToRatio": 52,
-        "standard": 46.55,
-        "oversize": 17.33
-      },
-      {
-        "overRatio": 52,
-        "upToRatio": null,
-        "standard": 76.87,
-        "oversize": 23.1
-      }
-    ],
-    "noSurchargeAtOrBelowRatio": 22,
-    "exemptions": "new sellers (first shipment less than 52 weeks ago), Individual selling accounts, sellers with under 25 cubic feet of daily volume (card footnote 2)"
-  },
-  "notes": [
-    "Not recomputable from settlement files: the ratio needs 13 weeks of volume and shipped volume. The card states the UK rate in GBP per cubic foot and the euro rate per cubic metre; the euro surcharge table is headed DE/FR/IT/ES only."
-  ],
-  "verification": {
-    "checkedOn": "2026-11-29",
-    "status": "verified_twice_single_document",
-    "readings": 2,
-    "independentSources": 1,
-    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: 10 surcharge values (5 ratio bands x standard and oversize) re-read by word position; zero differences.",
-    "caveat": "One Amazon document."
-  }
+  "noSurchargeAtOrBelowRatio": 22,
+  "exemptions": "new sellers (first shipment less than 52 weeks ago), Individual selling accounts, sellers with under 25 cubic feet of daily volume (card footnote 2)"
+ },
+ "notes": [
+  "Not recomputable from settlement files: the ratio needs 13 weeks of volume and shipped volume. The card states the UK rate in GBP per cubic foot and the euro rate per cubic metre; the euro surcharge table is headed DE/FR/IT/ES only.",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_single_document",
+  "readings": 2,
+  "independentSources": 1,
+  "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: 10 surcharge values (5 ratio bands x standard and oversize) re-read by word position; zero differences.",
+  "caveat": "One Amazon document."
+ }
 }

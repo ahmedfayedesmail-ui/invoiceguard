@@ -197,7 +197,7 @@
   }
  ],
  "notes": [
-  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card), which appears as its own settlement line.",
+  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card). Amazon does not say in any document read whether a settlement shows the surcharge as its own line or inside the fulfilment fee line. Compare a settlement unit fee with the card fee both without and with the surcharge, and do not assume which one applies.",
   "Weight passed to the lookup must be the shipping weight Amazon uses: unit weight for envelopes; the greater of unit weight and dimensional weight (L x W x H cm / 5000) for parcels, except the categories listed in the rate card footnote 4 (clothing, footwear, grocery, etc.), which use unit weight and have a different table (not shipped).",
   "Oversize and special oversize tiers are NOT in this pack: their tier depends on unit weight while the fee band depends on shipping weight, which the v2 schema cannot hold. Raw verified numbers are in docs/research/data/.",
   "Parcel tiers in the \"selected categories\" table (base + per 100 g) are not in this pack.",
@@ -205,7 +205,8 @@
   "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
   "Peak period values (rate card page 7). Only parcels and, in the UK, large and extra-large envelopes differ from non-peak.",
   "Scope of the peak fee (Amazon Seller Forums, 2026-07-14, https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d8c34b0b-86ed-4aec-9b0a-8be6eabb8fb0): UK, small and standard parcels and large and extra-large envelopes, local FBA and Remote Fulfilment from the EU; Germany, small and standard parcels via local and Pan-EU FBA, EFN and Remote Fulfilment from the UK. Not oversize, not Low-Price FBA, and in Germany not items delivered to other EU countries. The UK average rise is 0.12 GBP per parcel and 0.07 GBP per large or extra-large envelope, which matches page 7 (large envelope 2.72 to 2.79, extra-large 2.94 to 3.01).",
-  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read."
+  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read.",
+  "validTo 2027-01-14 is the end of the festive peak window that Amazon states (UK and DE: 2026-10-15 to 2027-01-14)."
  ],
  "verification": {
   "checkedOn": "2026-11-29",
