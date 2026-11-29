@@ -19,7 +19,7 @@ const BASE_REASON = {
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
 };
 
-/** The only place that sets claimState, claimable, reasons, submitState and submitBlockers. Rules only propose. */
+/** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
 function decide(f) {
   const reasons = [];
   let state = STATE[f.proposal] ?? 'needs_review';
@@ -35,8 +35,6 @@ function decide(f) {
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
   if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
-  f.submitState = f.claimable ? 'ready' : 'blocked';
-  f.submitBlockers = f.claimable ? [] : [{ code: 'NOT_CLAIMABLE', text: 'This finding is not claimable, so there is nothing to submit.' }];
 }
 
 export function applyGate(c) {
@@ -53,16 +51,16 @@ export function applyGate(c) {
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
   // Totals in integer minor units. Currency comes from file data: own-property define, never assignment (S-3).
   const minor = {};
-  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { ready: 0, blocked: 0, readyN: 0, blockedN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
+  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { claim: 0, claimN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
   for (const f of findings) {
-    if (f.claimState === 'claimable' && f.money) bump(f.currency, f.submitState === 'ready' ? 'ready' : 'blocked', toMinor(f.money, f.currency));
+    if (f.claimState === 'claimable' && f.money) bump(f.currency, 'claim', toMinor(f.money, f.currency));
     else if (f.claimState === 'needs_review' && (f.money ?? f.extraMoney)) bump(f.currency, 'review', toMinor(f.money ?? f.extraMoney, f.currency));
     else if (f.claimState === 'estimate_only' && f.extraMoney) bump(f.currency, 'est', toMinor(f.extraMoney, f.currency));
   }
   const totalsByCurrency = {}, byCurrency = {}; const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
-  for (const cur of Object.keys(minor)) { const m = minor[cur], all = m.ready + m.blocked;
+  for (const cur of Object.keys(minor)) { const m = minor[cur];
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
-    if (m.readyN + m.blockedN > 0) put(totalsByCurrency, cur, fromMinor(all, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
-    put(byCurrency, cur, { claimable: { ready: cell(m.ready, m.readyN), blocked: cell(m.blocked, m.blockedN), total: cell(all, m.readyN + m.blockedN) }, needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is ready plus blocked only. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. Blocked money needs a seller action first.' } };
+    if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
+    put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
+  return { totalsByCurrency, totals: { byCurrency, note: 'claimable is the money of findings the gate set claimable. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. What a seller must still gather before filing is report-side knowledge, not stated here.' } };
 }
