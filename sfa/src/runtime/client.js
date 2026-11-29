@@ -7,12 +7,13 @@ import { BUDGET } from './budget.js';
 export function createRunner({ workerUrl, WorkerCtor = typeof Worker !== 'undefined' ? Worker : null } = {}) {
   let seq = 0;
   const tick = () => new Promise((r) => setTimeout(r, 0));
-  function start(input, { onProgress = () => {}, forceInline = false } = {}) {
+  function start(input, { onProgress = () => {}, onNotice = () => {}, forceInline = false } = {}) {
     const id = ++seq; let settled = false, cancel, finish;
     const promise = new Promise((resolve) => {
       finish = (v) => { if (!settled) { settled = true; resolve(v); } };
       const handle = (m) => {
         if (m.type === MSG.PROGRESS) onProgress({ stage: m.stage, done: m.done, total: m.total });
+        else if (m.type === MSG.NOTICE) onNotice(m.message);
         else if (m.type === MSG.RESULT) finish({ ok: true, report: m.report, via: w ? 'worker' : 'inline' });
         else if (m.type === MSG.ERROR) finish({ ok: false, code: m.code, message: m.message });
       };

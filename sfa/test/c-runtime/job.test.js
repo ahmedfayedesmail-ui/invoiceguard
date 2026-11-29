@@ -35,3 +35,9 @@ test('multi-file upload over the aggregate limit: one OVER_BUDGET error, no resu
   assert.equal(m.at(-1).code, 'OVER_BUDGET'); assert.ok(!m.some((x) => x.type === 'result' || (x.type === 'progress' && x.stage === 'decode')));
   assert.ok(files.every((f) => f.bytes.length === 30e6), 'inputs untouched');
 });
+
+test('an oversize-for-phones run sends a notice message before the audit, then still runs', async () => {
+  const stub = { ...(await import('../../src/index.js')), decodeBytes: () => ({ text: 'T', issues: [] }), runAudit: () => ({ ok: true, findings: [], dataQuality: [], health: { notes: [] } }) };
+  const m = await collect({ settlements: [{ name: 'big', bytes: Buffer.alloc(150_001, 10) }] }, { deps: stub });
+  const types = m.map((x) => x.type); assert.ok(types.indexOf('notice') >= 0 && types.indexOf('notice') < types.indexOf('result')); assert.match(m.find((x) => x.type === 'notice').message, /desktop/);
+});

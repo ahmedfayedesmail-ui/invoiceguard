@@ -2,6 +2,7 @@
 // BEFORE a run, so a limit is never discovered by a crash. Measured on a 1-core / 2 GB reference box, see docs/ws/c/BUDGET.md.
 export const BUDGET = {
   maxRows: 500_000,          // data lines across all settlement files of one run
+  provenSlowDeviceRows: 100_000, // verified on a simulated mid-range phone (6x slowdown: 11.6 s, no page block over 100 ms). Above this the page advises a desktop. NOT a measured phone number.
   maxBytes: 100e6,           // bytes across all settlement files of one run (500k rows is ~71 MB of V2 text)
   maxFileBytes: 100e6,       // one file
   maxTotalBytes: 100e6,      // ALL inputs of one run together: settlements + Fee Preview + declared dimensions + rule pack
@@ -41,5 +42,6 @@ export function preflight(files, { inline = false, budget = BUDGET, extras = {} 
   if (extras.feePreview) { const pr = Math.max(0, countLines(extras.feePreview.bytes) - 1); if (pr > budget.maxPreviewRows) return { ok: false, rows, bytes: total, reason: `The Fee Preview file has about ${pr.toLocaleString('en-US')} rows. The limit is ${budget.maxPreviewRows.toLocaleString('en-US')}. Nothing was checked.` }; }
   if (extras.declared) { const dr = Math.max(0, countLines(extras.declared.bytes) - 1); if (dr > budget.maxDeclaredRows) return { ok: false, rows, bytes: total, reason: `The declared-dimensions file has more than ${budget.maxDeclaredRows.toLocaleString('en-US')} lines. It was not read. Split it or remove SKUs you do not need. Nothing was checked.` }; }
   if (total > budget.maxTotalBytes) return { ok: false, rows, bytes: total, reason: `Your files add up to ${(total / 1e6).toFixed(0)} MB. One run is limited to ${budget.maxTotalBytes / 1e6} MB across all files together. Split the work into several runs. Nothing was checked, and no file was half-processed.` };
-  return { ok: true, rows, bytes: total };
+  const advisory = !inline && rows > budget.provenSlowDeviceRows ? `Your files have about ${rows.toLocaleString('en-US')} rows. This size is only verified on a desktop browser. On a phone it may be slow or fail. If it does, run it on a desktop.` : undefined;
+  return { ok: true, rows, bytes: total, ...(advisory ? { advisory } : {}) };
 }
