@@ -85,12 +85,16 @@ export function caseText(report, finding, book, opts = {}) {
     if (next.attachBySeller?.length) t.push('You must also attach (your own): ' + clean(next.attachBySeller.join('; '), 400));
     if (next.deadlineText) t.push('Timing: ' + clean(next.deadlineText, 400));
     if (next.checklist?.loaded) {
-      if (next.checklist.window) t.push('Claim window from the researched checklist: ' + clean(next.checklist.window, 300));
-      if (next.checklist.required?.length) t.push('The form asks for: ' + clean(next.checklist.required.join('; '), 400));
-      if (next.checklist.rejections?.length) t.push('Stated reasons claims get rejected: ' + clean(next.checklist.rejections.join('; '), 400));
-      if (next.checklist.sources?.length) t.push('Where that checklist comes from: ' + clean(next.checklist.sources.join('; '), 300));
+      if (next.checklist.route) t.push('Where to open this claim (Amazon\'s own route): ' + clean(next.checklist.route, 600));
+      if (next.checklist.window) t.push('Claim window as the research found it: ' + clean(next.checklist.window, 700));
+      if (next.checklist.required?.length) t.push('The form asks for: ' + clean(next.checklist.required.join('; '), 600));
+      if (next.checklist.recommended?.length) t.push('Also worth attaching: ' + clean(next.checklist.recommended.join('; '), 400));
+      if (next.checklist.rejections?.length) t.push('Stated reasons claims get rejected: ' + clean(next.checklist.rejections.join('; '), 600));
+      if (next.checklist.sources?.length) t.push('Where that comes from: ' + clean(next.checklist.sources.join('; '), 400));
+      if (next.checklist.confidence) t.push('How sure the research is: ' + clean(next.checklist.confidence, 300));
+      if (next.checklist.unverified?.length) t.push('Not verified by the research: ' + clean(next.checklist.unverified.join('; '), 300));
     } else if (next.checklist) {
-      t.push('Claim checklist: not loaded for this case, so no requirement from the claim form is stated here.');
+      t.push('Claim checklist: no researched checklist covers this case, so no requirement from the claim form is stated here.');
     }
     if (next.missingIds?.length) { t.push('Before this case can be submitted, get these from Seller Central:'); for (const id of next.missingIds) t.push(`- ${id.label}: ${clean(id.where, 400)}`); }
     if (next.conflict) { t.push(clean(next.conflict.text, 300)); for (const o of next.conflict.options) t.push(`- ${clean(o.window, 200)} (${clean(o.source, 200)})`); }
