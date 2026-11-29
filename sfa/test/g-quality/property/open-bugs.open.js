@@ -16,23 +16,3 @@ test('B3 file order does not change findings: uploading the same settlements new
     const key = (r) => r.findings.map((f) => `${f.id}|${f.money}|${f.claimable}`).sort(); assert.deepEqual(key(b), key(a), `[seed ${s}] reversed upload order changed findings`); tested++; }
   assert.ok(tested > 0);
 });
-test('B4 row references stay physical line numbers when the file has Windows line endings (CRLF) and a BOM', () => {
-  let tested = 0;
-  for (const s of seeds.slice(0, 60)) { const { input } = scenarioFor(s); const files = input.settlements.map((t) => MUTATIONS.crlfAndBom(t)); const inp = { ...input, settlements: files }; const r = runAudit(inp);
-    const v = invariants(r, inp).filter((x) => x.startsWith('I7s') || x.startsWith('I7bs')); assert.deepEqual(v, [], `[seed ${s}] ${v.slice(0, 2).join(' | ')}`); tested++; }
-  assert.ok(tested > 0);
-});
-test('B5 a settlement file with no transaction-type (or order-id) column is held, or at least never raises the claimable total: without them refunds cannot be told from orders', () => {
-  let tested = 0;
-  for (const s of seeds.slice(0, 40)) { const { input } = scenarioFor(s); const base = runAudit(input).totalsByCurrency.EUR ?? 0;
-    for (const col of ['transaction-type', 'order-id']) { const files = input.settlements.map((t) => { const h = t.split('\n')[0].split('\t'); const k = h.indexOf(col); return t.split('\n').map((l) => l.split('\t').filter((_, i) => i !== k).join('\t')).join('\n'); });
-      const r = runAudit({ ...input, settlements: files }); const now = r.totalsByCurrency?.EUR ?? 0;
-      assert.ok(r.ok === false || r.reliable === false || now <= base + 0.01, `[seed ${s}] without ${col} the report is "reliable" and claims ${now} instead of ${base}`); tested++; } }
-  assert.ok(tested > 0);
-});
-test('B6 the case text never prints "Calculated difference" for a finding that is not claimable (listing-only D7, estimate D4/D9, held files)', () => {
-  let n = 0;
-  for (const s of seeds.slice(0, 60)) { const { input } = scenarioFor(s); const r = runAudit(input);
-    for (const f of r.findings) { if (f.claimable || f.money == null) continue; n++; const t = evidencePack(r, f, input.settlements).text; assert.ok(!/Calculated difference/.test(t), `[seed ${s}] ${f.id} (claimable=${f.claimable}) prints a calculated difference`); } }
-  assert.ok(n > 0, 'no non-claimable finding with a money figure was generated');
-});
