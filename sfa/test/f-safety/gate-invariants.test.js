@@ -74,7 +74,7 @@ test('G6 an estimate_only finding carries no charge figure in money (D4 would ot
   for (const f of report.findings) if (f.claimState === 'estimate_only') assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`);
 });
 for (const [label, files] of Object.entries(FULL)) {
-  test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 || (label === 'all rules' && 'blocked by S-17 (estimate_only keeps money, bundle refuses to build)') }, async () => {
+  test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 || (label === 'all rules' && 'OPEN S-22 (D): a needs_review finding (D3) has reason NEEDS_REVIEW but the code is missing from its case text') }, async () => {
     if (WAIT4) return; const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
     const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })).concat(gg.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: gg.feePreview }] : []));
     const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
