@@ -23,8 +23,23 @@ test('S10 a CR-only file is counted by its line ends and refused at preflight', 
   assert.equal(countLines(enc(rows('\r'))), countLines(enc(rows('\n'))), 'CR-only file counts as one line');
   const r = preflight([{ name: 'a.txt', bytes: enc(rows('\r')) }]); assert.equal(r.ok, false, 'a CR-only file over the row budget passed preflight'); assert.equal(r.code, 'OVER_BUDGET');
 });
-test('S10 CR CR LF is one line end, a run of CR with no LF is one line end (same as the reader)', () => {
-  assert.equal(countLines(enc('a\r\r\nb\r\r\nc')), 3); assert.equal(countLines(enc('a\r\rb')), 2);
+test('S10 CR CR LF is one line end; every CR of a run NOT followed by LF is its own line end (the reader\'s rule)', () => {
+  assert.equal(countLines(enc('a\r\r\nb\r\r\nc')), 3); assert.equal(countLines(enc('a\r\rb')), 3); assert.equal(readTable('a\r\rb', { delimiter: '\t' }).records.length, 3);
+});
+test('S10 a long run of lone CRs is read in linear time (the reader used to rescan the whole run at every CR: 4x per doubling, a 6 MB file never finished)', () => {
+  const t = Date.now(); const text = HDR + '\r' + '\r'.repeat(2_000_000); const r = readTable(text, { delimiter: '\t', maxRecords: 1_000_000 }); const ms = Date.now() - t;
+  assert.ok(ms < 3000, 'reader took ' + ms + ' ms on 2M lone CRs'); assert.ok(r.counts.capped, 'cap not hit');
+  const t2 = Date.now(); const c = countLines(enc(text)); assert.ok(Date.now() - t2 < 3000, 'countLines too slow'); assert.equal(c, 2_000_001, 'count of a 2M CR run: header line end plus every CR');
+});
+test('S10 differential fuzz: for text with no quote, readTable record count equals countLines, in UTF-8 and UTF-16 (both orders); one tokenizer rule', () => {
+  let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const alpha = ['a', 'b', '\t', '\r', '\n', '\r', '\n']; let bad = [];
+  for (let k = 0; k < 20000; k++) {
+    const len = Math.floor(rnd() * 14); let t = ''; for (let i = 0; i < len; i++) t += alpha[Math.floor(rnd() * alpha.length)];
+    const recs = t.length === 0 ? 0 : readTable(t, { delimiter: '\t' }).records.length;
+    for (const [label, bytes] of [['utf8', enc(t)], ['u16le', utf16(t, true)], ['u16be', utf16(t, false)]]) { const c = t.length === 0 ? 0 : countLines(bytes); if (c !== recs) bad.push(`${label} ${JSON.stringify(t)} reader=${recs} count=${c}`); }
+  }
+  assert.deepEqual(bad.slice(0, 5), [], bad.length + ' disagreements');
 });
 test('S10 UTF-16 CR-only files are counted the same way, both byte orders', () => {
   for (const le of [true, false]) assert.equal(countLines(utf16(rows('\r'), le)), countLines(enc(rows('\n'))), 'utf16 le=' + le);

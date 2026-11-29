@@ -20,25 +20,20 @@ export const BUDGET = {
   progressEveryMs: 250,
   cancelWithinMs: 1000,
 };
+import { countPhysicalLines } from '../ingest/eol.js';
 const NL = 10;
 /** The one sentence a seller sees before uploading. Built from BUDGET so the page, the refusal messages and the docs cannot disagree. */
 export function limitSentence(b = BUDGET) {
   return `You can check up to ${b.maxTotalBytes / 1e6} MB of files in one run (about ${b.rowsAtLimitApprox.toLocaleString('en-US')} settlement rows). Anything bigger is refused before it is read, because the whole check is held in your browser's memory, about 7 to 8 times the file size (roughly ${b.heapAtLimitMb} MB at the limit). For a bigger history, run the report in date ranges.`;
 }
-/** Counts line ends without decoding, the way the reader splits them (src/ingest/reader.js): LF is one, a run of CR then LF is one, a lone CR (or a run of CR not followed by LF) is one.
- *  A UTF-16 file has 2 bytes per char, so it is read per code unit. Counting LF only let a CR-only file of tiny rows read as one line here and as millions of records in the parser. */
+/** Counts physical lines without decoding, with the SAME rule as the reader (src/ingest/eol.js is the one copy: LF; a CR run then LF is one; every CR of a run not followed by LF is one).
+ *  A UTF-16 file has 2 bytes per char, so it is read per code unit. */
 export function countLines(bytes) {
-  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); let n = 0;
+  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const utf16 = u.length >= 2 && ((u[0] === 0xFF && u[1] === 0xFE) || (u[0] === 0xFE && u[1] === 0xFF));
-  const step = utf16 ? 2 : 1; const le = utf16 && u[0] === 0xFF; const start = utf16 ? 2 : 0;
-  const unit = (i) => (i + step > u.length ? -1 : !utf16 ? u[i] : le ? u[i] | (u[i + 1] << 8) : (u[i] << 8) | u[i + 1]);
-  let last = -1;
-  for (let i = start; i < u.length; i += step) {
-    const c = unit(i); last = c;
-    if (c === 10) n++;
-    else if (c === 13) { const nx = unit(i + step); if (nx !== 13 && nx !== 10) n++; }
-  }
-  return n + (last !== -1 && last !== 10 && last !== 13 ? 1 : 0);
+  if (!utf16) return countPhysicalLines((i) => u[i], 0, u.length);
+  const le = u[0] === 0xFF; const n = Math.floor((u.length - 2) / 2);
+  return countPhysicalLines((i) => (i < n ? (le ? u[2 + 2 * i] | (u[3 + 2 * i] << 8) : (u[2 + 2 * i] << 8) | u[3 + 2 * i]) : NaN), 0, n);
 }
 const size = (f) => (f ? f.bytes?.byteLength ?? f.bytes?.length ?? 0 : 0);
 const mb = (b) => (b / 1e6).toFixed(b < 1e6 ? 2 : 0);
