@@ -12,6 +12,7 @@ import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
 import { limitsFor, limitLine } from './limits.js';
 import { referralStatement } from './referral.js';
+import { coverageLines } from './coverage.js';
 import { partialInfo } from './partial.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
@@ -51,6 +52,10 @@ export function reportMarkdown(report, opts = {}) {
     L.push('No finding was produced, so this bundle contains no evidence about individual rows. Fix the input and run again.', '');
   }
 
+  L.push('## What was read', '');
+  for (const line of coverageLines(report, opts.book)) L.push(line);
+  L.push('');
+
   const blind = blindSpotsOf(report);
   L.push('## What this audit did not check', '');
   if (blind.length) {
@@ -73,6 +78,10 @@ export function reportMarkdown(report, opts = {}) {
       ? `, of which ${formatMinor(b.claimable.blocked.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}`
       : '';
     const rd = b.claimable?.ready ?? { minor: b.claimable.minor, count: b.claimable.count }; const bl = b.claimable?.blocked ?? { minor: 0, count: 0 };
+    if (rd.count === 0 && !rd.minor && (bl.count > 0 || bl.minor)) {
+      // All the claimable money is blocked: the headline says what was found and that none of it can be submitted yet, with the blocker in the same sentence.
+      L.push(`- ${cur}: ${formatMinor(bl.minor, cur)} found in ${bl.count} finding(s), and none of it can be submitted yet: it is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}. ${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
+    } else
     L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${bl.minor || bl.count ? `A further ${formatMinor(bl.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'} (${bl.count}). ` : ''}${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);

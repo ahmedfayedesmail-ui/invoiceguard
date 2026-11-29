@@ -49,3 +49,15 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   assert.ok(checked > 0, 'vacuous: no currency was checked');
   assert.ok(Object.values(d.byCurrency).some((b) => b.claimable.blocked.minor > 0), 'vacuous: the fixture has no blocked money, so the blocked checks never ran');
 });
+
+test('when every claimable amount is blocked, the headline says none of it can be submitted and never says ready to raise', async () => {
+  const { reportMarkdown } = await import('../../src/report/index.js');
+  const base = fixture({});
+  const report = { ...base.report, findings: base.report.findings.map((f) => (claimStateOf(f) === 'claimable' ? { ...f, submitState: 'blocked', submitBlockers: [{ code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] } : f)) };
+  assert.ok(report.findings.some((f) => claimStateOf(f) === 'claimable' && f.submitState === 'blocked'), 'vacuous: nothing blocked');
+  const md = reportMarkdown(report, {});
+  const line = md.split('\n').find((l) => /^- EUR: .*found in/.test(l));
+  assert.ok(line, 'no all-blocked headline line');
+  assert.match(line, /none of it can be submitted yet: it is blocked until HELD_CLAIM_ATTACH/);
+  assert.ok(!/- EUR: [^\n]*ready to raise/.test(md), 'an all-blocked currency still says ready to raise');
+});
