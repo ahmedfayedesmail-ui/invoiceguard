@@ -30,7 +30,9 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     for (const f of fs) { const s = stateOf(f); row.flaggedByState[s] = (row.flaggedByState[s] ?? 0) + 1; }
     if (row.ran && u) { row.examined = u[1](c, all); row.unit = u[0]; } else if (row.ran) { row.examined = null; row.unit = 'not counted for this rule'; }
     if (!row.ran) row.reasonNotRun = notRan.get(rule) ?? 'not run';
-    row.cleanOrEmpty = row.ran && fs.length === 0 && rule === 'D5' ? 'ran, nothing flagged (the referral category is not in a settlement file, so this rule can only hold, never clear)' : row.ran && fs.length === 0 ? (row.examined > 0 ? 'checked, nothing flagged' : row.examined === 0 ? 'nothing to check' : 'ran, nothing flagged') : null;
+    // status carries the difference between "did not run" and "ran": not_run | flagged | nothing_flagged | nothing_to_examine. The sentence below never says "checked" or "ran" and never repeats the numbers; the consumer prints examined and flagged beside it.
+    row.status = !row.ran ? 'not_run' : fs.length > 0 ? 'flagged' : row.examined === 0 ? 'nothing_to_examine' : 'nothing_flagged';
+    row.cleanOrEmpty = row.status !== 'nothing_flagged' && row.status !== 'nothing_to_examine' ? null : rule === 'D5' ? 'nothing flagged. The referral category is not in a settlement file, so this rule can only hold a finding, never clear one' : rule === 'D7' ? (row.status === 'nothing_to_examine' ? 'no rows to read' : 'no unclassified lines among the rows read') : row.status === 'nothing_to_examine' ? 'nothing to examine' : 'nothing flagged';
     // clean is the one verdict stated as data: true only when the rule ran, examined a counted number above zero, and flagged nothing. D5 can only hold, never clear, so it is never clean.
     row.clean = !!(row.ran && rule !== 'D5' && typeof row.examined === 'number' && row.examined > 0 && fs.length === 0);
     return row;
