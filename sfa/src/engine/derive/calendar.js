@@ -8,7 +8,7 @@
 // Pure: no clock, no I/O. Event wording is never parsed; only structured fields are read.
 import { FEE_CALENDAR } from '../../data/fee-calendar-data.js';
 import { marketCode } from './windows.js';
-import { median, r2 } from '../shared.js';
+import { median, r2, plainToken } from '../shared.js';
 
 /** Days after an event date in which a step can still be that event's first posted line (posting lags the shipment). */
 export const CALENDAR_LAG_DAYS = 7;
@@ -109,7 +109,7 @@ export function applyFeeCalendar(c) {
     const v = eventsFor({ markets, unknownMarket: unknown, day: f.firstDay, pct, desc });
     if (v.explained.length) {
       const ev = v.explained[0];
-      explained.push({ rule: f.rule, sku: f.sku, firstDay: f.firstDay, calendarEventId: ev.id, text: `${f.sku ?? 'Most of your items'}: the fee line stepped on ${f.firstDay} by ${ev.observedPct}%. That matches the change Amazon published for ${ev.date} (${ev.what}; expected about ${ev.expectedPct}%; source ${ev.sources[0]}). Treated as a published change, not an error. It is Amazon's own announcement, so confirm it in Seller Central.`, calendar: { verdict: 'explained_by_published_change', event: ev } });
+      explained.push({ rule: f.rule, sku: f.sku, firstDay: f.firstDay, calendarEventId: ev.id, text: `${f.sku == null ? 'Most of your items' : plainToken(f.sku, 'One SKU in your file')}: the fee line stepped on ${plainToken(f.firstDay, 'a day in your file')} by ${ev.observedPct}%. That matches the change Amazon published for ${ev.date} (${ev.what}; expected about ${ev.expectedPct}%; source ${ev.sources[0]}). Treated as a published change, not an error. It is Amazon's own announcement, so confirm it in Seller Central.`, calendar: { verdict: 'explained_by_published_change', event: ev } });
       findings.splice(i, 1); continue;
     }
     if (v.held.length) {
