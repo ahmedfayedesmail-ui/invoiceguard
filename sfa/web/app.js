@@ -231,7 +231,7 @@ function show(report, settlements, meta = {}) {
   const emptyGroups = specs.filter((x) => !(x.count > 0)).map((x) => x.label);
   const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
   const routeEl = report.findings.length ? summaryEl(SUM, TOTALS?.heldNoCurrency) : null;
-  out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'In short'),
+  out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'In short. What this file shows'),
     report.findings.length ? null : el('p', { id: 'no-findings' }, 'No findings. Nothing crossed the checks that ran. This does not mean there are no errors.'),
     report.findings.length ? el('div', { class: 'tiles', id: 'group-tiles' }, tiles) : null,
     report.findings.length && emptyGroups.length ? el('p', { class: 'small mut', id: 'group-empty' }, 'No findings in: ' + emptyGroups.join(', ') + '.') : null,
