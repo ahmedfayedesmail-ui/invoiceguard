@@ -17,6 +17,8 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
   try {
     const page = await browser.newPage(); await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
     const report = JSON.parse(readFileSync(FX + 'submit-states-report.json', 'utf8')); const text = readFileSync(FX + 'submit-states-settlement.txt', 'utf8');
+    // The red-team fixture predates the report's move from the submit axis to the filing axis (63ee06a). Test-side mapping, NOT engine output: blocked becomes held.
+    for (const f of report.findings) if (!f.filingState) { f.filingState = f.submitState === 'blocked' ? 'held' : f.submitState === 'ready' ? 'ready' : null; f.filingBlockers = f.submitBlockers ?? []; }
     const r = await page.evaluate(async (report, text) => {
       const C = await import('/web/ui/claim.js'); const { SourceBook } = await import('/src/report/sources.js'); const { resolveTotals } = await import('/src/report/totals.js');
       const book = new SourceBook([{ source: 'settlement', fileName: 'fx.txt', text }]);

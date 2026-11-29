@@ -3,12 +3,12 @@
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
-import * as ST from '../../src/report/state.js';
-const { claimStateOf } = ST;
+import * as RS from '../../src/report/state.js';
+const { claimStateOf } = RS;
 // The report owner moved the submit axis to the filing axis (filingStateOf / filingBlockersOf). A namespace import reads whichever the tree has, so a rename on
 // either side cannot kill the module at load. held is what the older tree called blocked.
-const submitStateOf = (f) => { const v = ST.filingStateOf ? ST.filingStateOf(f) : ST.submitStateOf ? ST.submitStateOf(f) : null; return v === 'held' || v === 'blocked' ? 'blocked' : v === 'ready' ? 'ready' : v == null ? null : 'other'; };
-const submitBlockersOf = (f) => (ST.filingBlockersOf ? ST.filingBlockersOf(f) : ST.submitBlockersOf ? ST.submitBlockersOf(f) : []);
+const submitStateOf = (f) => { const v = RS.filingStateOf ? RS.filingStateOf(f) : RS.submitStateOf ? RS.submitStateOf(f) : null; return v === 'held' || v === 'blocked' ? 'blocked' : v === 'ready' ? 'ready' : v == null ? null : 'other'; };
+const submitBlockersOf = (f) => (RS.filingBlockersOf ? RS.filingBlockersOf(f) : RS.submitBlockersOf ? RS.submitBlockersOf(f) : []);
 import { formatMinor, moneyText as minorText } from '../../src/report/money.js';
 
 /** Cells {money, minor, count} per currency to text. Formats from the integer minor units, never from a float. Currencies are listed apart, never added. */
