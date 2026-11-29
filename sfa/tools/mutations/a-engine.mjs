@@ -104,5 +104,6 @@ export default [
   { id: 181, m: ['short change line not shown in D1 limits', 'src/engine/derive/coverage.js', "if (rule === 'D1' && (c.shortChangeSeries ?? 0) > 0)", "if (false)"] },
   { id: 182, m: ['short change note drops the SKU', 'src/engine/index.js', "`SKU ${plainToken(sk, 'one SKU')}: a fee change", "`A fee change"] },
   { id: 183, m: ['marketCode drops ie and com.be', 'src/engine/market.js', "'com.be': 'BE', ie: 'IE', ", ''] },
+  { id: 184, m: ['D6 seller-rate figure claimable', 'src/gate/apply.js', "f.rateSource != null && state === 'claimable'", "f.rateSource === 1 && state === 'claimable'"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
