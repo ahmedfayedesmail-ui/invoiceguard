@@ -80,6 +80,8 @@ export function coverageStructure(report, book) {
       examined: n(r.examined), unit: r.ran ? mdText(r.unit ?? '', 40) : '', flagged: n(r.flagged), flaggedByState: keyed(r.flaggedByState),
       // The engine's own state string, printed as given (sanitised), beside the numbers. This report composes no state sentence from a boolean, and carries no `clean` flag.
       engineState: typeof r.cleanOrEmpty === 'string' ? mdText(r.cleanOrEmpty, 160) : (typeof r.state === 'string' ? mdText(r.state, 160) : ''),
+      // The engine's own sentences about what this check looked at and cannot see, in order. Printed as given, one after another; none is dropped or reworded here.
+      limits: Array.isArray(r.limits) ? r.limits.filter((x) => typeof x === 'string' && x.trim()).map((x) => mdText(x, 400)) : [],
       reasonNotRun: r.ran ? '' : mdText(r.reasonNotRun ?? '', 240),
     })),
   };
@@ -119,7 +121,8 @@ export function coverageLines(report, book) {
   for (const r of ran) {
     const ex = r.examined != null ? `${r.examined} ${r.unit}`.trim() + ' examined' : 'not counted for this rule';
     const fl = r.flagged != null ? `${r.flagged} flagged.` : 'flagged count not stated.';
-    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}`);
+    // A check with limits never reads as clean on a zero count: its limits are printed on the same line, after the count.
+    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}${r.limits.length ? ` Limits of this check: ${r.limits.join(' ')}` : ''}`);
   }
   for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);
   return L;
