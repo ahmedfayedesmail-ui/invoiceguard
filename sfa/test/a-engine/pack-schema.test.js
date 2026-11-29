@@ -45,3 +45,10 @@ test('coverage.rulesPeriod is present with from/to when a pack applied and absen
   assert.ok(!('rulesPeriod' in no.coverage));
   assert.deepEqual(withPack.coverage.rulesPeriod, { from: '2026-01-15', to: '2027-12-31' });
 });
+
+test('coverage.packsReached lists a pack only when a rule that reads it ran, and is empty for a file with no pack', () => {
+  const s = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
+  assert.deepEqual(runAudit({ settlements: [s] }).coverage.packsReached, []);
+  const held = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-12-01' });
+  assert.deepEqual(held.coverage.packsReached, []);
+});
