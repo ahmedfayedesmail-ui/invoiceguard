@@ -80,8 +80,6 @@ export function reviewFlags(f, report) {
   if (t === 'listing') r.push('No amount is claimed. Decide whether these lines are legitimate.');
   if (f.rule === 'D3' || f.rule === 'D6') r.push('This compares against numbers you entered. If they are wrong, so is this.');
   if (f.refsTruncated) r.push(`Only the first ${f.refs.length} of ${f.refsTotal} rows are listed in the evidence file.`);
-  if (f.windowNote) r.push(clean(f.windowNote, 400));
-  if (f.deadline?.windowPassed) r.push('The window you entered has passed for the first posted date. Ask Amazon whether later rows still count.');
   if (report && report.reliable === false && t !== 'held' && !f.reasons?.length) r.push('Another file you loaded does not add up. Check the "Read this first" notice.');
   return r;
 }
