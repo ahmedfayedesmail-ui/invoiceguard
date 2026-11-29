@@ -26,7 +26,50 @@ export const FEE_CALENDAR = {
    "direction": "decrease",
    "magnitude": "average -0.26 GBP / -0.32 EUR; per-tier amounts in packs",
    "explainsStep": true,
-   "exclusions": []
+   "exclusions": [],
+   "scopeStructured": {
+    "fees": [
+     "fba_fulfilment_parcel"
+    ],
+    "stores": [
+     "UK",
+     "DE",
+     "FR",
+     "IT",
+     "ES"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": [
+     "Small parcel",
+     "Standard parcel"
+    ],
+    "deliveryTypes": "not_stated",
+    "notStated": [
+     "envelope tiers",
+     "which delivery programme columns (local, pan-EU, CEP, DE-only) moved"
+    ]
+   },
+   "published": {
+    "kind": "amount_table_new_values_only",
+    "averageChange": {
+     "gbp": -0.26,
+     "eur": -0.32,
+     "per": "unit, average"
+    },
+    "amountsIn": [
+     "uk/fba-fulfilment-standard-uk-nonpeak",
+     "de/fba-fulfilment-standard-cep-nonpeak",
+     "de/fba-fulfilment-standard-deonly-nonpeak",
+     "es/fba-fulfilment-standard",
+     "fr/fba-fulfilment-standard",
+     "it/fba-fulfilment-standard"
+    ],
+    "oldValuesHeld": false
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-01-05",
@@ -59,7 +102,68 @@ export const FEE_CALENDAR = {
     "Vitamins, Minerals and Supplements"
    ],
    "lowPriceExtended": true,
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "referral"
+    ],
+    "stores": [
+     "UK",
+     "DE",
+     "FR",
+     "IT",
+     "ES",
+     "NL",
+     "SE",
+     "PL",
+     "BE"
+    ],
+    "programmes": [
+     "not_applicable"
+    ],
+    "sizeTiers": "not_applicable",
+    "deliveryTypes": "not_applicable",
+    "categories": [
+     "Home Products",
+     "Pet Clothing and Food",
+     "Grocery and Gourmet",
+     "Vitamins, Minerals and Supplements"
+    ],
+    "alsoChanges": [
+     "low_price_fba_eligibility (price at or below 20 in most categories)"
+    ]
+   },
+   "published": {
+    "kind": "rate_table_by_category",
+    "rates": [
+     {
+      "category": "Home Products",
+      "fromPct": 15,
+      "toPct": 8,
+      "priceUpTo": 20
+     },
+     {
+      "category": "Pet Clothing and Food",
+      "fromPct": 15,
+      "toPct": 5,
+      "priceUpTo": 10
+     },
+     {
+      "category": "Grocery and Gourmet",
+      "fromPct": 8,
+      "toPct": 5,
+      "priceUpTo": 10
+     },
+     {
+      "category": "Vitamins, Minerals and Supplements",
+      "fromPct": 8,
+      "toPct": 5,
+      "priceUpTo": 10
+     }
+    ]
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-01-15",
@@ -79,7 +183,31 @@ export const FEE_CALENDAR = {
    "direction": "mixed",
    "magnitude": "average +0.08 USD per unit; per-tier amounts not read",
    "explainsStep": true,
-   "amountsAvailable": false
+   "amountsAvailable": false,
+   "scopeStructured": {
+    "fees": [
+     "referral",
+     "fba_fulfilment"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "not_stated",
+    "deliveryTypes": "not_stated"
+   },
+   "published": {
+    "kind": "average_only",
+    "averageChange": {
+     "usd": 0.08,
+     "per": "unit, average"
+    },
+    "amountsAvailable": false
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": true
   },
   {
    "date": "2026-02-01",
@@ -101,7 +229,30 @@ export const FEE_CALENDAR = {
    ],
    "direction": "unknown",
    "explainsStep": false,
-   "note": "Which tiers moved was not read: do NOT use this event to excuse any step."
+   "note": "Which tiers moved was not read: do NOT use this event to excuse any step.",
+   "scopeStructured": {
+    "fees": [
+     "unspecified_non_parcel"
+    ],
+    "stores": [
+     "UK",
+     "DE",
+     "FR",
+     "IT",
+     "ES"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "not_stated",
+    "deliveryTypes": "not_stated"
+   },
+   "published": {
+    "kind": "none",
+    "note": "Amazon says other changes took effect on this date; which tiers moved was not read"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": true
   },
   {
    "date": "2026-02-16",
@@ -118,7 +269,25 @@ export const FEE_CALENDAR = {
     "safet_claim_window"
    ],
    "direction": "tighter",
-   "kind": "claim_window_not_fee"
+   "kind": "claim_window_not_fee",
+   "scopeStructured": {
+    "fees": [
+     "safet_claim_window"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "not_applicable"
+    ],
+    "sizeTiers": "not_applicable",
+    "deliveryTypes": "not_applicable"
+   },
+   "published": {
+    "kind": "not_a_fee"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-04-17",
@@ -137,7 +306,94 @@ export const FEE_CALENDAR = {
    "direction": "increase",
    "ratePct": 3.5,
    "appliesTo": "fulfilment fees",
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA",
+     "RemoteFulfilmentWithFBA"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoStores": [
+     "Canada (not a store this tool reads)"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 3.5,
+    "previousRatePct": 0,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
+  },
+  {
+   "date": "2026-04-17",
+   "scope": "UK, FR, DE, IT, ES, PL, SE, NL, IE, BE FBA",
+   "what": "Fuel and logistics-related surcharge of 1.5% on fulfilment fees starts",
+   "sources": [
+    "https://m.media-amazon.com/images/G/02/sell/images/260410-FBA-Rate-Card-ES.pdf"
+   ],
+   "id": "2026-04-17-1",
+   "marketplaces": [
+    "UK",
+    "FR",
+    "DE",
+    "IT",
+    "ES",
+    "PL",
+    "SE",
+    "NL",
+    "IE",
+    "BE"
+   ],
+   "feeTypes": [
+    "fuel_logistics_surcharge"
+   ],
+   "direction": "increase",
+   "ratePct": 1.5,
+   "appliesTo": "fulfilment fees",
+   "explainsStep": true,
+   "sourceExcerpt": "Apr 2026 rate card (Spanish), page 6 note: 'Con entrada en vigor el 17 de abril de 2026, se aplicara un recargo por combustible y logistica del 1,5 % a las tarifas de gestion logistica' (accents omitted here). Excerpt, translated by us: from 2026-04-17 a 1.5% surcharge applies to fulfilment fees in the listed stores.",
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "UK",
+     "FR",
+     "DE",
+     "IT",
+     "ES",
+     "PL",
+     "SE",
+     "NL",
+     "IE",
+     "BE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoAppliesTo": [
+     "MCF (title of the EU staff post, forum, not an Amazon document)"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 1.5,
+    "previousRatePct": 0,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-05-02",
@@ -159,7 +415,35 @@ export const FEE_CALENDAR = {
    ],
    "direction": "increase",
    "ratePct": 3.5,
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "MCF",
+     "BuyWithPrime"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoStores": [
+     "Canada MCF (not a store this tool reads)"
+    ],
+    "excludesProgrammes": [
+     "FBA"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 3.5,
+    "previousRatePct": 0,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-10-15",
@@ -197,7 +481,61 @@ export const FEE_CALENDAR = {
    ],
    "explainsStep": true,
    "rateSource": "peak packs (de/uk fba-fulfilment-*-peak)",
-   "packRefs": "see engine-rules.md"
+   "packRefs": "see engine-rules.md",
+   "scopeStructured": {
+    "fees": [
+     "fba_fulfilment_peak"
+    ],
+    "stores": [
+     "UK",
+     "DE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": [
+     "Small parcel",
+     "Standard parcel",
+     "UK large envelope",
+     "UK extra-large envelope"
+    ],
+    "deliveryTypes": "CEP and DE-only columns both shown; DE cross-border excluded per a staff post (forum)",
+    "excludes": [
+     "oversize",
+     "Low-Price FBA",
+     "apparel per the card"
+    ]
+   },
+   "published": {
+    "kind": "amount_table",
+    "amountsIn": [
+     "uk/fba-fulfilment-standard-uk-peak",
+     "de/fba-fulfilment-standard-cep-peak",
+     "de/fba-fulfilment-standard-deonly-peak"
+    ],
+    "previousAmountsIn": [
+     "uk/fba-fulfilment-standard-uk-nonpeak",
+     "de/fba-fulfilment-standard-cep-nonpeak",
+     "de/fba-fulfilment-standard-deonly-nonpeak"
+    ]
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false,
+   "derivedStepRange": {
+    "basis": "per tier and weight band, new pack fee over previous pack fee, from the packs named in published.amountsIn and previousAmountsIn",
+    "byMarketplace": {
+     "UK": {
+      "minPct": 2.38,
+      "maxPct": 3.92,
+      "changedBands": 18
+     },
+     "DE": {
+      "minPct": 6.18,
+      "maxPct": 6.98,
+      "changedBands": 32
+     }
+    }
+   }
   },
   {
    "date": "2026-11-02",
@@ -227,12 +565,45 @@ export const FEE_CALENDAR = {
    "previousRatePct": 1.5,
    "previousFrom": "2026-04-17",
    "appliesTo": "fulfilment fees, on top of peak fees, not the sale price",
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "UK",
+     "FR",
+     "DE",
+     "IT",
+     "ES",
+     "PL",
+     "SE",
+     "NL",
+     "IE",
+     "BE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoAppliesTo": [
+     "MCF (title of the EU staff post, forum, not an Amazon document)"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 2,
+    "previousRatePct": 1.5,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2027-01-15",
    "scope": "US",
-   "what": "2027 US referral and FBA changes (average +0.19 USD per unit); changes named: small and large standard-size items, items priced above 50 USD, Buy X Get Y promotions, MCF, AWD. Amounts not read",
+   "what": "2027 US fulfilment fee changes announced 2026-11-05: average +0.19 USD per unit sold (about 0.8% of average selling price); some fees up, some down; per-size amounts not read. FBA fuel and logistics surcharge unchanged",
    "sources": [
     "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
    ],
@@ -244,10 +615,50 @@ export const FEE_CALENDAR = {
     "referral",
     "fba_fulfilment"
    ],
-   "direction": "increase",
+   "direction": "mixed",
    "magnitude": "average +0.19 USD per unit; amounts not read",
    "explainsStep": true,
-   "amountsAvailable": false
+   "amountsAvailable": false,
+   "note": "Future event relative to the 2026-11-29 read. Announcement says most changes take effect on 2027-01-15.",
+   "scopeStructured": {
+    "fees": [
+     "referral",
+     "fba_fulfilment"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA",
+     "MCF",
+     "AWD"
+    ],
+    "sizeTiers": [
+     "small standard-size",
+     "large standard-size"
+    ],
+    "priceCondition": "items priced above 50 USD (referral)",
+    "promotions": [
+     "Buy X Get Y"
+    ],
+    "deliveryTypes": "not_stated",
+    "notStated": [
+     "amounts per tier"
+    ],
+    "unchangedByStatement": [
+     "FBA fuel and logistics surcharge"
+    ]
+   },
+   "published": {
+    "kind": "average_only",
+    "averageChange": {
+     "usd": 0.19,
+     "per": "unit sold, average (about 0.8% of average selling price)"
+    },
+    "amountsAvailable": false
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": true
   },
   {
    "date": "2027-01-15",
@@ -265,49 +676,37 @@ export const FEE_CALENDAR = {
     "fba_fulfilment_peak"
    ],
    "direction": "decrease",
-   "kind": "peak_ends"
-  },
-  {
-   "date": "2027-02-01",
-   "scope": "US",
-   "what": "Storage utilization surcharge removed; aged inventory surcharge merged into one age-based monthly storage rate; low-inventory-level fee changes; 3.5% surcharge also applies to transportation fees of AWD and MCD",
-   "sources": [
-    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027",
-    "https://www.supplychaindive.com/news/amazon-to-expand-fuel-and-logistics-surcharge-to-more-services/874693/ (secondary, for the AWD/MCD transport detail)"
-   ],
-   "id": "2027-02-01-0",
-   "marketplaces": [
-    "US"
-   ],
-   "feeTypes": [
-    "storage_utilization_surcharge",
-    "aged_inventory_surcharge",
-    "monthly_storage",
-    "low_inventory_level"
-   ],
-   "direction": "restructure",
-   "explainsStep": true,
-   "amountsAvailable": false
-  },
-  {
-   "date": "2027-01-15",
-   "scope": "US",
-   "what": "2027 US fulfilment fee changes announced 2026-11-05: average +0.19 USD per unit sold (about 0.8% of average selling price); some fees up, some down; per-size amounts not read. FBA fuel and logistics surcharge unchanged",
-   "sources": [
-    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
-   ],
-   "id": "2027-01-15-0",
-   "marketplaces": [
-    "US"
-   ],
-   "feeTypes": [
-    "fba_fulfilment"
-   ],
-   "direction": "mixed",
-   "magnitude": "average +0.19 USD per unit",
-   "explainsStep": true,
-   "amountsAvailable": false,
-   "note": "Future event relative to the 2026-11-29 read. Announcement says most changes take effect on 2027-01-15."
+   "kind": "peak_ends",
+   "scopeStructured": {
+    "fees": [
+     "fba_fulfilment_peak"
+    ],
+    "stores": [
+     "UK",
+     "DE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": [
+     "Small parcel",
+     "Standard parcel",
+     "UK large envelope",
+     "UK extra-large envelope"
+    ],
+    "deliveryTypes": "same as the 2026-10-15 event"
+   },
+   "published": {
+    "kind": "amount_table",
+    "amountsIn": [
+     "uk/fba-fulfilment-standard-uk-nonpeak",
+     "de/fba-fulfilment-standard-cep-nonpeak",
+     "de/fba-fulfilment-standard-deonly-nonpeak"
+    ],
+    "statement": "Rate card of 2026-11-02, page 7: from 2027-01-15 fees 'will revert back to the non-peak period rates, which are unchanged from the 2026 non-peak rates'"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2027-02-01",
@@ -321,13 +720,40 @@ export const FEE_CALENDAR = {
     "US"
    ],
    "feeTypes": [
-    "storage",
     "aged_inventory",
-    "low_inventory_level"
+    "aged_inventory_surcharge",
+    "low_inventory_level",
+    "monthly_storage",
+    "storage",
+    "storage_utilization_surcharge"
    ],
-   "direction": "mixed",
+   "direction": "restructure",
    "explainsStep": true,
-   "amountsAvailable": false
+   "amountsAvailable": false,
+   "notVerified": "A claim that the 3.5% surcharge also applies to AWD and MCD transport fees came only from a secondary news source and is not carried.",
+   "scopeStructured": {
+    "fees": [
+     "storage_utilization_surcharge",
+     "aged_inventory_surcharge",
+     "monthly_storage",
+     "low_inventory_level"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "not_applicable",
+    "deliveryTypes": "not_applicable"
+   },
+   "published": {
+    "kind": "none",
+    "amountsAvailable": false,
+    "note": "restructure; amounts not read"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": true
   }
  ]
 };
