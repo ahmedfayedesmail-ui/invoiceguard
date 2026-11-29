@@ -106,7 +106,7 @@ export function reportMarkdown(report, opts = {}) {
     L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
   }
   if (opts.totalsSource) L.push(`- Totals source: ${opts.totalsSource}`);
-  L.push('- ' + NOT_REFUND, '');
+  L.push('');
 
   const ruleSet = [...new Set(findings.map((f) => f?.rule))];
   const lim = [...new Map(ruleSet.flatMap((r) => limitsFor(r, report?.params)).map((l) => [l.id, l])).values()];

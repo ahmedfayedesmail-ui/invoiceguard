@@ -17,7 +17,7 @@ export const LIMITS = [
 // The fee type of a line was not in the dictionary: the line is not a D1 fee step, so its money surfaces as unclassified lines (D7). A seller
 // would read that as their own mistake unless the text says it is this tool's gap, shows the amount and count, and says how to find the rows.
 export const UNMATCHED = [
-  { id: 'unmatchedFeeType', rules: ['D7'], text: 'These lines carry a fee description this tool could not match to a known fee type. The gap is in this tool, not in anything you did. We do not reproduce text from your file here. The amount and the line count are shown above, and the lines are listed by order and SKU where a line has them, so you can find them in your report. They are counted in what was read.', check: 'Open your settlement report, find those orders and SKUs, and read the fee description on each line yourself.' },
+  { id: 'unmatchedFeeType', rules: ['D7'], text: 'These lines carry a fee description this tool could not match to a known fee type. The gap is in this tool, not in anything you did. Any description shown with a finding has been shortened and cleaned, so read the exact text on the line itself. The amount and the line count are shown above, and the lines are listed by order and SKU where a line has them, so you can find them in your report. They are counted in what was read.', check: 'Open your settlement report, find those orders and SKUs, and read the fee description on each line yourself.' },
 ];
 
 // Tolerances: the numbers are read from the engine's own report.params (previewTolPct, previewTolAbs,
