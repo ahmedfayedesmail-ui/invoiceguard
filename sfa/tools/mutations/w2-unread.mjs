@@ -12,4 +12,5 @@ export default [
   { id: 959, m: ['final review E: a D6 estimate with repeated identical lines stays estimate_only', 'src/gate/apply.js', "(state === 'estimate_only' && f.holds.some((h) => h.dupLines))", "(state === 'estimate_only' && false)"] },
   { id: 960, m: ['final review A: rows with no order id are skipped by the duplicate hold', 'src/engine/index.js', "{ if (!x.sku || x.cls === 'unclassified' && !x.desc) continue; const k =", "{ if (!x.sku || !x.orderId || x.cls === 'unclassified' && !x.desc) continue; const k ="] },
   { id: 961, m: ['final review QA D4: the duplicate hold code is not NEEDS_REVIEW', 'src/engine/index.js', "{ code: 'NEEDS_REVIEW', dupLines: true,", "{ code: 'INFO', dupLines: true,"] },
+  { id: 962, m: ['final review QA: any hold, not only a duplicate-line hold, moves an estimate to needs_review', 'src/gate/apply.js', "(state === 'estimate_only' && f.holds.some((h) => h.dupLines))", "(state === 'estimate_only')"] },
 ];
