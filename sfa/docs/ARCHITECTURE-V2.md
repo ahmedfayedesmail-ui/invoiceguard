@@ -244,3 +244,17 @@ After each merge: full non-UI suite, then the mutation manifests of the merged w
 3. **Honesty erosion by parallel work.** UI, report and new rules can each re-derive "claimable" or add a number next to a hold. Mitigation: one gate, `claimState` enum, report and web read only that, invariant tests and mutations at gate and report level.
 4. **Scale and the worker boundary.** 150 MB / 1M rows means the file text, rows, series and a cloned report coexist in memory, and a worker plus strict CSP (`default-src 'none'`) can break silently. Mitigation: same-origin module worker (no blob), pass file bytes not rows, report only after gate, relative-time bench instead of wall-clock asserts (the 2 s scale test already flaked), Chrome test asserts worker runs with zero requests.
 5. **Unsourced fee facts creeping in.** More features pull toward built-in tier tables, rates and dictionary guesses. Mitigation: rule 3 above, every dictionary or rule change cites `SCHEMA-VERIFIED.md` or loads from a dated, sourced, expiring seller pack; `check` fails on a new built-in numeric fee table.
+
+## 7. Mutation id ranges (manifests must not collide; the runner fails on a duplicate id)
+| ids | owner |
+|---|---|
+| 0 to 37 | legacy v1 mutations, kept in `a-engine`, `b-ingest`, `d-report`, `f-safety` manifests by file |
+| 100 to 199 | A (engine, rules, gate) |
+| 200 to 299 | B (ingest) |
+| 300 to 399 | C (runtime) |
+| 400 to 499 | D (report) |
+| 500 to 599 | E (web) |
+| 600 to 699 | F (safety, rulepack loader) |
+| 700 to 799 | G (quality) |
+| 800 to 899 | I (integration, contracts) |
+Currency exponents live only in `src/contracts/currency.js` (ISO 4217: 0, 2 and 3 decimal currencies). `src/report/money.js` must import it. A second table is a bug.

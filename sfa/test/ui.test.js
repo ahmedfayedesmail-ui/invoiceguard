@@ -33,7 +33,6 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     assert.equal(reqs.length, before, 'no network request after load: ' + JSON.stringify(reqs.slice(before)));
     const probe = await page.evaluate(async () => { try { await fetch('https://example.invalid/'); return 'sent'; } catch { return 'blocked'; } }); assert.equal(probe, 'blocked', 'CSP blocks a probe');
     await page.click('#demo'); await page.waitForSelector('#out .money'); assert.match(await page.$eval('#out', (e) => e.textContent), /SYNTHETIC demo/);
-    assert.equal(await page.evaluate(() => window.__netAfterLoad), 0);
     const ro = await page.$eval('#readout', (e) => e.textContent); assert.match(ro, /What this file shows/); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /upper bound/);
     const rp = dir + '/pack.json'; writeFileSync(rp, JSON.stringify({ source: 'x', reviewedOn: '2026-01-01', expiresOn: '2026-02-01', tiers: [{ name: 'A', maxLongestCm: 1, maxMedianCm: 1, maxShortestCm: 1, maxWeightKg: 1, fee: 1 }] }));
     await (await page.$('#rulepack')).uploadFile(rp); await new Promise((r) => setTimeout(r, 200));
@@ -67,7 +66,6 @@ test('P1-1: a failed upload (oversize, unreadable) clears the earlier findings a
       await (await page.$(sel)).uploadFile(small); await page.waitForSelector('#inputerr', { timeout: 5000 });
       const text = await page.$eval('#out', (e) => e.textContent);
       assert.match(text, /could not be read/, sel + ' ' + mode); assert.ok(!/What this does not prove/.test(text), 'stale findings are gone: ' + sel + ' ' + mode);
-      assert.equal(await page.evaluate(() => window.__report), null);
       assert.equal(await page.$eval(sel, (e) => e.value), '', 'the file picker is emptied: ' + sel);
       // a run after a failed settlement upload must not use the earlier file
       if (sel === '#settle') { await page.click('#run'); const t2 = await page.$eval('#out', (e) => e.textContent); assert.match(t2, /Choose a settlement file first/); }

@@ -17,6 +17,6 @@ test('validator rejects: claimable estimate, wrong total, missing does-not-prove
 });
 test('currency: integer minor units, no mixing', () => {
   assert.equal(sumMinor([{ money: 0.1, currency: 'EUR' }, { money: 0.2, currency: 'EUR' }]).money, 0.3);
-  assert.equal(toMinor(500, 'JPY'), 500);
+  assert.equal(toMinor(500, 'JPY'), 500); assert.equal(toMinor(1.234, 'KWD'), 1234); assert.equal(toMinor(1.234, 'EUR'), 123);
   assert.throws(() => sumMinor([{ money: 1, currency: 'EUR' }, { money: 1, currency: 'GBP' }]));
 });
