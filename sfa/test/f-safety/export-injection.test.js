@@ -73,7 +73,17 @@ const withFiles = (col, v, badTotal) => g.files.map((t) => t.split('\n').map((l,
   if (badTotal && c[HDR.indexOf('total-amount')]) c[HDR.indexOf('total-amount')] = '1.00';
   return c.join('\t');
 }).join('\n'));
-const proseLeaks = (b) => b.files.filter((f) => !/^evidence-\d+\.csv$/.test(f.name)).filter((f) => text(f).includes('ZQHOSTILE')).map((f) => f.name);
+// DELIBERATE NARROWING (ruled by Main, 10:53): report.json keeps the file's own identifier verbatim in the DATA fields below, so a seller can match the report back to their file
+// (traceability, not a leak; tokenising would break the join and churn finding ids). The rule is therefore: no file value in md, csv or case text, and in report.json none in any
+// field other than these data fields. A hostile value in a sentence field (text, what, why, ref, code, reasons) still fails.
+const DATA_KEYS = new Set(['settlementIds', 'settlementId', 'marketplaces', 'marketplace', 'id', 'findingId']);
+const jsonLeakKeys = (json) => { const out = []; const walk = (v, key) => { if (typeof v === 'string') { if (v.includes('ZQHOSTILE') && !DATA_KEYS.has(key)) out.push(key); } else if (Array.isArray(v)) v.forEach((x) => walk(x, key)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k); }; walk(JSON.parse(json), ''); return out; };
+const proseLeaks = (b) => [...b.files.filter((f) => !/^evidence-\d+\.csv$/.test(f.name) && f.name !== 'report.json').filter((f) => text(f).includes('ZQHOSTILE')).map((f) => f.name),
+  ...jsonLeakKeys(text(b.files.find((f) => f.name === 'report.json'))).map((k) => 'report.json:' + k)];
+test('S6.2 control: the report.json walker flags a hostile value in a sentence field and allows it in a data field', () => {
+  assert.deepEqual(jsonLeakKeys(JSON.stringify({ findings: [{ id: 'ZQHOSTILE', text: 'ZQHOSTILE here' }], run: { marketplaces: ['ZQHOSTILE'] } })), ['text']);
+  assert.deepEqual(jsonLeakKeys(JSON.stringify({ blindSpots: [{ code: 'X:ZQHOSTILE' }] })), ['code']);
+});
 for (const [label, col, bad] of [['settlement id in the "does not add up" line', 'settlement-id', true], ['marketplace name in the "claim steps not researched" line', 'marketplace-name', false]]) {
   test(`S6.2 ${label}: no hostile value reaches report.md, report.json, findings.csv or case text`, async () => {
     assert.deepEqual(proseLeaks(await build(withFiles(col, HOSTILE, bad))), []);

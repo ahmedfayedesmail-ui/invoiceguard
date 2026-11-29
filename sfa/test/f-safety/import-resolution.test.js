@@ -21,7 +21,7 @@ const allExports = (file, seen = new Set()) => {
   return s;
 };
 const webJs = [...walk(ROOT + 'web'), ...walk(ROOT + 'src')].filter((f) => /\.(m?js)$/.test(f));
-test('S8.1 every named import in web/ and src/ resolves to a real export (dead-page tripwire)', () => {
+test('S8.1 every named import in web/ and src/ resolves to a real export (dead-page tripwire)', async () => {
   assert.ok(webJs.some((f) => f.startsWith(ROOT + 'web/')) && webJs.some((f) => f.startsWith(ROOT + 'src/')), 'no web/ or src/ modules found: a tree without the page makes this pass for nothing');
   const bad = [];
   for (const f of webJs) {
@@ -29,7 +29,10 @@ test('S8.1 every named import in web/ and src/ resolves to a real export (dead-p
     for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)) {
       const target = resolve(dirname(f), m[2]); if (!existsSync(target)) { bad.push(`${f.replace(ROOT, '')}: ${m[2]} does not exist`); continue; }
       const have = allExports(target);
-      for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/)[0].trim(); if (n && !have.has(n)) bad.push(`${f.replace(ROOT, '')}: ${n} is not exported by ${m[2]}`); }
+      for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/)[0].trim(); if (!n || have.has(n)) continue;
+        // the static scan misses shapes such as `export const a = 1, b = 2;`: settle by loading the module when it can be loaded (a page module that needs a browser keeps the static verdict)
+        let real = null; try { real = await import(target); } catch { real = null; }
+        if (!real || !(n in real)) bad.push(`${f.replace(ROOT, '')}: ${n} is not exported by ${m[2]}`); }
     }
   }
   assert.deepEqual(bad, []);
