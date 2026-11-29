@@ -49,7 +49,7 @@ test('S7.1 import chips, refusal cards and hold notes carry no free text from th
       await page.goto(`http://127.0.0.1:${port}/web/index.html`, { waitUntil: 'networkidle0' });
       const p = dir + '/clean.txt'; writeFileSync(p, g.files[0]); await (await page.$('#settle')).uploadFile(p); await new Promise((r) => setTimeout(r, 450));
       assert.deepEqual(errs, [], 'the page threw while booting');
-      assert.match(await page.$eval('#list-settle', (e) => e.innerText), /settlement\(s\)|Ready/, 'sanity: a clean file shows no chip, so the page is not working');
+      assert.match(await page.$eval('#list-settle', (e) => e.innerText), /\b\d+ settlements?\b[^\n]*lines read/, 'sanity: a clean file shows no chip, so the page is not working');
       // the privacy sentence the registry relies on is on the page as registered, and the storage sentence is still there
       const net = await page.$eval('#netcard', (e) => e.innerText);
       assert.match(net, /never sent anywhere/); assert.match(net, /code makes no network requests, its security policy blocks them/); assert.match(net, /does not use browser storage/);
