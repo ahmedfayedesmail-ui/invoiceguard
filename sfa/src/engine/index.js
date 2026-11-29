@@ -32,9 +32,11 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   // Progress goes out through hooks (third argument), never through params: the report embeds params and a function there breaks postMessage.
   const emit = (o) => { try { if (typeof hooks?.onProgress === 'function') hooks.onProgress({ rulesTotal: RULE_ORDER.length, ...o }); } catch { /* a throwing hook never fails the run */ } };
   let rulesDone = 0; const rules = (id, fn) => { emit({ stage: 'rules', rule: id, rulesDone }); merge(c, fn(c)); rulesDone++; emit({ stage: 'rules', rule: id, rulesDone }); };
+  if (input === null || typeof input !== 'object') input = {}; // runAudit(null) returns NO_INPUT, not a raw TypeError (F S-5)
   const p = { ...DEFAULTS, ...userParams };
   const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [], dataQuality: [] };
   const findings = [], explained = [], unchecked = [];
+  if (input.declared != null && !Array.isArray(input.declared)) { input = { ...input, declared: undefined }; health.dataQuality.push('The declared dimensions were not a list, so they were ignored and the dimension check did not run.'); } // F S-5
   const c = { input, p, health, findings, explained, unchecked };
   emit({ stage: 'read', rulesDone: 0 });
   Object.assign(c, loadFiles(c));

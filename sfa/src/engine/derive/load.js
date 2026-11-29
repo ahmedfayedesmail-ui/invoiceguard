@@ -1,6 +1,7 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
 import { parseSettlement } from '../../ingest/index.js';
 
+export const AGGREGATE_MAX_BYTES = 60e6;
 const cents = (n) => Math.round(n * 100);
 const sig = (x) => [x.orderId, x.orderItemCode, x.sku, x.type, x.amountType, x.desc, cents(x.amount), x.day].join('|');
 
@@ -43,6 +44,8 @@ export function loadFiles(c) {
   const badFiles = []; const unverifiedFiles = []; // P2-4: files whose completeness could not be checked
   const files = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
   const all = []; // rows with file index
+  // One limit for a seller: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
+  if (files.reduce((n, t) => n + String(t ?? '').length, 0) > AGGREGATE_MAX_BYTES) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
   const parsed = files.map((text) => parseSettlement(text, { maxRows: p.maxRows }));
   const { effective, overlap } = crossFile(parsed);
   files.forEach((text, fi) => {

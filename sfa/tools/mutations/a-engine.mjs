@@ -36,4 +36,7 @@ export default [
   { id: 112, m: ['gate ignores unreliable files', 'src/gate/apply.js', "if (f.unreliable) { state = 'unreliable_file';", 'if (false) { state = \'unreliable_file\';'] },
   { id: 113, m: ['totals include non-claimable money', 'src/gate/apply.js', "if (f.claimState === 'claimable' && f.money) bump", 'if (f.money) bump'] },
   { id: 114, m: ['D5 proposed as a claim without a category', 'src/engine/rules/d5-referral-rate.js', "proposal: 'review' })", "proposal: 'claim' })"] },
+  { id: 115, m: ['aggregate input cap off', 'src/engine/derive/load.js', '> AGGREGATE_MAX_BYTES)', '> Infinity)'] },
+  { id: 116, m: ['S-5 null input throws again', 'src/engine/index.js', "if (input === null || typeof input !== 'object') input = {};", ''] },
+  { id: 117, m: ['totals in floats of the wrong exponent (minor units ignored)', 'src/gate/apply.js', 'toMinor(f.money, f.currency));', 'Math.round(f.money * 100));'] },
 ];
