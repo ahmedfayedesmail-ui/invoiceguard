@@ -23,3 +23,10 @@ R14 addendum: the engine constant is LIMITS.maxBytes in src/ingest/settlement.js
 R15 (owners A/B): src/ingest/reports.js, schema inventory_ledger (ledger_detail), limits.maxBytes is 100e6; it must follow the declared 60e6. Same agreement rule applies.
 
 KNOWN MISMATCH (branch note): test/c-runtime/limit-agreement.test.js is RED by design. Owner: A (engine). Engine LIMITS.maxBytes in src/ingest/settlement.js is 100e6, declared limit is 60e6 (BUDGET.maxTotalBytes). It must be green before the product is called complete. Do not diagnose it, change the engine constant.
+
+R16 (owners A/B): engine size gates (src/ingest/settlement.js:32, declared.js:32, feepreview.js:18, reports.js:27) compare text.length (characters); the page limit counts bytes. Equal for ASCII only. For multibyte or UTF-16 input the engine's 60e6 characters can differ from 60e6 bytes, so engine and page can disagree on the same file. Fix: count bytes in the engine gate (or document the bounded difference with a test). tools/bench/limit-case.mjs engine-boundary prints the ASCII boundary agreement.
+
+R17 (owner E): the runner can now return code WORKER_DIED (the worker died after starting, almost always out of memory) next to WORKER_FAILED (never started). Show message as is, as a refusal with no report and no partial figures. Never render findings or totals for either code.
+
+R18 (owner E): runner.start(input, { onStatus }) calls onStatus(STALL_STATUS) once when 5 minutes (STALL_MS) pass with no progress message; any progress message re-arms it. It is a STATUS, not an error: show the text beside the progress bar (import STALL_STATUS from src/runtime/budget.js, do not retype it), keep the Cancel button visible and working, do not stop the run, do not add a cause or a time estimate. Hide it again when progress resumes.
+R17 addendum: WORKER_DIED / WORKER_FAILED are refusals (no findings, no totals). Their message is final text.
