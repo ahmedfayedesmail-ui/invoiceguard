@@ -20,3 +20,11 @@ test('the engine limit counts UTF-8 bytes, not characters: 45,000,000 two-byte c
   const ok = runAudit({ settlements: ['a'.repeat(30_000_000)] });
   assert.notEqual(ok.error, 'TOO_LARGE');
 });
+
+test('declared boundary: text that is under the limit as UTF-16 (2 bytes per char) but over it as UTF-8 (3 bytes) is refused clearly by the engine, nothing audited, nothing truncated', async () => {
+  const { runAudit } = await import('../../src/engine.js');
+  const text = 'あ'.repeat(21_000_000); // 42 MB as UTF-16, 63 MB as UTF-8
+  const r = runAudit({ settlements: [text] });
+  assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE'); assert.deepEqual(r.findings, []);
+  assert.match(r.message, /larger than the supported size/);
+});

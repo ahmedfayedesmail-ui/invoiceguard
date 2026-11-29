@@ -1,5 +1,5 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
-import { parseSettlement } from '../../ingest/index.js';
+import { parseSettlement, describeSettlement } from '../../ingest/index.js';
 
 export const AGGREGATE_MAX_BYTES = 60e6;
 /** UTF-8 size of a string in bytes (the unit the page counts), without allocating a copy. Lone surrogates count 3 like TextEncoder's replacement. */
@@ -44,18 +44,26 @@ function crossFile(parsed) {
 export function loadFiles(c) {
   const { p, input, health } = c;
   const badFiles = []; const unverifiedFiles = []; // P2-4: files whose completeness could not be checked
-  const files = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
+  // Each input is the file text, or { name?, text, decode? } where decode is what decodeBytes returned. The name is never read: no engine string can carry an upload name.
+  const rawInputs = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
+  const files = rawInputs.map((x) => (x !== null && typeof x === 'object' && !Array.isArray(x) ? x.text : x));
+  const decodes = rawInputs.map((x) => (x !== null && typeof x === 'object' && !Array.isArray(x) && x.decode && typeof x.decode === 'object' ? x.decode : null));
   const all = []; // rows with file index
   const seenBefore = new Map(), usedFromBefore = new Map(), dropped = {};
   // One limit for a seller, counted in UTF-8 bytes like the page: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
   if (files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
-  const parsed = files.map((text) => parseSettlement(text, { maxRows: p.maxRows }));
+  const parsed = files.map((text, fi) => parseSettlement(text, { maxRows: p.maxRows, ...(decodes[fi] ? { decode: decodes[fi] } : {}) }));
   const { effective, overlap } = crossFile(parsed);
   files.forEach((text, fi) => {
     const r = parsed[fi];
-    if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message }); return; }
+    if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message }); const t = `file ${fi + 1} was not read, so it is in none of the figures in this report. ${r.message ?? ''}`.trim(); health.dataQuality.push(t); health.blindSpots.push(t); return; }
     health.files.push({ file: fi, rows: r.stats.used, summaryRows: r.stats.summaryRows, skipped: { badAmount: r.stats.badAmount, badDate: r.stats.badDate, ambiguousDate: r.stats.ambiguousDate, shortLine: r.stats.shortLine }, convention: r.convention, truncated: r.stats.truncated, settlementIds: [...new Set(r.rows.map((x) => x.settlementId))] });
     for (const n of r.notes) health.notes.push(`file ${fi + 1}: ${n}`);
+    { const d = decodes[fi]; const enc = { file: fi, encoding: d?.encoding ?? null, guessed: d ? !!d.guessed : null, bom: d ? !!d.bom : null, issues: d && Array.isArray(d.issues) ? d.issues.map((i) => ({ code: String(i.code), message: String(i.message ?? '') })) : [] };
+      (health.encodings ??= []).push(enc);
+      for (const i of enc.issues) health.dataQuality.push(`file ${fi + 1}: ${i.message}`.trim());
+      if (d && enc.encoding && !/^utf-?8$/i.test(enc.encoding)) health.dataQuality.push(`file ${fi + 1} was read as ${enc.encoding}${enc.guessed ? ' (detected from the bytes, not stated by the file)' : ''}.`);
+      (health.ingest ??= []).push({ file: fi, items: describeSettlement(r) }); }
     { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = effective[fi] ?? r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
       const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
       if (sk) dq.push(`${F}: ${sk} of ${st.dataLines - st.blank - st.summaryRows} data line(s) could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);

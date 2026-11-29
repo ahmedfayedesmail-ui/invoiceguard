@@ -45,4 +45,6 @@ export default [
   { id: 121, m: ['D4 omits grossMoney (S-12 again)', 'src/engine/rules/d4-charged-vs-preview.js', 'F.grossMoney = r2(grossMoney); F.refundLines = refLines;', ''] },
   { id: 122, m: ['size cap counts characters again, not bytes', 'src/engine/derive/load.js', 'files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)', "files.reduce((n, t) => n + String(t ?? '').length, 0) > AGGREGATE_MAX_BYTES"] },
   { id: 123, m: ['claimable.total omits blocked', 'src/gate/apply.js', 'total: cell(all, m.readyN + m.blockedN)', 'total: cell(m.ready, m.readyN)'] },
+  { id: 124, m: ['decode object is not passed to the parser', 'src/engine/derive/load.js', '...(decodes[fi] ? { decode: decodes[fi] } : {})', ''] },
+  { id: 125, m: ['a file that was not read is no longer named in dataQuality', 'src/engine/derive/load.js', 'health.dataQuality.push(t); health.blindSpots.push(t); return; }', 'health.blindSpots.push(t); return; }'] },
 ];
