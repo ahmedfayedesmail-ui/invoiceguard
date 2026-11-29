@@ -2,7 +2,7 @@
 // the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
 // the end and live in their own three columns, so an estimate can never sit in a claimable column.
 import { exportView, rankInCurrency } from './view.js';
-import { clean, csvRow, idToken, titleText } from './text.js';
+import { clean, csvRow, idToken, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, filingStateOf, filingBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -12,7 +12,7 @@ import { refsOf } from './sources.js';
 import { partialInfo } from './partial.js';
 
 export const FINDINGS_HEADER = [
-  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'filing_state', 'filing_blockers', 'state_meaning', 'reason_codes', 'currency',
+  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'filing_state', 'route_status', 'filing_blockers', 'state_meaning', 'reason_codes', 'currency',
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
@@ -48,6 +48,7 @@ export function findingsCsv(report, opts = {}) {
       kind: f.kind ?? '',
       claim_state: state,
       filing_state: filingStateOf(f) ?? '',
+      route_status: f.routeStatus ?? '',
       filing_blockers: filingBlockersOf(f).map((b) => b.code).join('; '),
       state_meaning: STATE_TEXT[state] ?? '',
       reason_codes: reasonText(reasons),
@@ -91,10 +92,10 @@ export function findingsCsv(report, opts = {}) {
       row.currency = cur;
       row[col] = formatMinor(b[bucket].minor, cur);
       row.title = bucket === 'claimable'
-        ? `Total of claimable findings in ${cur} (${b[bucket].count} finding(s))`
+        ? `Total of claimable findings in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')})`
         : bucket === 'needsReview'
-          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} finding(s)); never added to claimable`
-          : `Total of estimates in ${cur} (${b[bucket].count} finding(s)); never added to claimable`;
+          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to claimable`
+          : `Total of estimates in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to claimable`;
       if (pInfo.partial) row.title += ' | ' + pInfo.sentence;
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
@@ -107,7 +108,7 @@ export function findingsCsv(report, opts = {}) {
           if (!b.filing[part].minor && !b.filing[part].count) continue;
           // The parts of the claimable total sit in their own column, never in total_claimable: summing total_claimable counts the money once.
           r.part_of_claimable = formatMinor(b.filing[part].minor, cur);
-          r.title = `Part of the claimable total above: ${label} in ${cur} (${b.filing[part].count} finding(s)). Not added to it.${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
+          r.title = `Part of the claimable total above: ${label} in ${cur} (${b.filing[part].count} ${nounFor(b.filing[part].count, 'finding')}). Not added to it.${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
           r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
           r.file_data_quality = dq;
           out.push(csvRow(FINDINGS_HEADER.map((h) => r[h])));

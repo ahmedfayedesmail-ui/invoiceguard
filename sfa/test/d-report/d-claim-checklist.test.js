@@ -172,7 +172,7 @@ test('the researched window is a stated basis with the days left, never a deadli
   assert.equal(w.passed, false);
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
   assert.ok(/Amazon's stated window: 90 days/.test(text), 'the window is quoted with its source');
-  assert.ok(/10 day\(s\) remain/.test(text), 'the days left are stated');
+  assert.ok(/10 days remain/.test(text), 'the days left are stated');
   assert.ok(/Calculated from Amazon's stated window, not a deadline Amazon confirmed/.test(text), 'and labelled as calculated');
   assert.ok(/Confirm in Seller Central before relying on this date/.test(text), 'and the seller is told to confirm it');
 });
@@ -184,7 +184,7 @@ test('without a reference date the case states the window and the charge date, a
   assert.equal(w.asOf, null);
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1 });
   assert.ok(/Days remaining need a reference date/.test(text));
-  assert.ok(!/day\(s\) remain/.test(text));
+  assert.ok(!/days? remain/.test(text));
 });
 
 test('a conflicted window type never becomes a stated basis', () => {

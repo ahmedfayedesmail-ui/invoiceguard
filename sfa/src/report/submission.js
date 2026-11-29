@@ -6,7 +6,7 @@
 // Amazon alone decides is listed apart. Every requirement is cited to the pack it came from, and its
 // status is read from R's `producedBy` data, never from the words of the requirement. Nothing here says a claim
 // will be accepted: the output is requirements and evidence, not a promise.
-import { clean, csvRow, dataText } from './text.js';
+import { clean, csvRow, dataText, nounFor } from './text.js';
 import { claimChecklist, windowReasonLine } from './claim-checklist.js';
 import { comparisonRows } from './comparison.js';
 import { marketplaceOf } from './marketplace.js';
@@ -170,7 +170,7 @@ export function submissionSummary(finding, opts = {}) {
   const out = [];
   if (sub.claimType) out.push(`Claim type: ${dataText(sub.claimType, 200)} (pack ${sub.packId}).`);
   if (sub.conditional) out.push(dataText(sub.conditional, 1200));
-  if (sub.requirements.length) out.push(`${sub.requirements.length} published requirement(s): ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`);
+  if (sub.requirements.length) out.push(`${sub.requirements.length} published ${nounFor(sub.requirements.length, 'requirement')}: ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`);
   if (sub.route) out.push(`Where to open this claim: ${dataText(sub.route, 1700)}`);
   if (sub.window) { out.push(`Claim window: ${dataText(sub.window, 700)}`); if (sub.windowReasonLine) out.push(dataText(sub.windowReasonLine, 1000)); }
   for (const r of sub.requirements.filter((x) => true)) out.push(`- ${r.status === STATUS.ACTION_REQUIRED ? 'Action for you' : 'You must supply'}: ${dataText(r.requirement, 240)} - ${dataText(r.action, 200)}`);

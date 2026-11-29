@@ -5,6 +5,7 @@
 // surcharge, a previous segment's median), that is reported as `needs_uncited_rows` with the
 // reason, never smoothed over. A figure that matches neither is `mismatch`, and the bundle
 // refuses to be built while a claimable finding is in that state.
+import { nounFor } from './text.js';
 import { lineAt, numOrNull, refsOf } from './sources.js';
 import { toMinor } from './money.js';
 
@@ -59,22 +60,22 @@ export function reproduceFinding(finding, { book, refs } = {}) {
         n++;
       }
       const money = finding.money ?? finding.extraMoney;
-      if (noQty) return result('needs_uncited_rows', money, Math.round(gross * 100) / 100, { missing: [`${noQty} cited line(s) have no quantity on the line, so quantity came from another line`], note: 'The per-unit fee on those lines is computed with a quantity that lives on a line the finding does not cite.' });
+      if (noQty) return result('needs_uncited_rows', money, Math.round(gross * 100) / 100, { missing: [`${noQty} cited ${nounFor(noQty, 'line')} have no quantity on the line, so quantity came from another line`], note: 'The per-unit fee on those lines is computed with a quantity that lives on a line the finding does not cite.' });
       const rec = Math.round(gross * 100) / 100;
-      if (Math.abs(rec - money) <= TOL) return result('exact', money, rec, { note: `${n} cited line(s) x the earlier level ${baseline} reproduce the figure.` });
+      if (Math.abs(rec - money) <= TOL) return result('exact', money, rec, { note: `${n} cited ${nounFor(n, 'line')} x the earlier level ${baseline} reproduce the figure.` });
       let qSum = 0; for (const r of rows) { const q = qtyOf(r); if (q) qSum += q; }
       if (qSum > 0) {
         const implied = Math.round(((gross - money) / qSum + baseline) * 1e6) / 1e6;
         if (Math.abs(implied - baseline) <= 5e-5) return result('inputs_rounded', money, rec, { note: `The figure follows from the cited rows with the earlier level at ${implied}, which is ${baseline} rounded to the precision the finding states.` });
       }
       const rev = reversalsFor(finding);
-      if (finding.grossMoney != null && Math.abs(rec - finding.grossMoney) <= TOL) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}, and the finding states ${finding.grossMoney.toFixed(2)} before fee reversals. The reversal lines are not cited.` });
+      if (finding.grossMoney != null && Math.abs(rec - finding.grossMoney) <= TOL) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal ${nounFor(rev.count, 'line')} are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}, and the finding states ${finding.grossMoney.toFixed(2)} before fee reversals. The reversal lines are not cited.` });
       // A reversal explains a gap only when the reversal lines add up to it. A gap no reversal covers
       // is a mismatch, and a mismatch on a claimable finding is fatal (safety S-12).
       if (rev.count) {
         const gapMinor = Math.round((rec - money) * 100);
-        if (rev.minor != null && Math.abs(gapMinor - rev.minor) <= 1) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}; the difference of ${(gapMinor / 100).toFixed(2)} is exactly the ${rev.count} refund/reversal line(s) on the same order items, which the finding does not cite.` });
-        return result('mismatch', money, rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${money.toFixed(2)}. The ${rev.count} reversal line(s) on the same order items add to ${rev.minor == null ? 'an unreadable figure' : (rev.minor / 100).toFixed(2)}, which does not account for the gap.` });
+        if (rev.minor != null && Math.abs(gapMinor - rev.minor) <= 1) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal ${nounFor(rev.count, 'line')} are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}; the difference of ${(gapMinor / 100).toFixed(2)} is exactly the ${rev.count} refund/reversal line(s) on the same order items, which the finding does not cite.` });
+        return result('mismatch', money, rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${money.toFixed(2)}. The ${rev.count} reversal ${nounFor(rev.count, 'line')} on the same order items add to ${rev.minor == null ? 'an unreadable figure' : (rev.minor / 100).toFixed(2)}, which does not account for the gap.` });
       }
       return result('mismatch', money, rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${money.toFixed(2)}, and nothing in the file explains the gap.` });
     }
@@ -92,7 +93,7 @@ export function reproduceFinding(finding, { book, refs } = {}) {
       let rec = 0;
       for (const g of groups.values()) rec += g.comm - g.price * rate / 100;
       rec = Math.round(rec * 100) / 100;
-      if (Math.abs(rec - (finding.money ?? finding.extraMoney)) <= TOL) return result('exact', (finding.money ?? finding.extraMoney), rec, { note: `${groups.size} order line(s) x the earlier rate ${rate}% reproduce the figure.` });
+      if (Math.abs(rec - (finding.money ?? finding.extraMoney)) <= TOL) return result('exact', (finding.money ?? finding.extraMoney), rec, { note: `${groups.size} order ${nounFor(groups.size, 'line')} x the earlier rate ${rate}% reproduce the figure.` });
       let priceSum = 0, commSum = 0;
       for (const g of groups.values()) { priceSum += g.price; commSum += g.comm; }
       if (priceSum > 0) {
@@ -108,8 +109,8 @@ export function reproduceFinding(finding, { book, refs } = {}) {
       const rec = net < 0 ? -net : null;
       const declared = finding.netAmount != null ? finding.netAmount : finding.money;
       if (finding.netAmount != null && Math.abs(net - finding.netAmount) > TOL) return result('mismatch', finding.netAmount, net, { note: `The cited lines add to ${net.toFixed(2)} but the finding states ${finding.netAmount.toFixed(2)}.` });
-      if (finding.money != null && rec != null && Math.abs(rec - finding.money) <= TOL) return result('exact', finding.money, rec, { note: `${rows.length} cited line(s) sum to ${net.toFixed(2)}.` });
-      if (finding.money == null) return result('exact', declared, net, { note: `${rows.length} cited line(s) sum to ${net.toFixed(2)}; no money figure is claimed from it.` });
+      if (finding.money != null && rec != null && Math.abs(rec - finding.money) <= TOL) return result('exact', finding.money, rec, { note: `${rows.length} cited ${nounFor(rows.length, 'line')} sum to ${net.toFixed(2)}.` });
+      if (finding.money == null) return result('exact', declared, net, { note: `${rows.length} cited ${nounFor(rows.length, 'line')} sum to ${net.toFixed(2)}; no money figure is claimed from it.` });
       return result('mismatch', finding.money, rec, { note: `The cited lines sum to ${net.toFixed(2)}.` });
     }
     case 'D8': {

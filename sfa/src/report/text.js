@@ -150,7 +150,7 @@ export function titleText(finding, rank, max = 300, known = {}) {
     const name = f.descriptionSource === 'our_dictionary' && typeof f.descriptionName === 'string' && f.descriptionName ? dataText(f.descriptionName, 80) : d;
     const why = { no_sku: ' with no SKU', no_quantity: ' with no quantity', no_date: ' with no usable date' }[f.missingForCheck] ?? '';
     const noRef = Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? `, ${f.linesWithoutOrderOrSku} without an order or SKU` : '';
-    return dataText(`${f.lineCount} line(s) "${name}" (${a})${why} total ${f.netAmount.toFixed(2)} ${f.currency}${noRef}`, max);
+    return dataText(`${f.lineCount} ${nounFor(f.lineCount, 'line')} "${name}" (${a})${why} total ${f.netAmount.toFixed(2)} ${f.currency}${noRef}`, max);
   }
   const safe = (v) => PLAIN_TOKEN.test(v) || safeDescription(v, known);
   const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
@@ -212,3 +212,6 @@ export function fileNameText(name) {
   const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
   return PLAIN_TOKEN.test(t) && !hasDeny(parts) ? t : '';
 }
+
+/** A real plural: the word as it is for one, with an s for any other count. */
+export const nounFor = (n, word) => (Number(n) === 1 ? word : `${word}s`);

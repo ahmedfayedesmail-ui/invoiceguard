@@ -2,7 +2,7 @@
 // bundle is not built at all, because an export that cites a line that does not exist, or that
 // shows an estimate in a claimable column, is worse than no export.
 import { calendarClaimable } from './calendar-line.js';
-import { dataText, idToken } from './text.js';
+import { dataText, idToken, nounFor } from './text.js';
 import { claimStateOf, isClaimState, CLAIM_STATES } from './state.js';
 import { lineAt, refsOf } from './sources.js';
 import { reproduceFinding } from './reproduce.js';
@@ -12,7 +12,7 @@ import { exportView } from './view.js';
 export class ExportIntegrityError extends Error {
   constructor(issues) {
     const fatal = issues.filter((i) => i.severity === 'fatal');
-    super(`The evidence bundle was not built: ${fatal.length} integrity problem(s). ${fatal.slice(0, 3).map((i) => i.text).join(' ')}`);
+    super(`The evidence bundle was not built: ${fatal.length} integrity ${nounFor(fatal.length, 'problem')}. ${fatal.slice(0, 3).map((i) => i.text).join(' ')}`);
     this.name = 'ExportIntegrityError';
     this.issues = issues;
   }

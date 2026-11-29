@@ -7,7 +7,7 @@
 // dropped silently: if it was not checked, it appears.
 //
 // Each entry: { code, severity: 'high'|'medium'|'low', what, why, whatWouldUnlockIt }.
-import { clean, dataText, idToken } from './text.js';
+import { clean, dataText, idToken, nounFor } from './text.js';
 import { claimChecklist, windowStatusOf, windowSettled, windowReasonLine } from './claim-checklist.js';
 
 const SEV_ORDER = { high: 0, medium: 1, low: 2 };
@@ -63,14 +63,14 @@ export function blindSpotsOf(report, opts = {}) {
     const parts = [['badAmount', 'rows with an amount that could not be read'], ['badDate', 'rows with a date that could not be read'], ['ambiguousDate', 'rows with a date that could be read two ways'], ['shortLine', 'lines with too few cells']].filter(([k]) => s[k] > 0);
     if (parts.length) out.push(spot(`ROWS_SKIPPED:${label}`, 'high', `${label}: ${parts.map(([k, w]) => `${s[k]} ${w}`).join(', ')} were skipped and are not in any total.`, 'A row the reader cannot interpret is left out rather than guessed.', 'Check those lines in the original file, or download the report again.'));
     if (f?.truncated) out.push(spot(`ROWS_TRUNCATED:${label}`, 'high', `${label} was cut off at the row limit: rows after it were not checked.`, 'The file is longer than the audit reads.', 'Split the period into smaller settlement reports.'));
-    if (f?.collapsedDuplicates > 0) out.push(spot(`ROWS_COLLAPSED:${label}`, 'low', `${label}: ${f.collapsedDuplicates} repeated row(s) were collapsed.`, 'Identical repeated settlement rows can come from a file uploaded twice.', 'Check that the file was not uploaded twice.'));
+    if (f?.collapsedDuplicates > 0) out.push(spot(`ROWS_COLLAPSED:${label}`, 'low', `${label}: ${f.collapsedDuplicates} repeated ${nounFor(f.collapsedDuplicates, 'row')} were collapsed.`, 'Identical repeated settlement rows can come from a file uploaded twice.', 'Check that the file was not uploaded twice.'));
     (f?.reconcile ?? []).forEach((rec, ri) => {
       const sref = `settlement ${ri + 1}`; const sid = tok(rec?.settlementId == null ? null : String(rec.settlementId), sref);
       if (rec?.status && rec.status !== 'ok') out.push(spot('FILE_RECONCILE', rec.status === 'mismatch' ? 'high' : 'medium', `${label}: ${sid === sref ? sref : `settlement ${sid}`} ${rec.status === 'mismatch' ? 'does not add up to its own stated total' : 'could not be checked against a stated total'}.`, rec.status === 'mismatch' ? `Rows add to ${num(rec.actual)} but the file states ${num(rec.expected)}, so rows may be missing.` : 'There is no readable summary row, so missing rows cannot be ruled out.', 'Download the settlement report again with its summary row.', `${label}, ${sref}`));
     });
   });
   const cov = h.coverage ?? {};
-  if (cov.settlementSkusMissingFromPreview > 0) out.push(spot('SKUS_NOT_IN_PREVIEW', 'low', `${cov.settlementSkusMissingFromPreview} SKU(s) in the settlement are not in the Fee Preview file.`, 'Fee Preview comparisons need the SKU in both files.', 'Upload a Fee Preview file that lists every SKU.'));
+  if (cov.settlementSkusMissingFromPreview > 0) out.push(spot('SKUS_NOT_IN_PREVIEW', 'low', `${cov.settlementSkusMissingFromPreview} ${nounFor(cov.settlementSkusMissingFromPreview, 'SKU')} in the settlement are not in the Fee Preview file.`, 'Fee Preview comparisons need the SKU in both files.', 'Upload a Fee Preview file that lists every SKU.'));
   // The fee-name list is this tool's own and is not complete. That is true of every run, so it is stated on every run that names a dictionary, and it is keyed on the dictionary field being present, never on any wording in it.
   if (typeof h.dictionary === 'string' && h.dictionary) out.push(spot('FEE_NAMES_UNOFFICIAL', 'low', 'Fee type names are matched against this tool\'s own list.', 'The list is ours and it is not complete. A fee type outside it is shown as unclassified, not judged.', 'Nothing a seller can load; the list is reviewed with each release.'));
   (h.blindSpots ?? []).forEach((b, bi) => {
@@ -85,9 +85,9 @@ export function blindSpotsOf(report, opts = {}) {
 
   const findings = Array.isArray(r.findings) ? r.findings : [];
   const heldOut = findings.filter((f) => f?.unreliable || f?.unverified);
-  if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} finding(s) are held out of every total: ${heldOut.map((f) => idToken(f.id, findings.indexOf(f) + 1)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
+  if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} ${nounFor(heldOut.length, 'finding')} are held out of every total: ${heldOut.map((f) => idToken(f.id, findings.indexOf(f) + 1)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
   const noSku = findings.filter((f) => f?.rule === 'D7').map((f) => (Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? f.linesWithoutOrderOrSku : 0)).reduce((a, b) => a + b, 0);
-  if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} row(s) have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
+  if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} ${nounFor(noSku, 'row')} have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
 
   // Claim steps: a marketplace the research does not cover, and windows the sources disagree about.
   const noClaim = new Map(); const conflicts = new Map(); const euGaps = new Map();

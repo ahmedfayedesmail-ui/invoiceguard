@@ -9,8 +9,7 @@
 // Both are idempotent, and neither changes a number, a claim state.
 import { marketplaceOf } from './marketplace.js';
 import { reasonCodesOf, claimStateOf } from './state.js';
-import { claimChecklist } from './claim-checklist.js';
-import { NO_DEADLINE } from './claim-form.js';
+import { claimChecklist, windowSettled } from './claim-checklist.js';
 
 const cur = (f) => String(f?.currency ?? '').toUpperCase();
 
@@ -40,15 +39,18 @@ function windowPassed(f, generatedAt) {
   return ISO_DAY.test(String(d.date ?? '')) && ISO_DAY.test(gen) && d.date < gen;
 }
 export function withFilingAxis(f, ctx = {}) {
-  const { submitState: _s, submitBlockers: _b, filingState: _fs, filingBlockers: _fb, ...rest } = f;
+  const { submitState: _s, submitBlockers: _b, filingState: _fs, filingBlockers: _fb, routeStatus: _rs, ...rest0 } = f;
+  // routeStatus is set here with the filing axis and nowhere else: loaded (a route is stated), not_found (we looked, found none),
+  // unstated (we do not say: an unverified store, an unknown marketplace, or a finding with no money figure). The page prints this field.
+  const cl = claimChecklist(rest0, { marketplace: rest0.marketplace });
+  const rest = { ...rest0, routeStatus: cl.routeStatus };
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
   if (windowPassed(rest, ctx.generatedAt)) return { ...rest, filingState: 'past_window', filingBlockers: reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_')).map((r) => ({ code: r.code, text: r.text ?? '' })) };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
   if (held.length) return { ...rest, filingState: 'held', filingBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
-  const cl = claimChecklist(rest, { marketplace: rest.marketplace });
   if (!cl.loaded) return { ...rest, filingState: 'no_route_stated', filingBlockers: [] };
   // The route is stated but the store's deadline is not: the ready figure carries that in the same sentence.
-  return { ...rest, filingState: 'ready', filingBlockers: [], deadlineUnconfirmed: cl.window === NO_DEADLINE };
+  return { ...rest, filingState: 'ready', filingBlockers: [], deadlineUnconfirmed: !windowSettled(cl) };
 }
 
 export function exportView(report, book, ctx = {}) {

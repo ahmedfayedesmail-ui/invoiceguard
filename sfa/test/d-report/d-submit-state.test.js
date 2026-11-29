@@ -59,9 +59,9 @@ test('the headline keeps each figure beside what can be said about it: ready, he
     f({ id: 'h', money: 5, marketplace: 'US', rule: 'D3' }),
     f({ id: 'n', money: 1.5, marketplace: 'ES', rule: 'D4' }),
   ] }, {});
-  assert.match(md, /- EUR: 16\.50 found in 3 finding\(s\)\. Of that: 10\.00 you can ask Amazon about \(1\); 5\.00 that you cannot file yet, held until HELD_CLAIM_REPORT_MISSING \(1\); 1\.50 where we could not find a documented way to claim it, so the claim requirements are not stated here \(1\)\./);
+  assert.match(md, /- EUR: 16\.50 found in 3 findings\. Of that: 10\.00 you can ask Amazon about \(1\); 5\.00 that you cannot file yet, held until HELD_CLAIM_REPORT_MISSING \(1\); 1\.50 where we could not find a documented way to claim it, so the claim requirements are not stated here \(1\)\./);
   const only = reportMarkdown({ findings: [f({ id: 'n', money: 1.5, marketplace: 'ES', rule: 'D4' })] }, {});
-  assert.match(only, /- EUR: 1\.50 found in 1 finding\(s\)\. We could not find a documented way to claim any of it/);
+  assert.match(only, /- EUR: 1\.50 found in 1 finding\. We could not find a documented way to claim any of it/);
   assert.ok(!/- EUR: [^\n]*you can ask Amazon about/.test(only), 'money with no stated route is never labelled ready');
 });
 
