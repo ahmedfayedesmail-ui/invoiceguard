@@ -58,3 +58,10 @@ test('an unrecognised fee description never vanishes: D7 lists its lines with co
   assert.equal(r.totals.byCurrency.EUR?.claimable, undefined);
   assert.ok(!/you (did|made|should)|your fault|wrong|mistake/i.test(JSON.stringify([f.title, f.formula, f.reasons])));
 });
+
+test('a fee line that stops and an unrecognised description that starts for the same SKU is reported as a timing fact, and is not treated as that fee', () => {
+  const a = run(rep(3, 8), 'RN1', 0, 1); const b = run(rep(3, 8), 'RN1', 20, 10, 1, { desc: 'FBAPerUnitFulfillmentFeeRenamed' });
+  const r = runAudit({ settlements: [tsv([...a, ...b])] });
+  assert.ok(r.dataQuality.some((t) => /fee line "FBAPerUnitFulfillmentFee" last appears on .* and "FBAPerUnitFulfillmentFeeRenamed" first appears on .*not one we recognise/.test(t)));
+  assert.equal(d1(r).length, 0);
+});

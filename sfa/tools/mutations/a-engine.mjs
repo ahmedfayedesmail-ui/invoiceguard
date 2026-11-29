@@ -53,4 +53,5 @@ export default [
   { id: 129, m: ['gate states fee findings as credits (sign flipped)', 'src/gate/apply.js', 'f.netAmount = v != null && v > 0 ? -v : null;', 'f.netAmount = v != null && v > 0 ? v : null;'] },
   { id: 130, m: ['D7 drops unrecognised fee lines on ordinary order rows again', 'src/engine/rules/d7-unclassified.js', ' && !/fee/i.test(at)) continue;', ') continue;'] },
   { id: 131, m: ['D6 groups by SKU only, so two currencies are summed under the first', 'src/engine/rules/d6-surcharge.js', "const gkey = x.sku + '\\u0000' + x.currency + '\\u0000' + (x.marketplace ?? '');", "const gkey = x.sku + '\\u0000' + '' + '\\u0000' + '';"] },
+  { id: 132, m: ['rename check ignores unrecognised descriptions', 'src/engine/derive/fee-lines.js', 'for (const e of unkBy.values()) {', 'for (const e of []) {'] },
 ];

@@ -41,8 +41,11 @@ export function deriveFeeLines(c) {
   // description renames: series are keyed by SKU + description, so a rename splits the history
   const renameNotes = new Map(); { const bySku = new Map();
     for (const [k, arr] of series) { const [sku, desc, cur, mkt] = k.split('\u0000'); const kk = sku + '\u0000' + cur + '\u0000' + mkt; if (!bySku.has(kk)) bySku.set(kk, []); bySku.get(kk).push({ sku, desc, first: arr[0].t, last: arr[arr.length - 1].t, fd: arr[0].day, ld: arr[arr.length - 1].day }); }
+    // Unrecognised fee descriptions join the rename check as a plain timing fact (a known fee line stops, an unrecognised one starts for the same SKU). They are never classified as that fee.
+    const unkBy = new Map(); for (const x of all) if (x.cls === 'unclassified' && x.sku && x.t != null && x.amount < 0 && /fee/i.test(String(x.amountType))) { const kk = x.sku + '\u0000' + x.currency + '\u0000' + (x.marketplace ?? ''); const uk = kk + '\u0000' + x.desc; const e = unkBy.get(uk) ?? { kk, sku: x.sku, desc: x.desc, first: x.t, last: x.t, fd: x.day, ld: x.day, unrecognised: true }; if (x.t < e.first) { e.first = x.t; e.fd = x.day; } if (x.t > e.last) { e.last = x.t; e.ld = x.day; } unkBy.set(uk, e); }
+    for (const e of unkBy.values()) { if (!bySku.has(e.kk)) bySku.set(e.kk, []); bySku.get(e.kk).push(e); }
     for (const list of bySku.values()) for (const A of list) for (const B of list) if (A !== B && A.last < B.first && (B.first - A.last) / 86400000 <= p.renameMaxGapDays) {
-      const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.`;
+      const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.${B.unrecognised ? ' The second description is not one we recognise, so its lines are listed under unclassified lines and no fee rule ran on them.' : ''}`;
       renameNotes.set(A.sku, [...(renameNotes.get(A.sku) ?? []), t]); health.dataQuality.push(t); } }
   return { curs, mkts, charge, fee, series, renameNotes };
 }
