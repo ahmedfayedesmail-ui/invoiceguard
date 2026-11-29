@@ -19,7 +19,7 @@ export default [
   { id: 28, m: ['D5 price-band guard off', 'src/engine/rules/d5-referral-rate.js', '> p.priceBandPct', '> 1e9'] },
   { id: 33, m: ['R3 D9 reports same-tier items', 'src/engine/rules/d3-dimensions.js', 'else if (tf.name !== td.name)', 'else if (true)'] },
   { id: 34, m: ['R3 D9 estimate becomes claimable', 'src/engine/rules/d9-tier-crossing.js', "confidence: 'depends on your numbers and the rule pack', proposal: 'estimate'", "confidence: 'depends on your numbers and the rule pack', proposal: 'claim'"] },
-  { id: 35, m: ['R3 claim window range guard off', 'src/gate/apply.js', 'Number(input.claimWindow.days) <= 3650 &&', ''] },
+  { id: 35, m: ['R3 claim window range guard off', 'src/engine/derive/windows.js', 'if (days > 3650 || days < 0) {', 'if (false) {'] },
   { id: 37, m: ['R3 Fee Preview coverage warning off', 'src/engine/derive/preview.js', 'if (feeSkus.size && miss.length === feeSkus.size)', 'if (false)'] },
   { id: 100, m: ['P0 refs use the first row file again', 'src/engine/shared.js', 'file: r.file ?? file, line', 'file, line'] },
   { id: 101, m: ['S-3 totals assigned by key again', 'src/gate/apply.js', 'const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });', 'const put = (o, k, v) => (o[k] = v);'] },

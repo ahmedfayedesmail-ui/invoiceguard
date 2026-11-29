@@ -56,12 +56,17 @@ test('S9: a download cut in the middle of the last line is detected and that lin
   const r = audit([cutText, ...g.files.slice(1)], g); assert.ok(r.health.notes.some((n) => /cut off/.test(n))); assert.ok(r.dataQuality.some((n) => /cut off/.test(n)));
   assert.ok(mismatchOf(r).length >= 1, 'a missing row also fails the total check');
 });
-test('S2: mixed decimal marks: unreadable rows are shown on the page data, report.md and findings.csv, and the file is not trusted', () => {
+test('S2: mixed decimal marks: the file is REFUSED (never half-read), and the refusal is shown on the page data, report.md and findings.csv', () => {
   const g = base(); let n = 0;
   const files = g.files.map((t, fi) => (fi === 0 ? rewrite(t, (r) => { if (r.amount.includes('.') && n++ % 3 === 0) r.amount = r.amount.replace('.', ','); }, { keepTotal: true }) : t));
-  const r = audit(files, g); const f0 = r.health.files[0];
-  assert.ok(f0.skipped.badAmount > 0); assert.ok(r.dataQuality.some((x) => new RegExp(`unreadable amount: ${f0.skipped.badAmount}`).test(x)));
-  assert.equal(r.reliable, false); assert.match(reportMarkdown(r), /unreadable amount: \d+/); assert.match(findingsCsv(r), /unreadable amount: \d+/);
+  const r = audit(files, g);
+  const rej = r.health.rejected.find((x) => x.file === 0);
+  assert.ok(rej, 'the mixed-format file is rejected'); assert.equal(rej.error, 'MIXED_NUMBER_FORMATS');
+  assert.ok(n > 0, 'the fixture really mixed the decimal marks');
+  assert.equal(r.partial, true, 'the audit is partial: the refused file is in no figure');
+  assert.ok(r.dataQuality.some((x) => /was not read/.test(x) && /number format/.test(x)));
+  assert.match(reportMarkdown(r), /File 1 rejected/); assert.match(reportMarkdown(r), /number format/);
+  assert.match(findingsCsv(r), /was not read/);
 });
 test('S2: unreadable and ambiguous dates are counted and shown', () => {
   const g = base(); let n = 0; const files = g.files.map((t, fi) => (fi === 0 ? rewrite(t, (r) => { n++; if (n % 7 === 0) { r['posted-date'] = '03/04/2026'; r['posted-date-time'] = ''; } if (n % 11 === 0) { r['posted-date'] = 'soon'; r['posted-date-time'] = ''; } }) : t));

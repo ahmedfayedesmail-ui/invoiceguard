@@ -46,6 +46,7 @@ export function coverageOf(report) {
  * Every count is an integer or null (null means "not stated", never zero). Files carry a neutral label, fee types are
  * dictionary keys or a count, and nothing else from the seller's file is carried. Renderers print this and sanitise nothing.
  */
+const SKIP_REASON = { badAmount: 'amount could not be read', badDate: 'date could not be read', ambiguousDate: 'date could be read two ways', shortLine: 'line had too few cells', longLine: 'line had too many cells' };
 export function coverageStructure(report, book) {
   const c = coverageOf(report);
   if (!c) return null;
@@ -62,6 +63,8 @@ export function coverageStructure(report, book) {
     filesRead: Array.isArray(c.filesRead) ? c.filesRead.length : n(c.filesRead),
     files: (Array.isArray(c.rowsReadByFile) ? c.rowsReadByFile : []).filter((x) => Number.isInteger(x?.file) && x.file >= 0).map((x) => ({ label: nm(x.file), rows: n(x.rows) })),
     rowsRead: n(c.rowsRead),
+    rowsSkipped: n(c.rowsSkipped),
+    skippedByFile: (Array.isArray(c.rowsSkippedByFile) ? c.rowsSkippedByFile : []).filter((x) => Number.isInteger(x?.file) && x.file >= 0 && isInt(x.total)).map((x) => ({ label: nm(x.file), total: x.total, reasons: Object.fromEntries(Object.keys(SKIP_REASON).filter((k) => isInt(x[k]) && x[k] > 0).map((k) => [k, x[k]])) })),
     dateRange: dr,
     rulesPeriod: rp(c.rulesPeriod),
     distinctSkus: n(c.distinctSkus),
@@ -89,6 +92,10 @@ export function coverageLines(report, book) {
   const st = (v) => (v == null ? 'not stated' : v);
   L.push(`- Files read: ${st(c.filesRead)}${c.files.length ? ` (${c.files.map((x) => `${x.label}: ${x.rows == null ? 'rows not stated' : x.rows}`).join('; ')})` : ''}.`);
   L.push(`- Rows read: ${st(c.rowsRead)}.`);
+  if (c.rowsSkipped != null && c.rowsSkipped > 0) {
+    const fmt = (x) => { const why = Object.keys(x.reasons).map((k) => `${x.reasons[k]} ${SKIP_REASON[k]}`).join(', '); return `${x.label}: ${x.total} not read${why ? ` (${why})` : ''}`; };
+    L.push(`- Rows not read: ${c.rowsSkipped}${c.skippedByFile.length ? ` (${c.skippedByFile.map(fmt).join('; ')})` : ''}. These rows are in none of the figures; the run is partial.`);
+  }
   L.push(`- Posted dates on the rows read: ${c.dateRange ? `${c.dateRange.first} to ${c.dateRange.last}` : 'no posted date was read'}.`);
   if (c.rulesPeriod) {
     const { from, to } = c.rulesPeriod;

@@ -1,6 +1,7 @@
 // Property tests for the seller-facing exports: whatever the input, the words stay honest and the cells stay safe. SYNTHETIC data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { requireSample } from '../harness/sample.mjs';
 import { scenarioFor, runAudit, RUNS, BASE_SEED, splitFile } from '../harness/lib.js';
 import { findingsCsv, reportMarkdown, evidencePack } from '../../../src/export.js';
 
@@ -45,7 +46,7 @@ test('EXP-4 the evidence CSV quotes the original line verbatim next to its refer
       // The row that carries this ref, not simply the second line: the evidence now also carries the comparison rows the money depends on.
       const row = lines.slice(1).find((l) => l.split(',').pop() === 'cited' && new RegExp('(?:^|,)' + ref.line + ',').test(l));
       assert.ok(row, `${f.id}: no cited evidence row for line ${ref.line}`); assert.ok(row.includes(amount), `${f.id}: evidence row does not carry the original amount`); n++; } }
-  assert.ok(n > 10);
+  requireSample(n, 11, 'EXP-4 evidence rows checked');
 });
 
 test('EXP-5 an empty or refused report still exports without throwing', () => {

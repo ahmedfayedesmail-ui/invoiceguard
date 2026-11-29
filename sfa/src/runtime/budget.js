@@ -4,12 +4,12 @@ export const BUDGET = {
   maxRows: 500_000,          // BACKSTOP for files of unusually short lines (the 60 MB limit is the declared one); data lines across all settlement files of one run
   provenSlowDeviceRows: 100_000, // verified on a simulated mid-range phone (6x slowdown: 11.6 s, no page block over 100 ms). Above this the page advises a desktop. NOT a measured phone number.
   // THE declared size limit, one number. Decided: 60 MB summed over ALL inputs of one run (settlements + Fee Preview + declared dimensions + rule pack).
-  // Memory is about 7.5x the text (measured 546 MB min heap for 71 MB, F measured about 7.3x), so 60 MB needs about 450 MB. Page, docs and tests all read it from here.
+  // Memory is about 7.5x the text (measured 546 MB min heap for 71 MB, F measured about 7.3x), so 60 MB needs about 470 MB (measured 463 MB min heap at 59 MB of text on the integrated tree, 7.8x). Page, docs and tests all read it from here.
   maxTotalBytes: 60e6,
   maxBytes: 60e6,            // settlement files together (same number: a single file over it is over the total too)
   maxFileBytes: 60e6,        // one file
   rowsAtLimitApprox: 330_000, // what 60 MB of real Flat File V2 rows is, about (shown to sellers as 'about')
-  heapAtLimitMb: 450,        // memory the check needs at the limit, about
+  heapAtLimitMb: 470,        // memory the check needs at the limit, about
   maxPreviewRows: 100_000,   // Fee Preview rows (one per SKU in a real file)
   maxPreviewBytes: 30e6,
   maxDeclaredBytes: 5e6,     // declared dimensions: same figure as the parser (src/ingest/declared.js DECLARED_LIMITS), so a seller never sees two different caps
@@ -58,3 +58,7 @@ export function preflight(files, { inline = false, budget = BUDGET, extras = {} 
   const advisory = !inline && rows > budget.provenSlowDeviceRows ? `Your files have about ${rows.toLocaleString('en-US')} rows. This size is only verified on a desktop browser. A run needs about 7 to 8 times the file size in memory (about ${Math.round(total * 7.5 / 1e6)} MB for yours), so on a phone it may be slow or run out of memory. If it does, run it on a desktop.` : undefined;
   return { ok: true, rows, bytes: total, ...(advisory ? { advisory } : {}) };
 }
+
+/** Status (not an error) shown when a run has gone this long with no progress message. It states the clock only: no cause, no diagnosis, no time estimate. */
+export const STALL_MS = 5 * 60 * 1000;
+export const STALL_STATUS = 'This is taking longer than usual. It may still finish. You can wait, or cancel and run the report in smaller date ranges.';

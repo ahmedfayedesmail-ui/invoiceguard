@@ -1,9 +1,9 @@
 // Evidence reports beyond settlement and Fee Preview: Reimbursements, Inventory Ledger (detail), FBA Customer Returns.
-// One shared reader path, one spec per report. Pure, no I/O. Column names and signatures come from src/data/report-schemas.js (names only; Amazon publishes
-// no types, units, date formats or value lists, so every type and value list here is UNVERIFIED). Nothing is guessed: unreadable cells are counted by column,
+// One shared reader path, one spec per report. Pure, no I/O. Column names and signatures come from src/data/report-schemas.js (names only; we found no
+// types, units, date formats or value lists, so every type and value list here is UNVERIFIED). Nothing is guessed: unreadable cells are counted by column,
 // shifted lines are not read, a wrong or unknown schema is refused with a named code. Values such as event types, reasons and dispositions are kept as Amazon's raw strings.
 import { readTable } from './reader.js';
-import { parseAmount, detectConvention } from './numbers.js';
+import { parseAmount, analyzeConvention, conventionRefusal } from './numbers.js';
 import { parseDate } from './dates.js';
 import { matchSchemaByHeader, normalizeHeaderCell, getSchema } from '../data/report-schemas.js';
 
@@ -42,8 +42,12 @@ export function parseReport(kind, text, opts = {}) {
   const unknownColumns = header.filter((h) => h && !(h in spec.cols) && !(spec.drop ?? []).includes(h));
   const amountKeys = Object.keys(spec.cols).filter((c) => spec.cols[c].kind === 'amount' && idx[c] >= 0);
   const body = []; for (let i = 1; i < recs.length; i++) if (recs[i].raw.trim()) body.push(recs[i]);
-  const vals = []; for (const r of body) for (const c of amountKeys) { const v = r.cells[idx[c]]; if (v) vals.push(v); if (vals.length > 5000) break; }
-  const conv = detectConvention(vals);
+  // Number convention settled from every amount the parser will read (shifted lines excluded), never guessed.
+  const vals = []; for (const r of body) { if (r.cells.length > header.length) continue; for (const c of amountKeys) { const v = r.cells[idx[c]]; if (v) vals.push(v); } }
+  const convAnalysis = analyzeConvention(vals);
+  const convRefusal = conventionRefusal(convAnalysis, `${L} report`);
+  if (convRefusal) return convRefusal;
+  const conv = convAnalysis.convention;
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0, fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   const unreadable = {}, badDate = {}, ambiguousDate = {}; const bump = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
   const rows = []; let longLine = 0; const shifted = [];
@@ -87,12 +91,12 @@ export function describeReportContribution(res) {
   } else if (res.kind === 'inventory_ledger') {
     const r = range(rows, (x) => x.eventDay);
     add('IL_EVENTS', rows.length, `${rows.length} inventory event(s)${r ? ` from ${r.from} to ${r.to}` : ''}, each with Amazon's own event type, reference id, quantity and date, per SKU and FNSKU. A claim for lost or damaged units needs the date and quantity of the loss; this is where Amazon records them.`);
-    add('IL_EVENT_TYPES', tally(rows, (x) => x.eventType).length, `Event types in this file (Amazon's own labels): ${tally(rows, (x) => x.eventType).slice(0, 8).map((t) => `${t.value} (${t.count})`).join(', ')}. Amazon does not publish which labels mean a loss, so this tool does not decide that.`);
+    add('IL_EVENT_TYPES', tally(rows, (x) => x.eventType).length, `Event types in this file (Amazon's own labels): ${tally(rows, (x) => x.eventType).slice(0, 8).map((t) => `${t.value} (${t.count})`).join(', ')}. We have not found which labels mean a loss, so this tool does not decide that.`);
     add('IL_UNRECONCILED', rows.filter((x) => x.unreconciledQty).length, `${rows.filter((x) => x.unreconciledQty).length} event(s) show a non-zero unreconciled quantity, as Amazon reports it.`);
     add('IL_NOT_PROVEN', 1, 'The ledger records what Amazon logged. It does not show that a unit was lost through Amazon\'s fault.');
   } else if (res.kind === 'customer_returns') {
     add('CR_RETURNS', rows.length, `${rows.length} customer return line(s), each with Amazon's own disposition and status for the returned units. This shows whether a returned unit reached a fulfilment centre and what Amazon did with it.`);
-    add('CR_DISPOSITIONS', tally(rows, (x) => x.detailedDisposition).length, `Dispositions in this file (Amazon's own labels): ${tally(rows, (x) => x.detailedDisposition).slice(0, 8).map((t) => `${t.value} (${t.count})`).join(', ')}. Amazon does not publish what each label entitles you to, so this tool does not decide that.`);
+    add('CR_DISPOSITIONS', tally(rows, (x) => x.detailedDisposition).length, `Dispositions in this file (Amazon's own labels): ${tally(rows, (x) => x.detailedDisposition).slice(0, 8).map((t) => `${t.value} (${t.count})`).join(', ')}. We have not found what each label entitles you to, so this tool does not decide that.`);
     if (res.stats.piiColumnsDropped.length) add('CR_PII_DROPPED', res.stats.piiColumnsDropped.length, `The ${res.stats.piiColumnsDropped.join(', ')} column was not kept, because it can hold customer personal data.`);
     add('CR_NOT_PROVEN', 1, 'A return line shows a unit came back. It does not show that a refund was wrong.');
   }

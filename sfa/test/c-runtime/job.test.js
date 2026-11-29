@@ -79,3 +79,28 @@ test('AT the declared limit (a real file just under 60 MB) the whole job complet
   const over = Buffer.concat([bytes, Buffer.alloc(BUDGET.maxTotalBytes - bytes.length + 1, 32)]); bytes = null;
   const m2 = await collect({ settlements: [{ name: 'over.txt', bytes: over }] }); assert.equal(m2.at(-1).code, 'TOO_LARGE'); assert.ok(!m2.some((x) => x.type === 'progress' && x.stage === 'decode'));
 });
+
+test('a worker that dies mid-run (out of memory) gives a loud WORKER_DIED refusal and never a report; one that never started says so', async () => {
+  const { createRunner } = await import('../../src/runtime/client.js'); const ctx = { base: 'https://seller.example/web/index.html', origin: 'https://seller.example' };
+  const mk = (script) => class { constructor() { setTimeout(() => script(this), 0); } postMessage() {} terminate() {} };
+  const run = async (script) => { const r = createRunner({ workerUrl: 'worker/audit.worker.js', WorkerCtor: mk(script), originOverride: ctx }); return r.start({ settlements: [{ name: 'a', bytes: Buffer.from('x') }] }).promise; };
+  const died = await run((w) => { w.onmessage({ data: { type: 'progress', stage: 'rules' } }); w.onerror(new Event('error')); });
+  assert.equal(died.ok, false); assert.equal(died.code, 'WORKER_DIED'); assert.match(died.message, /ran out of memory/); assert.match(died.message, /no report was produced/); assert.equal(died.report, undefined);
+  const failed = await run((w) => w.onerror(new Event('error'))); assert.equal(failed.code, 'WORKER_FAILED'); assert.match(failed.message, /could not start/);
+  const bad = await run((w) => { w.onmessage({ data: { type: 'progress', stage: 'decode' } }); w.onmessageerror(new Event('messageerror')); }); assert.equal(bad.code, 'WORKER_DIED');
+});
+
+test('watchdog: 5 minutes without progress is the declared bound; a quiet run gets a status (no cause, no time, no stop), progress re-arms it, and cancel still works', async () => {
+  const { createRunner } = await import('../../src/runtime/client.js'); const { STALL_MS, STALL_STATUS } = await import('../../src/runtime/budget.js');
+  assert.equal(STALL_MS, 300000);
+  assert.doesNotMatch(STALL_STATUS, /memory|crash|slow device|seconds|minutes|\d/i); assert.match(STALL_STATUS, /taking longer than usual/); assert.match(STALL_STATUS, /cancel/);
+  const ctx = { base: 'https://seller.example/web/index.html', origin: 'https://seller.example' }; let worker;
+  const W = class { constructor() { worker = this; } postMessage() {} terminate() { this.ended = true; } };
+  const r = createRunner({ workerUrl: 'worker/audit.worker.js', WorkerCtor: W, originOverride: ctx, stallMs: 60 }); const status = [];
+  const { promise, cancel } = r.start({ settlements: [{ name: 'a', bytes: Buffer.from('x') }] }, { onStatus: (m) => status.push(m) });
+  await new Promise((x) => setTimeout(x, 40)); worker.onmessage({ data: { type: 'progress', stage: 'rules' } }); // progress re-arms
+  await new Promise((x) => setTimeout(x, 40)); assert.equal(status.length, 0, 'progress re-armed the timer');
+  await new Promise((x) => setTimeout(x, 60)); assert.deepEqual(status, [STALL_STATUS], 'quiet for the bound: one status');
+  cancel(); const res = await promise; assert.equal(res.code, 'CANCELLED'); assert.ok(worker.ended, 'cancel still ends the worker after the status');
+  await new Promise((x) => setTimeout(x, 100)); assert.equal(status.length, 1, 'no status after the run ended');
+});

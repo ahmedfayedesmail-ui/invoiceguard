@@ -30,7 +30,7 @@ test('the optional inputs count toward the same 60 MB', () => {
 });
 test('one file over the cap is refused by name', () => { const r = preflight([{ name: 'huge.txt', bytes: A(61e6) }]); assert.equal(r.ok, false); assert.match(r.reason, /huge\.txt/); });
 test('the seller sentence carries the limit, the row estimate and the memory figure together, built from BUDGET', () => {
-  const t = limitSentence(); assert.match(t, /60 MB/); assert.match(t, /330,000/); assert.match(t, /7 to 8 times/); assert.match(t, /450 MB/); assert.match(t, /date ranges/);
+  const t = limitSentence(); assert.match(t, /60 MB/); assert.match(t, /330,000/); assert.match(t, /7 to 8 times/); assert.match(t, /470 MB/); assert.match(t, /date ranges/);
   assert.match(limitSentence({ ...BUDGET, maxTotalBytes: 40e6 }), /40 MB/);
 });
 test('the docs state the same sentence: BUDGET.md and the code cannot disagree', () => {

@@ -63,9 +63,35 @@ Method for the Rate Card Europe PDF (33 pages, https://m.media-amazon.com/images
 
 1. No transcription error in any EU fee, tier limit, storage rate, surcharge band or referral percentage.
 2. EU fuel surcharge: the 1.5% rate started 2026-04-17 (Amazon Seller Forums, 2026-04-02). The packs said "start date unknown". Fixed in the five fuel packs.
-3. Peak fee scope: Amazon says it applies to UK and Germany only, to small and standard parcels (and UK large and extra-large envelopes), and not to oversize or Low-Price. France, Italy and Spain have no peak fee. The peak packs now carry that scope.
+3. Peak fee scope: Rate Card Europe (effective 2026-11-02, page 7, read 2026-11-29) shows peak columns for the UK and Germany, for small and standard parcels (and UK large and extra-large envelopes), and not for oversize or Low-Price. It shows no peak column for France, Italy or Spain; that is an absence on one card, not a statement by Amazon. The peak packs carry the scope the card shows.
 4. EU aged inventory: the card prints 331-365 and 365-455, so day 365 is ambiguous. The pack's split (day 365 in the lower band) is an interpretation.
 5. US aged inventory: all eight age bands are now sourced (Amazon staff forum post); the top two bands are confirmed by a second source.
 6. US referral: the Seller Central help table lists "Amazon Explore" (30 percent, 2.00 minimum); sell.amazon.com/pricing does not. Not shipped.
 7. The Europe card footnote 4 on page 8 and footnote 5 on page 14 (selected-category parcel tables) still carry the 2025 peak dates "15/10/2025 to 14/01/2026" inside a 2026 card. The 2026 dates come from the table headers and the Amazon forum post. Treat as a stale footnote.
 8. Still unverified for 2026 and not shipped: US FBA fulfilment fee table, US Low-Price table, US peak per-size rates, US utilization surcharge, EU oversize and special oversize bands, EU selected-category parcel table.
+
+## Cross-card check of the fulfilment packs, 2026-11-29
+
+Compared, row by row (row order and weight limit), the DE CEP, DE-only and ES columns of the Standard table (page 6, 25 rows) and the Low-Price table (page 5, 11 rows) on three earlier Amazon-owned Spanish-language rate cards ("Tarifas europeas"):
+- effective 2026-02-01: https://m.media-amazon.com/images/G/02/sell/images/260114-FBA-Rate-Card-ES-v1.pdf
+- effective 2026-04-17: https://m.media-amazon.com/images/G/02/sell/images/260410-FBA-Rate-Card-ES.pdf
+- effective 2026-07-01: https://m.media-amazon.com/images/G/02/sell/images/260630-FBA-Rate-Card-ES1.pdf
+Result: no difference in any compared cell against our packs (DE non-peak CEP and DE-only, DE low-price, ES standard, ES low-price). One text extraction, so this is a cross-document identity check, not a second reading of the same page.
+
+Amazon statements (excerpts): Feb card footnote 6 says parcel fulfilment fees for UK, CEP, DE, FR, IT and ES were updated from 2025-12-15 and other changes apply from 2026-02-01. The Nov 2026 card (page 7, English) says that from 2027-01-15 fulfilment fees "will revert back to the non-peak period rates, which are unchanged from the 2026 non-peak rates". The Feb card (footnote 4) says the DE and UK peak applied 2025-10-15 to 2026-01-14; the Apr card carries the same note on page 6; the Jul card was not checked for it.
+
+So the DE non-peak assumption (values for 2026-01-15 to 2026-10-14) is supported for the span covered by the three cards (from 2026-02-01) and by Amazon's own statement of the end of peak on 2026-01-14. For 2026-01-15 to 2026-01-31, parcel tiers rest on the Feb card footnote; envelope tiers are not shown. Not held: the 2025 peak table.
+
+Loader finding (feat/sfa-v2 and every integration branch checked): rulepack.js validatePack requires tier keys maxLongestCm, maxMedianCm, maxShortestCm, maxWeightKg and one flat fee per tier. The shipped fulfilment packs use maxLongest, maxMedian, maxShortest, maxWeight and feeBands, so validatePack holds them with "A tier in the rule pack is missing its name, a limit, or its fee". The DE non-peak packs also hold with "expires before it was reviewed" (expiresOn 2026-10-14, reviewedOn 2026-11-29). No branch reads feeBands.
+
+## Wording rule for coverage (2026-11-29)
+
+Allowed: "we hold fee rules for this period". Not allowed: "Amazon's rates were unchanged". The Amazon cards print an effective date but no version string, change log or "supersedes" text, so a card reissued with identical numbers cannot be told from one republished. Coverage back to 2026-02-01 is a strong inference from three cards with identical cells, never a certainty. Each pack's verification.wordingRule says this.
+
+DE non-peak standard keeps validFrom 2026-01-15 (decision of the parent): Amazon's footnote says parcel fees were updated from 2025-12-15 and the peak ended 2026-01-14. The Jan 15 to 31 envelope rows are not evidenced by a card we hold.
+
+## Known limits
+
+1. Materiality thresholds (5% and 0.10) are the product's judgement, not Amazon's. A per-unit threshold hides small systematic differences that add up over many units. The report shows, per currency, the total of differences below the threshold. A systematic-error detector (a consistent small delta across many units) is NOT built. It is the right next step after launch.
+2. Reissue versus republication cannot be told apart from the cards (see above).
+3. Amazon does not say whether the fuel and logistics surcharge is its own settlement line or inside the fulfilment line.

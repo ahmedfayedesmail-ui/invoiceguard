@@ -2,7 +2,7 @@
 // What this file is for: Amazon's OWN expected fee per unit, to compare with Amazon's own charge (no table of ours in between), plus ASIN, FNSKU, weight and dimensions per SKU.
 // Header cells are normalised (hyphen, underscore or space). Everything not read is counted by column. Column semantics, units and value formats are unverified (Amazon publishes names only).
 import { readTable } from './reader.js';
-import { parseAmount, detectConvention, parseLoose } from './numbers.js';
+import { parseAmount, analyzeConvention, conventionRefusal, parseLoose } from './numbers.js';
 import { matchSchemaByHeader } from '../data/report-schemas.js';
 export const FEE_PREVIEW_COLUMNS = ['sku', 'fnsku', 'asin', 'amazon-store', 'your-price', 'sales-price', 'longest-side', 'median-side', 'shortest-side', 'unit-of-dimension', 'item-package-weight', 'unit-of-weight', 'currency', 'estimated-fee-total', 'estimated-referral-fee-per-unit', 'product-size-tier', 'product-size-weight-band', 'expected-fulfillment-fee-per-unit', 'expected-domestic-fulfilment-fee-per-unit', 'has-local-inventory'];
 const hnorm = (h) => String(h ?? '').replace(/^\uFEFF/, '').trim().replace(/^"+|"+$/g, '').trim().toLowerCase().replace(/[\s_]+/g, '-');
@@ -33,8 +33,12 @@ export function parseFeePreview(text, opts = {}) {
   const expCol = EXPECTED_FEE_COLUMNS.find((c) => idx[c] >= 0) ?? null;
   const rows = []; let bad = 0, longLine = 0; const shifted = []; const amounts = []; const body = [];
   for (let i = 1; i < recs.length; i++) { const r = recs[i]; if (!r.raw.trim()) continue; body.push(r); }
-  for (const r of body) for (const k of ['your-price', ...EXPECTED_FEE_COLUMNS, 'estimated-referral-fee-per-unit']) if (idx[k] >= 0 && r.cells[idx[k]]) amounts.push(r.cells[idx[k]]);
-  const conv = detectConvention(amounts);
+  // Number convention settled from every amount the parser will read (shifted lines excluded), never guessed.
+  for (const r of body) { if (r.cells.length > header.length) continue; for (const k of ['your-price', ...EXPECTED_FEE_COLUMNS, 'estimated-referral-fee-per-unit']) if (idx[k] >= 0 && r.cells[idx[k]]) amounts.push(r.cells[idx[k]]); }
+  const convAnalysis = analyzeConvention(amounts);
+  const convRefusal = conventionRefusal(convAnalysis, 'Fee Preview report');
+  if (convRefusal) return convRefusal;
+  const conv = convAnalysis.convention;
   const get = (c, k) => (idx[k] >= 0 ? (c[idx[k]] ?? '').trim() : '');
   const unreadable = {}; const bump = (k) => { unreadable[k] = (unreadable[k] ?? 0) + 1; };
   const num = (c, k) => { const v = get(c, k); if (v === '') return null; const x = parseAmount(v, conv); if (x === null) bump(k); return x; };

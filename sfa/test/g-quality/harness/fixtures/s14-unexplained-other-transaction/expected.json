@@ -8,7 +8,9 @@
    {
     "rule": "D7",
     "claimable": false,
-    "money": 42.5
+    "money": null,
+    "extraMoney": 42.5,
+    "netAmount": -42.5
    }
   ],
   "noClaimable": true

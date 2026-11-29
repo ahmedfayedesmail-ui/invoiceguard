@@ -2,10 +2,10 @@
 // Anything that cannot be read is counted and reported, never guessed. Rules: docs/ws/b/INGEST-RULES.md.
 import { readTable } from './reader.js';
 import { decodeBytes } from './decode.js';
-import { parseAmount, detectConvention } from './numbers.js';
+import { parseAmount, detectConvention, analyzeConvention, classifyAmountShape, conventionRefusal } from './numbers.js';
 import { pickPosted, parseDate } from './dates.js';
 import { classifyPairDetailed, isKnownTransactionType } from './dictionary.js';
-export { decodeBytes, parseAmount, detectConvention, parseDate };
+export { decodeBytes, parseAmount, detectConvention, analyzeConvention, classifyAmountShape, parseDate };
 export { parseLoose } from './numbers.js';
 
 export const SETTLEMENT_COLUMNS = ['settlement-id', 'settlement-start-date', 'settlement-end-date', 'deposit-date', 'total-amount', 'currency', 'transaction-type', 'order-id', 'merchant-order-id', 'adjustment-id', 'shipment-id', 'marketplace-name', 'amount-type', 'amount-description', 'amount', 'fulfillment-id', 'posted-date', 'posted-date-time', 'order-item-code', 'merchant-order-item-id', 'merchant-adjustment-item-id', 'sku', 'quantity-purchased', 'promotion-id'];
@@ -46,7 +46,9 @@ export function parseSettlement(text, opts = {}) {
   const recs = table.records;
   const header = recs[0].cells.map((h) => h.trim().toLowerCase());
   if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: 'The first line is not a tab-delimited header. Use the tab-delimited Flat File V2 settlement report.' };
-  if (V1_MARKERS.some((m) => header.includes(m))) return { ok: false, error: 'OLD_FORMAT_V1', message: 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };
+  // Refuse as V1 only when the three V2 amount columns are absent. A V2 file that also carries a legacy-named column is read as V2 and the extra column is disclosed (stats.legacyColumnsIgnored).
+  const legacyColumnsIgnored = V1_MARKERS.filter((m) => header.includes(m));
+  if (legacyColumnsIgnored.length && !NEEDED.every((c) => header.includes(c))) return { ok: false, error: 'OLD_FORMAT_V1', message: 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };
   const dupCols = header.filter((h, i) => h && header.indexOf(h) !== i);
   if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) return { ok: false, error: 'MISSING_COLUMNS', message: 'The header repeats the column "' + dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h)) + '", so it is not clear which one holds the data. The file is not read.', missing: [] };
   const idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
@@ -69,13 +71,26 @@ export function parseSettlement(text, opts = {}) {
   let cutLast = false;
   if (end > 1 && lastCells.length < header.length - 1 && !truncated && lastCells.length > 0 && recs[end - 1].raw.trim() !== '') { cutLast = true; end--; notes.push('The last line of the file was cut off and was ignored.'); }
 
-  const amountsRaw = []; for (let i = 1; i < end && amountsRaw.length < 5000; i++) { const a = recs[i].cells[idx['amount']]; if (a) amountsRaw.push(a); }
-  const conv = detectConvention(amountsRaw);
+  // Number convention: settled from every amount the parser will read (the amount column AND the summary totals),
+  // never guessed. Rows the shape check below will not read (too many or too few cells) are excluded, so a corrupted
+  // line cannot decide the convention or trip a refusal. A file that proves two conventions, or none, is REFUSED.
+  const needIxScan = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
+  const amountsRaw = [];
+  for (let i = 1; i < end; i++) {
+    const rec = recs[i]; const cells = rec.cells;
+    if (rec.raw.trim() === '' || cells.length > header.length || cells.length < needIxScan) continue;
+    const a = cells[idx['amount']]; if (a) amountsRaw.push(a);
+    if (idx['total-amount'] >= 0) { const t = cells[idx['total-amount']]; if (t) amountsRaw.push(t); }
+  }
+  const convAnalysis = analyzeConvention(amountsRaw);
+  const convRefusal = conventionRefusal(convAnalysis, 'settlement report');
+  if (convRefusal) return convRefusal;
+  const conv = convAnalysis.convention;
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
   const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
-    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
+    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, legacyColumnsIgnored, missingColumns: missingOptional, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
   const summaries = [];
-  const needIx = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
+  const needIx = needIxScan;
   for (let i = 1; i < end; i++) {
     const rec = recs[i]; const raw = rec.raw; if (raw.trim() === '') { stats.blank++; continue; }
     const cells = rec.cells;

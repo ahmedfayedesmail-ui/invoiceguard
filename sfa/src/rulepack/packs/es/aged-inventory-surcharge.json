@@ -1,71 +1,74 @@
 {
-  "schemaVersion": 2,
-  "schemaKind": "rate_table",
-  "id": "es/aged-inventory-surcharge",
-  "label": "Amazon.es: FBA aged inventory surcharge",
-  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), page 21",
-  "sourceUrls": [
-    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ "schemaVersion": 2,
+ "schemaKind": "rate_table",
+ "id": "es/aged-inventory-surcharge",
+ "label": "Amazon.es: FBA aged inventory surcharge",
+ "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), page 21",
+ "sourceUrls": [
+  "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ ],
+ "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": "2026-11-02",
+ "validTo": "2027-01-14",
+ "expiresOn": "2027-01-14",
+ "periodEndDate": "2027-01-14",
+ "periodEndSource": "ours",
+ "currency": "EUR",
+ "marketplacePattern": "amazon\\.es",
+ "confidence": "high for the numbers, medium for the day boundaries",
+ "rateTable": {
+  "unit": "EUR/m3/month",
+  "ageDays": [
+   {
+    "from": 241,
+    "to": 270,
+    "rate": 47.99
+   },
+   {
+    "from": 271,
+    "to": 300,
+    "rate": 125.16
+   },
+   {
+    "from": 301,
+    "to": 330,
+    "rate": 129.92
+   },
+   {
+    "from": 331,
+    "to": 365,
+    "rate": 135.98
+   },
+   {
+    "from": 366,
+    "to": 455,
+    "rate": 227.63,
+    "orPerUnit": 0.2,
+    "rule": "whichever is greater"
+   },
+   {
+    "from": 456,
+    "to": null,
+    "rate": 261.97,
+    "orPerUnit": 0.25,
+    "rule": "whichever is greater"
+   }
   ],
-  "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
-  "accessedOn": "2026-11-29",
-  "reviewedOn": "2026-11-29",
-  "validFrom": "2026-11-02",
-  "validTo": "2027-01-14",
-  "expiresOn": "2027-01-14",
-  "currency": "EUR",
-  "marketplacePattern": "amazon\\.es",
-  "confidence": "high for the numbers, medium for the day boundaries",
-  "rateTable": {
-    "unit": "EUR/m3/month",
-    "ageDays": [
-      {
-        "from": 241,
-        "to": 270,
-        "rate": 47.99
-      },
-      {
-        "from": 271,
-        "to": 300,
-        "rate": 125.16
-      },
-      {
-        "from": 301,
-        "to": 330,
-        "rate": 129.92
-      },
-      {
-        "from": 331,
-        "to": 365,
-        "rate": 135.98
-      },
-      {
-        "from": 366,
-        "to": 455,
-        "rate": 227.63,
-        "orPerUnit": 0.2,
-        "rule": "whichever is greater"
-      },
-      {
-        "from": 456,
-        "to": null,
-        "rate": 261.97,
-        "orPerUnit": 0.25,
-        "rule": "whichever is greater"
-      }
-    ],
-    "excludes": "Clothing and Accessories, Footwear, Rucksacks and Handbags, Luggage, Jewellery and Watches (footnote 1 on the 241-270 band)"
-  },
-  "notes": [
-    "The card prints the last two bands as \"365-455\" and \"455+\". 365 is shown in the pdf as the lower end of the 365-455 band and as the upper end of 331-365, so day 365 is ambiguous; this file starts the 365-455 band at 366 and that choice is NOT confirmed by Amazon.",
-    "Age-based rate needs per-unit age in days, which a settlement does not carry."
-  ],
-  "verification": {
-    "checkedOn": "2026-11-29",
-    "status": "verified_twice_single_document",
-    "readings": 2,
-    "independentSources": 1,
-    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: 4 band rates, 2 per-volume rates and the 0.20 and 0.25 per-unit minimums re-read by word position; zero differences.",
-    "caveat": "One Amazon document. Day boundaries: the card prints \"331-365\" and \"365-455\", so day 365 appears in both. The pack puts day 365 in the 331-365 band and starts the next band at 366. That is an interpretation. The US staff post uses 366-455, which supports it, but nothing Amazon wrote for the EU says so."
-  }
+  "excludes": "Clothing and Accessories, Footwear, Rucksacks and Handbags, Luggage, Jewellery and Watches (footnote 1 on the 241-270 band)"
+ },
+ "notes": [
+  "The card prints the last two bands as \"365-455\" and \"455+\". 365 is shown in the pdf as the lower end of the 365-455 band and as the upper end of 331-365, so day 365 is ambiguous; this file starts the 365-455 band at 366 and that choice is NOT confirmed by Amazon.",
+  "Age-based rate needs per-unit age in days, which a settlement does not carry.",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_single_document",
+  "readings": 2,
+  "independentSources": 1,
+  "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: 4 band rates, 2 per-volume rates and the 0.20 and 0.25 per-unit minimums re-read by word position; zero differences.",
+  "caveat": "One Amazon document. Day boundaries: the card prints \"331-365\" and \"365-455\", so day 365 appears in both. The pack puts day 365 in the 331-365 band and starts the next band at 366. That is an interpretation. The US staff post uses 366-455, which supports it, but nothing Amazon wrote for the EU says so."
+ }
 }

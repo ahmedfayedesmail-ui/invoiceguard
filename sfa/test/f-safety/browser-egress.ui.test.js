@@ -91,12 +91,12 @@ test('S2.2 browser: after loading hostile files and exporting, nothing is stored
     assert.equal(await page.$('#out img, #out script, #out iframe'), null);
     // Changed with E's UI (08:31, a legitimate refinement, not a weakening): the file chooser lists the seller's own chosen files ("Ready: <name>", "Remove <name>"). That list is the chooser, not a result. The name must never be in the results, the report or any export (checked below), so the page is checked with the chooser list removed.
     const outside = await page.evaluate(() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('.nm, [aria-label^="Remove "]').forEach((e) => e.remove()); return c.outerHTML; });
-    assert.ok(!outside.includes('SECRETFILE') && !outside.includes(FNAME), 'the file name appears in the page outside the file chooser list');
+    { const at = outside.indexOf('SECRETFILE'); assert.ok(at < 0 && !outside.includes(FNAME), 'the file name appears in the page outside the file chooser list: ' + JSON.stringify(outside.slice(Math.max(0, at - 160), at + 80))); }
     assert.ok(!(await page.$eval('#out', (e) => e.innerHTML)).includes('SECRETFILE'), 'the file name appears in the results');
     // exports: read every blob the page made
     const blobs = await page.evaluate(async () => Promise.all(window.__blobs.map((b) => b.text())));
     assert.ok(blobs.length >= 3);
-    for (const b of blobs) { assert.ok(!b.includes('SECRETFILE') && !b.includes(FNAME), 'file name in an export'); assert.ok(!/\/tmp\/sfa-sec|\/home\/|file:\/\//.test(b), 'path in an export'); }
+    for (const b of blobs) { { const at = b.indexOf('SECRETFILE'); assert.ok(at < 0 && !b.includes(FNAME), 'file name in an export: ' + JSON.stringify(b.slice(Math.max(0, at - 80), at + 60)) + ' (blob starts ' + JSON.stringify(b.slice(0, 40)) + ')'); } assert.ok(!/\/tmp\/sfa-sec|\/home\/|file:\/\//.test(b), 'path in an export'); }
     // storage of any kind
     const store = await page.evaluate(async () => ({ ls: Object.keys(localStorage).length, ss: Object.keys(sessionStorage).length, ck: document.cookie, idb: indexedDB.databases ? (await indexedDB.databases()).length : 0, cs: (await caches.keys()).length, sw: (await navigator.serviceWorker.getRegistrations()).length }));
     assert.deepEqual(store, { ls: 0, ss: 0, ck: '', idb: 0, cs: 0, sw: 0 });

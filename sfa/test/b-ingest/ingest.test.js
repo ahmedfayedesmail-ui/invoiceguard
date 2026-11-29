@@ -221,3 +221,33 @@ test('B5: a settlement file without transaction-type or order-id is refused with
     assert.equal(describeSettlement(g).some((x) => x.code.startsWith('GAP_MISSING_COLUMN_') && x.severity === 'held'), true);
   }
 });
+
+test('hybrid: V2 file plus a legacy-named column is read as V2, same findings, blind spot named', () => {
+  const plain = file(base, { ...base, 'order-id': '2', amount: '5,00' });
+  const withLegacy = plain.split('\n').map((l, i) => (l === '' ? l : l + '\t' + (i === 0 ? 'price-type' : 'x'))).join('\n');
+  const a = parseSettlement(plain), b = parseSettlement(withLegacy);
+  assert.equal(a.ok, true); assert.equal(b.ok, true);
+  assert.deepEqual(b.rows, a.rows); assert.equal(b.stats.used, a.stats.used);
+  assert.deepEqual(b.stats.legacyColumnsIgnored, ['price-type']); assert.deepEqual(a.stats.legacyColumnsIgnored, []);
+  const d = Object.fromEntries(describeSettlement(b).map((x) => [x.code, x])); assert.match(d.LEGACY_COLUMNS_NOT_READ.text, /legacy-named columns \(price-type\), which were not read/);
+  assert.equal(describeSettlement(a).some((x) => x.code === 'LEGACY_COLUMNS_NOT_READ'), false);
+  // V1 refusal stays when the V2 amount columns are absent, even if only one is missing
+  assert.equal(parseSettlement('settlement-id\tprice-type\tamount-type\tamount\nS\tx\ty\t1\n').error, 'OLD_FORMAT_V1');
+});
+test('missing optional columns are named, not silent', () => {
+  const drop = (cols) => { const keep = H.filter((h) => !cols.includes(h)); return [keep.join('\t'), keep.map((h) => base[h] ?? '').join('\t')].join('\n') + '\n'; };
+  const codes = (cols) => describeSettlement(parseSettlement(drop(cols))).map((x) => x.code);
+  assert.ok(codes(['settlement-id']).includes('MISSING_COLUMN_SETTLEMENT_ID'));
+  assert.ok(!codes([]).includes('MISSING_COLUMN_SETTLEMENT_ID')); assert.ok(codes([]).includes('MISSING_COLUMN_MARKETPLACE_NAME'));
+  const withMp = describeSettlement(parseSettlement(file(base).replace('settlement-id\t', 'settlement-id\tmarketplace-name\t').replace('\nS1\t', '\nS1\tamazon.de\t'))).map((x) => x.code); assert.ok(!withMp.includes('MISSING_COLUMN_MARKETPLACE_NAME'));
+  assert.ok(codes(['posted-date', 'posted-date-time']).includes('NO_POSTED_DATE_COLUMNS'));
+  assert.ok(!codes(['posted-date']).includes('NO_POSTED_DATE_COLUMNS'));
+});
+
+test('seller-facing texts do not claim what Amazon does or does not publish; the limit is stated as ours', async () => {
+  const { HELD_UNKNOWN_VALUE_TEXT, DICTIONARY_SOURCE } = await import('../../src/ingest/dictionary.js');
+  assert.match(HELD_UNKNOWN_VALUE_TEXT, /The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed/);
+  assert.doesNotMatch(HELD_UNKNOWN_VALUE_TEXT + DICTIONARY_SOURCE, /Amazon (does not publish|publishes no)|community sources/);
+  const odd = parseSettlement(file({ ...base, 'amount-type': 'Zzz', 'amount-description': 'Qqq' }));
+  const t = describeSettlement(odd).find((x) => x.code === 'HELD_UNKNOWN_VALUE').text; assert.match(t, /ours and incomplete/); assert.doesNotMatch(t, /Amazon does not publish/);
+});

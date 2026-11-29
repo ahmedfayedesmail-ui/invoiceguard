@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { generate } from '../../gen/generate.js';
 import { runAudit } from '../../src/engine.js';
 import { ROOT } from './helpers.js';
+import { defer } from '../g-quality/harness/defer.mjs';
 const HAVE = existsSync(ROOT + 'src/report/index.js'); const WAIT = HAVE ? false : 'waits for src/report (workstream D)';
 const R = HAVE ? await import('../../src/report/index.js') : null;
 const AT = '2026-11-29T05:00:00.000Z';
@@ -17,18 +18,18 @@ const tamper = (fn) => g.files.map((t) => t.split('\n').map((l, i) => { const c 
 const builds = async (files) => { try { await R.buildBundle(report, { book: bookOf(files), generatedAt: AT }); return true; } catch (e) { if (e.name === 'ExportIntegrityError') return false; throw e; } };
 
 test('B1 the untouched files build a bundle whose zip reads back to the same bytes and hashes', { todo: WAIT }, async () => {
-  if (!HAVE) return; const b = await R.buildBundle(report, { book: bookOf(g.files), generatedAt: AT }); const back = R.readZip(b.zip);
+  if (!HAVE) defer('waits for src/report (workstream D)'); const b = await R.buildBundle(report, { book: bookOf(g.files), generatedAt: AT }); const back = R.readZip(b.zip);
   assert.deepEqual(back.map((e) => e.name), b.files.map((f) => f.name).concat(['MANIFEST.txt'])); for (const f of b.files) assert.equal(b.manifest.includes(f.sha256), true, f.name);
 });
 test('B2 every bundle file name is fixed by the tool: a plain safe name, and the same names come out whatever the seller data says', { todo: WAIT }, async () => {
-  if (!HAVE) return;
+  if (!HAVE) defer('waits for src/report (workstream D)');
   const names = async (sku, upload) => { const files = g.files.map((x) => x.replaceAll('SYN-SKU-002', sku)); const rep = runAudit({ settlements: files }); const b = await R.buildBundle(rep, { book: bookOf(files, upload), generatedAt: AT }); return b.files.map((f) => f.name); };
   const plain = await names('SYN-SKU-002', ['a', 'b', 'c', 'd']); const hostile = await names('../../x\u202Egpj.exe', ['../../a', 'b\nc', 'C:\\d', 'e']);
   assert.deepEqual(hostile, plain, 'a file name in the bundle depends on seller data');
   for (const n of hostile) assert.match(n, /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/, 'unsafe bundle file name: ' + n);
 });
 test('B3 a damaged zip is rejected with an error, never read as data', { todo: WAIT }, () => {
-  if (!HAVE) return; const ok = R.zipStore([{ name: 'a.txt', bytes: new TextEncoder().encode('hi') }], { date: new Date(AT) });
+  if (!HAVE) defer('waits for src/report (workstream D)'); const ok = R.zipStore([{ name: 'a.txt', bytes: new TextEncoder().encode('hi') }], { date: new Date(AT) });
   for (const bad of [ok.slice(0, ok.length - 10), new Uint8Array(0), new Uint8Array(500).fill(7), ok.slice(0, 20)]) assert.throws(() => R.readZip(bad), /zip/);
 });
 test('B4 a cited row whose amount no longer reads as a number stops the bundle (a claimable figure must not rest on an unreadable row)', { todo: WAIT }, async () => {

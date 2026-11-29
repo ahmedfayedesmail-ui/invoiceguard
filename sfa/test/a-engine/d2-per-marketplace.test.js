@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 test('D2 source: the group key includes marketplace and currency, and money is summed per group only', () => {
   const g = readFileSync(new URL('../../src/engine/derive/globals.js', import.meta.url), 'utf8');
-  assert.match(g, /gk = \(s\) => s\.cur \+ '\|' \+ \(s\.mkt \?\? ''\)/);
+  assert.match(g, /gk = \((?:s|cur, mkt)\) => (?:s\.)?cur \+ '\|' \+ \((?:s\.)?mkt \?\? ''\)/); // property unchanged: the group key is currency|marketplace. Integration: accepts both spellings (A's gk(s) and the deadlines branch's gk(cur, mkt)); behaviour is pinned by the tests below
 });
 test('D2 on one marketplace still produces one finding with one currency', () => {
   const r = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'G1', 0, 4))] });
