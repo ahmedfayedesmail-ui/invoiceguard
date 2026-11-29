@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 2,
+  "reviewedOn": "2026-11-29",
+  "publishedOn": "2026-10-14 (PDF creation date 2026-10-15; card title: effective as of 2 November 2026)",
+  "accessedOn": "2026-11-29",
+  "sourceUrls": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+  ],
+  "confidence": "high",
+  "units": {
+    "dim": "cm",
+    "weight": "kg"
+  },
+  "id": "uk/fba-fulfilment-standard-uk-peak",
+  "label": "Amazon.co.uk: FBA standard fulfilment fee, festive peak 15 Oct 2026 to 14 Jan 2027",
+  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
+  "expiresOn": "2027-01-14",
+  "validFrom": "2026-10-15",
+  "validTo": "2027-01-14",
+  "currency": "GBP",
+  "marketplacePattern": "amazon\\.co\\.uk",
+  "feeType": "fba-fulfilment-standard",
+  "tiers": [
+    {
+      "name": "Light envelope",
+      "maxLongest": 33,
+      "maxMedian": 23,
+      "maxShortest": 2.5,
+      "maxWeight": 0.1,
+      "feeBands": [
+        {
+          "overWeight": 0.0,
+          "upToWeight": 0.02,
+          "fee": 1.83
+        },
+        {
+          "overWeight": 0.02,
+          "upToWeight": 0.04,
+          "fee": 1.87
+        },
+        {
+          "overWeight": 0.04,
+          "upToWeight": 0.06,
+          "fee": 1.89
+        },
+        {
+          "overWeight": 0.06,
+          "upToWeight": 0.08,
+          "fee": 2.07
+        },
+        {
+          "overWeight": 0.08,
+          "upToWeight": 0.1,
+          "fee": 2.08
+        }
+      ],
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+    },
+    {
+      "name": "Standard envelope",
+      "maxLongest": 33,
+      "maxMedian": 23,
+      "maxShortest": 2.5,
+      "maxWeight": 0.46,
+      "feeBands": [
+        {
+          "overWeight": 0.0,
+          "upToWeight": 0.21,
+          "fee": 2.1
+        },
+        {
+          "overWeight": 0.21,
+          "upToWeight": 0.46,
+          "fee": 2.16
+        }
+      ],
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+    },
+    {
+      "name": "Large envelope",
+      "maxLongest": 33,
+      "maxMedian": 23,
+      "maxShortest": 4,
+      "maxWeight": 0.96,
+      "fee": 2.79,
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+    },
+    {
+      "name": "Extra-large envelope",
+      "maxLongest": 33,
+      "maxMedian": 23,
+      "maxShortest": 6,
+      "maxWeight": 0.96,
+      "fee": 3.01,
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+    },
+    {
+      "name": "Small parcel",
+      "maxLongest": 35,
+      "maxMedian": 25,
+      "maxShortest": 12,
+      "maxWeight": 3.9,
+      "feeBands": [
+        {
+          "overWeight": 0.0,
+          "upToWeight": 0.15,
+          "fee": 3.02
+        },
+        {
+          "overWeight": 0.15,
+          "upToWeight": 0.4,
+          "fee": 3.11
+        },
+        {
+          "overWeight": 0.4,
+          "upToWeight": 0.9,
+          "fee": 3.15
+        },
+        {
+          "overWeight": 0.9,
+          "upToWeight": 1.4,
+          "fee": 3.16
+        },
+        {
+          "overWeight": 1.4,
+          "upToWeight": 1.9,
+          "fee": 3.37
+        },
+        {
+          "overWeight": 1.9,
+          "upToWeight": 3.9,
+          "fee": 3.39
+        }
+      ],
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+    },
+    {
+      "name": "Standard parcel",
+      "maxLongest": 45,
+      "maxMedian": 34,
+      "maxShortest": 26,
+      "maxWeight": 11.9,
+      "feeBands": [
+        {
+          "overWeight": 0.0,
+          "upToWeight": 0.15,
+          "fee": 3.05
+        },
+        {
+          "overWeight": 0.15,
+          "upToWeight": 0.4,
+          "fee": 3.12
+        },
+        {
+          "overWeight": 0.4,
+          "upToWeight": 0.9,
+          "fee": 3.18
+        },
+        {
+          "overWeight": 0.9,
+          "upToWeight": 1.4,
+          "fee": 3.38
+        },
+        {
+          "overWeight": 1.4,
+          "upToWeight": 1.9,
+          "fee": 3.61
+        },
+        {
+          "overWeight": 1.9,
+          "upToWeight": 2.9,
+          "fee": 3.62
+        },
+        {
+          "overWeight": 2.9,
+          "upToWeight": 3.9,
+          "fee": 3.67
+        },
+        {
+          "overWeight": 3.9,
+          "upToWeight": 5.9,
+          "fee": 3.69
+        },
+        {
+          "overWeight": 5.9,
+          "upToWeight": 8.9,
+          "fee": 3.7
+        },
+        {
+          "overWeight": 8.9,
+          "upToWeight": 11.9,
+          "fee": 3.71
+        }
+      ],
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+    }
+  ],
+  "notes": [
+    "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card), which appears as its own settlement line.",
+    "Weight passed to the lookup must be the shipping weight Amazon uses: unit weight for envelopes; the greater of unit weight and dimensional weight (L x W x H cm / 5000) for parcels, except the categories listed in the rate card footnote 4 (clothing, footwear, grocery, etc.), which use unit weight and have a different table (not shipped).",
+    "Oversize and special oversize tiers are NOT in this pack: their tier depends on unit weight while the fee band depends on shipping weight, which the v2 schema cannot hold. Raw verified numbers are in docs/research/data/.",
+    "Parcel tiers in the \"selected categories\" table (base + per 100 g) are not in this pack.",
+    "Add 0.10 (GBP/EUR) per unit for lithium battery and dangerous goods items (rate card footnote 1); not modelled.",
+    "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
+    "Peak period values (rate card page 7). Only parcels and, in the UK, large and extra-large envelopes differ from non-peak."
+  ]
+}

@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 2,
+  "schemaKind": "referral_rates",
+  "id": "us/referral-fee",
+  "label": "Amazon US: referral fee by category",
+  "source": "https://sell.amazon.com/pricing (Amazon page, referral fees table)",
+  "sourceUrls": [
+    "https://sell.amazon.com/pricing"
+  ],
+  "publishedOn": null,
+  "accessedOn": "2026-11-29",
+  "reviewedOn": "2026-11-29",
+  "validFrom": null,
+  "validTo": "2027-01-14",
+  "expiresOn": "2027-01-14",
+  "currency": "USD",
+  "marketplacePattern": "amazon\\.com",
+  "confidence": "medium",
+  "rateBasis": "percent of the total sales price, which includes list price, shipping and gift-wrap charges (page footnote 1)",
+  "perItemMinimum": 0.3,
+  "categories": {
+    "Amazon Device Accessories": {
+      "model": "flat",
+      "pct": 45
+    },
+    "Appliances - Compact": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 300,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 8
+        }
+      ]
+    },
+    "Appliances - Full-size": {
+      "model": "flat",
+      "pct": 8
+    },
+    "Automotive and Powersports": {
+      "model": "flat",
+      "pct": 12
+    },
+    "Base Equipment Power Tools": {
+      "model": "flat",
+      "pct": 12
+    },
+    "Baby Products": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Backpacks, Handbags, and Luggage": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Beauty, Health, and Personal Care": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Business, Industrial, and Scientific Supplies": {
+      "model": "flat",
+      "pct": 12
+    },
+    "Clothing and Accessories": {
+      "model": "threshold_bands_whole_price",
+      "bands": [
+        {
+          "upTo": 15,
+          "pct": 5
+        },
+        {
+          "upTo": 20,
+          "pct": 10
+        },
+        {
+          "upTo": null,
+          "pct": 17
+        }
+      ]
+    },
+    "Computers": {
+      "model": "flat",
+      "pct": 8
+    },
+    "Consumer Electronics": {
+      "model": "flat",
+      "pct": 8
+    },
+    "Electronics Accessories": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 100,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 8
+        }
+      ]
+    },
+    "Eyewear": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Footwear": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Furniture": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 200,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 10
+        }
+      ]
+    },
+    "Grocery and Gourmet": {
+      "model": "threshold_whole_price",
+      "upTo": 15,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Home and Kitchen": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Jewelry": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 250,
+          "pct": 20
+        },
+        {
+          "upTo": null,
+          "pct": 5
+        }
+      ]
+    },
+    "Lawn and Garden": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Lawn Mowers and Snow Throwers": {
+      "model": "threshold_whole_price",
+      "upTo": 500,
+      "pctUpTo": 15,
+      "pctAbove": 8
+    },
+    "Mattresses": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Media - Books, DVD, Music, Software, Video": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Merchant Fulfilled Services": {
+      "model": "flat",
+      "pct": 20
+    },
+    "Musical Instruments and AV Production": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Office Products": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Pet Supplies": {
+      "model": "flat",
+      "pct": 15,
+      "exceptions": [
+        {
+          "category": "veterinary diets",
+          "pct": 22
+        }
+      ]
+    },
+    "Sports and Outdoors": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Tires": {
+      "model": "flat",
+      "pct": 10
+    },
+    "Tools and Home Improvement": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Toys and Games": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Video Games and Gaming Accessories": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Video Game Consoles": {
+      "model": "flat",
+      "pct": 8
+    },
+    "Watches": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 1500,
+          "pct": 16
+        },
+        {
+          "upTo": null,
+          "pct": 3
+        }
+      ]
+    },
+    "Everything Else": {
+      "model": "flat",
+      "pct": 15
+    },
+    "3D Printers": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 200,
+          "pct": 12
+        },
+        {
+          "upTo": null,
+          "pct": 5
+        }
+      ]
+    },
+    "Gift Cards": {
+      "model": "flat",
+      "pct": 20
+    },
+    "Fine Art": {
+      "model": "marginal",
+      "basis": "Sales Proceeds",
+      "segments": [
+        {
+          "upTo": 100,
+          "pct": 20,
+          "minimumReferralFee": 1.0
+        },
+        {
+          "upTo": 1000,
+          "pct": 15
+        },
+        {
+          "upTo": 5000,
+          "pct": 10
+        },
+        {
+          "upTo": null,
+          "pct": 5
+        }
+      ]
+    }
+  },
+  "mediaClosingFee": {
+    "Media items": 1.8
+  },
+  "categoriesWithNoPerItemMinimum": [
+    "Fine Art",
+    "Gift Cards",
+    "Grocery and Gourmet",
+    "Media - Books, DVD, Music, Software, Video",
+    "Video Games and Gaming Accessories",
+    "Video Game Consoles"
+  ],
+  "notes": [
+    "The page carries no publication or effective date, so validFrom is unknown and confidence is medium. Fetched 2026-11-29 and read from the page HTML.",
+    "Amazon announced on 2026-11-05 further US referral and FBA changes effective 2027-01-15 (items priced above $50 are named); the amounts were not readable, so expiresOn is 2027-01-14.",
+    "Footnote 2 and 3 of the page mark Consumer Electronics (some phones need approval) and Electronics Accessories (camera bundles are classed as Electronics Accessories).",
+    "\"Everything Else\" footnote 6 is cut off in the page text read; its content was not captured.",
+    "A SKU is mapped to a fee category by Amazon (fee category guidelines), not by anything in a settlement file."
+  ]
+}

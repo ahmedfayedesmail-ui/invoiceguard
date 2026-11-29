@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 2,
+  "schemaKind": "claim_windows",
+  "id": "us/claim-windows",
+  "label": "Amazon US: reimbursement and SAFE-T claim windows",
+  "marketplacePattern": "amazon\\.com",
+  "reviewedOn": "2026-11-29",
+  "accessedOn": "2026-11-29",
+  "expiresOn": "2027-02-28",
+  "confidence": "medium",
+  "windows": [
+    {
+      "id": "us-safet-seller-fulfilled",
+      "claimType": "SAFE-T claim, US seller-fulfilled orders",
+      "days": 30,
+      "startsFrom": "the later of the return delivery scan at the seller warehouse and the refund date; for lost shipments, the last scan event",
+      "validFrom": "2026-02-16",
+      "supersedes": "60 days before 2026-02-16",
+      "conditions": [
+        "Not available when Amazon issued an automatic refund after the 4 calendar day refund window, except for items lost in transit (post of 2026-02-04).",
+        "Claims in progress on 2026-02-16 are not affected."
+      ],
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c",
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/7dc3a61b-a21f-48a6-8242-bafb286f5f53"
+      ],
+      "sourceNote": "Amazon staff posts (News_Amazon dated 2026-01-21; Joey_Amazon dated 2026-02-04) in the Seller Forums; the policy page \"Reimbursement for seller-fulfilled orders\" (G202188810) is a JavaScript page that could not be read.",
+      "confidence": "high"
+    },
+    {
+      "id": "us-fba-warehouse-lost-damaged",
+      "claimType": "FBA warehouse lost or damaged inventory",
+      "days": 60,
+      "startsFrom": "the date the loss or damage event appears in the seller reports",
+      "validFrom": null,
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "Amazon staff post (Indy_Amazon, page says 4 months ago on 2026-11-29). The change from 18 months to 60 days was announced for 2024-10-23 (quoted by a seller in https://sellercentral.amazon.com/seller-forums/discussions/t/2de1ef2f-e299-486c-9466-48a885c3faef, not an Amazon post).",
+      "confidence": "medium"
+    },
+    {
+      "id": "us-fba-shipment-to-amazon",
+      "claimType": "FBA shipment to Amazon (missing from inbound)",
+      "months": 9,
+      "days": null,
+      "startsFrom": "after the shipment is closed or finalised, allow time for reconciliation",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "same post",
+      "confidence": "medium"
+    },
+    {
+      "id": "us-fba-customer-return",
+      "claimType": "FBA customer return claim",
+      "notEarlierThanDays": 60,
+      "months": 18,
+      "days": null,
+      "startsFrom": "the customer refund or replacement (earliest 60 days after, latest 18 months after)",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "same post",
+      "confidence": "medium"
+    },
+    {
+      "id": "us-fba-removal",
+      "claimType": "FBA removal order lost or damaged",
+      "months": 18,
+      "days": null,
+      "startsFrom": "the removal shipment being delivered or lost",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "same post",
+      "confidence": "medium"
+    }
+  ],
+  "notes": [
+    "Months are not converted to days because Amazon does not say whether a month is a calendar month. The engine claim window input takes days; use a conservative day count or add month support.",
+    "Valuation disputes: UK policy PDF says a valuation dispute must be filed within 90 days after the reimbursement was issued; no US source for this was read.",
+    "None of these says that a fee is wrong. A claim window only says how long a seller can file."
+  ]
+}

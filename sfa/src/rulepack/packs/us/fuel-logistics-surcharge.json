@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "schemaKind": "surcharge_rate",
+  "id": "us/fuel-logistics-surcharge",
+  "label": "Amazon US: fuel and logistics-related surcharge, FBA",
+  "source": "https://sellercentral.amazon.com/seller-forums/discussions/t/7cbc0233-ee5b-4359-978a-dee7cad5c6f4 (Amazon News_Amazon forum post, \"Fuel and logistics-related surcharge: FBA, MCF, and BWP in US and CA\"); unchanged per https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027 (2026-11-05)",
+  "sourceUrls": [
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/7cbc0233-ee5b-4359-978a-dee7cad5c6f4",
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
+  ],
+  "publishedOn": "2026-04-02 (forum post date per search index; page says updated 8 months ago on 2026-11-29)",
+  "accessedOn": "2026-11-29",
+  "reviewedOn": "2026-11-29",
+  "validFrom": "2026-04-17",
+  "validTo": null,
+  "expiresOn": "2027-01-14",
+  "currency": "USD",
+  "marketplacePattern": "amazon\\.com",
+  "confidence": "high",
+  "ratePct": 3.5,
+  "base": "fulfilment fees, not the sale price",
+  "appliesFrom": "2026-04-17",
+  "appliesFromByProgram": {
+    "FBA US and Canada, Remote Fulfillment with FBA from the US into Canada, Mexico, Brazil": "2026-04-17",
+    "Buy with Prime US and Multi-Channel Fulfillment US and Canada": "2026-05-02"
+  },
+  "notes": [
+    "Amazon calls the surcharge temporary and says it keeps reviewing it. The 2026-11-05 letter says it \"remains unchanged\"; expiresOn is set to the day before the 2027-01-15 fee changes so a new review is forced.",
+    "The earlier 3.5% versus 4.1% conflict: 3.5% is the only figure found on an Amazon page. No Amazon source for 4.1% was found.",
+    "Canada uses the same 3.5% per the same post title; a separate amazon.ca pack was not built because no Canadian fee tables were read."
+  ]
+}
