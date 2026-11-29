@@ -1,6 +1,7 @@
 // report.md: the human-readable version of the same numbers, in the same order, with the claim
 // state on every finding and the next step next to it. Deterministic: it prints generatedAt when
 // the caller passes one, and never reads the clock itself.
+import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
 import { mdText, dataText, skuText } from './text.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
@@ -39,6 +40,15 @@ export function reportMarkdown(report, opts = {}) {
     L.push('No finding was produced, so this bundle contains no evidence about individual rows. Fix the input and run again.', '');
   }
 
+  const blind = blindSpotsOf(report);
+  L.push('## What this audit did not check', '');
+  if (blind.length) {
+    L.push('Read this before the findings. Each line is something the audit could not see, why, and what would let it look.', '');
+    for (const line of blindSpotLines(blind)) L.push(mdText(line, 1400));
+  } else {
+    L.push('The audit knows of nothing it held back. That does not mean nothing was missed: it only reads the files you gave it, and a fee Amazon charged outside them is invisible to it.');
+  }
+  L.push('')
   L.push('## Totals, one currency at a time', '');
   const currencies = Object.keys(resolved.byCurrency);
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
@@ -96,7 +106,7 @@ export function reportMarkdown(report, opts = {}) {
     if (report.explained?.length) { L.push('## Seen but not flagged', ''); for (const e of report.explained) L.push('- ' + mdText(e.text, 500)); L.push(''); }
     if (report.unchecked?.length) {
       L.push('## What could not be checked', '');
-      for (const u of report.unchecked.slice(0, 200)) L.push(`- ${u.rule} ${mdText(u.sku ?? '', 80)}: ${mdText(u.reason, 300)}`);
+      for (const u of report.unchecked.slice(0, 200)) L.push(`- ${u.rule} ${mdText(u.sku ?? '', 80)}: ${mdText(dataText(u.reason, 300), 300)}`);
       if (report.unchecked.length > 200) L.push(`- ... and ${report.unchecked.length - 200} more line(s) held`);
       L.push('');
     }
@@ -104,10 +114,10 @@ export function reportMarkdown(report, opts = {}) {
 
   L.push('## Report health', '');
   L.push(`- Rules run: ${(h.rulesRun ?? []).join(', ') || 'none'}`);
-  for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(n.reason, 400)}`);
-  for (const n of h.rejected ?? []) L.push(`- File ${n.file + 1} rejected: ${mdText(n.message, 300)}`);
-  for (const n of h.notes ?? []) L.push('- ' + mdText(n, 300));
-  for (const n of h.blindSpots ?? []) L.push('- Blind spot: ' + mdText(n, 300));
+  for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(dataText(n.reason, 400), 400)}`);
+  for (const n of h.rejected ?? []) L.push(`- File ${n.file + 1} rejected: ${mdText(dataText(n.message, 300), 300)}`);
+  for (const n of h.notes ?? []) L.push('- ' + mdText(dataText(n, 300), 300));
+  for (const n of h.blindSpots ?? []) L.push('- Blind spot: ' + mdText(dataText(n, 300), 300));
   if (h.dictionary) L.push(`- Line dictionary: ${mdText(h.dictionary, 120)}`);
   L.push('');
 
