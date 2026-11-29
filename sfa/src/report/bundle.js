@@ -9,6 +9,7 @@ import { nextStepsCsv } from './next-steps-csv.js';
 import { reportMarkdown } from './report-md.js';
 import { reportJson } from './report-json.js';
 import { evidenceCsv, caseText } from './evidence.js';
+import { submissionCsv } from './submission.js';
 import { claimStateOf } from './state.js';
 import { nextStep } from './next-step.js';
 import { manifestText } from './manifest.js';
@@ -29,7 +30,7 @@ const WHAT = {
 export function bundleNames(report) {
   const n = (report?.findings ?? []).length;
   const out = ['findings.csv', 'next-steps.csv', 'report.md', 'report.json'];
-  for (let i = 1; i <= n; i++) out.push(`evidence-${i}.csv`, `case-text-${i}.txt`);
+  for (let i = 1; i <= n; i++) out.push(`evidence-${i}.csv`, `case-text-${i}.txt`, `submission-${i}.csv`);
   out.push('MANIFEST.txt');
   return out;
 }
@@ -68,6 +69,7 @@ export async function buildBundle(report, ctx = {}) {
     const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf });
     push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${f.sku}` : ''}), quoted cell for cell.`);
     push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
+    push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
   });
 
   const described = bundleNames(report).map((name) => ({ name, what: whatFor(name) }));

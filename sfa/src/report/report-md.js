@@ -6,6 +6,7 @@ import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js'
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
+import { submissionSummary } from './submission.js';
 import { refsOf, refsLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
@@ -83,6 +84,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
+      for (const line of submissionSummary(f, { rank, asOf: opts.asOf })) L.push('- ' + mdText(line, 700));
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');
     });
@@ -140,6 +142,7 @@ export function reportMarkdown(report, opts = {}) {
   L.push('## How to use this bundle', '');
   L.push('- findings.csv is the list; report.md is this file; report.json is the same data for a program.');
   L.push('- evidence-<n>.csv quotes the original line from your own file for every row a finding is built on, under that file\'s own column names.');
+  L.push('- submission-<n>.csv is the checklist for that claim type: what Amazon publishes as required, what this bundle already contains, what you must supply, and what no seller file can produce, each cited to its source.');
   L.push('- case-text-<n>.txt is paste-ready text for one finding, with the formula and its limits.');
   L.push('- MANIFEST.txt carries the hashes. Anyone can check that a file was not changed after it was exported.');
   L.push('- ' + NOT_REFUND, '');
