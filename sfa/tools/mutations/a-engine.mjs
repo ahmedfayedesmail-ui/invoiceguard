@@ -76,5 +76,6 @@ export default [
   { id: 153, m: ['D9 drops the pack citation', 'src/engine/rules/d9-tier-crossing.js', "packId: pk.id, packCitation: pk.citation,", ''] },
   { id: 154, m: ['loader drops the source URLs from the citation', 'src/rulepack.js', ".slice(0, 5), publishedOn:", ".slice(0, 0), publishedOn:"] },
   { id: 155, m: ['D1 drops the refund rows of the order items', 'src/engine/rules/d1-unit-fee-step.js', 'Object.assign(F, refundRefs(rows, p.maxRefs));', ''] },
+  { id: 156, m: ['pack-derived money becomes claimable (gate)', 'src/gate/apply.js', "if (f.packId && state === 'claimable') {", "if (false && state === 'claimable') {"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
