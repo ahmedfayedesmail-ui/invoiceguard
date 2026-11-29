@@ -20,6 +20,7 @@ export { reportJson, EXPORT_FORMAT } from './report-json.js';
 export { evidenceCsv, caseText, evidencePack } from './evidence.js';
 export { manifestText } from './manifest.js';
 export { buildBundle, bundleNames } from './bundle.js';
+export { DETAIL_FINDING_CAP, ExportBudgetError, BUNDLE_BUDGET_BYTES, MD_HELD_PER_RULE, JSON_UNCHECKED_PER_RULE } from './bounds.js';
 export { zipStore, readZip, crc32 } from './zip.js';
 export { sha256Hex, sha256Bytes } from './sha256.js';
 export { TOOL } from './version.js';

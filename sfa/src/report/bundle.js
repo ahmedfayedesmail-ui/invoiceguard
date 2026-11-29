@@ -2,6 +2,7 @@
 // them. Deterministic given (report, sources, generatedAt): nothing here reads the clock, the
 // network or the file system. A fatal integrity problem stops the build instead of shipping a
 // package that cannot be traced.
+import { BUNDLE_BUDGET_BYTES, ExportBudgetError, detailCapOf } from './bounds.js';
 import { exportView } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
 import { preflight, ExportIntegrityError } from './integrity.js';
@@ -38,7 +39,8 @@ export function bundleNames(report, opts = {}) {
   // The same view the bundle is built from: the same order, and routeStatus set where it is set for every other output.
   const list = exportView(report, opts.book ?? null, {}).findings ?? [];
   const out = ['findings.csv', 'next-steps.csv', 'report.md', 'report.json'];
-  list.forEach((f, k) => { const i = k + 1; out.push(`evidence-${i}.csv`); if (hasRouteFiles(f)) out.push(`case-text-${i}.txt`); if (hasSubmission(f)) out.push(`submission-${i}.csv`); });
+  const cap = detailCapOf(opts.detailCap);
+  list.slice(0, cap).forEach((f, k) => { const i = k + 1; out.push(`evidence-${i}.csv`); if (hasRouteFiles(f)) out.push(`case-text-${i}.txt`); if (hasSubmission(f)) out.push(`submission-${i}.csv`); });
   out.push('MANIFEST.txt');
   return out;
 }
@@ -59,7 +61,13 @@ export async function buildBundle(report, ctx = {}) {
   for (const e of book.all()) inputs.push({ source: e.source, file: e.index, fileName: e.fileName, bytes: e.bytes, lines: e.lines.length, sha256: await sha256Hex(utf8(e.text)) });
 
   const built = new Map();
-  const push = (name, text, what) => built.set(name, { name, bytes: utf8(text), what });
+  const budget = Number.isInteger(ctx.budgetBytes) && ctx.budgetBytes > 0 ? ctx.budgetBytes : BUNDLE_BUDGET_BYTES;
+  let builtBytes = 0;
+  const push = (name, text, what) => {
+    const bytes = utf8(text); builtBytes += bytes.length;
+    if (builtBytes > budget) throw new ExportBudgetError({ budget, bytes: builtBytes, files: built.size + 1, findings: findings.length });
+    built.set(name, { name, bytes, what });
+  };
   const whatFor = (name) => {
     if (name === 'next-steps.csv' && findings.some((f) => hasRouteFiles(f))) return `${WHAT[name].slice(0, -1)}. For a store with a verified route, also what to ask for, what to attach and paste-ready text.`;
     if (WHAT[name]) return WHAT[name];
@@ -72,23 +80,25 @@ export async function buildBundle(report, ctx = {}) {
     return m[1] === 'evidence' ? `The original lines finding ${m[2]} is built from (${label}), quoted cell for cell.` : `Paste-ready text for finding ${m[2]}, with its formula, rows and limits.`;
   };
 
-  push('findings.csv', findingsCsv(report, { totals, fileNames, book, generatedAt }), WHAT['findings.csv']);
-  push('next-steps.csv', nextStepsCsv(report, { fileNames, book, generatedAt }), WHAT['next-steps.csv']);
-  findings.forEach((f, i) => {
+  const cap0 = detailCapOf(ctx.detailCap);
+  push('findings.csv', findingsCsv(report, { detailCap: cap0, totals, fileNames, book, generatedAt }), WHAT['findings.csv']);
+  push('next-steps.csv', nextStepsCsv(report, { detailCap: cap0, fileNames, book, generatedAt }), WHAT['next-steps.csv']);
+  const cap = detailCapOf(ctx.detailCap);
+  findings.slice(0, cap).forEach((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
     const refs = refsOf(f, book);
-    const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf, generatedAt });
+    const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf, generatedAt, detailCap: cap });
     push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${skuText(f.sku, rank)}` : ''}), quoted cell for cell.`);
     if (hasRouteFiles(f)) push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
     if (hasSubmission(f)) push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf, book }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
   });
 
-  const described = bundleNames(report, { book }).map((name) => ({ name, what: whatFor(name) }));
-  push('report.md', reportMarkdown(report, { generatedAt, tool: TOOL.name, version: TOOL.version, fileNames, totals, book, files: described, reproduction: pre.reproduction, totalsSource: totals.gate ? 'the gate' : 'built from the findings for this bundle (no gate totals in the report)' }), WHAT['report.md']);
-  push('report.json', JSON.stringify(reportJson(report, { book, totals, generatedAt, inputs, integrity: pre, fileNames }), null, 2) + '\n', WHAT['report.json']);
+  const described = bundleNames(report, { book, detailCap: cap }).map((name) => ({ name, what: whatFor(name) }));
+  push('report.md', reportMarkdown(report, { detailCap: cap, generatedAt, tool: TOOL.name, version: TOOL.version, fileNames, totals, book, files: described, reproduction: pre.reproduction, totalsSource: totals.gate ? 'the gate' : 'built from the findings for this bundle (no gate totals in the report)' }), WHAT['report.md']);
+  push('report.json', JSON.stringify(reportJson(report, { detailCap: cap, book, totals, generatedAt, inputs, integrity: pre, fileNames }), null, 2) + '\n', WHAT['report.json']);
 
-  const order = bundleNames(report, { book });
+  const order = bundleNames(report, { book, detailCap: cap });
   const files = order.map((n) => built.get(n)).filter(Boolean);
   if (files.length !== built.size) throw new Error('the bundle built a file that bundleNames does not list');
 

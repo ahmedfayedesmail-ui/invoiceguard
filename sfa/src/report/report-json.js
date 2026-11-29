@@ -3,6 +3,7 @@
 // each number could be rebuilt from the rows it cites).
 import { titleText } from './text.js';
 import { blindSpotsOf } from './blindspots.js';
+import { uncheckedSummary, keptUnchecked, detailCapOf } from './bounds.js';
 import { exportView, rankInCurrency } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
 import { directionOf, claimStateOf, reasonCodesOf } from './state.js';
@@ -22,9 +23,17 @@ export function reportJson(report, ctx = {}) {
   const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
   const resolved = ctx.totals ?? resolveTotals(report ?? {});
   const inCur = rankInCurrency(report?.findings ?? []);
+  const cap = detailCapOf(ctx.detailCap);
   const findings = (report?.findings ?? []).map((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
+    if (i >= cap) {
+      // Past the detail cap: the exact figure, state and reasons, without the rows, limits and next-step text. findings.csv has the full row.
+      const { moneyMinor, extraMoneyMinor } = reproducibilityMinor(f);
+      const keep = {};
+      for (const k of ['id', 'rule', 'kind', 'sku', 'currency', 'marketplace', 'firstDay', 'lastDay', 'units', 'orders', 'confidence', 'money', 'extraMoney', 'refsTotal', 'overlapsWith']) if (f[k] !== undefined) keep[k] = f[k];
+      return { ...keep, rank, title: titleText(f, rank), rankInCurrency: inCur[i], claimState: state, reasons: reasonCodesOf(f), moneyMinor, extraMoneyMinor, direction: directionOf(f), detailOmitted: true, evidenceFile: null, caseTextFile: null, detailNote: `Past the first ${cap} findings, this entry keeps the figure, state and reasons only. The row is complete in findings.csv.` };
+    }
     const refs = refsOf(f, book);
     const { moneyMinor, extraMoneyMinor } = reproducibilityMinor(f);
     return {
@@ -45,10 +54,11 @@ export function reportJson(report, ctx = {}) {
       direction: directionOf(f),
       referralStatement: referralStatement(f, f.marketplace),
       limits: limitsFor(f.rule, report?.params).map((l) => ({ id: l.id, text: l.text, check: l.check })),
-      nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [], generatedAt: ctx.generatedAt }),
+      nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [], generatedAt: ctx.generatedAt, detailCap: ctx.detailCap }),
       reproducibility: reproduceFinding(f, { book, refs }),
     };
   });
+  const kept = Array.isArray(report?.unchecked) ? keptUnchecked(report) : null;
   return {
     ...(report ?? {}),
     schemaVersion: report?.schemaVersion ?? 2,
@@ -57,6 +67,10 @@ export function reportJson(report, ctx = {}) {
     generatedAt: ctx.generatedAt ?? null,
     inputs: ctx.inputs ?? [],
     findings,
+    findingsDetailed: Math.min(cap, findings.length),
+    findingsDetailOmitted: Math.max(0, findings.length - cap),
+    // The engine's held list has one entry per SKU and rule. Counts and reasons below cover all of it; only the first entries per rule are kept in full.
+    ...(kept ? { unchecked: kept, uncheckedSummary: uncheckedSummary(report), uncheckedTruncated: kept.length < report.unchecked.length } : {}),
     blindSpots: blindSpotsOf(report),
     // true when the engine sent a health.blindSpots array (possibly empty); false when it omitted the key. An empty list with false means "the engine did not say", never "nothing is missing".
     partialStatement: partialInfo(report, book).sentence ?? null,
