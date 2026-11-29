@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scenarioFor, invariants, runAudit, rng, randomJunk, MUTATIONS, MUTATION_NAMES, FUZZ_RUNS, BASE_SEED, timed, badNumbers } from '../harness/lib.js';
-import { parseSettlement, parseFeePreview } from '../../src/parse.js';
+import { parseSettlement, parseFeePreview } from '../../../src/parse.js';
 
 const MAX_MS = 8000;
 const run = (input) => { const t = timed(() => runAudit(input)); assert.ok(!t.error, `engine threw: ${t.error?.stack?.split('\n').slice(0, 3).join(' / ')}`); assert.ok(t.ms < MAX_MS, `engine took ${Math.round(t.ms)} ms`); return t.value; };
@@ -37,7 +37,7 @@ test('FUZZ-2 parsers never throw on junk and never claim ok on input with no dat
 
 test('FUZZ-3 each mutation of a valid file: no crash, invariants hold, and the claimable total never goes above the unmutated total (no confident wrong number)', () => {
   const R = rng(BASE_SEED + 2); const seen = new Set(); let held = 0;
-  for (let i = 0; i < FUZZ_RUNS; i++) {
+  for (let i = 0; i < Math.max(FUZZ_RUNS, MUTATION_NAMES.length); i++) {
     const seed = BASE_SEED + i; const { input } = scenarioFor(seed); const base = run(input);
     const name = MUTATION_NAMES[i % MUTATION_NAMES.length]; seen.add(name);
     const k = Math.floor(R() * input.settlements.length); const files = input.settlements.map((t, j) => (j === k ? MUTATIONS[name](t, R) : t));

@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SCENARIOS } from './scenarios.js';
 import { evaluate } from './check.js';
-import { runAudit } from '../../src/engine.js';
+import { runAudit } from '../../../src/engine.js';
 import { invariants } from './lib.js';
 
 const FIX = fileURLToPath(new URL('./fixtures/', import.meta.url));

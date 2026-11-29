@@ -1,7 +1,7 @@
 // Shared helpers for the property, fuzz, scenario and e2e layers. SYNTHETIC data only. No dependencies.
-import { generate, rng } from '../../gen/generate.js';
-import { makeConfig } from '../../tools/eval.mjs';
-import { runAudit } from '../../src/engine.js';
+import { generate, rng } from '../../../gen/generate.js';
+import { makeConfig } from '../../../tools/eval.mjs';
+import { runAudit } from '../../../src/engine.js';
 
 export { generate, rng, makeConfig, runAudit };
 export const SUR = { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-09-01', source: 'synthetic test input' };

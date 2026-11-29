@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MUTATIONS, scenarioFor, invariants, runAudit, RUNS, BASE_SEED } from '../harness/lib.js';
-import { evidencePack } from '../../src/export.js';
+import { evidencePack } from '../../../src/export.js';
 
 const seeds = Array.from({ length: RUNS }, (_, i) => BASE_SEED + i);
 test('B1 no estimate enters a claimable total: D4 is labelled "estimate-based" and must not be claimable or summed', () => {

@@ -4,7 +4,7 @@
 // "source" says where the shape comes from. The owner's attached user-research problem database was NOT available to this workstream, so the
 // shapes below come from the failure classes already documented in sfa/docs (SPEC-ADJUSTMENTS, WORST-CASE-REGISTER, PROGRESS) and from the rules D1-D9.
 // Traceability to the research database rows is still to do (see docs/TESTING.md, gaps).
-import { generate } from '../../gen/generate.js';
+import { generate } from '../../../gen/generate.js';
 
 const STEP = { kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 };
 const SUR = { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-09-01', source: 'synthetic test input' };

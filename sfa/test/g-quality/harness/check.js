@@ -1,5 +1,5 @@
 // Evaluates a scenario's declarative expectations against an engine report. Shared by the fixture test and the fixture generator.
-import { findingsCsv } from '../../src/export.js';
+import { findingsCsv } from '../../../src/export.js';
 const near = (a, b) => Math.abs(a - b) <= Math.max(0.02, Math.abs(b) * 0.01);
 export function ledgerMoney(g, rule, sku) { const kinds = { D1: 'fee_step', D5: 'referral_step', D6: 'surcharge' }; return (g?.ledger ?? []).filter((l) => l.kind === kinds[rule] && (l.sku === sku || sku == null || l.sku == null)).reduce((a, l) => a + (l.money ?? 0), 0); }
 /** Returns a list of failure strings. */

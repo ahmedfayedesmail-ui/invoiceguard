@@ -10,7 +10,7 @@ import { extname } from 'node:path';
 import { SCENARIOS } from '../harness/scenarios.js';
 
 const CHROME = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync) || '/usr/bin/google-chrome';
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SEL = { settle: '#settle', preview: '#preview', run: '#run', demo: '#demo', out: '#out', money: '#out .money', card: '#out .card', dq: '#dq', netcount: '#netcount', inputErr: '#inputerr' };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const scenario = (id) => { const s = SCENARIOS.find((x) => x.id === id); assert.ok(s, id); return s.build(); };
@@ -97,7 +97,7 @@ test('J8 synthetic demo: the demo button runs, says SYNTHETIC, and makes no requ
 });
 
 test('J9 a large file (about 30,000 rows) finishes and finishes within 60 s and shows the result', to, async () => {
-  const { generate } = await import('../../gen/generate.js'); const g = generate({ seed: 3, skus: 6, days: 112, ordersPerDay: 4, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 50, newFee: 1100 }] });
+  const { generate } = await import('../../../gen/generate.js'); const g = generate({ seed: 3, skus: 6, days: 112, ordersPerDay: 4, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 50, newFee: 1100 }] });
   const { page } = await open(); await upload(page, SEL.settle, g.files); const t0 = Date.now(); await page.click(SEL.run); await page.waitForSelector(SEL.money, { timeout: 90000 });
   assert.ok(Date.now() - t0 < 60000, 'took ' + (Date.now() - t0) + ' ms'); assert.match(await textOf(page, SEL.out), /SYN-SKU-002/); noErrors(page); await page.close();
 });

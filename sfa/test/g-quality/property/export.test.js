@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scenarioFor, runAudit, RUNS, BASE_SEED, splitFile } from '../harness/lib.js';
-import { findingsCsv, reportMarkdown, evidencePack } from '../../src/export.js';
+import { findingsCsv, reportMarkdown, evidencePack } from '../../../src/export.js';
 
 const seeds = Array.from({ length: Math.min(RUNS, 60) }, (_, i) => BASE_SEED + 2000 + i);
 const OVERCLAIM = /\bproof\b|guarantee|you are owed|you will (?:get|receive)|refund (?:is )?(?:due|owed)/i;
