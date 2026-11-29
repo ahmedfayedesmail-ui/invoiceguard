@@ -30,7 +30,7 @@ const ROWS = [
 
 const swap = (obj, from, to) => JSON.parse(JSON.stringify(obj).split(JSON.stringify(from).slice(1, -1)).join(JSON.stringify(to).slice(1, -1)));
 for (const row of ROWS) {
-  test(`hostile text stays out of every pasteable file of the bundle, and is still recoverable: ${row.label}`, { todo: row.todo ?? false }, async () => {
+  test(`hostile text stays out of every pasteable file of the bundle, and is still recoverable: ${row.label}`, { todo: false }, async () => {
     const base = fixture({});
     const sku = base.report.findings.find((f) => f.rule === 'D1').sku;
     let report = base.report; let sources = base.sources;

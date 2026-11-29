@@ -71,7 +71,7 @@ export function nextStep(finding, ctx = {}) {
   const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
   // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
   // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
-  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (its real name is in MANIFEST.txt)`));
+  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (listed in MANIFEST.txt with its SHA-256)`));
   if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.

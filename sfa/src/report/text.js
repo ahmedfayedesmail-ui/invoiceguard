@@ -187,3 +187,10 @@ export function idToken(raw, rank) {
   for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return `finding-${rank}-${h.toString(16).padStart(8, '0')}`;
 }
+
+/** An upload file name as it may sit next to its neutral name: only when it is one plain token with no instruction word. */
+export function fileNameText(name) {
+  const t = String(name ?? '');
+  const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
+  return PLAIN_TOKEN.test(t) && !hasDeny(parts) ? t : '';
+}

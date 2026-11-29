@@ -118,14 +118,14 @@ export function reproduceFinding(finding, { book, refs } = {}) {
       let rec = 0;
       for (const g of groups.values()) rec += g.comm - g.price * rate / 100;
       rec = Math.round(rec * 100) / 100;
-      if (Math.abs(rec - finding.money) <= TOL) return result('exact', finding.money, rec, { note: `${groups.size} order line(s) x the earlier rate ${rate}% reproduce the figure.` });
+      if (Math.abs(rec - (finding.money ?? finding.extraMoney)) <= TOL) return result('exact', (finding.money ?? finding.extraMoney), rec, { note: `${groups.size} order line(s) x the earlier rate ${rate}% reproduce the figure.` });
       let priceSum = 0, commSum = 0;
       for (const g of groups.values()) { priceSum += g.price; commSum += g.comm; }
       if (priceSum > 0) {
-        const implied = (commSum - finding.money) / priceSum * 100;
-        if (Math.abs(implied - rate) <= 0.005) return result('inputs_rounded', finding.money, rec, { note: `The figure follows from the cited rows with the earlier rate at ${Math.round(implied * 1e4) / 1e4}%, which is ${rate}% rounded to the precision the finding states.` });
+        const implied = (commSum - (finding.money ?? finding.extraMoney)) / priceSum * 100;
+        if (Math.abs(implied - rate) <= 0.005) return result('inputs_rounded', (finding.money ?? finding.extraMoney), rec, { note: `The figure follows from the cited rows with the earlier rate at ${Math.round(implied * 1e4) / 1e4}%, which is ${rate}% rounded to the precision the finding states.` });
       }
-      return result('mismatch', finding.money, rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${finding.money.toFixed(2)}.` });
+      return result('mismatch', (finding.money ?? finding.extraMoney), rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${Number(finding.money ?? finding.extraMoney).toFixed(2)}.` });
     }
     case 'D7': {
       let sum = 0;

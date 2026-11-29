@@ -44,8 +44,21 @@ export function refsOf(finding, book) {
   const raw = Array.isArray(finding?.refs) ? finding.refs : [];
   return raw.map((r) => normaliseRef(r, book));
 }
+/**
+ * The one neutral name for an uploaded file, keyed on its role and its index in that role. The seller's
+ * own file name can carry text (a company name, or words that read as an instruction), so every
+ * seller-facing and pasteable output names a file by this, never by its upload name. The upload name
+ * stays only where file data is kept on purpose (evidence-N.csv, report.json). The SHA-256 lines in
+ * MANIFEST.txt tie each neutral name to the exact bytes. Roles: settlement-N, fee-preview, declared, rulepack.
+ */
+export function neutralFileName(source, index = 0) {
+  const n = Number.isInteger(index) && index >= 0 ? index : 0;
+  if (source === 'settlement' || source == null) return `settlement-${n + 1}`;
+  const role = { fee_preview: 'fee-preview', declared: 'declared', rulepack: 'rulepack' }[source] ?? 'input';
+  return n === 0 ? role : `${role}-${n + 1}`;
+}
 export function refsLabel(refs) {
-  return (refs ?? []).map((r) => `${r.fileName ?? `file ${r.file + 1}`}:${r.line}`).join(', ');
+  return (refs ?? []).map((r) => `${neutralFileName(r.source, r.file)}:${r.line}`).join(', ');
 }
 
 /** The original line and its cells, or a plain reason why it cannot be shown. A ref that names its

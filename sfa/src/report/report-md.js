@@ -10,7 +10,7 @@ import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
-import { refsOf, refsLabel } from './sources.js';
+import { refsOf, refsLabel, neutralFileName } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
@@ -26,7 +26,7 @@ export function reportMarkdown(report, opts = {}) {
   L.push('# Settlement fee audit: evidence report', '');
   L.push(`Built by ${tool}${version} from the files you uploaded. Nothing was sent anywhere, and nothing was stored.`);
   if (opts.generatedAt) L.push(`Generated at: ${opts.generatedAt}`);
-  if (opts.fileNames?.length) L.push(`Files used: ${opts.fileNames.map((n) => mdText(n, 120)).join(', ')}`);
+  if (opts.fileNames?.length) L.push(`Files used: ${(opts.book ? opts.book.all().map((e) => neutralFileName(e.source, e.index)) : opts.fileNames.map((_n, i) => neutralFileName('settlement', i))).join(', ')} (named by role; MANIFEST.txt ties each to its exact bytes by SHA-256)`);
   L.push('');
 
   if (report?.dataQuality?.length) {

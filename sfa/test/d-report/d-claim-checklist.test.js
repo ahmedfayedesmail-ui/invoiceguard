@@ -166,7 +166,7 @@ test('S-11: a crafted SKU or title cannot carry a link, an address or a URL into
 test('a case never names the seller own file; the real name stays in the manifest and the evidence CSV', () => {
   const f = finding({ rule: 'D1' });
   const next = nextStep(f, { rank: 1, fileNames: ['acme-llc-q3-settlement.txt'] });
-  assert.ok(next.attach.some((a) => /your uploaded file 1 \(its real name is in MANIFEST\.txt\)/.test(a)), 'the case refers to the file neutrally');
+  assert.ok(next.attach.some((a) => /your uploaded file 1 \(listed in MANIFEST\.txt with its SHA-256\)/.test(a)), 'the case refers to the file neutrally');
   assert.ok(!next.attach.some((a) => a.includes('acme-llc-q3')), 'the seller file name is not in the case');
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
   assert.ok(!text.includes('acme-llc-q3'));
