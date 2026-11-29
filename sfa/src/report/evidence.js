@@ -7,7 +7,7 @@ import { clean, csvRow, dataText, skuText, titleText } from './text.js';
 import { calendarLine } from './calendar-line.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
-import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, filingStateOf, filingBlockerCodes } from './state.js';
+import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, filingStateOf, filingBlockerCodes } from './state.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep as deriveNextStep } from './next-step.js';
 import { limitsFor, limitLine } from './limits.js';
@@ -102,7 +102,7 @@ export function caseText(report, finding, book, opts = {}) {
   const extra = typeof finding.extraMoney === 'number' ? formatMinor(toMinor(finding.extraMoney, finding.currency), finding.currency) : null;
   const canClaim = claimLanguageAllowed(finding, state);
   if (canClaim && money) t.push(`Calculated difference: ${money} ${finding.currency ?? ''}`.trim());
-  else if (money) t.push(`Amount in question, not claimable as it stands (${state}): ${money} ${finding.currency ?? ''}${directionOf(finding) ? `, ${directionOf(finding)}${typeof finding.netAmount === 'number' ? ` (the lines net to ${formatMinor(toMinor(finding.netAmount, finding.currency), finding.currency)}${finding.currency ? ' ' + finding.currency : ''})` : ''}` : ''}`.trim());
+  else if (money) t.push(`Amount in question, not claimable as it stands (${state}): ${money} ${finding.currency ?? ''}${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim()) ? `, ${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim())}` : ''}`.trim());
   else if (extra && state === 'advisory') t.push(`Cost observation, not an amount to claim (advisory): ${extra} ${finding.currency ?? ''}`.trim());
   else if (extra) t.push(`Estimate, not claimable (${state}): ${extra} ${finding.currency ?? ''}`.trim());
   else t.push('Money figure: none calculated for this finding.');

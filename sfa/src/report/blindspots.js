@@ -21,15 +21,13 @@ const spot = (code, severity, what, why, whatWouldUnlockIt, ref = null) => ({
   code: clean(code, 80), severity, what: text(what), why: text(why), whatWouldUnlockIt: text(whatWouldUnlockIt), ...(ref ? { ref: clean(ref, 80) } : {}),
 });
 
-/** What would unlock a held rule, said only when the reason names it; otherwise the reason is the answer. */
-function unlockFor(reason) {
-  const r = String(reason ?? '');
-  if (/tier table/i.test(r)) return 'Load a dated, sourced size-tier table for this marketplace.';
-  if (/No Fee Preview file/i.test(r)) return 'Upload the Fee Preview file for the same period.';
-  if (/Fee Preview/i.test(r)) return 'Upload a Fee Preview file that has this SKU, the expected fee column and the same currency.';
-  if (/At least \d+ are needed|fewer than \d+ lines|usable .* line/i.test(r)) return 'Upload a longer period of settlement files so enough lines exist for this SKU and fee type.';
-  if (/declared|your (own )?(dimensions|measurements)/i.test(r)) return 'Enter your own dimensions and weight for the SKU.';
-  return 'Fix the cause named above and run the audit again.';
+/**
+ * What would unlock a held rule: the engine's own field when it sends one, otherwise the one generic sentence. This never reads the
+ * reason text for a phrase (a control made of prose switches itself off when someone rewords the prose).
+ */
+function unlockFor(item) {
+  const u = item?.whatWouldUnlockIt ?? item?.unlock;
+  return typeof u === 'string' && u.trim() ? u : 'Fix the cause named above and run the audit again.';
 }
 function unlockForError(code, e) {
   if (code === 'MISSING_CONTEXT_COLUMNS' || code === 'MISSING_COLUMNS') return `Download the settlement report again with ${Array.isArray(e.missing) && e.missing.length ? 'the ' + e.missing.join(' and ') + ' column' : 'every column'}, and upload it.`;
@@ -54,10 +52,10 @@ export function blindSpotsOf(report, opts = {}) {
   }
   for (const n of h.rulesNotRun ?? []) {
     const rules = (n?.rules ?? []).join('+') || 'unknown';
-    out.push(spot(`RULE_NOT_RUN:${rules}`, 'medium', `Rule${(n?.rules ?? []).length > 1 ? 's' : ''} ${rules} did not run.`, n?.reason ?? 'No reason was given.', unlockFor(n?.reason)));
+    out.push(spot(`RULE_NOT_RUN:${rules}`, 'medium', `Rule${(n?.rules ?? []).length > 1 ? 's' : ''} ${rules} did not run.`, n?.reason ?? 'No reason was given.', unlockFor(n)));
   }
   for (const u of r.unchecked ?? []) {
-    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + u.sku : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${u?.sku ? ` for SKU ${u.sku}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u?.reason)));
+    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + u.sku : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${u?.sku ? ` for SKU ${u.sku}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u)));
   }
   (h.files ?? []).forEach((f, i) => {
     const label = fileLabel(f?.file ?? i);
@@ -73,7 +71,8 @@ export function blindSpotsOf(report, opts = {}) {
   });
   const cov = h.coverage ?? {};
   if (cov.settlementSkusMissingFromPreview > 0) out.push(spot('SKUS_NOT_IN_PREVIEW', 'low', `${cov.settlementSkusMissingFromPreview} SKU(s) in the settlement are not in the Fee Preview file.`, 'Fee Preview comparisons need the SKU in both files.', 'Upload a Fee Preview file that lists every SKU.'));
-  if (/unofficial/i.test(String(h.dictionary ?? ''))) out.push(spot('FEE_NAMES_UNOFFICIAL', 'low', 'Fee type names are read from an unofficial list.', 'Amazon publishes no complete list of fee type names; a fee type outside the list is shown as unclassified, not judged.', 'Nothing a seller can load; the list is reviewed with each release.'));
+  // The fee-name list is this tool's own and is not complete. That is true of every run, so it is stated on every run that names a dictionary, and it is keyed on the dictionary field being present, never on any wording in it.
+  if (typeof h.dictionary === 'string' && h.dictionary) out.push(spot('FEE_NAMES_UNOFFICIAL', 'low', 'Fee type names are matched against this tool\'s own list.', 'The list is ours and it is not complete. A fee type outside it is shown as unclassified, not judged.', 'Nothing a seller can load; the list is reviewed with each release.'));
   (h.blindSpots ?? []).forEach((b, bi) => {
     if (typeof b === 'string') out.push(spot('ENGINE_BLIND_SPOT', 'medium', b, 'The audit reported this as something it cannot see.', 'Fix the cause named above and run the audit again.', `blind spot ${bi + 1}`));
     else out.push(spot(tok(typeof b?.code === 'string' ? b.code : null, 'ENGINE_BLIND_SPOT'), ['high', 'medium', 'low'].includes(b?.severity) ? b.severity : 'medium', b?.what ?? '', b?.why ?? '', b?.whatWouldUnlockIt ?? 'Fix the cause named above and run the audit again.', `blind spot ${bi + 1}`));
@@ -103,7 +102,7 @@ export function blindSpotsOf(report, opts = {}) {
       noClaim.get(k).rules.add(f?.rule);
       const w = c.windowOnly;
       if (w) {
-        const hasDocs = (w.lines ?? []).some((l) => /^Documents/.test(l));
+        const hasDocs = !!w.hasDocuments;
         const mk = tok(String(w.market ?? f?.marketplace ?? ''), 'this-marketplace');
         if (!hasDocs && !euGaps.has(`${mk}|nodocs`)) euGaps.set(`${mk}|nodocs`, spot(`EU_NO_PUBLISHED_DOCUMENT_LIST:${mk}`, 'medium', `No published document list was found for some claim types on Amazon.${mk.toLowerCase()} (rules ${[...noClaim.get(k).rules].sort().join(', ')}). The report shows the route as a case in Seller Central and never another store's list.`, 'The research found no Amazon page or forum post with a document list for this store and claim type.', 'Ask Seller Support which documents the case needs, or wait for a published list.'));
         const spread = new Set((w.windows ?? []).map((x) => `${x.maxDays}|${x.maxMonths}`));

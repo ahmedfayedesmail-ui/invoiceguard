@@ -5,7 +5,7 @@ import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
 import { mdText, dataText, skuText, titleText, idToken } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
+import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
@@ -22,7 +22,7 @@ import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js'
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
-export const EU_FEE_NAMES = 'Amazon does not publish the fee names for your store, and this tool has not yet seen a real file from it. Amazon publishes no list of the description values used in settlement files for any European store, so this tool knows no European fee spelling. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
+export const EU_FEE_NAMES = 'This tool has not yet seen a real settlement file from your store, and it knows no fee spelling used in one. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
   report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const L = [];
@@ -123,7 +123,7 @@ export function reportMarkdown(report, opts = {}) {
       { const cl2 = calendarLine(f); if (cl2) L.push(`- Fee calendar: ${mdText(cl2, 700)}`); }
       { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
-      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionOf(f) ? `, ${directionOf(f) === 'charged' ? 'an amount charged to you' : 'an amount credited to you'}${typeof f.netAmount === 'number' ? `; the lines net to ${formatMinor(toMinor(f.netAmount, f.currency), f.currency)} ${f.currency ?? ''}` : ''}` : ''}`.trim());
+      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim()) ? `, ${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim())}` : ''}`.trim());
       if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'never counted as claimable'})`.trim());
       if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
       if (f.units != null) L.push(`- Units affected: ${f.units}`);

@@ -86,7 +86,7 @@ export function euLayer(finding, market, opts = {}) {
     lines.push(S.certifiedDimensionsDE.line, `${S.singleSource.badge}: ${S.singleSource.tooltip} (${S.certifiedDimensionsDE.source})`);
     flags.push('singleSource:certifiedDimensionsDE');
   }
-  return { market: m, windows: cands, verdict, lines: lines.map((x) => clean(x, 900)), flags, provenanceCaveat: clean(EU_CHECKLISTS.provenanceCaveat ?? '', 600) };
+  return { market: m, hasDocuments: !!docs.sourced, windows: cands, verdict, lines: lines.map((x) => clean(x, 900)), flags, provenanceCaveat: clean(EU_CHECKLISTS.provenanceCaveat ?? '', 600) };
 }
 
 /** D6: the researched surcharge changes for the finding's marketplace. A published change, not a claim. */

@@ -54,11 +54,11 @@ test('a non-US store gets the one plain sentence about fee names, once; a US rep
   const mk = (m) => reportMarkdown({ ...base.report, coverage: cov(), findings: base.report.findings.map((f) => ({ ...f, marketplace: m })) }, { book: base.book });
   for (const m of ['ES', 'DE']) {
     const md = mk(m);
-    assert.equal(md.split('Amazon does not publish the fee names for your store').length - 1, 1, `${m}: sentence not printed exactly once`);
+    assert.equal(md.split('This tool has not yet seen a real settlement file from your store').length - 1, 1, `${m}: sentence not printed exactly once`);
     assert.match(md, /has not yet seen a real file from it/);
     assert.ok(!/(read|reads|parsed) (your|an|a) (EU|European|Spanish|German) file correctly/i.test(md));
   }
-  assert.ok(!/Amazon does not publish the fee names/.test(mk('US')));
+  assert.ok(!/This tool has not yet seen a real settlement file from your store/.test(mk('US')));
 });
 
 test('the answer comes before what was read: the money headline sits above "What was read"', () => {

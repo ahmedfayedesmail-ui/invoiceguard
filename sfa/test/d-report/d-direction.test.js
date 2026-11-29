@@ -9,11 +9,14 @@ const rep = (fs) => ({ schemaVersion: 2, ok: true, dataQuality: [], findings: fs
 
 test('direction is said in words, from the engine sign, in report.md and the case text', () => {
   assert.equal(directionOf(f({})), 'charged'); assert.equal(directionOf(f({ netAmount: 42.5 })), 'credited');
+  assert.equal(directionOf(f({ netDirection: 'credit', netAmount: -1 })), 'credited', 'the engine\'s netDirection wins');
+  assert.equal(directionOf(f({ netDirection: 'not_stated', netAmount: undefined })), null, 'not_stated is not guessed');
+  assert.ok(!/Money:[^\n]*-42\.50/.test(reportMarkdown(rep([f({})]), {})), 'a minus sign in the money line reads as a loss');
   assert.equal(directionOf(f({ rule: 'D3', netAmount: undefined, money: 5 })), null, 'no guess for a rule that does not say');
   const md = reportMarkdown(rep([f({})]), {});
-  assert.match(md, /Money: 42\.50 EUR \(needs_review\), an amount charged to you; the lines net to -42\.50 EUR/);
-  assert.match(reportMarkdown(rep([f({ netAmount: 42.5 })]), {}), /an amount credited to you; the lines net to 42\.50 EUR/);
-  assert.match(caseText(rep([f({})]), f({}), null, { rank: 1 }), /42\.50 EUR, charged \(the lines net to -42\.50 EUR\)/);
+  assert.match(md, /Money: 42\.50 EUR \(needs_review\), an amount charged to you; in your file these lines add up to charges of 42\.50 EUR in total/);
+  assert.match(reportMarkdown(rep([f({ netAmount: 42.5 })]), {}), /an amount credited to you; in your file these lines add up to credits of 42\.50 EUR in total/);
+  assert.match(caseText(rep([f({})]), f({}), null, { rank: 1 }), /42\.50 EUR, an amount charged to you; in your file these lines add up to charges of 42\.50 EUR in total/);
 });
 test('a listing-only finding with an amount does not say it computes no money; one without an amount does', () => {
   assert.ok(!reasonCodesOf(f({})).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));

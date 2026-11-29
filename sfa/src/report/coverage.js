@@ -112,7 +112,7 @@ export function coverageLines(report, book) {
   for (const r of ran) {
     const ex = r.examined != null ? `${r.examined} ${r.unit}`.trim() + ' examined' : 'not counted for this rule';
     const fl = r.flagged != null ? `${r.flagged} flagged.` : 'flagged count not stated.';
-    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState && !/^nothing flagged\.?$/i.test(r.engineState.trim()) ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}`);
+    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}`);
   }
   for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);
   return L;
