@@ -31,3 +31,12 @@ test('a capped list says there are more rows than it shows, with the total, and 
   const one = comparisonRows({ ...f, refundRowsTotal: 1, refundRowsTruncated: false }, book, refs);
   assert.ok(!one.gaps.some((g) => /refund rows/.test(g)));
 });
+
+test('D6 fee-basis rows are the ones the engine states; none stated is a gap, a capped list says its total', () => {
+  const f = { rule: 'D6', sku: 'S1', firstDay: '2026-09-21' };
+  const basis = (c) => comparisonRows({ ...f, ...c }, book, refs);
+  const roles = (c) => basis(c).rows.filter((r) => r.role === 'fee_basis').map((r) => r.line);
+  assert.deepEqual(roles({ basisRows: [{ file: 0, line: 5, amount: -5 }], basisRowsTotal: 1 }), [5]);
+  assert.ok(basis({}).gaps.some((g) => /states no fee line/.test(g)), 'nothing stated is said, not searched for');
+  assert.ok(basis({ basisRows: [{ file: 0, line: 5, amount: -5 }], basisRowsTotal: 9, basisRowsTruncated: true }).gaps.some((g) => /9 fee rows/.test(g)));
+});

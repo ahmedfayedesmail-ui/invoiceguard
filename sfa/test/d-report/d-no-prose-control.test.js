@@ -128,7 +128,6 @@ const SHAPE = [
   ["windows.js", "===:too_early", "a window verdict code this module sets (a value)"],
 ];
 const DEBT = [
-  ["comparison.js", "/^FBA/", "File text classifies a row as fee basis. Goes when the engine's reversalRows are consumed."],
 ];
 // Data files carry the researched text itself and no logic.
 const SKIP = new Set(['eu-data.js', 'claim-data.js']);

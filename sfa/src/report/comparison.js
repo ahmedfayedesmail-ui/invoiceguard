@@ -153,18 +153,17 @@ export function comparisonRows(finding, book, refs = []) {
   }
 
   if (rule === 'D6') {
-    const items = new Set(); const orders = new Set();
-    for (const r of refs) { const l = lineAt(book, r); if (!l.ok || !l.tabular) continue; const i = l.header.indexOf('order-item-code'); const o = l.header.indexOf('order-id'); items.add(`${l.cells[o] ?? ''}|${l.cells[i] ?? ''}`); }
+    // The fee-basis rows are the ones the engine states (basisRows); the file is not searched for them.
+    const rows = Array.isArray(finding.basisRows) ? finding.basisRows : [];
     let n = 0;
-    for (const src of citedFiles) {
-      const t = table(src); const [iD, iI, iO] = [t.ix('amount-description'), t.ix('order-item-code'), t.ix('order-id')];
-      if (iD < 0) continue;
-      for (let i = 1; i < src.lines.length && n < MAX_BASIS; i++) {
-        const c = src.lines[i].split('\t');
-        if (/^FBA/.test(cellOf(c, iD)) && items.has(`${cellOf(c, iO)}|${cellOf(c, iI)}`) && add(src, i + 1, ROLE.FEE_BASIS)) n++;
-      }
+    for (const q of rows) {
+      if (n >= MAX_BASIS) break;
+      const src = book.resolve('settlement', q.file);
+      if (src && Number.isInteger(q.line) && add(src, q.line, ROLE.FEE_BASIS)) n++;
     }
-    if (!n) gap('no FBA fee line of the cited order items was found for the surcharge base');
+    const all = Number.isInteger(finding.basisRowsTotal) ? finding.basisRowsTotal : rows.length;
+    if (!n) gap('the engine states no fee line for the surcharge base');
+    else if (finding.basisRowsTruncated === true || all > n) gap(`there are ${all} fee ${nounFor(all, 'row')} the surcharge is applied to; only the first ${n} ${n === 1 ? 'is' : 'are'} listed`);
   }
   return out;
 }
