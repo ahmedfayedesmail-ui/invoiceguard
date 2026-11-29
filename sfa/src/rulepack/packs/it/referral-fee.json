@@ -339,7 +339,8 @@
   "Heavy oversize (unit weight above 23 kg up to 31.5 kg) and heavy bulky items fulfilled via FBA have a minimum referral fee of 20 (GBP or EUR) and 25 respectively (card footnotes 1 and 2); the minimum for FBA-heavy items is taken as stated: GBP for UK, EUR for others.",
   "Several euro threshold categories use a different cut-off from the UK (£ vs €): Automotive 45/50, Furniture 175/200, Jewellery and Watches 225/250, Clothing Prime variant 40/45. This file holds the numbers for its own store only.",
   "The fee category of a SKU is assigned by Amazon (fee category guidelines). A settlement has no category column and the Fee Preview has only product-group, so the engine cannot map a SKU to a row here without a seller-supplied mapping.",
-  "The card column heading reads UK/DE/FR/IT/ES; France has a media closing fee of EUR 0.61 per media item, the other euro stores use the per-type figures (card footnote 4)."
+  "The card column heading reads UK/DE/FR/IT/ES; France has a media closing fee of EUR 0.61 per media item, the other euro stores use the per-type figures (card footnote 4).",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
  ],
  "categoriesNotInThisStoreColumn": [
   "Cycling (shown as \"-\" for UK/DE/FR/IT/ES)"
@@ -363,7 +364,8 @@
     "https://sellercentral.amazon.com/seller-forums/discussions/t/5676ea0a25cbcbad55aa07a7b1c52cf8"
    ],
    "sourceKind": "Amazon help pages read as search excerpts, plus one forum post under an Amazon-labelled handle",
-   "recheck": "Search the Amazon fee category help pages for a published per-product or per-product-group list. If one appears, this limitation can be revisited."
+   "recheck": "Search the Amazon fee category help pages for a published per-product or per-product-group list. If one appears, this limitation can be revisited.",
+   "feePreviewLead": "US only, verified from Amazon's Fee Preview report help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB, read 2026-11-29): the seller's own report has per-SKU columns asin, current-fee-category, future-fee-category, future-fee-category-effective-date, estimated-referral-fee-per-unit. So a trustworthy per-SKU category exists in a file the seller can download, but only when that file is uploaded, and only for the US as documented. Whether the EU Fee Preview carries these columns was not verified. There is still no static product-to-category map. The Fee Preview is a current-state estimate that may be up to 72 hours old."
   }
  }
 }

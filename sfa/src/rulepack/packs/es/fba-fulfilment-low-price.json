@@ -120,7 +120,8 @@
   "Low-Price FBA uses unit weight only, never dimensional weight (rate card footnote 1 to page 5).",
   "Fee excludes the fuel and logistics surcharge.",
   "Parcels above 400 g and oversize have no Low-Price rate; they fall under the standard pack.",
-  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read."
+  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read.",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
  ],
  "verification": {
   "checkedOn": "2026-11-29",
