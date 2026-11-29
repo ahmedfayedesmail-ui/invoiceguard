@@ -1,0 +1,95 @@
+// W1: formats mirrored from PUBLIC third-party material (see docs/w1/COVERAGE-MATRIX.md). Fixtures are built by build-fixtures.py from the
+// public descriptions, not from this parser. None is a real Amazon file. Expected values are the intended rows.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseSettlement, decodeBytes, describeSettlement } from '../../src/ingest/index.js';
+import { runAudit } from '../../src/engine/index.js';
+const D = new URL('./fixtures/', import.meta.url);
+const load = (f) => { const d = decodeBytes(readFileSync(new URL(f, D))); return { d, r: parseSettlement(d.text, { decode: d }) }; };
+
+test('f3 UK dotted dates + point decimals read; day is ISO', () => {
+  const { r } = load('f3-uk-dotted-dates-point-decimal.tsv');
+  assert.equal(r.ok, true); assert.deepEqual([...new Set(r.rows.map((x) => x.day))], ['2024-10-25']); assert.equal(r.rows[0].currency, 'GBP');
+});
+test('f4 DE decimal comma + thousands dot', () => {
+  const { r } = load('f4-de-decimal-comma-thousands-dot.tsv');
+  assert.equal(r.ok, true); assert.deepEqual(r.rows.map((x) => x.amount), [1250, -129.95]);
+});
+test('f7 INR', () => { const { r } = load('f7-in-inr.tsv'); assert.equal(r.rows[0].currency, 'INR'); });
+test('f8 encodings: BOM, UTF-16LE, cp1252 give the same row; guessed encodings are disclosed', () => {
+  for (const f of ['f8a-utf8-bom.tsv', 'f8b-utf16le-bom.tsv', 'f8c-windows1252.tsv']) { const { r } = load(f); assert.equal(r.ok, true, f); assert.equal(r.rows[0].amount, 10, f); }
+});
+test('f8d Shift-JIS is NOT decoded as such: read as windows-1252 and disclosed (known limit, not a fix)', () => {
+  const { d } = load('f8d-shift-jis.tsv'); assert.equal(d.encoding, 'windows-1252');
+});
+test('f9 CRLF', () => { assert.equal(load('f9-crlf.tsv').r.rows[0].amount, 10); });
+test('f6 two settlements, two currencies in one file read per row', () => {
+  const { r } = load('f6-two-settlements-two-currencies.tsv'); assert.equal(r.ok, true); assert.deepEqual([...new Set(r.rows.map((x) => x.currency))].sort(), ['EUR', 'GBP']);
+});
+test('f2 currency on every row: detail money has a currency', () => {
+  const { r } = load('f2-us-currency-every-row.tsv'); assert.ok(r.rows.every((x) => x.currency === 'USD'));
+});
+// Currency carry (design approved by the parent). Unverified whether real files look like f1.
+test('f1 summary-row-only currency: blank detail rows take the settlement currency, counted and disclosed', () => {
+  const { r } = load('f1-us-summary-currency-only.tsv');
+  assert.ok(r.rows.every((x) => x.currency === 'USD')); assert.equal(r.stats.currencyCarriedRows, 7);
+  assert.ok(describeSettlement(r).some((x) => x.code === 'CURRENCY_CARRIED_FROM_SETTLEMENT' && x.count === 7));
+  const a = runAudit({ settlements: [decodeBytes(readFileSync(new URL('f1-us-summary-currency-only.tsv', D))).text] });
+  assert.ok(a.findings.every((x) => x.currency === 'USD'));
+});
+const hdr = readFileSync(new URL('f2-us-currency-every-row.tsv', D), 'utf8').split('\n')[0].split('\t');
+const mk = (rows) => hdr.join('\t') + '\n' + rows.map((o) => hdr.map((h) => o[h] ?? '').join('\t')).join('\n') + '\n';
+const sum = (id, cur, tot) => ({ 'settlement-id': id, 'settlement-start-date': '2025-10-01 00:00:00 UTC', 'settlement-end-date': '2025-10-14 00:00:00 UTC', 'deposit-date': '2025-10-16 00:00:00 UTC', 'total-amount': tot, currency: cur });
+const det = (id, cur, amt) => ({ 'settlement-id': id, currency: cur, 'transaction-type': 'Order', 'order-id': '111-0000001-0000001', 'marketplace-name': 'Amazon.com', 'amount-type': 'ItemFees', 'amount-description': 'Commission', amount: amt, 'posted-date': '2025-10-03', 'posted-date-time': '2025-10-03 10:00:00 UTC', sku: 'S1', 'quantity-purchased': '1' });
+test('carry conflict: two valid currencies in one settlement leave blank rows held', () => {
+  const r = parseSettlement(mk([sum('7', 'USD', '-3.00'), det('7', '', '-1.00'), det('7', 'EUR', '-2.00')]), {});
+  assert.equal(r.rows[0].currency, null); assert.equal(r.stats.currencyCarryConflictRows, 1); assert.equal(r.stats.currencyCarriedRows, 0);
+  assert.ok(describeSettlement(r).some((x) => x.code === 'CURRENCY_CARRY_CONFLICT'));
+});
+test('no cross-settlement carry: settlement 8 has no currency anywhere, settlement 9 does', () => {
+  const r = parseSettlement(mk([sum('9', 'GBP', '-1.00'), det('9', '', '-1.00'), det('8', '', '-5.00')]), {});
+  assert.equal(r.rows.find((x) => x.settlementId === '9').currency, 'GBP'); assert.equal(r.rows.find((x) => x.settlementId === '8').currency, null); assert.equal(r.stats.currencyCarryNoSourceRows, 1);
+});
+test('no summary row: blank rows are carried only from sibling rows of the same settlement', () => {
+  const r = parseSettlement(mk([det('5', 'USD', '-1.00'), det('5', '', '-2.00')]), {});
+  assert.deepEqual(r.rows.map((x) => x.currency), ['USD', 'USD']);
+  const r2 = parseSettlement(mk([det('6', '', '-2.00')]), {}); assert.equal(r2.rows[0].currency, null);
+});
+test('an unreadable (non-blank, not ABC) currency is never replaced by the carry', () => {
+  const r = parseSettlement(mk([sum('4', 'USD', '-1.00'), det('4', 'usd1', '-1.00')]), {});
+  assert.equal(r.rows[0].currency, null); assert.equal(r.stats.currencyCarriedRows, 0);
+});
+test('f5 identifier columns by type: FBAFees shipment id in order-id does not create an order finding', () => {
+  const a = runAudit({ settlements: [decodeBytes(readFileSync(new URL('f5-identifier-columns-by-type.tsv', D))).text] });
+  assert.equal(a.ok, true);
+  assert.ok(!a.findings.some((x) => /FBA[0-9A-Z]{6,}/.test(JSON.stringify(x))), 'a shipment id must not be shown as an order');
+});
+
+// Order-less lines (empty order-id, with SKU and date) in overlapping files. Requested by engine owner A. Fixtures g1a/g1b/g1c are written by
+// the ingest owner from the layout only; the engine was not read to pick values. Whether Amazon repeats lines across settlement ids is UNVERIFIED.
+// These tests pin what the engine does TODAY, including the gaps, so a change has to be deliberate.
+const T = (f) => readFileSync(new URL(f, D), 'utf8');
+const d7 = (a) => a.findings.find((x) => x.rule === 'D7');
+test('g1 single file: 4 order-less lines, 6.75 in total', () => { const a = runAudit({ settlements: [T('g1a-orderless-base.tsv')] }); assert.equal(d7(a).extraMoney, 6.75); });
+test('g1 full duplicate (same settlement id twice): doubled lines are caught only by the settlement-total check, files marked not reliable', () => {
+  const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1b-orderless-full-duplicate.tsv')] });
+  assert.ok(a.dataQuality.some((s) => /does NOT add up/.test(s))); assert.equal(a.health.files.length, 2);
+});
+test('g1 KNOWN GAP partial repeat under a NEW settlement id: both files reconcile ok, 2 repeated lines are counted twice, no overlap note', () => {
+  const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1c-orderless-partial-repeat-new-id.tsv')] });
+  assert.equal(d7(a).extraMoney, 14.5); // 6.75 + 7.75; the 2 repeated lines (3.75) are inside both
+  assert.deepEqual(a.dataQuality, []);
+});
+
+// Money that rests on a carried currency is held (QA decision, fail-closed). h1/h2 are the same step in a fee; only where the currency sits differs.
+test('h1 currency on every row: the D1 step is claimable', () => {
+  const d1 = runAudit({ settlements: [T('h1-d1-step-currency-every-row.tsv')] }).findings.find((x) => x.rule === 'D1');
+  assert.equal(d1.claimState, 'claimable'); assert.equal(d1.currency, 'USD');
+});
+test('h2 currency only on the summary row: the same D1 step is needs_review, currency stated as assumed, kept out of the claimable total', () => {
+  const a = runAudit({ settlements: [T('h2-d1-step-summary-currency-only.tsv')] }); const d1 = a.findings.find((x) => x.rule === 'D1');
+  assert.equal(d1.claimState, 'needs_review'); assert.equal(d1.claimable, false); assert.equal(d1.currency, 'USD'); assert.equal(d1.money, 2.72);
+  assert.ok(d1.reasons.some((x) => x.code === 'NEEDS_REVIEW' && /one currency/.test(x.text)));
+  assert.ok(d1.assumptions.some((x) => /Currency stated as assumed/.test(x)));
+});

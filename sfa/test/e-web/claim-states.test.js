@@ -19,6 +19,9 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     const report = JSON.parse(readFileSync(FX + 'submit-states-report.json', 'utf8')); const text = readFileSync(FX + 'submit-states-settlement.txt', 'utf8');
     // The red-team fixture predates the report's move from the submit axis to the filing axis (63ee06a). Test-side mapping, NOT engine output: blocked becomes held.
     for (const f of report.findings) if (!f.filingState) { f.filingState = f.submitState === 'blocked' ? 'held' : f.submitState === 'ready' ? 'ready' : null; f.filingBlockers = f.submitBlockers ?? []; }
+    // STAND-IN SHAPE, not a live run: a fourth finding is the ready one copied with marketplace set to the US store (the one verified route), so the verified-route checklist has a positive case.
+    // The other findings carry no marketplace here and are read as an unverified store, which must render NO checklist section.
+    { const ready = report.findings.find((f) => f.id.includes('RDY-1')); report.findings.push({ ...ready, id: ready.id.replace('RDY-1', 'RDY-1-US'), marketplace: 'US' }); }
     const r = await page.evaluate(async (report, text) => {
       const C = await import('/web/ui/claim.js'); const { SourceBook } = await import('/src/report/sources.js'); const { resolveTotals } = await import('/src/report/totals.js');
       const book = new SourceBook([{ source: 'settlement', fileName: 'fx.txt', text }]);
@@ -40,12 +43,15 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
       out.ing = { text: ing?.textContent ?? null, has: !!ing?.querySelector('li[data-code=LINES_NOT_READ_SHIFTED]'), none: C.ingestEl({}, names), sentence };
       return { per, out, noState: t(C.submitBadge({ claimState: 'claimable' })) };
     }, report, text);
-    const by = (id) => r.per.find((x) => x.id.includes(id));
+    const by = (id) => r.per.find((x) => x.id.includes(id) && (id.includes('-US') || !x.id.includes('-US')));
     assert.match(by('RDY-1').badge, /Nothing blocks submitting/); assert.equal(by('RDY-1').blockers, null);
     assert.match(by('BLK-1').badge, /Cannot be submitted yet/);
     assert.match(by('BLK-1').blockers, /Transaction Item ID/); assert.match(by('BLK-1').blockers, /Attach the items/); assert.match(by('BLK-1').blockers, /does not change it/);
     assert.match(by('HHLD-1'.replace('HHLD', 'HLD')).badge, /Cannot be submitted yet/); assert.match(by('HLD-1').blockers, /not an amount you can claim/);
-    for (const x of r.per) { assert.ok(x.checklist.length > 40, x.id + ' has a checklist'); assert.doesNotMatch(x.checklist.replace(/does not say the claim will be accepted/, ''), /will be accepted|guarantee/i); }
+    // A store with no verified route has no checklist section (null): the Next step sentence already says so.
+    const us = by('RDY-1-US'); assert.ok(us.checklist !== null && /What Amazon asks for/.test(us.checklist), 'the US-store finding has the verified-route checklist: ' + us.checklist);
+    for (const x of r.per.filter((y) => !y.id.includes('-US'))) assert.equal(x.checklist, null, 'an unverified store renders no checklist section: ' + x.id);
+    for (const x of r.per.filter((y) => y.checklist !== null)) { assert.ok(x.checklist.length > 40, x.id + ' has a checklist'); assert.doesNotMatch(x.checklist.replace(/does not say the claim will be accepted/, ''), /will be accepted|guarantee/i); }
     const o = r.out;
     assert.equal(o.both.ready, '3.00 EUR'); assert.equal(o.both.blocked, '2.40 EUR'); assert.equal(o.both.review, '20.40 EUR'); assert.equal(o.both.est, null); assert.equal(o.both.sum, false, 'ready and blocked are never added');
     assert.match(o.both.lines[0], /nothing holds 3\.00 EUR\. Held until something is added: 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);

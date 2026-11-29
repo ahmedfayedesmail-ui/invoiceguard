@@ -18,6 +18,7 @@ import { runD5 } from './rules/d5-referral-rate.js';
 import { runD6 } from './rules/d6-surcharge.js';
 import { runD7 } from './rules/d7-unclassified.js';
 import { runD8 } from './rules/d8-duplicates.js';
+import { applyCarryHolds } from '../ingest/carry-hold.js';
 import { applyGate } from '../gate/apply.js';
 import { applyFeeCalendar } from './derive/calendar.js';
 import { applyClaimWindows } from './derive/windows.js';
@@ -59,6 +60,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   // Lines with no order id repeated in another file were counted in each file (they cannot be matched safely, so they are not dropped). Hold every finding on those SKUs for review.
   if (c.orderlessRepeat?.size) for (const f of findings) { const sk = [f.sku, ...(f.skus ?? [])].filter((k) => k && c.orderlessRepeat.has(k)); if (!sk.length) continue; const n = sk.reduce((a, k) => a + c.orderlessRepeat.get(k), 0); const text = `${pl(n, 'line with no order id', 'lines with no order id')} for ${sk.length === 1 ? 'this SKU' : 'these SKUs'} ${vb(n, 'appears', 'appear')} in more than one file, so this figure may count ${n === 1 ? 'it' : 'them'} twice. Check the files before filing.`; f.holds = [...(f.holds ?? []), { code: 'NEEDS_REVIEW', text }]; }
 
+  applyCarryHolds(findings, all); // ingest-owned hook (W1): findings that rest on a carried currency are held for review
   applyClaimWindows(c);
   { // Finding ids must be unique. Two series of one SKU in different marketplaces or currencies can otherwise produce the same id; the id then names the currency and marketplace.
     const seen = new Map(); for (const f of findings) seen.set(f.id, (seen.get(f.id) ?? 0) + 1);
