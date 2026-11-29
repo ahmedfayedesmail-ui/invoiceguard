@@ -55,6 +55,7 @@ const money = (minor, currency) => ({ currency, minor: Number(minor), amount: (m
 
 // ---- result helpers
 const REASON_TEXT = {
+  ITEM_SIZE_UNKNOWN: 'The settlement file does not carry the item size or weight, and none was supplied from Fee Preview or the seller, so no oversize or selected-category fee can be worked out.',
   INPUT_INVALID: 'An input is missing or not a plain positive number or a valid value.',
   STORE_NOT_SUPPORTED: 'Only UK, DE, FR, IT and ES are supported by this lookup.',
   PROGRAM_UNKNOWN: 'For Germany the lookup needs to know whether the unit is in the Central Europe Programme (CEP) or DE-only.',
@@ -103,6 +104,7 @@ function normalise(input) {
   if (!input || typeof input !== 'object') return bad('input must be an object');
   const { store, sidesCm, unitWeightKg, chargeDate } = input;
   if (!STORES.includes(store)) return { error: refuse([store === undefined ? reason('INPUT_INVALID', 'store missing') : reason('STORE_NOT_SUPPORTED', String(store).slice(0, 20))]) };
+  if ((sidesCm === undefined || sidesCm === null) && (unitWeightKg === undefined || unitWeightKg === null)) return { error: refuse(['ITEM_SIZE_UNKNOWN'], { store }) };
   if (!Array.isArray(sidesCm) || sidesCm.length !== 3) return bad('sidesCm must be three numbers');
   const sides = sidesCm.map((s) => (typeof s === 'string' || typeof s === 'number' ? fromDecimal(s) : null));
   if (sides.some((s) => !s || s.n === 0n)) return bad('each side must be a positive decimal number');

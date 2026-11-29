@@ -38,6 +38,7 @@ Source of every number: `src/oversize/data/` (Amazon FBA Rate Card Europe, effec
 
 ## NOT_AUDITABLE codes
 
+- `ITEM_SIZE_UNKNOWN`: neither sides nor unit weight were supplied. The settlement file never carries them, so this is the code that runs on every row built from settlement data alone.
 - `INPUT_INVALID`: an input is missing or not a plain positive number or valid value.
 - `STORE_NOT_SUPPORTED`: only UK, DE, FR, IT and ES have columns read and checked.
 - `PROGRAM_UNKNOWN`: Germany has CEP and DE-only columns, so the programme must be known.
@@ -66,4 +67,4 @@ const line = r.status === 'computed' ? null : { kind: 'not_auditable', code: r.r
 ```
 
 Never set `claimable` from a `held_conflict` or `not_auditable` result. When `r.status` is `computed` and the charge differs, the finding is a fee check against `r.table`, not a proven discrepancy.
-Where the settlement file has no dimensions or weight (it does not), the engine cannot call this. It needs Fee Preview or seller input, and without them the line is `not_auditable`.
+**Settlement data alone can never reach a computed result.** A settlement file has no item dimensions and no weight. Called without them, the lookup returns `not_auditable` with `ITEM_SIZE_UNKNOWN`, `fee: null`, `range: null`, no readings. That branch is the one that runs on every real file, so do not wire this expecting a fee on every row. A computed or held result needs sides and unit weight from Fee Preview or the seller, plus the category, plus the programme for Germany. Pass nothing in place of missing sizes: a zero, an estimate or a default would be a guess and the lookup refuses those as `INPUT_INVALID`.
