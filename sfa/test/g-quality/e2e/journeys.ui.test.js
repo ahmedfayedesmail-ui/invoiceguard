@@ -47,16 +47,18 @@ test('J1 happy path: one fee step is shown with money, formula, row references, 
   assert.deepEqual(stray(reqs, n), [], 'network requests after load (worker module loads excepted): ' + JSON.stringify(stray(reqs, n))); noErrors(page); await page.close();
 });
 
-test('J2 held journey: a cut-off file puts the warning first, shows no claimable figure, and downloads carry the warning', to, async () => {
+test('J2 held journey: a cut-off file puts the warning first, shows no confirmed claimable figure and says why, and downloads carry the warning', to, async () => {
   const b = scenario('s16-download-cut-off'); const { page } = await open();
   await upload(page, SEL.settle, b.input.settlements); await page.click(SEL.run); await page.waitForSelector(SEL.dq, { timeout: 30000 });
   const dq = await textOf(page, SEL.dq); assert.match(dq, /Read this first/); assert.match(dq, /do NOT add up/);
   const first = await page.$eval(SEL.out, (e) => e.firstElementChild?.id ?? e.firstElementChild?.textContent?.slice(0, 40)); assert.ok(/dq|Read this first/.test(first), `the warning must be the first block, got "${first}"`);
   const t = await textOf(page, SEL.out); assert.ok(!/\bnot reliable\b/.test(t) || /do NOT add up/.test(t));
-  // S-8 removed window.__report on purpose, so the held state is asserted where the seller sees it: a held file must not put a claimable money
-  // figure on the page. The warning-first and "do NOT add up" assertions above already hold the rest of the journey.
-  const moneyText = await page.$eval(SEL.money, (e) => e.textContent).catch(() => '');
-  assert.ok(!/\d+\.\d\d\s*(?:EUR|USD|GBP)/.test(moneyText), 'a held file must not show a claimable money figure, got ' + JSON.stringify(moneyText));
+  // S-8 removed window.__report on purpose, so the held state is asserted where the seller sees it. The decided rule (B8) is that a held case's money
+  // stays in the claimable total and is broken out in parallel: ready plus blocked equals claimable, with the blocked part named. So the page may show
+  // a figure, but it must say how much of it is blocked - presenting it as ready money is the failure this journey exists to catch.
+  const outText = await textOf(page, SEL.out);
+  assert.match(outText, /left out of (?:the|every) total/i, 'a held file must say its findings are left out of the totals, not present them as ready money. GOT: ' + outText.replace(/\s+/g, ' ').slice(0, 500));
+  assert.ok(!/Confirmed arithmetic\s*(?:\d|[A-Z]{3}\s*\d)/.test(outText), 'a held file must not show a confirmed claimable figure');
   noErrors(page); await page.close();
 });
 
