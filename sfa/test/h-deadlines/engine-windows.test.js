@@ -12,7 +12,7 @@ test('E1 a fee-error finding on Amazon.com gets the sourced 90-day deadline, cou
   const f = { rule: 'D3', refs: [{ file: 0, line: 2 }, { file: 0, line: 3 }], firstDay: '2026-08-01' };
   stage([f], [row(2, 'Amazon.com', '2026-08-01'), row(3, 'Amazon.com', '2026-09-01')], { asOf: '2026-11-15' });
   assert.equal(f.window.status, 'agreed'); assert.equal(f.window.marketplaceCode, 'US');
-  assert.equal(f.deadline.date, '2026-11-30'); assert.equal(f.deadline.daysLeft, 15);
+  assert.equal(f.deadline.date, '2026-11-30'); assert.ok(!('daysLeft' in f.deadline), 'no day count is produced');
   assert.match(f.deadline.basis, /GL7U4JFSDXUTQAJ/); assert.match(f.deadline.basis, /not law/);
   assert.match(f.windowNote, /oldest cited row posted on 2026-08-01\. Its window closed on 2026-10-30/);
 });

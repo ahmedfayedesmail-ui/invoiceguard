@@ -82,7 +82,7 @@ test('PROP-9 held rule pack: any pack missing a required field, or expired, neve
 test('PROP-10 claim-window input never crashes the engine and never yields a negative days-left', () => {
   const R = rng(BASE_SEED + 5); const odd = [0, -1, 1, 3650, 3651, 1e9, NaN, Infinity, '30', 'abc', null, 0.5, 1e-9];
   each((s) => { const { input } = scenarioFor(s); const w = { days: odd[Math.floor(R() * odd.length)], asOf: ['2026-12-01', 'x', '', '2026-02-30', '9999-12-31'][Math.floor(R() * 5)], source: 'synthetic test input' };
-    const r = runAudit({ ...input, claimWindow: w }); for (const f of r.findings) if (f.deadline) { assert.ok(isNum(f.deadline.daysLeft) && f.deadline.daysLeft >= 0); assert.ok(!Number.isNaN(Date.parse(f.deadline.date)), f.deadline.date); } });
+    const r = runAudit({ ...input, claimWindow: w }); for (const f of r.findings) if (f.deadline) { assert.ok(!('daysLeft' in f.deadline), 'no day count is produced'); assert.ok(f.deadline.windowPassed === true || f.deadline.windowPassed === false || f.deadline.windowPassed === null); assert.ok(!Number.isNaN(Date.parse(f.deadline.date)), f.deadline.date); } });
 });
 
 test('PROP-11 money is exactly cents: every finding money figure has at most 2 decimals and the total equals the cent-sum of the claimable parts', () => {

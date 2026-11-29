@@ -16,7 +16,7 @@ test('no US checklist and no stated deadline reach an ES or DE case', () => {
   const us = claimChecklist(mk('US', 'D3'), {});
   assert.equal(us.loaded, true, 'the US case loads a researched checklist, so the negative below is not vacuous');
   const usWindow = statedWindow(mk('US', 'D3'), { asOf: '2026-10-20' });
-  assert.ok(usWindow && Number.isFinite(usWindow.daysLeft), 'and the US case states a window with days left');
+  assert.ok(usWindow && !('daysLeft' in usWindow), 'and the US case states a window, with no day count');
 
   for (const market of ['ES', 'DE', 'IT', 'FR', 'UK']) {
     for (const rule of ['D3', 'D5', 'D9']) {
