@@ -31,7 +31,9 @@ for (const f of readdirSync(dirM).filter((x) => x.endsWith('.mjs')).sort()) { co
 all.sort((a, b) => a.id - b.id);
 const slice = all.slice(Number(lo ?? 0), Number(hi ?? all.length));
 const hot = () => { const c = {}; for (const v of Object.values(st.muts)) if (v.by) { const k = v.by.split(' ')[0]; c[k] = (c[k] ?? 0) + 1; } return c; }; // files that already killed other mutations go first
-const okFiles = (m) => { const h = hot(); return prio(m).filter((f) => st.baseline[f]?.ok).sort((x, y) => (h[y] ?? 0) - (h[x] ?? 0)); };
+// test/f-safety/mutation-runner.test.js (F-M1) re-runs the manifest integrity check inside the mutated copy; that check fails for ANY mutation because the anchor is gone, so it is a false kill and is excluded from the kill set.
+const EXCL = new Set(['test/f-safety/mutation-runner.test.js', 'test/f-safety/mutation-guard.test.js']);
+const okFiles = (m) => { const h = hot(); return prio(m).filter((f) => st.baseline[f]?.ok && !EXCL.has(f)).sort((x, y) => (h[y] ?? 0) - (h[x] ?? 0)); };
 if (files.some((f) => !st.baseline[f])) { console.log('baseline incomplete: run `baseline` first'); process.exit(2); }
 let did = 0, nRun = 0;
 for (const e of slice) {
