@@ -163,9 +163,9 @@ test('UX-11 demo (live): the first thing in the results is not a red warning', {
     const kids = await page.$$eval('#out > *', (k) => k.map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${x.className}`.slice(0, 60)));
     const firstAlarm = kids.findIndex((k) => /t-held|alert/.test(k)); const title = kids.findIndex((k) => /#results-title/.test(k));
     assert.ok(firstAlarm === -1 || firstAlarm > title, 'no red card before the results heading: ' + kids.slice(0, 5).join(' | '));
-    await page.evaluate(() => new Promise((res) => { let last = -1, same = 0; const tick = () => { const y = scrollY; same = y === last ? same + 1 : 0; last = y; same >= 5 ? res() : requestAnimationFrame(tick); }; tick(); })); // smooth scrolling: measure once it has stopped
-    const sy = await page.evaluate(() => { const t = document.querySelector('#results-title').getBoundingClientRect().top; return t; });
-    assert.ok(sy < 900, 'the results heading is near the top of the first screen: ' + sy);
+    // The page scrolls to the heading when it takes focus, so its position in the VIEWPORT proves nothing. Measure how far into the results area the heading sits.
+    const off = await page.evaluate(() => document.querySelector('#results-title').getBoundingClientRect().top - document.querySelector('#out').getBoundingClientRect().top);
+    assert.ok(off < 400, 'nothing tall may come before the results heading inside the results area; it sits ' + Math.round(off) + ' px down');
   });
 });
 
