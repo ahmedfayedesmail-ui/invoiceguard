@@ -25,6 +25,8 @@ export const FORBIDDEN = [
 // Every kind lifts ONLY 'remote URL in code'. fetch, XHR, beacon, WebSocket, imports and every other rule still apply.
 export const URL_EXEMPTIONS = [
   { path: 'src/report/eu-data.js', kind: 'data-only', reason: 'citations for EU rule data (forum posts, help pages), never requested', proof: 'S1.1e' },
+  { path: 'src/data/claim-windows-data.js', kind: 'data-only', reason: 'claim-window rules with their source citations (GENERATED, one export const); read in full by F on feat/sfa-v2-deadlines @1aba3c6', proof: 'S1.1e' },
+  { path: 'src/data/fee-calendar-data.js', kind: 'data-only', reason: 'fee-change calendar with source citations (GENERATED, one export const); read in full by F on feat/sfa-v2-deadlines @1aba3c6', proof: 'S1.1e' },
   { path: 'src/data/report-schemas.js', kind: 'citation-text', reason: 'schema source notes for the methodology page', proof: 'S1.2 (every other rule still applies)' },
   { path: 'src/ingest/value-sets.js', kind: 'citation-text', reason: 'value-set source notes', proof: 'S1.2 (every other rule still applies)' },
   { path: 'src/report/claim-data.js', kind: 'citation-text', reason: 'claim source citations', proof: 'S1.2 (every other rule still applies)' },
