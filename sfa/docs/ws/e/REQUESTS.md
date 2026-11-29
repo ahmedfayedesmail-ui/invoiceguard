@@ -13,3 +13,6 @@ The UI needs these exact names before it can show the second axis:
 - per finding: submitState ("ready" | "blocked") and submitBlockers[] (each with a code and a seller-readable sentence from the engine)
 - per currency in totals.byCurrency: the blocked amount of the claimable money, and the blockers that cause it, so the page can print "claimable X, of which Y is blocked until Z" without adding anything itself.
 Until these exist the page will say submit-readiness is unknown and will not imply claimable money is ready to claim.
+
+## 9. Demo audit fails the bundle's own integrity check (engine/report owners)
+On the synthetic demo, buildBundle refuses: D1 finding 1 cites rows that add to 507.60 but the reversal lines are not cited, and D4 finding 2 states 479.40 against cited rows adding to 507.60. The page shows "Downloads were not built" and lists the issues. This is correct behaviour for the page. Someone must make D1/D4 cite their reversal rows (or fix D4), and the gate must write report.totals.

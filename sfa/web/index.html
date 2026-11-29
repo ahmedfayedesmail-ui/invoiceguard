@@ -25,6 +25,7 @@ header.top{background:#fff;border-bottom:1px solid var(--line)}header .in{displa
 .mut{color:var(--mut)}.small{font-size:var(--t-sm)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);margin:var(--s3) 0}
 .badge{display:inline-flex;align-items:center;gap:var(--s1);border-radius:999px;padding:2px 10px;font-size:var(--t-sm);font-weight:600;line-height:1.5;border:1px solid transparent}
+.checklist{margin-top:var(--s3)}.cl-group{margin:var(--s2) 0;padding:var(--s2) var(--s3);border-left:6px solid var(--line,#999);border-radius:6px}.cl-group h5{margin:0 0 var(--s1);font-size:var(--t-md,1rem)}.cl-group ul{margin:0;padding-left:var(--s4)}.cl-missing{background:var(--bad-bg);border-left-color:var(--bad);font-weight:600}.cl-action{background:var(--warn-bg);border-left-color:var(--warn)}.cl-present{background:var(--ok-bg);border-left-color:var(--ok);font-weight:400}.cl-amazon{border-left-style:dashed;background:var(--rev-bg);border-left-color:var(--rev)}.cl-group .req{margin:0}.blockers{border:2px solid var(--bad);border-radius:6px;padding:var(--s2) var(--s3);margin:var(--s2) 0}
 .b-warn{background:var(--warn-bg);color:var(--warn);border-color:#e6c477}.b-ok{background:var(--ok-bg);color:var(--ok);border-color:#9fd2b5}.b-bad{background:var(--bad-bg);color:var(--bad);border-color:#e6a8a3}.b-rev{background:var(--rev-bg);color:var(--rev);border-color:#b9c6d4}.b-dec{background:var(--dec-bg);color:var(--dec);border-color:#cbb9e6}
 code{background:#eaeef3;padding:1px 5px;border-radius:4px;font-size:.9em}
 button,.btn{font:inherit;min-height:44px;padding:var(--s2) var(--s4);border-radius:var(--r);border:2px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
@@ -105,7 +106,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <p class="mut">A file is checked the moment you add it. If it is the wrong report or damaged, you will be told here, in plain words, before anything runs.</p>
 <div class="slots">
 <div class="card slot req" id="slot-settle"><h3 id="t-settle">Settlement report <span class="badge b-warn tag">Required</span></h3>
-<p>The Flat File V2 settlement report: a tab-delimited text file with one settlement per file. You can add several periods at once.</p>
+<p>The Flat File V2 settlement report: a tab-delimited text file with one settlement per file. You can choose several periods at once. Choosing files again replaces the ones already loaded, so an earlier file is never checked by mistake.</p>
 <p class="unlock">Runs: fee steps (D1), referral rate steps (D5), same-day changes (D2), odd lines (D7, D8).</p>
 <details class="how"><summary>Which file is this?</summary><p class="small">Amazon removed the old flat file and XML settlement reports on 2026-11-11. Those are rejected here. If you save the file from a spreadsheet, columns can change; use it exactly as downloaded.</p></details>
 <div class="drop" id="drop-settle"><input type="file" id="settle" multiple accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values" aria-labelledby="t-settle"><p class="small mut" style="margin:var(--s2) 0 0">Choose files, or drop them here.</p></div>

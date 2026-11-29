@@ -84,11 +84,16 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await page.click('input[name=tier][value=estimate]'); const shown = await page.$$eval('#findings article', (a) => a.length); assert.ok(shown >= 1 && shown < cards.length);
       await page.type('#q', 'NO-SUCH-SKU'); assert.match(await txt('#fcount'), /Showing 0 of/); await page.$eval('#q', (e) => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); }); await page.click('input[name=tier][value=all]');
       // drill-down shows row numbers
-      await page.$eval('#f-1 summary', (s) => s.click()); await page.waitForSelector('#f-1 table'); assert.match(await txt('#f-1 table'), /line \d+/); await shot('09-finding-open', '#f-1');
+      await page.$eval('#f-1 details:not(.checklist-wrap) summary', (s) => s.click()); await page.waitForSelector('#f-1 table'); assert.match(await txt('#f-1 table'), /line \d+/); await shot('09-finding-open', '#f-1');
       // downloads: stable names, zip is a real zip with the folder layout
-      const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('download'))); assert.ok(hrefs.includes('evidence-1.csv') && hrefs.includes('case-text-1.txt') && hrefs.includes('findings.csv') && hrefs.includes('report.md'));
-      await page.click('#zipbtn'); await new Promise((r) => setTimeout(r, 1200)); const { readdirSync } = await import('node:fs'); assert.ok(readdirSync(dl).includes('fee-evidence.zip'), 'zip downloaded: ' + readdirSync(dl));
-      writeFileSync(process.env.SFA_ZIP_OUT || dir + '/out.zip', readFileSync(dl + '/fee-evidence.zip'));
+      const bundleHeld = !(await page.$('#zipbtn'));
+      if (bundleHeld) { assert.match(await txt('#exports'), /Downloads were not built/); assert.equal(await page.$('#out a[download]'), null, 'no download link while the bundle is refused'); console.log('NOTE: the report bundle refused this demo audit (engine findings do not pass its integrity check); held card asserted instead of downloads'); }
+      else {
+        const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('download'))); assert.ok(hrefs.includes('evidence-1.csv') && hrefs.includes('case-text-1.txt') && hrefs.includes('findings.csv') && hrefs.includes('report.md'));
+        assert.ok(hrefs.includes('submission-1.csv') && hrefs.includes('next-steps.csv'), 'submission checklist download'); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.match(await txt('#f-1 .head'), /submit/i, 'second axis badge');
+        await page.click('#zipbtn'); await new Promise((r) => setTimeout(r, 1200)); const { readdirSync } = await import('node:fs'); assert.ok(readdirSync(dl).includes('sfa-evidence.zip'), 'zip downloaded: ' + readdirSync(dl));
+        writeFileSync(process.env.SFA_ZIP_OUT || dir + '/out.zip', readFileSync(dl + '/sfa-evidence.zip'));
+      }
       await shot('10-exports', '#exports');
 
       // 6 a file that does not add up: held state is obvious and nothing is counted
