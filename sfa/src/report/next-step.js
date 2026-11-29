@@ -35,8 +35,8 @@ const ACTIONS = {
   },
   D6: {
     claimType: 'Surcharge correction',
-    action: 'Compare the surcharge lines with the rate and start date you entered, and ask Seller Support to explain or correct the difference.',
-    needs: 'the surcharge lines, the FBA fee lines they are based on, and the source of the rate you entered',
+    action: 'Compare what you were charged with and without the surcharge against the rate and start date you entered, and ask Seller Support to explain or correct the difference. We do not know whether Amazon shows the surcharge as its own settlement line or inside the fulfilment fee line, so check both.',
+    needs: 'the fulfilment fee lines for the period, any separate surcharge line you find, and the source of the rate you entered',
   },
   D7: {
     claimType: 'Line classification question',
