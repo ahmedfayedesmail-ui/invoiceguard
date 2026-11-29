@@ -175,3 +175,11 @@ Basis column: "definition text" means a source gives a definition (still communi
 8. **The surcharge line (D6) matches by a seller-supplied pattern.** No description string for the fuel and logistics surcharge exists in any source read.
 
 Suggested fix, for the engine owner (not made here): replace the `/^fba/` pattern and `/perunit/` test with an explicit allow-list of the four fulfillment strings, keyed on (amount-type, amount-description); send every other FBA-prefixed value to its own class (storage, inbound, returns, reimbursement credit) or to unclassified with `HELD_UNKNOWN_VALUE`.
+
+## EU check, 2026-11-29 (ES, DE and EU generally)
+
+Result: Amazon publishes no list of settlement description values for any EU store. We hold no observed EU fee spelling. Searched: Amazon SP-API settlement report page (https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement, and its de_DE page), the SP-API changelog, Seller Central date range report help (US G200989190, EU pay.amazon.eu/help/202121460), Spanish and German queries for the fuel and logistics surcharge and the settlement description, and the EU rate card PDFs. None carries a value list.
+
+What Amazon's SP-API page does say (excerpt): amount-type and amount-description "contain the type of charge or fee you have incurred"; amounts are shown "in local currency formats (for example, 95,00 for EU instead of 95.00)". So an EU file can carry a decimal comma. The parser must not read "95,00" as 9500 or as an error.
+
+The EU surcharge staff posts (UK https://sellercentral.amazon.co.uk/seller-forums/discussions/t/7273b612-67c1-44db-bfba-24eb6f3a46d9, 2026-10-19; DE https://sellercentral.amazon.de/seller-forums/discussions/t/469a94fe-735d-4dee-8cd8-e6be7d15e35c) give the rate and the base. Neither says how the line appears in a settlement report.
