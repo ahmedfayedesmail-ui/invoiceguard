@@ -1,29 +1,69 @@
-// Mutation runner. Loads every manifest in tools/mutations/, orders by id, applies each mutation to a temporary copy of sfa/,
-// and requires the non-browser tests to fail. An anchor not found exactly once is an ERROR and counts as a survivor.
-// Usage: node tools/mutate.mjs [lo hi]     (range over ids)
-import { cpSync, readFileSync, writeFileSync, rmSync, mkdtempSync, readdirSync } from 'node:fs';
+// Mutation runner (owner: workstream F). Loads every manifest in tools/mutations/ (or SFA_MUTATIONS_DIR), orders by id, applies each mutation
+// to a temporary copy of sfa/, and requires the non-browser tests to fail.
+// Integrity rules, all checked BEFORE any test runs, every problem listed, any problem exits 1:
+//   - every entry is { id: integer, m: [name, file, anchor, replacement] } with non-empty strings; ids are unique
+//   - the target file exists inside sfa/ and the anchor occurs EXACTLY ONCE in it (zero = the code moved, many = ambiguous)
+//   - the replacement differs from the anchor (an identical replacement is a silent no-op)
+//   - the mutated file still parses (a mutation that only breaks the syntax is not proof of a guard)
+//   - at least one mutation is loaded, and the unmutated copy passes the same tests (otherwise every mutation would look caught)
+// A mutation counts as caught only when the mutated run exits non-zero with at least one failing test.
+// Usage: node tools/mutate.mjs [lo hi]   (range over the sorted list)   |   node tools/mutate.mjs --check   (integrity checks only, fast)
+import { cpSync, readFileSync, writeFileSync, rmSync, mkdtempSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { resolve, relative, isAbsolute } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { findTests } from './lib/find-tests.mjs';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const dirM = new URL('./mutations/', import.meta.url);
+const dirM = process.env.SFA_MUTATIONS_DIR ? new URL('file://' + resolve(process.env.SFA_MUTATIONS_DIR) + '/') : new URL('./mutations/', import.meta.url);
+const args = process.argv.slice(2); const checkOnly = args.includes('--check'); const nums = args.filter((a) => /^\d+$/.test(a)).map(Number);
+const problems = [];
+const bad = (m) => problems.push(m);
 const all = [];
-for (const f of readdirSync(dirM).filter((x) => x.endsWith('.mjs')).sort()) { const { default: list } = await import(new URL(f, dirM)); for (const e of list) all.push({ ...e, manifest: f }); }
+for (const f of readdirSync(dirM).filter((x) => x.endsWith('.mjs')).sort()) {
+  let list; try { ({ default: list } = await import(new URL(f, dirM))); } catch (e) { bad(`${f}: manifest does not load (${String(e.message).slice(0, 120)})`); continue; }
+  if (!Array.isArray(list)) { bad(`${f}: default export is not an array`); continue; }
+  for (const e of list) all.push({ ...e, manifest: f });
+}
 all.sort((a, b) => a.id - b.id);
-const ids = new Set(); for (const e of all) { if (ids.has(e.id)) { console.log(`ERROR duplicate mutation id ${e.id}`); process.exit(1); } ids.add(e.id); }
-const M = all.map((e) => e.m);
-let survived = 0; const [lo, hi] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? M.length)];
-for (const [name, file, from, to] of M.slice(lo, hi)) {
-  const dir = mkdtempSync(tmpdir() + '/sfa-mut-'); cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git/.test(s) });
-  const p = dir + '/' + file; const src = readFileSync(p, 'utf8'); const n = src.split(from).length - 1;
-  if (n !== 1) { console.log(`ERROR  ${name}: pattern found ${n} times`); survived++; rmSync(dir, { recursive: true, force: true }); continue; }
-  writeFileSync(p, src.replace(from, () => to));
-  const tests = findTests(dir, { browser: false });
-  const r = spawnSync('node', ['--test', '--no-warnings', ...tests], { cwd: dir, encoding: 'utf8' });
-  const failed = (r.stdout.match(/^# fail (\d+)/m) || [])[1];
-  const caught = r.status !== 0; if (!caught) survived++;
-  console.log(`${caught ? 'caught  ' : 'SURVIVED'} ${name} (${failed ?? '?'} test(s) failed)`);
+const seen = new Set();
+for (const e of all) {
+  const tag = `${e.manifest} id ${e.id}`;
+  if (!Number.isInteger(e.id) || e.id < 0) { bad(`${tag}: id is not a non-negative integer`); continue; }
+  if (seen.has(e.id)) bad(`${tag}: duplicate mutation id`); seen.add(e.id);
+  if (!Array.isArray(e.m) || e.m.length !== 4 || e.m.some((x) => typeof x !== 'string')) { bad(`${tag}: m must be [name, file, anchor, replacement] of strings`); continue; }
+  const [name, file, from, to] = e.m;
+  if (!name.trim() || !from) { bad(`${tag}: empty name or anchor`); continue; }
+  if (isAbsolute(file) || relative(ROOT, resolve(ROOT, file)).startsWith('..')) { bad(`${tag} (${name}): file path leaves sfa/: ${file}`); continue; }
+  const p = resolve(ROOT, file);
+  if (!existsSync(p)) { bad(`${tag} (${name}): target file not found: ${file}`); continue; }
+  const src = readFileSync(p, 'utf8'); const n = src.split(from).length - 1;
+  if (n !== 1) { bad(`${tag} (${name}): anchor found ${n} times in ${file}, must be exactly 1`); continue; }
+  if (from === to) { bad(`${tag} (${name}): replacement equals the anchor, the mutation does nothing`); continue; }
+  e.src = src;
+  const tmp = mkdtempSync(tmpdir() + '/sfa-mut-parse-'); const tf = tmp + '/m.mjs'; writeFileSync(tf, src.replace(from, () => to)); // always .mjs: node --check on a .js file with import/export silently passes broken syntax (module auto-detection)
+  const chk = spawnSync('node', ['--check', tf], { encoding: 'utf8' }); rmSync(tmp, { recursive: true, force: true });
+  if (chk.status !== 0 && !/\.html$/.test(file)) bad(`${tag} (${name}): the mutated file does not parse, so it proves nothing`);
+}
+if (!all.length) bad('no mutations loaded: an empty manifest set must not look green');
+if (problems.length) { for (const p of problems) console.log('ERROR  ' + p); console.log(`\n${problems.length} mutation integrity problem(s). Fix the manifests before running mutations.`); process.exit(1); }
+console.log(`Integrity OK: ${all.length} mutations, every anchor found exactly once, every replacement differs, every mutated file parses.`);
+if (checkOnly) process.exit(0);
+
+const run = (dir) => spawnSync('node', ['--test', '--no-warnings', ...findTests(dir, { browser: false })], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28 });
+const copy = () => { const dir = mkdtempSync(tmpdir() + '/sfa-mut-'); cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git/.test(s) }); return dir; };
+{ const dir = copy(); const r = run(dir); rmSync(dir, { recursive: true, force: true });
+  const n = Number((r.stdout.match(/^# tests (\d+)/m) || [])[1] ?? 0);
+  if (r.status !== 0 || !n) { console.log(`ERROR  the unmutated code does not pass the tests (exit ${r.status}, ${n} tests). Every mutation would look caught. Fix the suite first.`); process.exit(1); }
+  console.log(`Baseline OK: ${n} tests pass on unmutated code.`); }
+
+let survived = 0; const [lo, hi] = [nums[0] ?? 0, nums[1] ?? all.length]; const slice = all.slice(lo, hi);
+for (const e of slice) {
+  const [name, file, from, to] = e.m; const dir = copy(); const p = dir + '/' + file;
+  writeFileSync(p, e.src.replace(from, () => to));
+  const r = run(dir); const failed = Number((r.stdout.match(/^# fail (\d+)/m) || [])[1] ?? 0);
+  const caught = r.status !== 0 && failed > 0; if (!caught) survived++;
+  console.log(`${caught ? 'caught  ' : 'SURVIVED'} #${e.id} ${name} (${failed} test(s) failed)`);
   rmSync(dir, { recursive: true, force: true });
 }
-console.log(`\n${Math.min(hi, M.length) - lo - survived} of ${Math.min(hi, M.length) - lo} mutations caught in this range.`); process.exit(survived ? 1 : 0);
+console.log(`\n${slice.length - survived} of ${slice.length} mutations caught in this range.`); process.exit(survived || !slice.length ? 1 : 0);
