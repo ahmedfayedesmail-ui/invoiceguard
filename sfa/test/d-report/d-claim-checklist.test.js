@@ -316,3 +316,18 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
   const none = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'XX' }));
   assert.equal(none.windowOnly, null);
 });
+
+test('a ready figure in a store with no confirmed deadline says so in the same block; the US one does not', () => {
+  const sent = /Ready to raise, but Amazon's published policy for your store states no deadline that we could find, and one may exist, so act promptly\./;
+  for (const m of ['ES', 'DE']) {
+    const f = finding({ marketplace: m });
+    const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
+    const head = md.split('\n').find((l) => /^- EUR: .*ready to raise with Amazon/.test(l));
+    assert.ok(head, `${m}: no ready headline`);
+    const at = md.indexOf(head);
+    assert.match(md.slice(at, at + 900), sent, `${m}: the ready figure is not followed by the deadline sentence`);
+    assert.match(caseText({ ok: true, findings: [f] }, { ...f, filingState: 'ready', deadlineUnconfirmed: true }, null, { rank: 1 }), sent);
+  }
+  const us = finding({ marketplace: 'US', reasons: [] });
+  assert.ok(!sent.test(reportMarkdown({ ok: true, findings: [us], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {})), 'a US finding carries the 90-day window, not this sentence');
+});

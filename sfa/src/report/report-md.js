@@ -14,6 +14,7 @@ import { limitsFor, limitLine } from './limits.js';
 import { referralStatement } from './referral.js';
 import { coverageLines } from './coverage.js';
 import { partialInfo } from './partial.js';
+import { READY_NO_DEADLINE } from './claim-form.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
@@ -88,6 +89,9 @@ export function reportMarkdown(report, opts = {}) {
     else if (parts.length === 1 && (hd.count || hd.minor)) L.push(`- ${cur}: ${formatMinor(hd.minor, cur)} found in ${hd.count} finding(s), and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
     else if (parts.length === 1) L.push(`- ${cur}: ${formatMinor(nr.minor, cur)} found in ${nr.count} finding(s). We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
     else L.push(`- ${cur}: ${formatMinor(cl.minor, cur)} found in ${cl.count} finding(s). Of that: ${parts.join('; ')}. ${notClaimed}`);
+    // A ready figure whose store states no deadline says so in the same block, so it does not read as having time.
+    const noDl = findings.filter((f) => f.filingState === 'ready' && f.deadlineUnconfirmed && String(f.currency ?? '').toUpperCase() === cur).length;
+    if (noDl) L.push(`- ${cur}: ${noDl} of the ready finding(s): ${READY_NO_DEADLINE}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }

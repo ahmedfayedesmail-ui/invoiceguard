@@ -50,10 +50,12 @@ export const NOT_STATED = 'The claim requirements for this finding are not state
 // wall), so no deadline and no list of what to attach is stated, and no US figure is carried over. Never write that Amazon
 // states no deadline: only that we could not find one and could not read the page that would state it.
 export const EU_FORM_RULES = FORM_RULES;
-const NO_DEADLINE = 'Amazon\'s published policy for your store does not state a deadline that we could find, and we could not read Amazon\'s help pages for it from here. Confirm the deadline in Seller Central before you rely on it.';
+export const NO_DEADLINE = 'Amazon\'s published policy for your store does not state a deadline that we could find, and we could not read Amazon\'s help pages for it from here. Confirm the deadline in Seller Central before you rely on it.';
 const POLICY_ES = 'Amazon\'s FBA item package dimensions certification policy (a PDF, effective 5 May 2026, covering the UK, FR, IT and ES stores)';
 const POLICY_DE = 'Amazon\'s German FBA item package dimensions certification policy, which applies to sellers with a registered business address in Germany';
 
+/** Said in the same breath as a ready figure when the window is the unconfirmed one: a ready claim must not read as having time. */
+export const READY_NO_DEADLINE = 'Ready to raise, but Amazon\'s published policy for your store states no deadline that we could find, and one may exist, so act promptly.';
 export const ES_FORM_PACK = {
   id: 'es-dimensions-certification-policy',
   title: 'FBA item package dimensions: appeal Amazon\'s measurement (Amazon.es)',
@@ -61,7 +63,7 @@ export const ES_FORM_PACK = {
   window: NO_DEADLINE,
   required: [], requiredProducedBy: [], recommended: [], recommendedProducedBy: [], rejection: [], checkYourself: [],
   amazonDecides: [],
-  sources: ['Amazon\'s FBA item package dimensions certification policy (PDF, effective 5 May 2026), as found by the research; the Spanish help pages could not be read'],
+  sources: ['Amazon\'s FBA item package dimensions certification policy (PDF, effective 5 May 2026, https://m.media-amazon.com/images/G/02/MP/phase-3policy.pdf), as found by the research; the Spanish help pages could not be read'],
   confidence: 'The route comes from the policy document. The help pages that would state a deadline could not be read.',
   unverified: ['A deadline and what to attach were not found.'],
 };
@@ -73,7 +75,7 @@ export const DE_FORM_PACK = {
   window: NO_DEADLINE,
   required: [], requiredProducedBy: [], recommended: [], recommendedProducedBy: [], rejection: [], checkYourself: [],
   amazonDecides: [],
-  sources: ['Amazon\'s German FBA item package dimensions certification policy and the FBA item package dimensions certification policy covering the UK, FR, IT and ES stores, as found by the research; the German help pages could not be read'],
+  sources: ['Amazon\'s German FBA item package dimensions certification policy (PDF, undated, https://m.media-amazon.com/images/G/02/MP/DE_final.pdf) and the FBA item package dimensions certification policy covering the UK, FR, IT and ES stores (PDF, https://m.media-amazon.com/images/G/02/MP/phase-3policy.pdf), as found by the research; the German help pages could not be read'],
   confidence: 'The route comes from the policy documents. Which one applies to an account, and any deadline, could not be confirmed.',
   unverified: ['Which policy applies to this account, a deadline and what to attach were not found.'],
 };

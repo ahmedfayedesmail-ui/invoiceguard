@@ -10,6 +10,7 @@
 import { marketplaceOf } from './marketplace.js';
 import { reasonCodesOf, claimStateOf } from './state.js';
 import { claimChecklist } from './claim-checklist.js';
+import { NO_DEADLINE } from './claim-form.js';
 
 const cur = (f) => String(f?.currency ?? '').toUpperCase();
 
@@ -34,8 +35,10 @@ export function withFilingAxis(f) {
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
   if (held.length) return { ...rest, filingState: 'held', filingBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
-  const routeStated = claimChecklist(rest, { marketplace: rest.marketplace }).loaded;
-  return { ...rest, filingState: routeStated ? 'ready' : 'no_route_stated', filingBlockers: [] };
+  const cl = claimChecklist(rest, { marketplace: rest.marketplace });
+  if (!cl.loaded) return { ...rest, filingState: 'no_route_stated', filingBlockers: [] };
+  // The route is stated but the store's deadline is not: the ready figure carries that in the same sentence.
+  return { ...rest, filingState: 'ready', filingBlockers: [], deadlineUnconfirmed: cl.window === NO_DEADLINE };
 }
 
 export function exportView(report, book) {
