@@ -22,7 +22,7 @@ const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes yo
 
 export const EU_FEE_NAMES = 'Amazon does not publish the fee names for your store, and this tool has not yet seen a real file from it. Amazon publishes no list of the description values used in settlement files for any European store, so this tool knows no European fee spelling. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
-  report = exportView(report, opts.book);
+  report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const L = [];
   const tool = opts.tool ?? 'Settlement Fee Auditor';
   const version = opts.version ? ` ${opts.version}` : '';
@@ -82,16 +82,18 @@ export function reportMarkdown(report, opts = {}) {
     const heldCodes = Object.keys(b.claimable?.heldBy ?? {});
     const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';
     const cl = b.claimable;
-    const rd = cl.ready ?? { minor: 0, count: 0 }; const hd = cl.held ?? { minor: 0, count: 0 }; const nr = cl.noRoute ?? cl;
+    const rd = cl.ready ?? { minor: 0, count: 0 }; const hd = cl.held ?? { minor: 0, count: 0 }; const nr = cl.noRoute ?? cl; const pw = cl.pastWindow ?? { minor: 0, count: 0 };
     const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
     // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
     const parts = [];
     if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count})`);
     if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
+    if (pw.count || pw.minor) parts.push(`${formatMinor(pw.minor, cur)} that is past the window you entered, so it cannot be claimed now on that window (${pw.count})`);
     if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
     if (!cl.count && !cl.minor) L.push(`- ${cur}: nothing claimable. ${notClaimed}`);
     else if (parts.length === 1 && (rd.count || rd.minor)) L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${notClaimed}`);
     else if (parts.length === 1 && (hd.count || hd.minor)) L.push(`- ${cur}: ${formatMinor(hd.minor, cur)} found in ${hd.count} finding(s), and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
+    else if (parts.length === 1 && (pw.count || pw.minor)) L.push(`- ${cur}: ${formatMinor(pw.minor, cur)} found in ${pw.count} finding(s), and none of it can be claimed now: the window you entered has passed. ${notClaimed}`);
     else if (parts.length === 1) L.push(`- ${cur}: ${formatMinor(nr.minor, cur)} found in ${nr.count} finding(s). We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
     else L.push(`- ${cur}: ${formatMinor(cl.minor, cur)} found in ${cl.count} finding(s). Of that: ${parts.join('; ')}. ${notClaimed}`);
     // A ready figure whose store states no deadline says so in the same block, so it does not read as having time.
@@ -105,7 +107,6 @@ export function reportMarkdown(report, opts = {}) {
   for (const x of resolved.excluded) {
     L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
   }
-  if (opts.totalsSource) L.push(`- Totals source: ${opts.totalsSource}`);
   L.push('');
 
   const ruleSet = [...new Set(findings.map((f) => f?.rule))];

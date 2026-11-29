@@ -26,7 +26,7 @@ const moneyCell = (value, currency) => {
 };
 
 export function findingsCsv(report, opts = {}) {
-  report = exportView(report, opts.book);
+  report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const findings = Array.isArray(report?.findings) ? report.findings : [];
   const resolved = opts.totals ?? resolveTotals(report ?? {});
   const dq = (report?.dataQuality ?? []).join(' | ') || 'no data-quality problems detected (this does not mean the file is complete)';
@@ -96,11 +96,11 @@ export function findingsCsv(report, opts = {}) {
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
-      if (bucket === 'claimable' && b.claimable.ready && b.claimable.held && b.claimable.noRoute) {
+      if (bucket === 'claimable' && b.claimable.ready && b.claimable.held && b.claimable.noRoute && b.claimable.pastWindow) {
         // ready, held and no-route are three separate figures; none is added into another.
-        for (const [part, label] of [['ready', 'ready to raise with Amazon now'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready']]) {
+        for (const [part, label] of [['ready', 'ready to raise with Amazon now'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready'], ['pastWindow', 'past the window you entered; not added to ready']]) {
           const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
-          r.finding_id = `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
+          r.finding_id = `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part === 'pastWindow' ? 'PAST_WINDOW' : part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
           r[col] = formatMinor(b.claimable[part].minor, cur);
           r.title = `Total ${label} in ${cur} (${b.claimable[part].count} finding(s))${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
           r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';

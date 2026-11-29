@@ -83,6 +83,8 @@ export function caseText(report, finding, book, opts = {}) {
   else if (fil === 'held') {
     const codes = filingBlockerCodes(finding);
     t.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what is ready to raise with Amazon.`);
+  } else if (fil === 'past_window') {
+    t.push(`Filing state: the window you entered has passed${finding.deadline?.date ? ` (it ended ${clean(finding.deadline.date, 20)})` : ''}, so this money cannot be claimed now on that window. This amount is not part of what is ready to raise with Amazon.`);
   } else if (fil === 'no_route_stated') t.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what is ready to raise with Amazon.');
   if (reasons.length) t.push(`Reason codes: ${clean(reasonText(reasons), 600)}`);
   if (finding.sku) t.push(`SKU: ${skuText(finding.sku, rank)}`);

@@ -10,7 +10,8 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   const base = fixture({}); const sources = base.sources;
   // The report sets the submit axis itself from the holds it knows. Make one claimable finding held (a gate reason in the HELD_ family) and the rest ready, so the blocked checks really run.
   let done = false;
-  const report = { ...base.report, findings: base.report.findings.map((f) => {
+  // The fixture's seller-entered window ended before GEN_AT; this test is about ready and held, so drop it. d-past-window covers the expired state.
+  const report = { ...base.report, findings: base.report.findings.map(({ deadline: _d, ...f }) => {
     if (claimStateOf(f) !== 'claimable' || typeof f.money !== 'number') return f;
     if (!done) { done = true; return { ...f, reasons: [...(f.reasons ?? []), { code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] }; }
     return f;
