@@ -12,10 +12,10 @@ import { plural } from './plural.js';
 export const PARTS = [
   { key: 'ready', label: 'Has a stated claim route', cls: 't-confirmed', meaning: 'Your file shows an amount you can ask Amazon about. Amazon decides.' },
   { key: 'held', label: 'Held', cls: 't-blockedc', meaning: 'We can route it, but the claim needs something your file does not carry. Fetch that first. Each finding says what.' },
-  { key: 'noRoute', label: 'No route found', cls: 't-needs_review', meaning: 'The money looks wrong but we could not find a documented claim route for this rule and store. You can still ask Amazon. We cannot tell you the route.' },
+  { key: 'noRoute', label: 'No claim route stated', cls: 't-needs_review', meaning: 'The money looks wrong but no claim route is stated for this rule and store here. You can still ask Amazon. We cannot tell you the route.' },
   { key: 'pastWindow', label: 'Past your window', cls: 't-held', meaning: 'An amount in your file, but the claim window you entered has passed.' },
 ];
-export const STATE_LABEL = { ready: 'Has a stated claim route', held: 'Held', no_route_stated: 'No route found', past_window: 'Past your window' };
+export const STATE_LABEL = { ready: 'Has a stated claim route', held: 'Held', past_window: 'Past your window' };
 const isCell = (c) => Number.isSafeInteger(c?.minor);
 
 /** summaryOf(report).byCurrency -> { CUR: { ready, held, noRoute, pastWindow } } as cells. summaryOf lists non-empty parts only, so a key it does not list is a part with no findings. */

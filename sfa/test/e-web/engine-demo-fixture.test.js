@@ -70,3 +70,31 @@ for (const planted of [false, true]) test(`engine demo report fixture (${planted
     if (planted) { assert.ok(all.includes('2026-11-07'), 'the window end date is shown'); }
   } finally { await browser.close(); server.close(); }
 });
+
+// Unverified store (ES, DE): the report holds no verified claim route, so the page must show the report's route label and offer no case text, no submission file and no "ask Seller Support" sentence.
+for (const market of ['ES', 'DE']) test(`engine demo report fixture, ${market} store (no verified route): route label from the report, no case-text or submission link, no filing sentence of ours`, { timeout: 120000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
+  const puppeteer = (await import('puppeteer-core')).default;
+  const rep = JSON.parse(JSON.stringify(FIXTURE)); for (const f of rep.findings) f.marketplace = market;
+  const view = exportView(rep, null, { generatedAt: new Date().toISOString() });
+  assert.ok(view.findings.every((f) => f.routeStatus !== 'loaded'), 'the report layer holds no route for ' + market);
+  const server = createServer((req, res) => { const p = new URL(req.url, 'http://x').pathname; const f = p === '/' ? 'web/index.html' : p.slice(1); if (!/^(web|src|gen)\//.test(f)) { res.writeHead(404); return res.end(); } try { res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'text/javascript' }); res.end(readFileSync(ROOT + f)); } catch { res.writeHead(404); res.end(); } });
+  await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
+  const dir = mkdtempSync(tmpdir() + '/sfa-mk-');
+  const W = `self.onmessage = (e) => { const m = e.data; if (m && m.type === 'run') self.postMessage({ type: 'result', id: m.id, report: ${JSON.stringify(rep)} }); }; self.postMessage({ type: 'ready' });`;
+  try {
+    const page = await browser.newPage(); await page.setRequestInterception(true);
+    page.on('request', (rq) => { if (new URL(rq.url()).pathname === '/web/worker/audit.worker.js') rq.respond({ status: 200, contentType: 'text/javascript', body: W }); else rq.continue(); });
+    await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
+    const p = `${dir}/s.txt`; writeFileSync(p, readFileSync(FX + 'submit-states-settlement.txt'));
+    await (await page.$('#settle')).uploadFile(p); await page.waitForSelector('#list-settle li'); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 30000 });
+    await page.click('#run'); await page.waitForSelector('#results-title', { timeout: 30000 });
+    const links = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('download')));
+    assert.ok(!links.some((n) => /^case-text-|^submission-/.test(n)), 'no case-text or submission link for ' + market + ': ' + links.join(','));
+    const all = await page.$eval('#out', (e) => e.textContent);
+    assert.ok(!/attach the case text|ask Seller Support (how|why)/i.test(all), 'no page-written filing sentence for an unverified store');
+    const cards = await page.$$eval('article.finding', (a) => a.map((c) => ({ rt: c.querySelector('.route-label')?.textContent ?? null, data: c.querySelector('.route-label')?.getAttribute('data-route') ?? null, filing: c.querySelector('[data-filing]')?.getAttribute('data-filing') ?? null })));
+    assert.equal(cards.length, view.findings.length);
+    cards.forEach((c, i) => { assert.equal(c.rt, view.findings[i].routeLabel, 'the report\'s route label, verbatim'); assert.notEqual(c.data, 'loaded'); assert.ok(c.filing !== 'ready' && c.filing !== 'held', 'no route-bearing badge for ' + market); });
+  } finally { await browser.close(); server.close(); }
+});

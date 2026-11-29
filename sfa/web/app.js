@@ -303,7 +303,7 @@ function findingCard(f, n, report, settlements) {
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
   const cl = checklistEl(f, n, BOOK);
   return el('article', { class: 'card finding t-' + t, id: 'f-' + n, tabindex: '-1', 'aria-labelledby': 'ft-' + n },
-    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
+    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? (typeof f.filingState === 'string' ? null : submitBadge(f)), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f), routeLabelEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
@@ -311,7 +311,7 @@ function findingCard(f, n, report, settlements) {
     f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
-    filingBadge(f) ? filingBlockersEl(f) : blockerList(f),
+    typeof f.filingState === 'string' ? filingBlockersEl(f) : blockerList(f),
     el('div', { class: 'next-block' }, el('p', { class: 'next' }, el('b', {}, 'Next step: '), ns.action), ns.claimType ? el('p', { class: 'small' }, el('b', {}, 'What to ask for: '), ns.claimType) : null,
       ns.attach.length ? el('p', { class: 'small' }, el('b', {}, 'Attach: '), ns.attach.join('; ')) : null, el('p', { class: 'small timing' }, el('b', {}, 'Timing: '), ns.deadlineText),
       ns.blockers.length ? el('div', { class: 'small' }, el('b', {}, 'Before sending, note:'), el('ul', {}, ns.blockers.map((b) => el('li', {}, b)))) : null),
