@@ -642,5 +642,25 @@
    "checked": "category names only",
    "unmatched": 0
   }
+ ],
+ "leads": [
+  {
+   "topic": "US itemised FBA fee error window (D1, 90 days)",
+   "status": "lead_only_not_confirmed",
+   "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/ce0bea71-dd81-4a08-808a-893ecc1572dd",
+   "quote": "Requests must be submitted within 90 days of the disputed charge.",
+   "author": "forum author label Roberto_Amazon (unauthenticated label)",
+   "postDate": "relative only ('8 months ago' on 2026-11-29)",
+   "caveats": [
+    "covers fulfilment, returns and storage fees, not only weight or dimension errors",
+    "undated forum post, not the help page GL7U4JFSDXUTQAJ, which could not be read",
+    "decision (Main, 2026-11-29): do not lift the window; engine keeps 'Deadline not confirmed'"
+   ]
+  },
+  {
+   "topic": "US return claim wait of 15 business days",
+   "status": "unverified",
+   "note": "phrase not found in cited posts d95b0e44 or 7dc3a61b on 2026-11-29; pack note marked unverified; nothing in the engine depends on it"
+  }
  ]
 }
