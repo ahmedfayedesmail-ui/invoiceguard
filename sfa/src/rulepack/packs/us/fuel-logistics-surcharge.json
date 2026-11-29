@@ -30,7 +30,7 @@
   },
   "notes": [
     "Amazon calls the surcharge temporary and says it keeps reviewing it. The 2026-11-05 letter says it \"remains unchanged\"; expiresOn is set to the day before the 2027-01-15 fee changes so a new review is forced.",
-    "The earlier 3.5% versus 4.1% conflict: 3.5% is the only figure found on an Amazon page. No Amazon source for 4.1% was found.",
+    "The earlier 3.5% versus 4.1% conflict: 3.5% is the only figure found on an Amazon page. No Amazon source for 4.1% was found (an absence claim: not finding one does not prove none exists). The 3.5% for FBA US rests on one forum post.",
     "Canada uses the same 3.5% per the same post title; a separate amazon.ca pack was not built because no Canadian fee tables were read.",
     "Reconfirmed: Amazon forum post 2026-07-07 says the 3.5% fuel and logistics-related surcharge applies on top of holiday peak fulfillment fees (peak 2026-10-15 to 2027-01-14, averaging +0.32 USD per unit over non-peak). The Amazon Supply Chain Services MCF rate card dated 2026-10-15 also states 3.5% on MCF fulfillment fees."
   ],

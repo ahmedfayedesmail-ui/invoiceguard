@@ -17,7 +17,7 @@
   "validFrom": "2026-01-15",
   "validTo": null,
   "expiresOn": "2027-02-28",
-  "confidence": "medium: top two bands verified twice; lower six bands single-source (staff forum post)",
+  "confidence": "medium: top two bands verified once (forum post), help page unreadable; lower six bands single-source (staff forum post)",
   "rateTable": {
     "unit": "USD per cubic foot per month (unit minimum where stated)",
     "ageDays": [
