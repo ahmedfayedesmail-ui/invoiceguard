@@ -50,7 +50,11 @@ if (problems.length) { for (const p of problems) console.log('ERROR  ' + p); con
 console.log(`Integrity OK: ${all.length} mutations, every anchor found exactly once, every replacement differs, every mutated file parses.`);
 if (checkOnly) process.exit(0);
 
-const run = (dir) => spawnSync('node', ['--test', '--no-warnings', ...findTests(dir, { browser: false })], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28 });
+// Files that cannot tell a mutation from a broken tree and are excluded from the KILL set, in the baseline and in every mutated run:
+//  - test/f-safety/mutation-runner.test.js (F-M1) re-runs the manifest integrity check inside the mutated copy; the mutated anchor is gone there, so it fails for EVERY mutation (false kill, found by QA). The integrity check runs once, outside the copy, as the first gate stage.
+//  - test/h-deadlines/data-sync.test.js reads docs outside sfa/, which an isolated copy does not have.
+const NEVER_KILL = ['test/f-safety/mutation-runner.test.js', 'test/h-deadlines/data-sync.test.js'];
+const run = (dir) => { const prev = process.env.SFA_TEST_EXCLUDE; process.env.SFA_TEST_EXCLUDE = [...NEVER_KILL, ...(prev ? prev.split(',') : [])].join(','); try { return spawnSync('node', ['--test', '--no-warnings', ...findTests(dir, { browser: false })], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28 }); } finally { if (prev === undefined) delete process.env.SFA_TEST_EXCLUDE; else process.env.SFA_TEST_EXCLUDE = prev; } };
 const copy = () => { const dir = mkdtempSync(tmpdir() + '/sfa-mut-'); cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git/.test(s) }); return dir; };
 { const dir = copy(); const r = run(dir); rmSync(dir, { recursive: true, force: true });
   const n = Number((r.stdout.match(/^# tests (\d+)/m) || [])[1] ?? 0);
