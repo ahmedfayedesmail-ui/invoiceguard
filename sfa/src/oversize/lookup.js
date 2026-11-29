@@ -274,13 +274,30 @@ function selectedFee(n) {
   if (baseC.length > 1 || (further.n !== 0n && perC.length > 1)) reasons.push(reason('CARD_CONFLICT'));
   rs = withDeOnly(n, rs, reasons);
   const res = finish(n, {}, rs, reasons, tier.tier, TABLE(pages), { shippingWeightKg: dec(n.w), shippingWeightBasis: 'unit weight (card footnote 4)' });
-  res.assumptions = ['The smallest parcel tier whose box fits the sorted sides and whose unit weight limit holds is used, in the card order Small Parcel 1 to Large Parcel 2.'];
+  res.assumptions = ['Tier rule is a reading, not stated by the card: the first tier in card order (Small Parcel 1 to Large Parcel 2) whose box fits the sorted sides and whose unit weight limit holds. Checked by the research owner over 54,920 size and weight combinations: wherever two or more tiers fit, the first fit is also the cheapest. Ruling R4, 2026-11-29.'];
   return res;
+}
+
+// Ruling R5: limits are inclusive with no tolerance (E4). A value exactly on a cut is computed and flagged; Amazon measures the packaged item.
+function cutNotes(n) {
+  const boxes = [...P6.tiers, ...S8.tiers].map((t) => t.boxCm).filter((b) => Array.isArray(b) && b.length === 3 && b.every((x) => typeof x === 'number'));
+  boxes.push([P6.specialOversize.longestSideOverCm]);
+  const weights = [...P6.tiers, ...S8.tiers].flatMap((t) => [t.unitWeightMaxKg, t.unitWeightOverKg]).filter((x) => typeof x === 'number');
+  weights.push(P6.specialOversize.unitWeightOverKg);
+  const hits = [];
+  if (weights.some((x) => eq(num(x), n.w))) hits.push(`unit weight ${dec(n.w)} kg`);
+  n.sides.forEach((sd, i) => { if (boxes.some((b) => b[i] !== undefined && eq(num(b[i]), sd))) hits.push(`${i === 0 ? 'longest' : i === 1 ? 'median' : 'shortest'} side ${dec(sd)} cm`); });
+  return hits.length ? [`The declared ${hits.join(' and ')} sit exactly on a published limit. Limits are inclusive and no tolerance is applied, so the fee is computed as stated. Amazon measures the packaged item, so a different measured value can change the tier.`] : [];
 }
 
 export function lookupOversizeFee(input) {
   const n = normalise(input);
   if (n.error) return n.error;
+  const out = lookupCore(n);
+  if (out.status !== 'not_auditable') out.notes = cutNotes(n);
+  return out;
+}
+function lookupCore(n) {
   const parcel = fitsParcel(n.sides, n.w);
   const tag = (r, extra) => ({ ...r, ...extra });
   if (n.category === 'selected') return parcel ? selectedFee(n) : refuse(['SELECTED_CATEGORY_TOO_LARGE'], { store: n.store, inputs: inputsEcho(n) });

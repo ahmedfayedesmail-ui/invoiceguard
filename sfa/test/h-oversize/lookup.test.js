@@ -160,3 +160,17 @@ test('H14 the UK Small oversize conflict only bites when the per-kg cell is used
   const unused = L({ store: 'UK', sidesCm: [46, 5, 5], unitWeightKg: 0.2, chargeDate: '2026-11-10', category: 'not_selected' });
   assert.equal(unused.status, 'computed'); assert.equal(unused.fee.minor, 349);
 });
+
+test('H15 a declared value exactly on a limit is computed inclusively and flagged, never refused and never given a tolerance (R5)', () => {
+  const on = L({ store: 'FR', sidesCm: [101, 60, 60], unitWeightKg: 15, ...base });
+  assert.equal(on.tier, 'Standard oversize light'); assert.notEqual(on.status, 'not_auditable');
+  assert.equal(on.notes.length, 1); assert.match(on.notes[0], /unit weight 15 kg and longest side 101 cm/); assert.match(on.notes[0], /Amazon measures the packaged item/);
+  const off = L({ store: 'FR', sidesCm: [100, 59, 59], unitWeightKg: 14.9, ...base });
+  assert.deepEqual(off.notes, []);
+  assert.match(L({ store: 'ES', sidesCm: [30, 20, 5], unitWeightKg: 3.9, category: 'selected', chargeDate: '2026-11-10' }).notes[0], /unit weight 3\.9 kg/);
+  assert.equal(L({ store: 'FR', sidesCm: [101, 60, 60], unitWeightKg: 15, unitWeightUncertaintyKg: 0, ...base }).tier, 'Standard oversize light');
+});
+test('H16 the selected-category tier rule is labelled as a reading in the output (R4)', () => {
+  const r = L({ store: 'ES', sidesCm: [30, 20, 5], unitWeightKg: 0.3, category: 'selected', chargeDate: '2026-11-10' });
+  assert.match(r.assumptions[0], /^Tier rule is a reading, not stated by the card/); assert.match(r.assumptions[0], /54,920/);
+});
