@@ -89,6 +89,7 @@ export function caseText(report, finding, book, opts = {}) {
   const canClaim = claimLanguageAllowed(finding, state);
   if (canClaim && money) t.push(`Calculated difference: ${money} ${finding.currency ?? ''}`.trim());
   else if (money) t.push(`Amount in question, not claimable as it stands (${state}): ${money} ${finding.currency ?? ''}`.trim());
+  else if (extra && state === 'advisory') t.push(`Cost observation, not an amount to claim (advisory): ${extra} ${finding.currency ?? ''}`.trim());
   else if (extra) t.push(`Estimate, not claimable (${state}): ${extra} ${finding.currency ?? ''}`.trim());
   else t.push('Money figure: none calculated for this finding.');
   t.push(`How it is calculated: ${clean(finding.formula, 600)}`);

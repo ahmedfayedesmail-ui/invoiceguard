@@ -89,7 +89,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
       if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})`.trim());
-      if (typeof f.extraMoney === 'number') L.push(`- Estimate: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (never counted as claimable)`.trim());
+      if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'never counted as claimable'})`.trim());
       if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
       if (f.units != null) L.push(`- Units affected: ${f.units}`);
       if (f.orders != null) L.push(`- Orders affected: ${f.orders}`);

@@ -5,7 +5,7 @@ import { formatMinor } from './money.js';
 // claimState itself, and is never guessed at.
 import { missingClaimIds, attachFor, windowConflict } from './claim-checklist.js';
 
-export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unreliable_file', 'unverified_file', 'listing_only'];
+export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unreliable_file', 'unverified_file', 'listing_only', 'advisory'];
 export const STATE_TEXT = {
   claimable: 'arithmetic on rows of a file that is complete and adds up',
   needs_review: 'arithmetic on your rows, but a condition needs a person to decide before the figure is used',
@@ -13,6 +13,7 @@ export const STATE_TEXT = {
   unreliable_file: 'the file these rows come from does not add up to its own total, so nothing from it is counted',
   unverified_file: 'no readable summary total, so completeness of the file could not be checked',
   listing_only: 'listed for review; no money figure by design',
+  advisory: 'a cost observation, not money to recover; shown as cost and never counted in any total',
 };
 export const IN_TOTALS = new Set(['claimable', 'needs_review', 'estimate_only']);
 
