@@ -37,7 +37,7 @@ for (const [name, spec] of Object.entries(SCENARIOS)) {
     const csvIds = R.parseCsv(csv).slice(1).map((row) => row[1]).filter(Boolean).filter((x) => !/^TOTAL/i.test(x)).map(norm);
     for (const f of json.findings) assert.ok(csvIds.includes(norm(idToken(f.id, f.rank))), 'a finding is missing from findings.csv: ' + f.id + ' (expected ' + idToken(f.id, f.rank) + ')');
     const want = new Set(json.findings.map((f) => norm(idToken(f.id, f.rank))));
-    for (const id of csvIds) assert.ok(want.has(id), 'findings.csv has an id no finding in report.json maps to: ' + id);
+    for (const id of csvIds) assert.ok(want.has(id), 'a CSV row does not map to a finding: ' + id);
     assert.equal(json.findings.length, report.findings.length);
     // the money on the page equals the money in the export, per currency (confirmed/claimable only; estimates never in totals)
     const sum = summarise(report); const exported = json.totals?.byCurrency ?? json.totalsByCurrency ?? {};
