@@ -11,7 +11,7 @@ import { SCENARIOS } from '../harness/scenarios.js';
 
 const CHROME = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync) || '/usr/bin/google-chrome';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const SEL = { settle: '#settle', preview: '#preview', run: '#run', demo: '#demo', out: '#out', money: '#out .money', card: '#out .card', dq: '#dq', netcount: '#netcount', inputErr: '#inputerr' };
+const SEL = { settle: '#settle', preview: '#preview', run: '#run', demo: '#demo', out: '#out', money: '#out .money', card: '#out .card', dq: '#dq', inputErr: '#inputerr' }; // #netcount was removed under S-1; nothing asserts on it, so the selector goes too
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const scenario = (id) => { const s = SCENARIOS.find((x) => x.id === id); assert.ok(s, id); return s.build(); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,7 +53,10 @@ test('J2 held journey: a cut-off file puts the warning first, shows no claimable
   const dq = await textOf(page, SEL.dq); assert.match(dq, /Read this first/); assert.match(dq, /do NOT add up/);
   const first = await page.$eval(SEL.out, (e) => e.firstElementChild?.id ?? e.firstElementChild?.textContent?.slice(0, 40)); assert.ok(/dq|Read this first/.test(first), `the warning must be the first block, got "${first}"`);
   const t = await textOf(page, SEL.out); assert.ok(!/\bnot reliable\b/.test(t) || /do NOT add up/.test(t));
-  const rep = await page.evaluate(() => window.__report); assert.ok(rep, 'window.__report must exist so the held state can be checked'); { for (const f of rep.findings) if ((f.refsFiles ?? []).includes(rep.health.files.length - 1)) assert.equal(f.claimable, false, f.id); }
+  // S-8 removed window.__report on purpose, so the held state is asserted where the seller sees it: a held file must not put a claimable money
+  // figure on the page. The warning-first and "do NOT add up" assertions above already hold the rest of the journey.
+  const moneyText = await page.$eval(SEL.money, (e) => e.textContent).catch(() => '');
+  assert.ok(!/\d+\.\d\d\s*(?:EUR|USD|GBP)/.test(moneyText), 'a held file must not show a claimable money figure, got ' + JSON.stringify(moneyText));
   noErrors(page); await page.close();
 });
 
