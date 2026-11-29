@@ -43,7 +43,8 @@ export function parseSettlement(text, opts = {}) {
     const commas = (firstLine.match(/,/g) || []).length, semis = (firstLine.match(/;/g) || []).length;
     if (commas >= 2 || semis >= 2) return { ok: false, error: 'NOT_TSV', message: 'The first line is separated by ' + (commas >= semis ? 'commas' : 'semicolons') + ', not tabs. Use the original tab-delimited Flat File V2 settlement report as downloaded. A file re-saved from a spreadsheet is not read, because splitting it would shift columns.' };
   }
-  const table = readTable(text, { delimiter: '\t' });
+  const table = readTable(text, { delimiter: '\t', maxRecords: lim.maxRows + 2 }); // a hostile file never makes the reader build more records than the cap
+  if (table.counts.capped && opts.overCap !== 'truncate') return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has more than ${lim.maxRows} data lines. The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently.` };
   const recs = table.records;
   const header = recs[0].cells.map((h) => h.trim().toLowerCase());
   if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: 'The first line is not a tab-delimited header. Use the tab-delimited Flat File V2 settlement report.' };

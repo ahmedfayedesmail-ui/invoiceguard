@@ -16,8 +16,10 @@ function eolLen(text, i, n) { const c = text.charCodeAt(i); if (c === 10) return
 export function readTable(text, opts = {}) {
   const D = opts.delimiter ?? '\t'; const maxQ = opts.maxQuoted ?? 5000;
   const n = text.length; const records = []; const counts = { oddLineEnd: 0, records: 0, quotedFields: 0, quotedMultiline: 0, strayQuote: 0, unterminatedQuote: 0 };
+  const maxRec = Number.isFinite(opts.maxRecords) ? opts.maxRecords : Infinity;
   let pos = 0, line = 1;
   while (pos < n) {
+    if (records.length >= maxRec) { counts.capped = true; break; } // a caller that refuses past a row cap never has to hold every record first
     // find the end of the physical line
     let e = pos; while (e < n) { const c = text.charCodeAt(e); if (c === 10 || c === 13) break; e++; }
     const physical = text.slice(pos, e);
