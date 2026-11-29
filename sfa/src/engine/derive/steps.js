@@ -6,7 +6,7 @@ const untilOld = (win, level, p) => { const k = win.findIndex((y) => within(y.un
 
 export function deriveSteps(c) {
   const { p, unchecked, series } = c;
-  const steps = []; const lastSegOf = new Map();
+  const steps = []; const lastSegOf = new Map(); const belowThreshold = new Map(); let belowThresholdUnknownCurrency = 0;
   for (const [k, arr] of series) {
     const [sku, desc, cur, mkt] = k.split('\u0000');
     if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, whatWouldUnlockIt: 'Upload settlement files that cover more of the period.', reason: `Only ${pl(arr.length, 'usable line', 'usable lines')} of ${plainToken(desc, 'one fee type')}. At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
@@ -31,6 +31,8 @@ export function deriveSteps(c) {
       i++; /* stray line or run too short: left out of the level */
     }
     segs.push({ level, rows: seg }); lastSegOf.set(k, segs[segs.length - 1]);
+    // A series with no step whose first and last levels differ by more than the level tolerance but less than the step threshold: seen, not flagged, and counted so a zero result is not read as "no change at all".
+    if (segs.length === 1) { const lead = median(arr.slice(0, p.minBase).map((x) => x.unit)), tail = median(arr.slice(-p.minRun).map((x) => x.unit)); if (!within(tail, lead, p) && !isStep(tail, lead, p)) { if (/^[A-Z]{3}$/.test(String(cur ?? ''))) belowThreshold.set(cur, (belowThreshold.get(cur) ?? 0) + 1); else belowThresholdUnknownCurrency++; } }
     for (let s = 1; s < segs.length; s++) {
       const prev = segs[s - 1], cur_ = segs[s];
       if (cur_.rows.length < p.minRun) continue;
@@ -38,5 +40,5 @@ export function deriveSteps(c) {
     }
   }
   const upSteps = steps.filter((s) => s.up);
-  return { steps, lastSegOf, upSteps };
+  return { steps, lastSegOf, upSteps, belowThreshold, belowThresholdUnknownCurrency };
 }

@@ -96,5 +96,7 @@ export default [
   { id: 173, m: ['marketCode maps an unknown name to a store', 'src/engine/market.js', "return Object.prototype.hasOwnProperty.call(STORE_CODES, tld) ? STORE_CODES[tld] : null;", "return STORE_CODES[tld] ?? 'US';"] },
   { id: 174, m: ['pack selection picks the first of two applying tables instead of failing', 'src/engine/pack-select.js', 'if (clash) return', 'if (false) return'] },
   { id: 175, m: ['pack selection ignores the row store', 'src/engine/pack-select.js', 'validatePack(p, day, [store])', 'validatePack(p, day, [])'] },
+  { id: 176, m: ['below-threshold series are not counted', 'src/engine/derive/steps.js', '!within(tail, lead, p) && !isStep(tail, lead, p)', '!within(tail, lead, p) && isStep(tail, lead, p)'] },
+  { id: 177, m: ['ingest values not tokenised', 'src/engine/derive/load.js', "`\"${plainToken(inner, 'a value from your file')}\"`", '`"${inner}"`'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
