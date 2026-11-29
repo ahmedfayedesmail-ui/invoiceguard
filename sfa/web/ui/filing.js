@@ -43,7 +43,7 @@ export function summaryEl(sum, heldNoCurrency) {
   const fil = filingOf(sum); if (!fil) return null;
   const tiles = PARTS.map((p) => { const g = partFigure(fil, p.key); const big = g.count === 0 ? 'None' : g.money ? (p.key === 'ready' ? g.money + ' you can ask Amazon about' : g.money) : 'not stated';
     return el('div', { class: 'tile ' + p.cls, role: 'group', 'aria-label': p.label }, el('div', { class: 'n' }, p.label), el('div', { class: 'big' }, big + (g.money && g.missing ? ' (some currencies not stated)' : '')),
-      el('p', {}, (g.count === null ? '' : g.count === 0 ? 'No findings. ' : plural(g.count, 'finding') + '. ') + p.meaning)); });
+      el('p', {}, g.count === 0 ? 'No findings in this group.' : (g.count === null ? '' : plural(g.count, 'finding') + '. ') + p.meaning)); });
   // The report layer's own sentences, verbatim: the headline per currency and the no-deadline line.
   const heads = Object.entries(sum.byCurrency).filter(([, b]) => typeof b?.headline === 'string' && b.headline).map(([cur, b]) => `${cur}: ${b.headline}`);
   const lines = [...new Set(Object.values(sum.byCurrency).map((b) => b?.deadline?.text).filter((x) => typeof x === 'string' && x))];
