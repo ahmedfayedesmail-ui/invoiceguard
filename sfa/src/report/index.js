@@ -3,6 +3,7 @@
 export { clean, csvCell, csvRow, csvTable } from './text.js';
 export { parseCsv, parseCsvLine } from './csv.js';
 export { SourceBook, refsOf, normaliseRef, lineAt, numOrNull } from './sources.js';
+export { packCitationLines } from "./citation.js";
 export { CLAIM_STATES, STATE_TEXT, claimStateOf, directionOf, directionClause, reasonCodesOf, FILING_STATES, filingStateOf, filingBlockersOf, filingBlockerCodes, CLAIM_LANGUAGE_RULES, claimLanguageAllowed } from './state.js';
 export { toMinor, fromMinor, formatMinor, groupMinor, exponentOf } from './money.js';
 export { deriveTotals, resolveTotals, totalsForExport } from './totals.js';

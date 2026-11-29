@@ -12,7 +12,7 @@ import { refsOf } from './sources.js';
 import { partialInfo } from './partial.js';
 
 export const FINDINGS_HEADER = [
-  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'filing_state', 'route_status', 'filing_blockers', 'state_meaning', 'reason_codes', 'currency',
+  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'filing_state', 'route_status', 'route_label', 'filing_blockers', 'state_meaning', 'reason_codes', 'currency',
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
@@ -49,6 +49,7 @@ export function findingsCsv(report, opts = {}) {
       claim_state: state,
       filing_state: filingStateOf(f) ?? '',
       route_status: f.routeStatus ?? '',
+      route_label: f.routeLabel ?? '',
       filing_blockers: filingBlockersOf(f).map((b) => b.code).join('; '),
       state_meaning: STATE_TEXT[state] ?? '',
       reason_codes: reasonText(reasons),

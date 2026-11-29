@@ -12,8 +12,6 @@ import { reportJson } from './report-json.js';
 import { evidenceCsv, caseText } from './evidence.js';
 import { submissionCsv } from './submission.js';
 import { claimStateOf } from './state.js';
-import { claimChecklist } from './claim-checklist.js';
-import { marketplaceOf } from './marketplace.js';
 import { skuText } from './text.js';
 import { nextStep } from './next-step.js';
 import { manifestText } from './manifest.js';
@@ -32,10 +30,11 @@ const WHAT = {
 };
 
 /** A submission checklist file exists only for a finding with a loaded route. A one-row file of blank columns is not written. */
-export const hasSubmission = (f) => claimChecklist(f, { marketplace: f?.marketplace }).loaded;
+export const hasSubmission = (f) => f?.routeStatus === 'loaded';
 
 export function bundleNames(report, opts = {}) {
-  const list = (report?.findings ?? []).map((f) => (f?.marketplace || !opts.book ? f : { ...f, marketplace: marketplaceOf(f, opts.book) ?? undefined }));
+  // The same view the bundle is built from: the same order, and routeStatus set where it is set for every other output.
+  const list = exportView(report, opts.book ?? null, {}).findings ?? [];
   const out = ['findings.csv', 'next-steps.csv', 'report.md', 'report.json'];
   list.forEach((f, k) => { const i = k + 1; out.push(`evidence-${i}.csv`, `case-text-${i}.txt`); if (hasSubmission(f)) out.push(`submission-${i}.csv`); });
   out.push('MANIFEST.txt');

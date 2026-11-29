@@ -4,6 +4,7 @@
 import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
 import { mdText, dataText, skuText, titleText, idToken, nounFor } from './text.js';
+import { packCitationLines } from './citation.js';
 import { KNOWN } from '../dictionary.js';
 import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -129,6 +130,7 @@ export function reportMarkdown(report, opts = {}) {
       if (f.units != null) L.push(`- Units affected: ${f.units}`);
       if (f.orders != null) L.push(`- Orders affected: ${f.orders}`);
       L.push(`- Confidence: ${mdText(f.confidence ?? '', 80)}`);
+      for (const cl of packCitationLines(f)) L.push(`- ${mdText(cl, 700)}`);
       L.push(`- Formula: ${mdText(f.formula, 700)}`);
       L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} ${nounFor(f.refsTotal ?? (f.refs ?? []).length, 'line')}${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
       if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);

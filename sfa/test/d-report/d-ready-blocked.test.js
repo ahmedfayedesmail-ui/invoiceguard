@@ -90,3 +90,21 @@ test('counts are real plurals in composed text: one finding, two findings, no "(
   assert.ok(!/\(s\)/.test(md(1)) && !/\(s\)/.test(md(3)), 'no "(s)" in report.md');
   assert.match(md(1), /\b1 finding\b/); assert.ok(!/\b1 findings\b/.test(md(1)));
 });
+
+test('routeLabel is the fixed wording for routeStatus and cannot contradict the filing state', async () => {
+  const { ROUTE_LABELS } = await import('../../src/report/view.js');
+  assert.deepEqual({ ...ROUTE_LABELS }, { loaded: 'Route stated in the Amazon pages we hold', not_found: 'No route found in the Amazon pages we hold', unstated: 'Route not checked for this store' });
+  for (const l of Object.values(ROUTE_LABELS)) assert.ok(!/claimable|ready|will pay|owes/i.test(l), l);
+  const mk = (o) => ({ id: 'x', rule: 'D1', kind: 'sku_fee_step', title: 't', money: 5, currency: 'EUR', claimState: 'claimable', claimable: true, refs: [], refsTotal: 0, assumptions: [], marketplace: 'US', checklistId: 'us-fba-fee-weight-dimensions', ...o });
+  const out = _ev({ ok: true, findings: [mk({}), mk({ id: 'es', marketplace: 'ES' }), mk({ id: 'nr', rule: 'D2', checklistId: null }), mk({ id: 'lo', money: null, claimState: 'listing_only', claimable: false, rule: 'D7', checklistId: null }), mk({ id: 'nc', claimState: 'not_claimable', claimable: false }), mk({ id: 'bogus', routeLabel: 'Route stated in the Amazon pages we hold', rule: 'D2', checklistId: null })] }).findings;
+  const seen = new Set();
+  for (const f of out) {
+    seen.add(f.routeStatus);
+    assert.equal(f.routeLabel, ROUTE_LABELS[f.routeStatus], `${f.id}: the label follows its status`);
+    if (f.filingState === 'ready') assert.equal(f.routeLabel, ROUTE_LABELS.loaded, `${f.id}: a ready finding states a route`);
+    if (f.filingState === 'no_route_stated') assert.notEqual(f.routeLabel, ROUTE_LABELS.loaded, `${f.id}: no route stated must not carry the loaded label`);
+    if (f.routeLabel === ROUTE_LABELS.not_found) assert.notEqual(f.filingState, 'ready', `${f.id}: not_found label on a ready finding`);
+  }
+  assert.ok(seen.has('loaded') && seen.has('not_found') && seen.has('unstated'), 'all three labels were exercised');
+  assert.equal(out.find((f) => f.id === 'bogus').routeLabel, ROUTE_LABELS.not_found, 'a label sent in is replaced');
+});
