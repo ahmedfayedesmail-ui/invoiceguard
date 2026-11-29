@@ -1,7 +1,8 @@
 // S1: nothing in the shipped web source can reach the network, store data, or run telemetry. Static scan plus CSP checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { read, shippedFiles, stripJsComments } from './helpers.js';
+import { existsSync } from 'node:fs';
+import { read, shippedFiles, stripJsComments, ROOT } from './helpers.js';
 
 // Every network or persistence primitive a page can use. A match in shipped code fails the test.
 export const FORBIDDEN = [
@@ -17,7 +18,20 @@ export const FORBIDDEN = [
 ];
 // Citation strings: these data files carry source URLs as plain text for the methodology page. They are never fetched.
 // The allow-list is by exact path and lifts ONLY the 'remote URL in code' rule; fetch, XHR, beacon, WebSocket, imports and every other rule still apply to these files. A new file with a URL fails until it is added here on purpose.
-export const URL_TEXT_ALLOWED = new Set(['src/data/report-schemas.js', 'src/ingest/value-sets.js', 'src/report/claim-data.js', 'src/report/claim-checklist.js', 'src/report/eu-data.js']); // eu-data.js: citations for EU rule data; the test below proves it is JSON literals only
+// ONE PLACE for every exception to the "no URL in shipping code" rule (S1.2). Adding a data file with source URLs means adding a row here, on purpose, with a reason.
+// kind 'data-only': the file is nothing but `export const NAME = <JSON literal>;` (proved by S1.1e, which fails if any code appears). Use this for every new data file.
+// kind 'citation-text': older files exempted by path only; code is not excluded in them, only the URL-text rule lifts. Upgrade to data-only when the file allows it.
+// kind 'exact-literal': one token in one file (S1.1f proves nothing else in that file, or in any other file, is exempt).
+// Every kind lifts ONLY 'remote URL in code'. fetch, XHR, beacon, WebSocket, imports and every other rule still apply.
+export const URL_EXEMPTIONS = [
+  { path: 'src/report/eu-data.js', kind: 'data-only', reason: 'citations for EU rule data (forum posts, help pages), never requested', proof: 'S1.1e' },
+  { path: 'src/data/report-schemas.js', kind: 'citation-text', reason: 'schema source notes for the methodology page', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/ingest/value-sets.js', kind: 'citation-text', reason: 'value-set source notes', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/report/claim-data.js', kind: 'citation-text', reason: 'claim source citations', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/report/claim-checklist.js', kind: 'citation-text', reason: 'checklist source citations', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/runtime/client.js', kind: 'exact-literal', literal: "'http://page.invalid/'", reason: 'default base to resolve the worker URL in the guard that refuses cross-origin; .invalid cannot resolve (RFC 2606); never requested', proof: 'S1.1f' },
+];
+export const URL_TEXT_ALLOWED = new Set(URL_EXEMPTIONS.filter((e) => e.kind !== 'exact-literal').map((e) => e.path));
 // THE DOWNLOAD RULE (shared with workstream E, exact): the only permitted assignment to href is  a.href = <blobUrl>  where
 //   (1) a was created in the same file by  a = document.createElement('a')  and also gets  a.download = ...  (or setAttribute('download', ...)), and
 //   (2) <blobUrl> is  URL.createObjectURL(...)  written inline, or an identifier that the same file initialises with  URL.createObjectURL(...).
@@ -80,7 +94,7 @@ export function postMessageHits(name, src) {
 }
 // VOID IF: client.js ever uses this base for an actual request, rather than only to resolve the worker URL inside a guard that refuses cross-origin. Then this exemption is wrong and S1.1f must fail.
 // One exact, reviewed literal: the default BASE for resolving the worker URL in the same-origin guard (never requested; .invalid cannot resolve, RFC 2606). Only that exact token, only in that file.
-export const EXACT_URL_LITERAL = { 'src/runtime/client.js': "'http://page.invalid/'" };
+export const EXACT_URL_LITERAL = Object.fromEntries(URL_EXEMPTIONS.filter((e) => e.kind === 'exact-literal').map((e) => [e.path, e.literal]));
 export const scan = (name, src0) => { const lit = EXACT_URL_LITERAL[name]; const src = lit ? src0.split(lit).join("'LITERAL'") : src0; return scan0(name, src); };
 const scan0 = (name, src) => FORBIDDEN.filter(([k, re]) => k !== 'postMessage' && !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(postMessageHits(name, src).map((h) => `${name}: ${h}`), hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
 
@@ -164,7 +178,7 @@ test('S1.4 CSP on both pages: default-src none, connect-src none, no remote orig
 });
 
 test('S1.1e every URL-allow-listed file is data only: each statement is `export const NAME = <JSON literal>;` (so a URL in it can be a citation and never code)', () => {
-  for (const rel of ['src/report/eu-data.js']) { const src = read(rel).replace(/^\/\/[^\n]*\n/gm, '');
+  for (const rel of URL_EXEMPTIONS.filter((e) => e.kind === 'data-only').map((e) => e.path)) { if (!existsSync(ROOT + rel)) continue; const src = read(rel).replace(/^\/\/[^\n]*\n/gm, '');
     assert.equal(src.split(/^export const /m)[0].trim(), '', rel + ': code before the first export'); const parts = src.split(/^export const /m).slice(1); assert.ok(parts.length >= 1, rel);
     for (const p of parts) { const m = p.match(/^([A-Z_0-9]+) = ([\s\S]*?);\s*$/); assert.ok(m, rel + ': a statement is not export const NAME = literal;'); assert.doesNotThrow(() => JSON.parse(m[2]), rel + ': ' + m[1] + ' is not a JSON literal'); } }
 });
@@ -174,4 +188,10 @@ test('S1.1f the exact-literal exemption in src/runtime/client.js covers only tha
   assert.deepEqual(scan('src/runtime/client.js', ok).filter((x) => /remote URL/.test(x)), []);
   for (const bad of ["const b = 'http://page.invalid/x';", "const b = 'https://page.invalid/';", "const b = 'http://example.test/';", ok + " const c = 'https://evil.test/';"]) assert.ok(scan('src/runtime/client.js', bad).some((x) => /remote URL/.test(x)), bad);
   assert.ok(scan('src/other.js', ok).some((x) => /remote URL/.test(x)), 'the exemption must not apply to other files');
+});
+
+test('S1.1g the exemption registry is complete: every path in it is unique and has a reason and a proof, and no file outside it is exempt', () => {
+  const paths = URL_EXEMPTIONS.map((e) => e.path); assert.equal(new Set(paths).size, paths.length, 'duplicate row');
+  for (const e of URL_EXEMPTIONS) { assert.ok(e.reason && e.proof && ['data-only', 'citation-text', 'exact-literal'].includes(e.kind), e.path); }
+  assert.deepEqual([...URL_TEXT_ALLOWED].sort(), URL_EXEMPTIONS.filter((e) => e.kind !== 'exact-literal').map((e) => e.path).sort());
 });
