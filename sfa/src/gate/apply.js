@@ -1,6 +1,8 @@
 // gate/apply: claim-window deadlines, file-reliability downgrades, sort, totals. Moved verbatim from v1 engine.js (step 1, no behavior change).
 import { r2 } from '../engine/shared.js';
 import { toMinor, fromMinor } from '../contracts/currency.js';
+import { CLAIM_STATES } from '../contracts/errors.js';
+export { CLAIM_STATES }; // the one list: src/contracts/errors.js (Integration owns it). The gate keeps no copy.
 
 const STATE = { claim: 'claimable', review: 'needs_review', estimate: 'estimate_only', listing: 'listing_only', advisory: 'advisory' };
 /** Reason codes live here and nowhere else. The report, the CSV and the page carry them verbatim. */
@@ -57,6 +59,6 @@ export function applyGate(c) {
   for (const cur of Object.keys(minor)) { const m = minor[cur], all = m.ready + m.blocked;
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     put(totalsByCurrency, cur, fromMinor(all, cur));
-    put(byCurrency, cur, { claimable: { ready: cell(m.ready, m.readyN), blocked: cell(m.blocked, m.blockedN) }, needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
+    put(byCurrency, cur, { claimable: { ready: cell(m.ready, m.readyN), blocked: cell(m.blocked, m.blockedN), total: cell(all, m.readyN + m.blockedN) }, needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
   return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is ready plus blocked only. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. Blocked money needs a seller action first.' } };
 }

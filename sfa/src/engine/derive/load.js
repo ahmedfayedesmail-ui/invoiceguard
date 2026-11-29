@@ -2,6 +2,8 @@
 import { parseSettlement } from '../../ingest/index.js';
 
 export const AGGREGATE_MAX_BYTES = 60e6;
+/** UTF-8 size of a string in bytes (the unit the page counts), without allocating a copy. Lone surrogates count 3 like TextEncoder's replacement. */
+export function utf8Bytes(t) { const s = String(t ?? ''); let n = 0; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c < 0x80) n += 1; else if (c < 0x800) n += 2; else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length && (s.charCodeAt(i + 1) & 0xfc00) === 0xdc00) { n += 4; i++; } else n += 3; } return n; }
 const cents = (n) => Math.round(n * 100);
 export const sig = (x) => [x.orderId, x.orderItemCode, x.sku, x.type, x.amountType, x.desc, cents(x.amount), x.day].join('|');
 
@@ -45,8 +47,8 @@ export function loadFiles(c) {
   const files = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
   const all = []; // rows with file index
   const seenBefore = new Map(), usedFromBefore = new Map(), dropped = {};
-  // One limit for a seller: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
-  if (files.reduce((n, t) => n + String(t ?? '').length, 0) > AGGREGATE_MAX_BYTES) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
+  // One limit for a seller, counted in UTF-8 bytes like the page: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
+  if (files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
   const parsed = files.map((text) => parseSettlement(text, { maxRows: p.maxRows }));
   const { effective, overlap } = crossFile(parsed);
   files.forEach((text, fi) => {

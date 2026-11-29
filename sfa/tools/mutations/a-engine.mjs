@@ -43,4 +43,6 @@ export default [
   { id: 119, m: ['F12d dedupe key is sku+day, not order identity', 'src/engine/derive/load.js', 'const k = sig(x); const have', "const k = [x.sku, x.day].join('|'); const have"] },
   { id: 120, m: ['F18 baseline files do not count for reliability', 'src/engine/rules/d1-unit-fee-step.js', 'F.refsFiles = [...new Set(s.prev.rows.map((x) => x.file))];', ''] },
   { id: 121, m: ['D4 omits grossMoney (S-12 again)', 'src/engine/rules/d4-charged-vs-preview.js', 'F.grossMoney = r2(grossMoney); F.refundLines = refLines;', ''] },
+  { id: 122, m: ['size cap counts characters again, not bytes', 'src/engine/derive/load.js', 'files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)', "files.reduce((n, t) => n + String(t ?? '').length, 0) > AGGREGATE_MAX_BYTES"] },
+  { id: 123, m: ['claimable.total omits blocked', 'src/gate/apply.js', 'total: cell(all, m.readyN + m.blockedN)', 'total: cell(m.ready, m.readyN)'] },
 ];

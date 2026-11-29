@@ -9,3 +9,14 @@ test('engine aggregate cap equals the page budget maxTotalBytes (and both are 60
   assert.equal(AGGREGATE_MAX_BYTES, BUDGET.maxTotalBytes, `engine AGGREGATE_MAX_BYTES=${AGGREGATE_MAX_BYTES} but page BUDGET.maxTotalBytes=${BUDGET.maxTotalBytes}. Change both together.`);
   assert.equal(AGGREGATE_MAX_BYTES, 60e6);
 });
+
+test('the engine limit counts UTF-8 bytes, not characters: 45,000,000 two-byte characters (90 MB) are refused, 30,000,000 ASCII characters are not', async () => {
+  const { runAudit } = await import('../../src/engine.js');
+  const { utf8Bytes } = await import('../../src/engine/derive/load.js');
+  assert.equal(utf8Bytes('é'), 2); assert.equal(utf8Bytes('a'), 1); assert.equal(utf8Bytes('€'), 3); assert.equal(utf8Bytes('\u{1F600}'), 4);
+  const big = 'é'.repeat(45_000_000);
+  const r = runAudit({ settlements: [big] });
+  assert.equal(r.ok, false); assert.equal(r.rejected?.[0]?.error ?? r.error, r.error); assert.equal(r.error, 'TOO_LARGE');
+  const ok = runAudit({ settlements: ['a'.repeat(30_000_000)] });
+  assert.notEqual(ok.error, 'TOO_LARGE');
+});
