@@ -38,5 +38,6 @@ test('G4 D2 reports one account-wide finding per marketplace and never mixes mar
   const d2 = runD2(c).findings; assert.equal(d2.length, 2);
   assert.deepEqual(d2.map((f) => f.skus.slice().sort().join('')).sort(), ['ABC', 'DEF']); assert.equal(new Set(d2.map((f) => f.id)).size, 2);
   const one = mkC(steps.slice(0, 3).map((s) => [s.sku, s.mkt]), steps.slice(0, 3)); Object.assign(one, deriveGlobals(one));
-  assert.equal(runD2(one).findings[0].id, 'D2:*:2026-10-15', 'a single group keeps the id it always had');
+  assert.equal(runD2(one).findings[0].id, 'D2:*:2026-10-15:EUR|Amazon.de', 'the id is the same whether or not another group exists');
+  assert.ok(d2.map((f) => f.id).includes('D2:*:2026-10-15:EUR|Amazon.de'), 'and the DE finding keeps that id when an ES group appears');
 });
