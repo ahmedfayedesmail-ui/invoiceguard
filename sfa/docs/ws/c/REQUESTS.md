@@ -23,3 +23,5 @@ R14 addendum: the engine constant is LIMITS.maxBytes in src/ingest/settlement.js
 R15 (owners A/B): src/ingest/reports.js, schema inventory_ledger (ledger_detail), limits.maxBytes is 100e6; it must follow the declared 60e6. Same agreement rule applies.
 
 KNOWN MISMATCH (branch note): test/c-runtime/limit-agreement.test.js is RED by design. Owner: A (engine). Engine LIMITS.maxBytes in src/ingest/settlement.js is 100e6, declared limit is 60e6 (BUDGET.maxTotalBytes). It must be green before the product is called complete. Do not diagnose it, change the engine constant.
+
+R16 (owners A/B): engine size gates (src/ingest/settlement.js:32, declared.js:32, feepreview.js:18, reports.js:27) compare text.length (characters); the page limit counts bytes. Equal for ASCII only. For multibyte or UTF-16 input the engine's 60e6 characters can differ from 60e6 bytes, so engine and page can disagree on the same file. Fix: count bytes in the engine gate (or document the bounded difference with a test). tools/bench/limit-case.mjs engine-boundary prints the ASCII boundary agreement.
