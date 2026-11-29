@@ -99,7 +99,7 @@ export function nextStep(finding, ctx = {}) {
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
       : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
   } else {
-    deadlineText = 'No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.';
+    deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
   const action = map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
