@@ -78,7 +78,7 @@ Compared, row by row (row order and weight limit), the DE CEP, DE-only and ES co
 - effective 2026-07-01: https://m.media-amazon.com/images/G/02/sell/images/260630-FBA-Rate-Card-ES1.pdf
 Result: no difference in any compared cell against our packs (DE non-peak CEP and DE-only, DE low-price, ES standard, ES low-price). One text extraction, so this is a cross-document identity check, not a second reading of the same page.
 
-Amazon statements (excerpts): Feb card footnote 6 says parcel fulfilment fees for UK, CEP, DE, FR, IT and ES were updated from 2025-12-15 and other changes apply from 2026-02-01. The Nov 2026 card (page 7, English) says that from 2027-01-15 fulfilment fees "will revert back to the non-peak period rates, which are unchanged from the 2026 non-peak rates". Each older card says the DE and UK peak applied 2025-10-15 to 2026-01-14.
+Amazon statements (excerpts): Feb card footnote 6 says parcel fulfilment fees for UK, CEP, DE, FR, IT and ES were updated from 2025-12-15 and other changes apply from 2026-02-01. The Nov 2026 card (page 7, English) says that from 2027-01-15 fulfilment fees "will revert back to the non-peak period rates, which are unchanged from the 2026 non-peak rates". The Feb card (footnote 4) says the DE and UK peak applied 2025-10-15 to 2026-01-14; the Apr card carries the same note on page 6; the Jul card was not checked for it.
 
 So the DE non-peak assumption (values for 2026-01-15 to 2026-10-14) is supported for the span covered by the three cards (from 2026-02-01) and by Amazon's own statement of the end of peak on 2026-01-14. For 2026-01-15 to 2026-01-31, parcel tiers rest on the Feb card footnote; envelope tiers are not shown. Not held: the 2025 peak table.
 
