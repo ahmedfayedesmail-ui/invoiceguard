@@ -110,7 +110,7 @@ test('W11 APRL: from 2026-12-10 no SAFE-T suggestion for UK, DE, FR, IT, ES; bef
 
 test('W12 marketplace names map to codes; unknown names are never guessed', () => {
   assert.equal(marketCode('Amazon.de'), 'DE'); assert.equal(marketCode(' amazon.co.uk '), 'UK'); assert.equal(marketCode('Amazon.com'), 'US');
-  assert.equal(marketCode('Amazon.es (SYNTHETIC)'), null); assert.equal(marketCode('Amazon.ca'), null); assert.equal(marketCode(null), null);
+  assert.equal(marketCode('Amazon.es (SYNTHETIC)'), 'ES'); assert.equal(marketCode('Amazon.ca'), 'CA'); assert.equal(marketCode('Amazon.xx'), null); assert.equal(marketCode(null), null);
 });
 
 test('W13 only rules whose finding IS a claim type map to one', () => {

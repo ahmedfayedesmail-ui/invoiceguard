@@ -8,7 +8,7 @@ export default [
   { id: 704, m: ['window: seller-entered window also applies where the data says no window or conflict', W, "if (sw && f.window.status === 'not_researched' &&", 'if (sw &&'] },
   { id: 705, m: ['window: another marketplace candidate is counted', W, 'const cands = e.candidates.map(', 'const cands = [...e.candidates, ...(e.otherMarketplaceCandidates ?? [])].map('] },
   { id: 706, m: ['window: APRL from date ignored', W, 'returnDate >= APRL_FROM', 'returnDate >= "2099-01-01"'] },
-  { id: 707, m: ['window: unknown marketplace guessed as US', W, 'return m[s] ?? null;', "return m[s] ?? 'US';"] },
+  { id: 707, m: ['window: unknown marketplace guessed as US', 'src/engine/market.js', 'if (!m) return null;', "if (!m) return 'US';"] },
   { id: 710, m: ['calendar: explainsStep false is used to explain', C, "if (ev.explainsPlainFbaStep !== true || ev.explainsStep !== true) {", 'if (ev.explainsPlainFbaStep !== true) {'] },
   { id: 711, m: ['calendar: amountsAvailable false is used to explain', C, 'if ((ev.published?.amountsAvailable ?? ev.amountsAvailable) === false) {', 'if (false) {'] },
   { id: 712, m: ['calendar: size-scoped event (peak) explains without a size tier', C, "if (sizeScoped) { hold('CAL_SCOPE_SIZE_UNKNOWN', { ...sizeX, observedPct: r2(pct) }); continue; }", ''] },

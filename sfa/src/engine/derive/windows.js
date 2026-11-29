@@ -9,6 +9,7 @@
 // A window is Amazon policy as read from the cited post or page, never law.
 import { CLAIM_WINDOW_DATA } from '../../data/claim-windows-data.js';
 import { plainList } from '../shared.js';
+import { marketCode } from '../market.js';
 
 // S-29: marketplace values come from the seller's file; only plain tokens of at most 64 characters are printed, anything else becomes 'marketplace N'.
 export const marketList = (markets) => plainList(markets, 'marketplace').join(', ');
@@ -23,12 +24,8 @@ const diffDays = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse
 export const APRL_FROM = '2026-12-10';
 export const APRL_MARKETS = ['UK', 'DE', 'FR', 'IT', 'ES'];
 
-/** Settlement marketplace-name -> code. Unknown names come back as null: never guessed. */
-export function marketCode(name) {
-  const s = String(name ?? '').trim().toLowerCase();
-  const m = { 'amazon.com': 'US', 'amazon.co.uk': 'UK', 'amazon.de': 'DE', 'amazon.fr': 'FR', 'amazon.it': 'IT', 'amazon.es': 'ES' };
-  return m[s] ?? null;
-}
+/** The one marketplace-name mapper lives in src/engine/market.js; windows and calendar both use it from here. */
+export { marketCode };
 
 /** Which claim type a rule's finding would be filed as. A rule maps only when the claim type is what it found. */
 export const CLAIM_TYPE_OF_RULE = { D3: 'fee-weight-dimensions', D9: 'fee-weight-dimensions', D5: 'referral-dispute' };
