@@ -83,3 +83,15 @@ Amazon statements (excerpts): Feb card footnote 6 says parcel fulfilment fees fo
 So the DE non-peak assumption (values for 2026-01-15 to 2026-10-14) is supported for the span covered by the three cards (from 2026-02-01) and by Amazon's own statement of the end of peak on 2026-01-14. For 2026-01-15 to 2026-01-31, parcel tiers rest on the Feb card footnote; envelope tiers are not shown. Not held: the 2025 peak table.
 
 Loader finding (feat/sfa-v2 and every integration branch checked): rulepack.js validatePack requires tier keys maxLongestCm, maxMedianCm, maxShortestCm, maxWeightKg and one flat fee per tier. The shipped fulfilment packs use maxLongest, maxMedian, maxShortest, maxWeight and feeBands, so validatePack holds them with "A tier in the rule pack is missing its name, a limit, or its fee". The DE non-peak packs also hold with "expires before it was reviewed" (expiresOn 2026-10-14, reviewedOn 2026-11-29). No branch reads feeBands.
+
+## Wording rule for coverage (2026-11-29)
+
+Allowed: "we hold fee rules for this period". Not allowed: "Amazon's rates were unchanged". The Amazon cards print an effective date but no version string, change log or "supersedes" text, so a card reissued with identical numbers cannot be told from one republished. Coverage back to 2026-02-01 is a strong inference from three cards with identical cells, never a certainty. Each pack's verification.wordingRule says this.
+
+DE non-peak standard keeps validFrom 2026-01-15 (decision of the parent): Amazon's footnote says parcel fees were updated from 2025-12-15 and the peak ended 2026-01-14. The Jan 15 to 31 envelope rows are not evidenced by a card we hold.
+
+## Known limits
+
+1. Materiality thresholds (5% and 0.10) are the product's judgement, not Amazon's. A per-unit threshold hides small systematic differences that add up over many units. The report shows, per currency, the total of differences below the threshold. A systematic-error detector (a consistent small delta across many units) is NOT built. It is the right next step after launch.
+2. Reissue versus republication cannot be told apart from the cards (see above).
+3. Amazon does not say whether the fuel and logistics surcharge is its own settlement line or inside the fulfilment line.

@@ -166,6 +166,7 @@
     "2026-07-01": "2026-06-30",
     "2026-11-02": "2026-10-15"
    }
-  }
+  },
+  "wordingRule": "WORDING RULE: this check supports saying 'we hold fee rules for this period'. It does not support saying Amazon's rates were unchanged. The cards carry no version string or change log, so a reissue with identical numbers cannot be told from a republication. Nine-month coverage is a strong inference, not a certainty."
  }
 }

@@ -15,7 +15,7 @@
  "label": "Amazon.es: FBA standard fulfilment fee",
  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
  "expiresOn": "2027-01-14",
- "validFrom": "2026-11-02",
+ "validFrom": "2026-02-01",
  "validTo": "2027-01-14",
  "currency": "EUR",
  "marketplacePattern": "amazon\\.es",
@@ -204,7 +204,8 @@
   "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
   "The rate card lists no festive-peak table for this store and says fulfilment fees revert to unchanged rates on 2027-01-15. expiresOn is set to 2027-01-14 only because a new card is likely; Amazon states no expiry.",
   "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read.",
-  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29.",
+  "validFrom 2026-02-01 is OUR CHOICE, not an Amazon start date. It is the effective date of the earliest of three Amazon cards (2026-02-01, 2026-04-17, 2026-07-01) that print the same ES Standard cells as the 2026-11-02 card. Jan 15 to 31 envelope rows are not shown on any card read."
  ],
  "verification": {
   "checkedOn": "2026-11-29",
@@ -232,6 +233,16 @@
    ],
    "whatItSupports": "The values in this pack were also printed on cards effective 2026-02-01, 2026-04-17 and 2026-07-01, so they applied unchanged over that span on those cards' own statement of effect. The cards print no fee end date.",
    "whatItDoesNotSupport": "Dates before 2026-02-01. The Feb card footnote 6 says parcel fulfilment fees for UK, CEP, DE, FR, IT and ES were updated from 2025-12-15 and other changes from 2026-02-01; envelope rates before 2026-02-01 are not shown by it. The validFrom in this pack is unchanged and is our choice."
-  }
+  },
+  "coverageBoundary": {
+   "validFrom": "2026-02-01",
+   "basis": "cross-card identity: three Amazon documents, same cells, zero differences",
+   "notCovered": [
+    "2026-01-15 to 2026-01-31 envelope rows",
+    "the 2025 festive peak table",
+    "a reissue of a card without a changed cell"
+   ]
+  },
+  "wordingRule": "WORDING RULE: this check supports saying 'we hold fee rules for this period'. It does not support saying Amazon's rates were unchanged. The cards carry no version string or change log, so a reissue with identical numbers cannot be told from a republication. Nine-month coverage is a strong inference, not a certainty."
  }
 }
