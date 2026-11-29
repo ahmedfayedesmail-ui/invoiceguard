@@ -89,7 +89,11 @@ export function reportMarkdown(report, opts = {}) {
     summary.push(`- ${cur}: ${sm.headline}`);
     if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those ${nounFor(sm.deadline.count, 'finding')}: ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
-    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+    // The same words the page uses for this figure; "claimable" stays the internal field name. Each route label is printed beside the money it applies to.
+    const routeCounts = new Map();
+    for (const f of findings) if (claimStateOf(f) === 'claimable' && typeof f.money === 'number' && (f.currency ?? '') === cur && f.routeLabel) routeCounts.set(f.routeLabel, (routeCounts.get(f.routeLabel) ?? 0) + 1);
+    const routeText = routeCounts.size ? `: ${[...routeCounts].map(([label, n]) => (routeCounts.size === 1 && n === b.claimable.count ? label : `${n} with "${label}"`)).join(', ')}` : '';
+    L.push(`- ${cur}: money you can point to in your own files ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}${routeText}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');

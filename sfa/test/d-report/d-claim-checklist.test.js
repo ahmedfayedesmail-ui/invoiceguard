@@ -50,7 +50,7 @@ test('the live-page statements: 90 days from the earliest charge, the three chec
   const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const n = nextStep(f, { rank: 1, asOf: '2026-10-20' });
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: n, asOf: '2026-10-20' });
-  assert.match(n.deadlineText, /earliest charge in this finding posted on 2026-08-01, so the earliest deadline is 2026-10-30; later charges in the finding run out later/);
+  assert.match(n.deadlineText, /earliest charge in this finding posted on 2026-08-01, so the window counted from it ends on 2026-10-30; later charges in the finding run out later/);
   assert.match(text, /Open a research request with Selling Partner Support, type "remeasure"/);
   assert.match(text, /Amazon reimburses only fees it confirms were charged on inaccurate weight or dimensions/);
   assert.match(text, /Confirm the current rules in Seller Central/);
@@ -160,31 +160,28 @@ test('every case carries the not-already-reimbursed pre-check', () => {
   }
 });
 
-test('the researched window is a stated basis with the days left, never a deadline we invented', () => {
+test('the researched window is a stated basis with its date, never a day count or a deadline we invented', () => {
   const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const w = statedWindow(f, { asOf: '2026-10-20' });
   assert.equal(w.id, 'us-fba-weight-dimensions-page');
   assert.ok(/90 days/.test(w.text));
   assert.equal(w.chargeDate, '2026-08-01');
-  assert.equal(w.ageDays, 80);
-  assert.equal(w.daysLeft, 10);
   assert.equal(w.latestDate, '2026-10-30');
-  assert.equal(w.passed, false);
+  for (const k of ['ageDays', 'daysLeft', 'passed', 'asOf']) assert.ok(!(k in w), `no ${k}: a day count is never produced`);
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
   assert.ok(/Amazon's stated window: 90 days/.test(text), 'the window is quoted with its source');
-  assert.ok(/10 days remain/.test(text), 'the days left are stated');
+  assert.ok(/ends 2026-10-30/.test(text), 'the date is stated, not a day count');
+  assert.ok(!/\bdays? (left|remain)|\bremain\b/i.test(text), 'no countdown');
   assert.ok(/Calculated from Amazon's stated window, not a deadline Amazon confirmed/.test(text), 'and labelled as calculated');
   assert.ok(/Confirm in Seller Central before relying on this date/.test(text), 'and the seller is told to confirm it');
 });
 
-test('without a reference date the case states the window and the charge date, and computes no deadline', () => {
+test('with or without a reference date the case states the window and the charge date, and prints no day count', () => {
   const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const w = statedWindow(f, {});
-  assert.equal(w.daysLeft, null);
-  assert.equal(w.asOf, null);
+  assert.ok(!('daysLeft' in w));
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1 });
-  assert.ok(/Days remaining need a reference date/.test(text));
-  assert.ok(!/days? remain/.test(text));
+  assert.ok(!/days? (left|remain)/.test(text));
 });
 
 test('a conflicted window type never becomes a stated basis', () => {

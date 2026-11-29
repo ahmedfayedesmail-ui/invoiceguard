@@ -226,7 +226,7 @@ const dayNum = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? Date.parse(
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * The stated window for a case, with the charge age and the days left when a reference date is given
+ * The stated window for a case, with the dates it implies from the charge date (never a day count)
  * (`asOf`). Nothing here reads the clock: without `asOf` the case states the window and the charge
  * date and says that the days remaining need a reference date.
  */
@@ -244,18 +244,12 @@ export function statedWindow(finding, opts = {}) {
     source: (checklist.sources ?? [])[0] ?? '',
     accessedOn: opts.accessedOn ?? (checklist.id === FORM_PACK_ID ? FORM_ACCESSED_ON : CLAIM_CHECKLISTS_ACCESSED_ON),
     chargeDate: f.firstDay ?? null,
-    asOf: null, ageDays: null, daysLeft: null, earliestDate: null, latestDate: null, passed: null,
+    earliestDate: null, latestDate: null,
   };
-  const asOf = dayNum(opts.asOf ?? f.deadline?.asOf);
+  // Dates only, from the charge date and the window's own length. No day count is made or printed anywhere.
   const charge = dayNum(out.chargeDate);
-  if (Number.isFinite(asOf) && Number.isFinite(charge)) {
-    out.asOf = iso(asOf);
-    out.ageDays = Math.floor((asOf - charge) / DAY_MS);
-    if (w.days) {
-      out.daysLeft = Math.floor(w.days - out.ageDays);
-      out.passed = out.daysLeft < 0;
-      out.latestDate = iso(charge + w.days * DAY_MS);
-    }
+  if (Number.isFinite(charge)) {
+    if (w.days) out.latestDate = iso(charge + w.days * DAY_MS);
     if (w.minDays) out.earliestDate = iso(charge + w.minDays * DAY_MS);
   }
   return out;

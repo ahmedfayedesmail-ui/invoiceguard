@@ -64,8 +64,8 @@ test('totals are kept apart per currency and never added together', () => {
 
 test('report.md shows one line per currency and says amounts are never added together', () => {
   const md = reportMarkdown(mixed, { totals: resolveTotals(mixed), generatedAt: GEN_AT });
-  assert.ok(md.includes('- EUR: claimable 1235.00'));
-  assert.ok(md.includes('- JPY: claimable 1234 '));
+  assert.ok(md.includes('- EUR: money you can point to in your own files 1235.00'));
+  assert.ok(md.includes('- JPY: money you can point to in your own files 1234 '));
   assert.ok(md.includes('Two currencies are never added together'));
   assert.ok(md.includes('Kept out of every total: 99.00 EUR'));
 });

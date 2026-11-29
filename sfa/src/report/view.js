@@ -49,7 +49,9 @@ export function withFilingAxis(f, ctx = {}) {
   // routeStatus is set here with the filing axis and nowhere else: loaded (a route is stated), not_found (we looked, found none),
   // unstated (we do not say: an unverified store, an unknown marketplace, or a finding with no money figure). The page prints this field.
   const cl = claimChecklist(rest0, { marketplace: rest0.marketplace });
-  const rest = { ...rest0, routeStatus: cl.routeStatus, routeLabel: ROUTE_LABELS[cl.routeStatus] ?? ROUTE_LABELS.unstated };
+  // The engine's numeric daysLeft decides past-window inside the engine and is never carried into an export: no day count reaches a bundle.
+  const { daysLeft: _dl, ...deadlineRest } = rest0.deadline && typeof rest0.deadline === 'object' ? rest0.deadline : {};
+  const rest = { ...rest0, ...(rest0.deadline && typeof rest0.deadline === 'object' ? { deadline: deadlineRest } : {}), routeStatus: cl.routeStatus, routeLabel: ROUTE_LABELS[cl.routeStatus] ?? ROUTE_LABELS.unstated };
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
   if (windowPassed(rest, ctx.generatedAt)) return { ...rest, filingState: 'past_window', filingBlockers: reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_')).map((r) => ({ code: r.code, text: r.text ?? '' })) };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));

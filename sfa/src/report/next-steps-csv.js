@@ -6,7 +6,7 @@ import { csvRow, idToken } from './text.js';
 import { claimStateOf } from './state.js';
 import { nextStep } from './next-step.js';
 
-export const NEXT_STEPS_HEADER = ['rank', 'finding_id', 'rule', 'claim_state', 'claim_type', 'action', 'attach', 'deadline_date', 'deadline_days_left', 'deadline_window_passed', 'deadline_text', 'blockers', 'paste_text', 'basis'];
+export const NEXT_STEPS_HEADER = ['rank', 'finding_id', 'rule', 'claim_state', 'claim_type', 'action', 'attach', 'deadline_date', 'deadline_window_passed', 'deadline_text', 'blockers', 'paste_text', 'basis'];
 
 export function nextStepsCsv(report, opts = {}) {
   report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
@@ -18,7 +18,7 @@ export function nextStepsCsv(report, opts = {}) {
     const row = {
       rank, finding_id: idToken(f.id, rank), rule: f.rule ?? '', claim_state: state, claim_type: n.claimType ?? '',
       action: n.action, attach: n.attach.join('; '),
-      deadline_date: n.deadline?.date ?? '', deadline_days_left: n.deadline?.daysLeft ?? '',
+      deadline_date: n.deadline?.date ?? '',
       deadline_window_passed: n.deadline ? (n.deadline.windowPassed ? 'yes' : 'no') : '',
       deadline_text: n.deadlineText, blockers: n.blockers.join(' | '), paste_text: n.paste, basis: n.basis.join('; '),
     };
