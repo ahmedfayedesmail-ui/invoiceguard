@@ -78,6 +78,7 @@ export function postMessageHits(name, src) {
   }
   return hits;
 }
+// VOID IF: client.js ever uses this base for an actual request, rather than only to resolve the worker URL inside a guard that refuses cross-origin. Then this exemption is wrong and S1.1f must fail.
 // One exact, reviewed literal: the default BASE for resolving the worker URL in the same-origin guard (never requested; .invalid cannot resolve, RFC 2606). Only that exact token, only in that file.
 export const EXACT_URL_LITERAL = { 'src/runtime/client.js': "'http://page.invalid/'" };
 export const scan = (name, src0) => { const lit = EXACT_URL_LITERAL[name]; const src = lit ? src0.split(lit).join("'LITERAL'") : src0; return scan0(name, src); };
