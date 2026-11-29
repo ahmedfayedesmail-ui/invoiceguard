@@ -23,7 +23,10 @@ test('B1 the untouched files build a bundle whose zip reads back to the same byt
 test('B2 every bundle file name is fixed by the tool; nothing in the name comes from file data', { todo: WAIT }, async () => {
   if (!HAVE) return; const files = g.files.map((x) => x.replaceAll('SYN-SKU-002', '../../x\u202Egpj.exe'));
   const rep = runAudit({ settlements: files }); const b = await R.buildBundle(rep, { book: bookOf(files, ['../../a', 'b', 'c', 'd']), generatedAt: AT });
-  for (const f of b.files) assert.match(f.name, /^(findings|next-steps)\.csv$|^report\.(md|json)$|^evidence-\d+\.csv$|^case-text-\d+\.txt$|^MANIFEST\.txt$/);
+  // Assert the property, not a list: every name is one of the tool's own patterns, and no name carries anything from the seller's data.
+  // A list has to be edited every time a file is added (submission-N.csv was added and the old list rejected it), so it rots.
+  const TOOL_NAME = /^(?:findings\.csv|next-steps\.csv|report\.(?:md|json)|evidence-\d+\.csv|case-text-\d+\.txt|submission-\d+\.csv|MANIFEST\.txt)$/;
+  for (const f of b.files) { assert.match(f.name, TOOL_NAME, 'a bundle file name is not one of the tool\'s own patterns: ' + f.name); assert.ok(!/[\/\\\u202a-\u202e\u0000-\u001f]|\.\./.test(f.name), 'a bundle file name carries seller-derived text: ' + f.name); }
 });
 test('B3 a damaged zip is rejected with an error, never read as data', { todo: WAIT }, () => {
   if (!HAVE) return; const ok = R.zipStore([{ name: 'a.txt', bytes: new TextEncoder().encode('hi') }], { date: new Date(AT) });
