@@ -50,6 +50,10 @@ if (arg('--manifest')) M = JSON.parse(readFileSync(arg('--manifest'), 'utf8')); 
 const ONLY_TESTS = arg('--tests') ? arg('--tests').split(',').map((s) => s.trim()).filter(Boolean) : null; // self-test only
 const testList = (dir) => ONLY_TESTS ? (ONLY_TESTS.filter((f) => { if (!existsSync(dir + '/' + f)) { console.log('NOT RUN  --tests names a file that does not exist: ' + f); process.exit(1); } return true; })) : ['test/g-quality/property/invariants.test.js', 'test/g-quality/property/export.test.js', 'test/g-quality/fuzz/fuzz.test.js', 'test/g-quality/harness/scenarios.test.js', ...readdirSync(dir + '/test').filter((f) => f.endsWith('.test.js') && !['ui.test.js', 'eval.test.js'].includes(f)).map((f) => 'test/' + f)].filter((f) => existsSync(dir + '/' + f));
 const mutEnv = (runs) => { const e = { ...process.env, SFA_PROP_RUNS: runs, SFA_FUZZ_RUNS: runs }; delete e.NODE_TEST_CONTEXT; return e; };
+// The baseline runs at a fixed sample size, never at --runs. A property test may require a minimum sample (EXP-4 needs more than
+// ten checked findings), so a low --runs made the baseline red for a reason that had nothing to do with any mutation, and the
+// sweep then refused to run and blamed the tree. Mutations still run at --runs, which is what makes the sweep quick.
+const BASE_RUNS = String(Math.max(25, Number(arg('--runs', 25))));
 // The copy drops node_modules (it is large), but a test that imports a declared dependency then cannot run in it, and the
 // baseline comes back red for a reason that has nothing to do with the mutation. Link the real node_modules into the copy
 // instead of copying it, so the dependency resolves and the baseline means what it says.
@@ -60,7 +64,7 @@ function run() {
   let survived = 0, notRun = 0, timedOut = 0, caught = 0; const lines = [];
   { // baseline: the unmutated copy must be green, otherwise every mutation looks "caught"
     const dir = mkdtempSync(tmpdir() + '/sfa-mutx-'); copyTree(dir);
-    const b = spawnSync('node', ['--test', '--no-warnings', ...testList(dir)], { cwd: dir, encoding: 'utf8', timeout: 240000, env: mutEnv(runs), maxBuffer: 1 << 28 }); rmSync(dir, { recursive: true, force: true });
+    const b = spawnSync('node', ['--test', '--no-warnings', ...testList(dir)], { cwd: dir, encoding: 'utf8', timeout: 240000, env: mutEnv(BASE_RUNS), maxBuffer: 1 << 28 }); rmSync(dir, { recursive: true, force: true });
     if (b.status !== 0) { console.log(`BASELINE NOT GREEN: the unmutated code fails ${(b.stdout?.match(/^# fail (\d+)/m) || [])[1] ?? '?'} test(s), so no mutation result can be trusted`); console.log('MUTATION_EXT_SUMMARY ' + JSON.stringify({ total: 0, caught: 0, survived: 0, notRun: 0, timedOut: 0, baselineRed: true })); return 1; } }
   for (const [name, file, from, to] of M.slice(lo, hi)) {
     const dir = mkdtempSync(tmpdir() + '/sfa-mutx-'); copyTree(dir);
