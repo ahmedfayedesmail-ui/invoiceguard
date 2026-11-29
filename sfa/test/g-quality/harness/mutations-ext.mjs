@@ -17,7 +17,7 @@ export let M = [
   ["X01 totals add non-claimable findings", "src/gate/apply.js", "if (f.claimState === 'claimable' && f.money) bump(", "if (f.money) bump("],
   ["X02 totals mix currencies into one key", "src/gate/apply.js", "bump(f.currency, 'claim', toMinor(", "bump('EUR', 'claim', toMinor("],
   ["X03 D3 dimension finding becomes claimable", "src/engine/rules/d3-dimensions.js", "proposal: 'review', linkedFees:", "proposal: 'claim', linkedFees:"],
-  ["X04 D7 listing becomes claimable", "src/engine/rules/d7-unclassified.js", "proposal: 'listing' });", "proposal: 'claim' });"],
+  ["X04 D7 listing becomes claimable", "src/engine/rules/d7-unclassified.js", "proposal: 'listing' }))", "proposal: 'claim' }))"],
   ["X05 D8 listing becomes claimable", "src/engine/rules/d8-duplicates.js", "proposal: 'listing' });", "proposal: 'claim' });"],
   ["X06 D2 schedule change becomes claimable", "src/engine/rules/d2-global-change.js", "confidence: 'pattern', proposal: 'listing',", "confidence: 'pattern', proposal: 'claim',"],
   ["X07 row refs shifted by one line", "src/engine/shared.js", "rows.map((r) => ({ file: r.file ?? file, line: r.line }))", "rows.map((r) => ({ file: r.file ?? file, line: r.line + 1 }))"],
