@@ -206,3 +206,33 @@ test('customer returns (no amount columns) is untouched by the convention rules'
   assert.equal(r.ok, true, r.message);
   assert.equal(r.rows.length, 1);
 });
+
+// S-26: the refusal never echoes an unbounded or odd cell. Only [0-9.,+-] up to 64 chars is printed;
+// anything else is named by position. No sanitise-and-truncate middle path.
+test('S-26: a 3,000-digit cell is named by position, never echoed, in MIXED_NUMBER_FORMATS', () => {
+  const huge = '1.' + '1'.repeat(2998); // decisive dot, 3000 chars
+  const r = parseSettlement(file(['95,00', huge], '95,00'));
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'MIXED_NUMBER_FORMATS');
+  assert.ok(r.message.length < 600, 'the refusal stays bounded, got ' + r.message.length);
+  assert.ok(!r.message.includes('1111'), 'the cell is not echoed');
+  assert.match(r.message, /"amount \d+"/);
+});
+test('S-26: a cell outside [0-9.,+-] is named by position in AMBIGUOUS_NUMBER_FORMAT', () => {
+  const r = parseSettlement(file(['(1.234)'], '(1.234)')); // parentheses: a real negative shape, outside the echo class
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'AMBIGUOUS_NUMBER_FORMAT');
+  assert.ok(!r.message.includes('(1.234)'), 'the cell is not echoed');
+  assert.match(r.message, /"amount \d+"/);
+});
+test('S-26: a plain numeric ambiguous value is still echoed', () => {
+  const r = parseSettlement(file(['1.234'], '1.234'));
+  assert.equal(r.error, 'AMBIGUOUS_NUMBER_FORMAT');
+  assert.match(r.message, /"1\.234"/);
+});
+test('S-26: analyzeConvention never stores an unprintable example', () => {
+  const a = analyzeConvention(['1.' + '2'.repeat(5000), '95,00']);
+  assert.equal(a.status, 'mixed');
+  assert.match(a.dotExample, /^amount \d+$/);
+  assert.equal(a.commaExample, '95,00');
+});

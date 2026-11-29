@@ -70,12 +70,17 @@ export function analyzeConvention(values) {
   let decisiveComma = 0, decisiveDot = 0, ambiguous = 0, invalid = 0;
   let commaExample = '', dotExample = '';
   const ambiguousExamples = [], invalidExamples = [];
+  // A value reaches the seller-facing refusal ONLY as [0-9.,+-] and at most 64 chars; anything else is named by
+  // position ("amount 3"). No sanitise-and-truncate middle path: an over-long or odd cell is never echoed at all.
+  const display = (v, n) => { const s = String(v).trim(); return /^[0-9.,+-]+$/.test(s) && s.length <= 64 ? s : `amount ${n}`; };
+  let n = 0;
   for (const v of values) {
+    n++;
     const c = classifyAmountShape(v);
-    if (c === 'comma') { decisiveComma++; if (!commaExample) commaExample = String(v).trim(); }
-    else if (c === 'dot') { decisiveDot++; if (!dotExample) dotExample = String(v).trim(); }
-    else if (c === 'ambiguous') { ambiguous++; if (ambiguousExamples.length < 3 && !ambiguousExamples.includes(String(v).trim())) ambiguousExamples.push(String(v).trim()); }
-    else if (c === 'invalid') { invalid++; if (invalidExamples.length < 3 && !invalidExamples.includes(String(v).trim())) invalidExamples.push(String(v).trim()); }
+    if (c === 'comma') { decisiveComma++; if (!commaExample) commaExample = display(v, n); }
+    else if (c === 'dot') { decisiveDot++; if (!dotExample) dotExample = display(v, n); }
+    else if (c === 'ambiguous') { ambiguous++; const d = display(v, n); if (ambiguousExamples.length < 3 && !ambiguousExamples.includes(d)) ambiguousExamples.push(d); }
+    else if (c === 'invalid') { invalid++; const d = display(v, n); if (invalidExamples.length < 3 && !invalidExamples.includes(d)) invalidExamples.push(d); }
   }
   const status = decisiveComma > 0 && decisiveDot > 0 ? 'mixed' : (decisiveComma === 0 && decisiveDot === 0 && ambiguous > 0 ? 'ambiguous' : 'consistent');
   return { status, convention: decisiveComma > 0 ? 'comma' : 'dot', decisiveComma, decisiveDot, ambiguous, ambiguousExamples, invalid, invalidExamples, commaExample, dotExample };
@@ -87,8 +92,11 @@ export function analyzeConvention(values) {
  * report in the seller-facing message (e.g. 'settlement report', 'Fee Preview report', 'Reimbursements report').
  */
 export function conventionRefusal(analysis, what = 'settlement report') {
-  if (analysis.status === 'mixed') return { ok: false, error: 'MIXED_NUMBER_FORMATS', message: `The amounts in this file use two different number formats: "${analysis.commaExample}" uses a comma for decimals and "${analysis.dotExample}" uses a dot. One file can only use one format, so the file was not read. Use the ${what} exactly as downloaded from Amazon; re-saving it from a spreadsheet can mix formats.` };
-  if (analysis.status === 'ambiguous') return { ok: false, error: 'AMBIGUOUS_NUMBER_FORMAT', message: `The amounts in this file could be read two ways: "${analysis.ambiguousExamples[0]}" can mean ${analysis.ambiguousExamples[0]} as a decimal or a thousands grouping, and no amount in the file shows which one it is. The file was not read, because guessing could make every total wrong by a factor of a thousand. Use the ${what} as downloaded from Amazon; its amounts carry decimals, which settle the format.` };
+  // Examples come from analyzeConvention already display-safe; the same bound is enforced here again so no caller
+  // can put an unbounded or odd cell into a seller-facing sentence.
+  const safe = (s) => { const t = String(s); return (/^[0-9.,+-]+$/.test(t) && t.length <= 64) || /^amount \d+$/.test(t) ? t : 'an amount in the file'; };
+  if (analysis.status === 'mixed') { const cx = safe(analysis.commaExample), dx = safe(analysis.dotExample); return { ok: false, error: 'MIXED_NUMBER_FORMATS', message: `The amounts in this file use two different number formats: "${cx}" uses a comma for decimals and "${dx}" uses a dot. One file can only use one format, so the file was not read. Use the ${what} exactly as downloaded from Amazon; re-saving it from a spreadsheet can mix formats.` }; }
+  if (analysis.status === 'ambiguous') { const ax = safe(analysis.ambiguousExamples[0]); return { ok: false, error: 'AMBIGUOUS_NUMBER_FORMAT', message: `The amounts in this file could be read two ways: "${ax}" can mean ${ax} as a decimal or a thousands grouping, and no amount in the file shows which one it is. The file was not read, because guessing could make every total wrong by a factor of a thousand. Use the ${what} as downloaded from Amazon; its amounts carry decimals, which settle the format.` }; }
   return null;
 }
 
