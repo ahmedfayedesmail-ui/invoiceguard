@@ -1,0 +1,67 @@
+// The "In short" figures, derived once. report.md renders from this and so does the page: nothing else computes them.
+// Every figure here already exists in the totals (report.json) or the findings; this view invents no total.
+import { resolveTotals } from './totals.js';
+import { exportView } from './view.js';
+import { formatMinor, fromMinor } from './money.js';
+import { partialInfo } from './partial.js';
+import { clean, nounFor } from './text.js';
+import { READY_NO_DEADLINE } from './claim-form.js';
+
+/**
+ * summaryOf(report, { book, totals, generatedAt }) ->
+ *  {
+ *    warnings: { partial: string|null, dataQuality: string[] },          // to sit above everything else
+ *    byCurrency: { <CUR>: {
+ *      claimable: { minor, money, count },                               // the gate's figure, unchanged
+ *      notClaimed: { minor, money, count },                              // needsReview
+ *      parts: [{ key: 'ready'|'held'|'pastWindow'|'noRoute', minor, money, count, heldBy? }],  // non-empty parts only; they add to claimable.minor
+ *      mixed: boolean,                                                   // more than one part
+ *      headline: string,                                                 // the sentence, without the currency prefix
+ *      deadline: { count, text } | null,                                 // the no-deadline sentence for you-can-ask-Amazon-about findings, or null
+ *    } },
+ *    note: string|null
+ *  }
+ * `key: 'ready'` is the internal name; the seller-facing word is "you can ask Amazon about" and the sentences already say it.
+ */
+export function summaryOf(report, opts = {}) {
+  const view = exportView(report ?? {}, opts.book, { generatedAt: opts.generatedAt });
+  const findings = Array.isArray(view?.findings) ? view.findings : [];
+  const resolved = opts.totals ?? resolveTotals(view ?? {});
+  const part = partialInfo(view, opts.book);
+  const byCurrency = {};
+  for (const [cur, b] of Object.entries(resolved.byCurrency)) {
+    let headline = ''; let deadline = null;
+    const heldCodes = Object.keys(b.filing?.heldBy ?? {});
+    const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';
+    const cl = b.claimable; const fl = b.filing ?? {};
+    const rd = fl.ready ?? { minor: 0, count: 0 }; const hd = fl.held ?? { minor: 0, count: 0 }; const nr = fl.noRoute ?? cl; const pw = fl.pastWindow ?? { minor: 0, count: 0 };
+    const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
+    // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
+    const parts = [];
+    if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} you can ask Amazon about (${rd.count})`);
+    if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
+    if (pw.count || pw.minor) parts.push(`${formatMinor(pw.minor, cur)} that is past the window you entered, so it cannot be claimed now on that window (${pw.count})`);
+    if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
+    if (!cl.count && !cl.minor) headline = (`no money we can point to in your files. ${notClaimed}`);
+    else if (parts.length === 1 && (rd.count || rd.minor)) headline = (`${formatMinor(rd.minor, cur)} you can ask Amazon about (${rd.count} ${nounFor(rd.count, 'finding')}). ${notClaimed}`);
+    else if (parts.length === 1 && (hd.count || hd.minor)) headline = (`${formatMinor(hd.minor, cur)} found in ${hd.count} ${nounFor(hd.count, 'finding')}, and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
+    else if (parts.length === 1 && (pw.count || pw.minor)) headline = (`${formatMinor(pw.minor, cur)} found in ${pw.count} ${nounFor(pw.count, 'finding')}, and none of it can be claimed now: the window you entered has passed. ${notClaimed}`);
+    else if (parts.length === 1) headline = (`${formatMinor(nr.minor, cur)} found in ${nr.count} ${nounFor(nr.count, 'finding')}. We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
+    else headline = (`${formatMinor(cl.minor, cur)} found in ${cl.count} ${nounFor(cl.count, 'finding')}. Of that: ${parts.join('; ')}. ${notClaimed}`);
+    // A ready figure whose store states no deadline says so in the same block, so it does not read as having time.
+    const noDl = findings.filter((f) => f.filingState === 'ready' && f.deadlineUnconfirmed && String(f.currency ?? '').toUpperCase() === cur).length;
+    if (noDl) deadline = { count: noDl, text: READY_NO_DEADLINE };
+    const mk = (key, v) => ({ key, minor: v.minor, money: fromMinor(v.minor, cur), count: v.count });
+    const partsOut = [['ready', rd], ['held', hd], ['pastWindow', pw], ['noRoute', nr]].filter(([, v]) => v.count || v.minor).map(([k, v]) => (k === 'held' ? { ...mk(k, v), heldBy: fl.heldBy ?? {} } : mk(k, v)));
+    byCurrency[cur] = {
+      claimable: { minor: cl.minor, money: fromMinor(cl.minor, cur), count: cl.count },
+      notClaimed: { minor: b.needsReview.minor, money: fromMinor(b.needsReview.minor, cur), count: b.needsReview.count },
+      parts: partsOut, mixed: partsOut.length > 1, headline, deadline,
+    };
+  }
+  return {
+    warnings: { partial: part.partial ? clean(part.sentence, 700) : null, dataQuality: (Array.isArray(view?.dataQuality) ? view.dataQuality : []).map((d) => clean(d, 700)) },
+    byCurrency,
+    note: resolved.note ? clean(resolved.note, 600) : null,
+  };
+}

@@ -1,7 +1,7 @@
-// Line dictionary. UNOFFICIAL: Amazon publishes no list of amount-type / amount-description values.
-// These names were seen in third-party guides (see docs/SCHEMA-VERIFIED.md). The engine uses them only to
+// Line dictionary. This list is ours and incomplete.
+// These names were seen in third-party guides . The engine uses them only to
 // recognise lines; anything else is listed as unclassified, never guessed. Replace this table, do not edit the engine.
-export const DICTIONARY_SOURCE = 'unofficial: third-party guides, see docs/SCHEMA-VERIFIED.md, checked 2026-11-28';
+export const DICTIONARY_SOURCE = "Fee and amount names: this list is ours and incomplete. It comes from names seen in other sellers' reports. A name that is not in it is shown as unclassified and never guessed.";
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export const KNOWN = {
   principal: { cls: 'item_price' },

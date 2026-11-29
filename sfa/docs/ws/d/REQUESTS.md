@@ -101,3 +101,25 @@ Request: set `grossMoney` on D4 the way D1 does, or cite the reversal lines that
 - Built today: ready and blocked, from `submitState`. Held is NOT built: it must not be read from the wording of a reason code.
 - To A: emit a distinct, machine-readable field for held (for example `finding.held: true` or a `claimState` value) that the report can read without parsing text. D adds `held` to totals, report.json, findings.csv, report.md and the case text once it exists.
 - Safe title subset (approved, to be confirmed with F): a quoted description of letters, spaces and hyphens only, about 40 characters at most, no digits, no instruction word from F's list, prints as itself.
+
+## Requests added 2026-11-29 (D to A, the engine owner)
+
+1. D7 `amountType` field. The D7 title is `N line(s) "<desc>" (<amount-type>) total <money>[, N without an order or SKU]`, and the report matches that exact shape to keep file text out of case-text (S-24). Please add `amountType` (the raw file value) to the D7 finding. D will then substitute it like sku and drop the shape match. Until then, do not change the title format without telling D: a changed shape falls back to a generic withheld title (safe, but less useful).
+2. `coverage.rulesPeriod {from, to}`, sent by the engine. D prints it and a "dated before" line.
+3. `coverage.perRule[].clean` as a boolean (today `cleanOrEmpty` is a string or null).
+4. `coverage.belowThreshold.byCurrency.<CUR> {minor, count}`: the total of differences that fell below the reporting threshold. Absent prints as "not stated". A has said no such sum exists yet; D must not estimate it.
+5. D1 calendar field: `calendar.state` plus a code per cause. D renders the engine's text for that code verbatim and adds no fee-step wording of its own. A strong sentence only if the amount matches a published cell; otherwise "may be that change, but the amount does not match any published fee we hold".
+6. Held-reason codes: name the reason codes for a held fee step so D can assert them exactly.
+
+## To R (claim-data.js, eu-data.js): fields instead of wording
+
+D reads these from the sentence text today. A control made of prose stops working when the prose is reworded, so each needs a field.
+
+1. `windowConflict: boolean` on a checklist pack. Today claim-checklist.js `windowConflicts` tests whether the window text starts with "conflict".
+2. A tag on the rejection reason that says a second claim for the same charge is declined (for example `rejections[].kind = 'duplicate_claim'`). Today `duplicateClaimWarning` searches the rejection text for three phrases.
+3. `anchorInSettlement: boolean` per window anchor. Today windows.js `anchorInSettlement` searches the anchor text for "posted-date" and "not in a settlement".
+
+## To A: signals instead of wording
+
+1. `health.rulesNotRun[].whatWouldUnlockIt` (optional string). D prints it verbatim; without it D prints one generic sentence and no longer guesses an unlock from the reason text.
+2. `reversalRows` (already requested). D deletes the refund/reversal and fee-basis text matching in comparison.js once it lands.

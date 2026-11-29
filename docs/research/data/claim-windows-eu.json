@@ -37,7 +37,8 @@
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.ES.2024-10-10",
@@ -54,7 +55,8 @@
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.ES.2024-10-10",
@@ -71,7 +73,8 @@
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.ES.2024-10-10",
@@ -88,7 +91,8 @@
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.DE.2025-01-15",
@@ -105,7 +109,8 @@
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.DE.2025-01-15",
@@ -122,7 +127,8 @@
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.DE.2025-01-15",
@@ -139,7 +145,8 @@
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.DE.2025-01-15",
@@ -156,7 +163,8 @@
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.IT.2025-01-15",
@@ -173,7 +181,8 @@
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.IT.2025-01-15",
@@ -190,7 +199,8 @@
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.IT.2025-01-15",
@@ -207,7 +217,8 @@
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.IT.2025-01-15",
@@ -224,7 +235,8 @@
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.UK.2025-01-15",
@@ -241,7 +253,8 @@
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.UK.2025-01-15",
@@ -258,7 +271,8 @@
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.UK.2025-01-15",
@@ -275,7 +289,8 @@
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.UK.2025-01-15",
@@ -292,7 +307,8 @@
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.UK.2026-04-06",
@@ -313,7 +329,8 @@
    "text": "Lost items: within 18 months of the event",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "Conflicts with the 60-day candidates. Shown for every EU store as a UK candidate."
+   "note": "Conflicts with the 60-day candidates. Shown for every EU store as a UK candidate.",
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.UK.2026-04-06",
@@ -334,7 +351,8 @@
    "text": "No sooner than 45 days after the refund; lost items within 18 months",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "End date conflicts with 105 days."
+   "note": "End date conflicts with 105 days.",
+   "anchorInSettlement": true
   },
   {
    "id": "inbound.UK.2026-11-17",
@@ -354,7 +372,8 @@
    "text": "Within six months of the verified delivery date at the fulfilment centre",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/0f03ee18-6611-4f9e-9d0f-3a8784bae9e0",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "inbound.DE.2026-11-17",
@@ -374,7 +393,8 @@
    "text": "Sechs Monate nach dem bestätigten Lieferdatum",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "ES, IT, FR show the UK and DE candidates labelled as other stores."
+   "note": "ES, IT, FR show the UK and DE candidates labelled as other stores.",
+   "anchorInSettlement": false
   },
   {
    "id": "safet.ES.2025-09-23",
@@ -391,7 +411,8 @@
    "text": "Within 60 calendar days after a refund was charged to your account",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/912f539b-cbf4-4dcb-ab19-5fb8814a5f14",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "safet.ES.2026-07-14",
@@ -408,7 +429,8 @@
    "text": "Within 7 calendar days of the return being marked delivered to you or the refund notice, whichever is later",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "Conflicts with 60 days."
+   "note": "Conflicts with 60 days.",
+   "anchorInSettlement": false
   },
   {
    "id": "safet.DE.2025-09-25",
@@ -427,7 +449,8 @@
    "text": "60 Kalendertage nach Belastung einer Rückerstattung",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "safet.FR.2023-09-07",
@@ -444,7 +467,9 @@
    "text": "60 jours calendaires",
    "source": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "Old post, may be superseded."
+   "note": "Old post, may be superseded.",
+   "anchorInSettlement": true
   }
- ]
+ ],
+ "anchorNote": "anchorInSettlement on each candidate is the only source of truth: true when the anchor date is a posted-date that appears in a settlement row (refund posted-date), false when it comes from a ledger, order detail, shipment events or return scan. The anchors map below is descriptive text only and nothing branches on it. Every candidate with the same anchor carries the same value (checked by the file's check script)."
 }

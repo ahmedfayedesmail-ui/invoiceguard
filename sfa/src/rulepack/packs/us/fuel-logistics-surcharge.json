@@ -16,6 +16,8 @@
   "validFrom": "2026-04-17",
   "validTo": null,
   "expiresOn": "2027-01-14",
+  "periodEndDate": "2027-01-14",
+  "periodEndSource": "ours",
   "currency": "USD",
   "marketplacePattern": "amazon\\.com",
   "confidence": "high",

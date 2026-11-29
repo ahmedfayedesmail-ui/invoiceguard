@@ -50,7 +50,7 @@ test('the unclassified-lines figure rebuilds from its evidence rows', () => {
   const header = blocks[0].header.slice(3);
   const sum = blocks[0].rows.reduce((a, row) => a + numOrNull(row[3 + header.indexOf('amount')]), 0);
   assert.equal(Math.round(sum * 100) / 100, f.netAmount);
-  assert.equal(Math.round(-sum * 100) / 100, f.money);
+  if (f.money != null) assert.equal(Math.round(-sum * 100) / 100, f.money); // the engine may state only the signed netAmount
 });
 
 test('the duplicate-lines figure rebuilds from one cited line and the stated row count', () => {
@@ -60,7 +60,8 @@ test('the duplicate-lines figure rebuilds from one cited line and the stated row
   const header = blocks[0].header.slice(3);
   const amount = numOrNull(blocks[0].rows[0][3 + header.indexOf('amount')]);
   const rebuilt = Math.round(-amount * (f.refsTotal - 1) * 100) / 100;
-  assert.equal(rebuilt, f.money);
+  if (f.netAmount != null) assert.equal(Math.round(amount * (f.refsTotal - 1) * 100) / 100, f.netAmount);
+  else assert.equal(rebuilt, f.money);
 });
 
 test('the reproducibility report says which figures rebuild and which need rows that are not cited', () => {

@@ -1,11 +1,11 @@
-// Pair-keyed settlement value dictionary. Amazon publishes no list of amount-type / amount-description / transaction-type values, so every value
-// here is OBSERVED in community sources and NOT authoritative (see value-sets.js, which carries observed:true / authoritative:false and the sources).
+// Pair-keyed settlement value dictionary. We have not found a list of amount-type / amount-description / transaction-type values (the Seller Central help pages could not be read), so every value
+// here was seen in other sellers' reports and is NOT authoritative (see value-sets.js, which carries observed:true / authoritative:false and the sources).
 // Key = (amount-type, amount-description), compared case-insensitively with whitespace collapsed; the raw strings are always kept by the caller.
 // A value or pair that is not listed is HELD_UNKNOWN_VALUE: kept as an unclassified row and counted. It is never dropped and never accused.
 import { VALUE_SETS } from './value-sets.js';
-export const DICTIONARY_SOURCE = 'observed in community sources, not authoritative: value-sets.js (from rules branch settlement-value-sets.json @06d61bd)';
+export const DICTIONARY_SOURCE = 'names seen in other sellers\' reports, not a list from Amazon: value-sets.js (from rules branch settlement-value-sets.json @06d61bd)';
 export const HELD_UNKNOWN_VALUE = 'HELD_UNKNOWN_VALUE';
-export const HELD_UNKNOWN_VALUE_TEXT = 'This settlement value is not in the list of values we have seen. Amazon does not publish the list, so it was kept as unclassified and was not treated as an error.';
+export const HELD_UNKNOWN_VALUE_TEXT = 'This settlement value is not in the list of values we have seen. The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. It was not treated as an error.';
 export const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const strip = (t) => norm(String(t).replace(/\?$/, ''));
 const TYPES = new Set(VALUE_SETS.amountType.map((x) => norm(x.value)));

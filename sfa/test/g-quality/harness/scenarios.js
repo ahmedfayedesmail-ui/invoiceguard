@@ -45,7 +45,9 @@ export const SCENARIOS = [
   { id: 's09-expired-rule-pack', complaint: 'I loaded a tier table last year. It is out of date now.', build: () => { const g = generate({ seed: 11, refundRate: 0, faults: [{ kind: 'dim_inflate', sku: 'SYN-SKU-002', factor: 2 }] }); return { g, input: mk(g, { rulePack: { ...PACK, reviewedOn: '2025-01-01', expiresOn: '2025-06-01' }, asOf: '2026-10-30' }) }; },
     expect: { ok: true, absent: [{ rule: 'D9' }], notRun: [/expired/i] } },
   { id: 's10-referral-rate-step', complaint: 'The referral fee percentage on one product went up although the price did not change.', build: () => { const g = base({ faults: [{ kind: 'referral_step', sku: 'SYN-SKU-001', day: 24, rate: 21 }] }); return { g, input: mk(g) }; },
-    expect: { ok: true, findings: [{ rule: 'D5', sku: 'SYN-SKU-001', claimable: true, money: 'ledger' }] } },
+    // D5 is permanently held: a referral rate the tool can see move but cannot attribute to a charge is a review item, not a claim.
+    // A claimable D5 is the defect this guards against. The figure stays visible in the held bucket and never reaches a claimable total.
+    expect: { ok: true, findings: [{ rule: 'D5', sku: 'SYN-SKU-001', claimable: false }], absent: [{ rule: 'D5', sku: 'SYN-SKU-001', claimable: true }], noClaimableMoney: true } },
   { id: 's11-referral-change-explained-by-price-band', complaint: 'My referral rate dropped to a lower band after I changed the price. Not an overcharge (control).', build: () => { const g = base({ faults: [{ kind: 'legit_band', sku: 'SYN-SKU-001', day: 28, newPrice: 3990, rate: 8 }] }); return { g, input: mk(g) }; },
     expect: { ok: true, noClaimable: true, absent: [{ rule: 'D5', sku: 'SYN-SKU-001', claimable: true }] } },
   { id: 's12-surcharge-charged-above-announced-rate', complaint: 'The logistics surcharge looks higher than the rate I was told.', build: () => { const g = base({ faults: [{ kind: 'surcharge', day: 10, inputRatePct: 3.5, chargedRatePct: 4.1 }] }); return { g, input: mk(g, { surcharge: SUR }) }; },
@@ -53,7 +55,9 @@ export const SCENARIOS = [
   { id: 's13-surcharge-no-seller-rate', complaint: 'Same file as s12 but the seller entered no rate. The tool must not invent one.', build: () => { const g = base({ faults: [{ kind: 'surcharge', day: 10, inputRatePct: 3.5, chargedRatePct: 4.1 }] }); return { g, input: mk(g) }; },
     expect: { ok: true, absent: [{ rule: 'D6' }], noClaimable: true } },
   { id: 's14-unexplained-other-transaction', complaint: 'There is a 42.50 "Miscellaneous adjustment" line I do not recognise.', build: () => { const g = base({ faults: [{ kind: 'other_lump', day: 30, cents: 4250 }] }); return { g, input: mk(g) }; },
-    expect: { ok: true, findings: [{ rule: 'D7', claimable: false, money: 42.5 }], noClaimable: true } },
+    // A listing is not a claim, but the amount must not disappear either: the gate moves it to extraMoney and keeps the signed
+    // netAmount, so the seller still sees the 42.50 while no claimable total includes it.
+    expect: { ok: true, findings: [{ rule: 'D7', claimable: false, money: null, extraMoney: 42.5, netAmount: -42.5 }], noClaimable: true } },
   { id: 's15-fee-charged-twice', complaint: 'The same fee line for one order appears twice.', build: () => { let g; for (let day = 15; day < 40; day++) { g = base({ faults: [{ kind: 'dup_line', sku: 'SYN-SKU-002', day }] }); if (g.ledger.length) break; } return { g, input: mk(g) }; },
     expect: { ok: true, findings: [{ rule: 'D8', sku: 'SYN-SKU-002', claimable: false }], noClaimable: true } },
   { id: 's16-download-cut-off', complaint: 'My browser stopped the download half way. I uploaded what I got.', build: () => { const g = base({ faults: [STEP] }); const l = g.files[g.files.length - 1].split('\n'); const cut = l.slice(0, 2 + Math.floor((l.length - 3) * 0.4)).join('\n') + '\n'; return { g, input: mk(g, { settlements: [...g.files.slice(0, -1), cut] }) }; },

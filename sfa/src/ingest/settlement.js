@@ -1,11 +1,12 @@
 // Settlement (Flat File V2) parsing on top of the quote-aware reader. Pure functions, no I/O, no network.
 // Anything that cannot be read is counted and reported, never guessed. Rules: docs/ws/b/INGEST-RULES.md.
+import { shown, shownList } from './plain.js';
 import { readTable } from './reader.js';
 import { decodeBytes } from './decode.js';
-import { parseAmount, detectConvention } from './numbers.js';
+import { parseAmount, detectConvention, analyzeConvention, classifyAmountShape, conventionRefusal } from './numbers.js';
 import { pickPosted, parseDate } from './dates.js';
 import { classifyPairDetailed, isKnownTransactionType } from './dictionary.js';
-export { decodeBytes, parseAmount, detectConvention, parseDate };
+export { decodeBytes, parseAmount, detectConvention, analyzeConvention, classifyAmountShape, parseDate };
 export { parseLoose } from './numbers.js';
 
 export const SETTLEMENT_COLUMNS = ['settlement-id', 'settlement-start-date', 'settlement-end-date', 'deposit-date', 'total-amount', 'currency', 'transaction-type', 'order-id', 'merchant-order-id', 'adjustment-id', 'shipment-id', 'marketplace-name', 'amount-type', 'amount-description', 'amount', 'fulfillment-id', 'posted-date', 'posted-date-time', 'order-item-code', 'merchant-order-item-id', 'merchant-adjustment-item-id', 'sku', 'quantity-purchased', 'promotion-id'];
@@ -15,7 +16,7 @@ const NEEDED = ['amount-type', 'amount-description', 'amount'];
 export const CONTEXT_COLUMNS = ['transaction-type', 'order-id'];
 const V1_MARKERS = ['price-type', 'item-related-fee-type', 'item-related-fee-amount', 'price-amount', 'order-fee-type'];
 // Declared budget (performance workstream): 500k data rows and 100 MB per file. Over the cap the file is REFUSED (held), never half-processed.
-export const LIMITS = { maxBytes: 100e6, maxRows: 500_000, maxFieldLen: 500 };
+export const LIMITS = { maxBytes: 60e6, maxRows: 500_000, maxFieldLen: 500 };
 const mkIntern = () => { const m = new Map(); return (v) => { if (v === '') return ''; const h = m.get(v); if (h !== undefined) return h; if (m.size < 200000) m.set(v, v); return v; }; };
 const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
 
@@ -29,7 +30,7 @@ export function parseSettlement(text, opts = {}) {
   const notes = [];
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0; const fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'EMPTY', message: 'The file is empty.' };
-  if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' };
+  if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: `This file is ${(text.length / 1e6).toFixed(1)} MB. The limit is ${lim.maxBytes / 1e6} MB. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` };
   text = stripBom(text);
   if (text.slice(0, 4000).includes('\u0000')) return { ok: false, error: 'ENCODING', message: 'The file looks like it was saved in a different text encoding (it contains null characters). Open the file you downloaded from Amazon without re-saving it, or save it as UTF-8 text.' };
   if (opts.decode && Array.isArray(opts.decode.issues) && opts.decode.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS') && opts.decode.guessed) return { ok: false, error: 'ENCODING_JAPANESE', message: 'This file looks like a Japanese settlement report saved as Shift_JIS (Windows-31J). Japanese files are not read automatically, because guessing the encoding would turn SKUs and descriptions into wrong characters. Open the report as downloaded, save it as UTF-8 text without changing anything else, and add it again.' };
@@ -46,9 +47,11 @@ export function parseSettlement(text, opts = {}) {
   const recs = table.records;
   const header = recs[0].cells.map((h) => h.trim().toLowerCase());
   if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: 'The first line is not a tab-delimited header. Use the tab-delimited Flat File V2 settlement report.' };
-  if (V1_MARKERS.some((m) => header.includes(m))) return { ok: false, error: 'OLD_FORMAT_V1', message: 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };
+  // Refuse as V1 only when the three V2 amount columns are absent. A V2 file that also carries a legacy-named column is read as V2 and the extra column is disclosed (stats.legacyColumnsIgnored).
+  const legacyColumnsIgnored = V1_MARKERS.filter((m) => header.includes(m));
+  if (legacyColumnsIgnored.length && !NEEDED.every((c) => header.includes(c))) return { ok: false, error: 'OLD_FORMAT_V1', message: 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };
   const dupCols = header.filter((h, i) => h && header.indexOf(h) !== i);
-  if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) return { ok: false, error: 'MISSING_COLUMNS', message: 'The header repeats the column "' + dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h)) + '", so it is not clear which one holds the data. The file is not read.', missing: [] };
+  if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) return { ok: false, error: 'MISSING_COLUMNS', message: 'The header repeats the column "' + shown(dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h)), 1, 'column') + '", so it is not clear which one holds the data. The file is not read.', missing: [] };
   const idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
   const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
   if (missingNeeded.length) return { ok: false, error: 'MISSING_COLUMNS', message: 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', missing: missingNeeded };
@@ -63,19 +66,32 @@ export function parseSettlement(text, opts = {}) {
   const dataLines = end - 1;
   let truncated = false;
   if (dataLines > lim.maxRows && opts.overCap === 'truncate') { truncated = true; end = 1 + lim.maxRows; notes.push(`Only the first ${lim.maxRows} data rows were read.`); } // legacy engine behaviour, only via the parse.js facade
-  else if (dataLines > lim.maxRows) return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has ${dataLines} data lines. The supported maximum is ${lim.maxRows} per file. It was not read, so nothing is half-checked. Split it by settlement period or remove the extra lines.`, dataLines, maxRows: lim.maxRows };
+  else if (dataLines > lim.maxRows) return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has ${dataLines} data lines. The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.`, dataLines, maxRows: lim.maxRows };
   // a final record that is shorter than the header is a cut-off download
   const lastCells = end > 1 ? recs[end - 1].cells : [];
   let cutLast = false;
   if (end > 1 && lastCells.length < header.length - 1 && !truncated && lastCells.length > 0 && recs[end - 1].raw.trim() !== '') { cutLast = true; end--; notes.push('The last line of the file was cut off and was ignored.'); }
 
-  const amountsRaw = []; for (let i = 1; i < end && amountsRaw.length < 5000; i++) { const a = recs[i].cells[idx['amount']]; if (a) amountsRaw.push(a); }
-  const conv = detectConvention(amountsRaw);
+  // Number convention: settled from every amount the parser will read (the amount column AND the summary totals),
+  // never guessed. Rows the shape check below will not read (too many or too few cells) are excluded, so a corrupted
+  // line cannot decide the convention or trip a refusal. A file that proves two conventions, or none, is REFUSED.
+  const needIxScan = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
+  const amountsRaw = [];
+  for (let i = 1; i < end; i++) {
+    const rec = recs[i]; const cells = rec.cells;
+    if (rec.raw.trim() === '' || cells.length > header.length || cells.length < needIxScan) continue;
+    const a = cells[idx['amount']]; if (a) amountsRaw.push(a);
+    if (idx['total-amount'] >= 0) { const t = cells[idx['total-amount']]; if (t) amountsRaw.push(t); }
+  }
+  const convAnalysis = analyzeConvention(amountsRaw);
+  const convRefusal = conventionRefusal(convAnalysis, 'settlement report');
+  if (convRefusal) return convRefusal;
+  const conv = convAnalysis.convention;
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
   const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
-    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
+    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, legacyColumnsIgnored, missingColumns: missingOptional, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
   const summaries = [];
-  const needIx = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
+  const needIx = needIxScan;
   for (let i = 1; i < end; i++) {
     const rec = recs[i]; const raw = rec.raw; if (raw.trim() === '') { stats.blank++; continue; }
     const cells = rec.cells;
@@ -96,8 +112,8 @@ export function parseSettlement(text, opts = {}) {
     keys.push(i);
   }
   stats.rowsNotRead = stats.longLine + stats.shortLine + stats.badAmount; stats.rowsWithoutDate = stats.badDate + stats.ambiguousDate;
-  { let n = 0, tx = 0; const seen = new Map(); const txSeen = new Map(); for (const r of rows) { if (!classifyPairDetailed(r.amountType, r.desc).known) { n++; const k = r.amountType + ' | ' + r.desc; seen.set(k, (seen.get(k) ?? 0) + 1); } if (r.type && !isKnownTransactionType(r.type)) { tx++; txSeen.set(r.type, (txSeen.get(r.type) ?? 0) + 1); } }
-    stats.unknownValueRows = n; stats.unknownPairs = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pair, count]) => ({ pair, count })); stats.unknownPairKinds = seen.size; stats.unknownTransactionTypeRows = tx; stats.unknownTransactionTypes = [...txSeen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([value, count]) => ({ value, count })); }
+  { let n = 0, tx = 0; const seen = new Map(); const parts = new Map(); const txSeen = new Map(); for (const r of rows) { if (!classifyPairDetailed(r.amountType, r.desc).known) { n++; const k = r.amountType + ' | ' + r.desc; seen.set(k, (seen.get(k) ?? 0) + 1); parts.set(k, [r.amountType, r.desc]); } if (r.type && !isKnownTransactionType(r.type)) { tx++; txSeen.set(r.type, (txSeen.get(r.type) ?? 0) + 1); } }
+    stats.unknownValueRows = n; stats.unknownPairs = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pair, count]) => ({ pair, amountType: parts.get(pair)[0], desc: parts.get(pair)[1], count })); stats.unknownPairKinds = seen.size; stats.unknownTransactionTypeRows = tx; stats.unknownTransactionTypeKinds = txSeen.size; stats.unknownTransactionTypes = [...txSeen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([value, count]) => ({ value, count })); }
   if (stats.longLine) notes.push(`${stats.longLine} line(s) had more columns than the header (a tab inside a field or a damaged line). They were NOT read, because every column after the extra one would be shifted. First lines: ${stats.shiftedLines.slice(0, 10).join(', ')}.`);
   if (stats.badDateTime) notes.push(`${stats.badDateTime} row(s) had a posted-date-time that could not be read. ${stats.dayPrecisionRows ? 'The posted-date (day only) was used for ' + stats.dayPrecisionRows + ' of them, so their time of day is unknown.' : ''}`.trim());
   if (stats.unterminatedQuote || stats.strayQuote) notes.push(`${stats.unterminatedQuote + stats.strayQuote} field(s) contained a quote mark that did not close properly. They were read as plain text.`);
@@ -105,7 +121,7 @@ export function parseSettlement(text, opts = {}) {
   if (stats.quotedMultiline) notes.push(`${stats.quotedMultiline} record(s) contain a line break inside a quoted field. Line numbers are the physical line where each record starts.`);
   if (stats.encodingIssueCodes.includes('UTF16_NO_BOM')) notes.push('The file has no byte order mark. It was detected as ' + stats.encoding + ' and decoded that way; the encoding was detected, not declared by the file.');
   if (stats.encodingGuessed) notes.push(`The text encoding was guessed (${stats.encoding}). SKUs with non-ASCII characters are not trusted for matching.`);
-  if (unknownColumns.length) notes.push('Columns not in the known list were ignored: ' + unknownColumns.slice(0, 10).join(', ') + '.');
+  if (unknownColumns.length) notes.push(unknownColumns.length + ' column(s) not in the known list were ignored: ' + shownList(unknownColumns, 'column', 10) + (unknownColumns.length > 10 ? ', and more' : '') + '. A name with spaces or unusual characters is shown by position only; the names are in your own file.');
   // Reconcile each settlement against its own summary total. A cut-off, partial, tampered or half-unreadable file does not add up.
   const cents = (v) => Math.round(v * 100); const by = new Map();
   rows.forEach((r, ix) => { let b = by.get(r.settlementId); if (!b) by.set(r.settlementId, b = { raw: 0, seen: new Set(), dupIdx: [], dupSum: 0 }); const c = cents(r.amount); b.raw += c; if (b.seen.has(recs[keys[ix]].raw)) { b.dupIdx.push(ix); b.dupSum += c; } else b.seen.add(recs[keys[ix]].raw); });

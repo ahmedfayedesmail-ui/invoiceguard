@@ -2,19 +2,21 @@
 // the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
 // the end and live in their own three columns, so an estimate can never sit in a claimable column.
 import { exportView, rankInCurrency } from './view.js';
-import { clean, csvRow } from './text.js';
-import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, submitStateOf, submitBlockersOf } from './state.js';
+import { clean, csvRow, idToken, titleText, nounFor } from './text.js';
+import { KNOWN } from '../dictionary.js';
+import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, filingStateOf, filingBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { refsOf } from './sources.js';
+import { partialInfo } from './partial.js';
 
 export const FINDINGS_HEADER = [
-  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'submit_state', 'submit_blockers', 'state_meaning', 'reason_codes', 'currency',
+  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'filing_state', 'route_status', 'route_label', 'filing_blockers', 'state_meaning', 'reason_codes', 'currency',
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
-  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate', 'rank_in_currency',
+  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate', 'part_of_claimable', 'rank_in_currency',
 ];
 
 const moneyCell = (value, currency) => {
@@ -24,28 +26,31 @@ const moneyCell = (value, currency) => {
 };
 
 export function findingsCsv(report, opts = {}) {
-  report = exportView(report, opts.book);
+  report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const findings = Array.isArray(report?.findings) ? report.findings : [];
   const resolved = opts.totals ?? resolveTotals(report ?? {});
   const dq = (report?.dataQuality ?? []).join(' | ') || 'no data-quality problems detected (this does not mean the file is complete)';
+  const pInfo = partialInfo(report, opts.book);
   const out = [csvRow(FINDINGS_HEADER)];
   const inCur = rankInCurrency(findings);
   findings.forEach((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
     const reasons = reasonCodesOf(f);
-    const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
+    const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt });
     const money = moneyCell(f.money, f.currency);
     const extra = moneyCell(f.extraMoney, f.currency);
     out.push(csvRow(FINDINGS_HEADER.map((h) => ({
       rank,
       rank_in_currency: inCur[i],
-      finding_id: f.id ?? '',
+      finding_id: idToken(f.id, rank),
       rule: f.rule ?? '',
       kind: f.kind ?? '',
       claim_state: state,
-      submit_state: submitStateOf(f) ?? '',
-      submit_blockers: submitBlockersOf(f).map((b) => b.code).join('; '),
+      filing_state: filingStateOf(f) ?? '',
+      route_status: f.routeStatus ?? '',
+      route_label: f.routeLabel ?? '',
+      filing_blockers: filingBlockersOf(f).map((b) => b.code).join('; '),
       state_meaning: STATE_TEXT[state] ?? '',
       reason_codes: reasonText(reasons),
       currency: f.currency ?? '',
@@ -59,7 +64,7 @@ export function findingsCsv(report, opts = {}) {
       first_posted_date: f.firstDay ?? '',
       last_posted_date: f.lastDay ?? '',
       confidence: f.confidence ?? '',
-      title: f.title ?? '',
+      title: titleText(f, rank, 300, KNOWN),
       formula: f.formula ?? '',
       what_this_does_not_prove: f.doesNotProve ?? '',
       next_step: next.action,
@@ -72,11 +77,14 @@ export function findingsCsv(report, opts = {}) {
       total_claimable: '',
       total_needs_review: '',
       total_estimate: '',
+      part_of_claimable: '',
     })[h])));
   });
 
   for (const [cur, b] of Object.entries(resolved.byCurrency)) {
     for (const [bucket, col] of [['claimable', 'total_claimable'], ['needsReview', 'total_needs_review'], ['estimate', 'total_estimate']]) {
+      // One figure per state per currency. A state with no money and no findings has no row, so a column never carries repeated zeros to add up.
+      if (bucket !== 'claimable' && !b[bucket].minor && !b[bucket].count) continue;
       const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
       row.finding_id = `TOTAL_${bucket.toUpperCase()}`;
       row.rule = 'TOTAL';
@@ -85,18 +93,33 @@ export function findingsCsv(report, opts = {}) {
       row.currency = cur;
       row[col] = formatMinor(b[bucket].minor, cur);
       row.title = bucket === 'claimable'
-        ? `Total of claimable findings in ${cur} (${b[bucket].count} finding(s))`
+        ? `Total of findings with money we can point to in your files, in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')})`
         : bucket === 'needsReview'
-          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} finding(s)); never added to claimable`
-          : `Total of estimates in ${cur} (${b[bucket].count} finding(s)); never added to claimable`;
+          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to the money we can point to in your files`
+          : `Total of estimates in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to the money we can point to in your files`;
+      if (pInfo.partial) row.title += ' | ' + pInfo.sentence;
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
+      if (bucket === 'claimable' && b.filing?.ready && b.filing.held && b.filing.noRoute && b.filing.pastWindow) {
+        // ready, held and no-route are three separate figures; none is added into another.
+        for (const [part, label] of [['ready', 'the figure you can ask Amazon about'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready'], ['pastWindow', 'past the window you entered; not added to ready']]) {
+          const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
+          r.finding_id = `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part === 'pastWindow' ? 'PAST_WINDOW' : part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
+          if (!b.filing[part].minor && !b.filing[part].count) continue;
+          // The parts of the claimable total sit in their own column, never in total_claimable: summing total_claimable counts the money once.
+          r.part_of_claimable = formatMinor(b.filing[part].minor, cur);
+          r.title = `Part of the total above (money we can point to in your files): ${label} in ${cur} (${b.filing[part].count} ${nounFor(b.filing[part].count, 'finding')}). Not added to it.${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
+          r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
+          r.file_data_quality = dq;
+          out.push(csvRow(FINDINGS_HEADER.map((h) => r[h])));
+        }
+      }
     }
   }
   for (const x of resolved.excluded) {
     const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
-    row.finding_id = `EXCLUDED:${x.id ?? ''}`;
+    row.finding_id = `EXCLUDED:${idToken(x.id, x.rank ?? 0)}`;
     row.rule = 'EXCLUDED';
     row.kind = x.state;
     row.claim_state = x.state;
@@ -110,7 +133,8 @@ export function findingsCsv(report, opts = {}) {
   note.rule = 'NOTE';
   note.title = 'Read the file_data_quality column before using any number in this file';
   note.formula = clean(resolved.note ?? '', 500);
-  note.what_this_does_not_prove = 'Evidence from your own file. It is not a ruling and does not show that Amazon owes you anything.';
+  note.what_this_does_not_prove = 'Arithmetic on rows in your own file. It is not the view Amazon takes of those charges.';
+  if (pInfo.partial) note.formula = (note.formula ? note.formula + ' ' : '') + pInfo.sentence;
   note.file_data_quality = dq;
   out.push(csvRow(FINDINGS_HEADER.map((h) => note[h])));
   return out.join('\n') + '\n';

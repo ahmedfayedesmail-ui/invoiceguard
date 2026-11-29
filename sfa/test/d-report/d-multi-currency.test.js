@@ -64,8 +64,8 @@ test('totals are kept apart per currency and never added together', () => {
 
 test('report.md shows one line per currency and says amounts are never added together', () => {
   const md = reportMarkdown(mixed, { totals: resolveTotals(mixed), generatedAt: GEN_AT });
-  assert.ok(md.includes('- EUR: claimable 1235.00'));
-  assert.ok(md.includes('- JPY: claimable 1234 '));
+  assert.ok(md.includes('- EUR: money you can point to in your own files 1235.00'));
+  assert.ok(md.includes('- JPY: money you can point to in your own files 1234 '));
   assert.ok(md.includes('Two currencies are never added together'));
   assert.ok(md.includes('Kept out of every total: 99.00 EUR'));
 });
@@ -93,4 +93,29 @@ test('the bundle builds for a mixed-currency report and keeps the currencies apa
   assert.equal(json.totals.byCurrency.JPY.claimable.money, 1234);
   assert.ok(json.findings.every((f) => Number.isInteger(f.moneyMinor) || f.moneyMinor === null));
   assert.ok(b.integrity.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE') === false);
+});
+
+// Money correctness: a finding with no currency never becomes 0.00, never borrows another currency, and never joins a total.
+const noCur = (cur) => ({ ...mixed, findings: [...mixed.findings, finding({ id: 'nocur-1', currency: cur, money: 77.77, sku: 'S9' })] });
+for (const cur of [undefined, null, '', 'XX1']) {
+  test(`a finding whose currency is ${JSON.stringify(cur)} is refused or shown as unknown, never as a figure in another currency or as 0.00`, async () => {
+    let out;
+    try { out = await buildBundle(noCur(cur), { generatedAt: GEN_AT, sources }); } catch (e) { out = { error: String(e?.message ?? e) }; }
+    if (out.error) { assert.match(out.error, /currency/i, `refused, but the reason does not say currency: ${out.error}`); return; }
+    const json = JSON.parse(new TextDecoder().decode(out.files.find((f) => f.name === 'report.json').bytes));
+    assert.equal(json.totals.byCurrency.EUR.claimable.minor, 123500, 'the unknown-currency amount was added into EUR');
+    assert.equal(json.totals.byCurrency.JPY.claimable.minor, 1234, 'the unknown-currency amount was added into JPY');
+    const md = new TextDecoder().decode(out.files.find((f) => f.name === 'report.md').bytes);
+    const csv = new TextDecoder().decode(out.files.find((f) => f.name === 'findings.csv').bytes);
+    assert.ok(!/77\.77/.test(md.split('\n').filter((l) => /^- (EUR|JPY|USD|GBP)/.test(l)).join('\n')), 'the amount sits on a currency line');
+    assert.ok(!/(^|,)0\.00(,|$)/m.test(csv.split('\n').filter((l) => /nocur-1/.test(l)).join('\n')), 'the amount was written as 0.00');
+    assert.ok(/currency/i.test(md), 'the report does not say a finding has no currency');
+  });
+}
+
+test('no figure in the markdown or csv is a sum across two currencies', async () => {
+  const b = await buildBundle(mixed, { generatedAt: GEN_AT, sources });
+  const md = new TextDecoder().decode(b.files.find((f) => f.name === 'report.md').bytes);
+  // EUR 1235.00 claimable + JPY 1234 claimable: 2469 (or 2469.00, 1,235+1,234) must appear nowhere.
+  for (const bad of ['2469', '2,469', '2.469', '2469.00', '3703']) assert.ok(!md.includes(bad), `a cross-currency sum ${bad} appears`);
 });

@@ -2,14 +2,15 @@
 // every file in the bundle and of every file the seller uploaded, so a number in report.md can be
 // matched back to the exact bytes it came from.
 import { TOOL } from './version.js';
-import { clean } from './text.js';
+import { neutralFileName } from './sources.js';
+import { clean, nounFor } from './text.js';
 
 export function manifestText({ generatedAt, report, files, inputs, integrity, totals }) {
   const L = [];
   L.push(`${TOOL.name} ${TOOL.version} - evidence bundle`);
   L.push(`format: ${TOOL.format}`);
   L.push(`generatedAt: ${generatedAt}`);
-  L.push(`report: schemaVersion ${report?.schemaVersion ?? 2}, ok ${report?.ok !== false}, ${(report?.findings ?? []).length} finding(s)`);
+  L.push(`report: schemaVersion ${report?.schemaVersion ?? 2}, ok ${report?.ok !== false}, ${(report?.findings ?? []).length} ${nounFor((report?.findings ?? []).length, 'finding')}`);
   L.push(`currencies: ${Object.keys(totals?.byCurrency ?? {}).join(', ') || 'none'}`);
   L.push('');
   L.push('FILES IN THIS BUNDLE (SHA-256 of the exact bytes stored in the zip)');
@@ -18,7 +19,7 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('');
   L.push('FILES YOU UPLOADED (SHA-256 of the bytes this audit read)');
   if (!(inputs ?? []).length) L.push('  none');
-  for (const i of inputs ?? []) L.push(`  ${i.sha256}  ${String(i.bytes).padStart(8)}  ${String(i.lines).padStart(7)} lines  ${clean(i.source, 40)}/${clean(i.fileName, 200)}`);
+  for (const i of inputs ?? []) L.push(`  ${i.sha256}  ${String(i.bytes).padStart(8)}  ${String(i.lines).padStart(7)} lines  ${neutralFileName(i.source, i.file, i.fileName)}`);
   L.push('');
   L.push('INTEGRITY CHECK BEFORE EXPORT');
   const fatal = (integrity?.issues ?? []).filter((i) => i.severity === 'fatal');
@@ -36,13 +37,13 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('  2. Hash each file (sha256sum <file>) and compare with the line above.');
   L.push('  3. Hash the settlement file you still have and compare it with FILES YOU UPLOADED.');
   L.push('  4. If both match, every row quoted in evidence-<n>.csv is the row at that line number in that file.');
-  L.push('  What the hashes prove: these files are unchanged since this MANIFEST.txt was written, and this report was');
+  L.push('  What the hashes prove: these files have not been altered since this MANIFEST.txt was written, and this report was');
   L.push('  built from the exact uploaded bytes listed above. What they do not prove: who wrote this bundle. Anyone');
   L.push('  who can edit a file and this MANIFEST.txt together can make them agree, and there is no secret key here.');
   L.push('  The hashes are for catching accidents and partial edits, and for tying the report to one input.');
   L.push('');
   L.push('WHAT A TOTAL OF ZERO CAN MEAN');
-  L.push('  A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
+  L.push('  A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   L.push('');
   L.push('COLUMN RULE FOR evidence-<n>.csv');
   L.push('  The first three columns are always source, file_name, line. After them come the cells of that');
@@ -51,7 +52,7 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('  A cell that would start a formula in a spreadsheet is prefixed with an apostrophe; that is the');
   L.push('  only change ever made to a quoted cell, and it keeps the value from being executed.');
   L.push('');
-  L.push('What this does not prove: this does not prove Amazon owes you money. The bundle is evidence');
+  L.push('What this does not prove: the figures are arithmetic on rows in the seller\'s own files, not the view Amazon takes of those charges. The bundle is evidence');
   L.push('built from the seller\'s own files, with the limits of each finding stated next to it.');
   return L.join('\n') + '\n';
 }

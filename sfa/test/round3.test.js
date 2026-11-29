@@ -25,7 +25,7 @@ test('rule pack: validation holds a pack with no source, no dates, expired, wron
 });
 test('D9: tier crossing is found with exact tiers, estimate computed from file units, never claimable, never in totals', () => {
   const g = gen(2); const r = go(g, { rulePack: PACK }); const f = r.findings.find((x) => x.rule === 'D9');
-  assert.ok(f, 'found'); assert.equal(f.sku, 'SYN-SKU-002'); assert.match(f.title, /SYN Standard.*SYN Small/);
+  assert.ok(f, 'found'); assert.equal(f.sku, 'SYN-SKU-002'); assert.equal(f.tierFromFeePreview, 'SYN Standard'); assert.equal(f.tierFromYourMeasurements, 'SYN Small'); assert.ok(!/SYN S/.test(f.title));
   const units = feeUnits(g, 'SYN-SKU-002'); assert.ok(units > 20); assert.equal(f.units, units); assert.equal(f.extraMoney, Math.round(units * 1.0 * 100) / 100);
   assert.equal(f.money, null); assert.equal(f.claimable, false); assert.ok(f.refsTotal > 0); assert.match(f.doesNotProve, /estimate/); assert.match(f.formula, /estimate/);
   assert.ok(f.assumptions.some((a) => /synthetic test fixture/.test(a)));
@@ -75,7 +75,7 @@ test('hostile and edge inputs: empty, header-only, too large, too many rows, wro
   assert.equal(runAudit({ settlements: [''] }).ok, false); assert.equal(runAudit({ settlements: [] }).ok, false); assert.equal(runAudit({}).ok, false);
   assert.equal(runAudit({ settlements: [head + '\n'] }).error, 'NO_ROWS');
   assert.equal(parseSettlement(g.files[0], { maxBytes: 100 }).error, 'TOO_LARGE');
-  const lim = runAudit({ settlements: g.files }, { maxRows: 50 }); assert.ok(lim.dataQuality.some((x) => /cut off or too large/.test(x)));
+  const lim = runAudit({ settlements: g.files }, { maxRows: 50 }); assert.equal(lim.ok, false); assert.equal(lim.error, 'TOO_MANY_ROWS'); assert.match(lim.message, /Nothing was checked, and nothing was cut off silently\. Split the report/); // A: over-cap is now refused whole by the ingest parser (v2 contract), never half-read
   assert.equal(parseAmount('1.234,56', 'comma'), 1234.56); assert.equal(parseAmount('1,234.56', 'dot'), 1234.56); assert.equal(parseAmount('1.234,56', 'dot'), null); assert.equal(parseAmount('12,34', 'dot'), null); assert.equal(parseAmount('1e3', 'dot'), null); assert.equal(parseAmount('NaN', 'dot'), null);
   const fp = g.feePreview; assert.equal(runAudit({ settlements: [fp] }).ok, false, 'a Fee Preview uploaded as a settlement file is refused');
   const emptyPrev = runAudit({ settlements: g.files, feePreview: '' }); assert.ok(emptyPrev.ok); assert.ok(emptyPrev.health.rulesNotRun.some((n) => n.rules.includes('D4')));

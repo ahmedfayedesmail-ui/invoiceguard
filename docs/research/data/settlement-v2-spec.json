@@ -1,0 +1,248 @@
+{
+ "purpose": "Flat File V2 settlement report column set, in the order Amazon lists it, with what each source says. Amazon publishes names only for V2.",
+ "reportType": "GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2",
+ "outputType": "Tab-delimited flat file",
+ "amazonSource": {
+  "url": "https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement",
+  "readOn": "2026-11-29",
+  "says": [
+   "Settlement reports cannot be requested or scheduled; Amazon schedules them.",
+   "Flat File V2 replaces the Flat File and XML settlement reports.",
+   "Price columns are condensed into three general-purpose columns: amount-type, amount-description, amount.",
+   "Amounts always populate a single amount column.",
+   "Amounts are displayed in local currency formats (for example 95,00 for EU instead of 95.00).",
+   "Seller Central sellers only."
+  ],
+  "doesNotSay": [
+   "data types",
+   "nullability",
+   "sign convention",
+   "character encoding",
+   "date or timestamp format",
+   "whether the header row is exact, or its order",
+   "any version string, header comment or metadata block",
+   "what the first row contains",
+   "thousands separators"
+  ]
+ },
+ "removalNotice": {
+  "url": "https://developer-docs.amazon.com/sp-api/changelog/update-removal-of-xml-settlement-report-and-flat-file-settlement-report-date-changed-to-november-11-2026",
+  "dated": "2026-03-09",
+  "says": "From 2026-11-11, GET_V2_SETTLEMENT_REPORT_DATA_XML and GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE are removed for all marketplaces. Mapping given: price type name and fee type name map to amount-type; price type value and fee type value map to amount-description; price amount and fee amount map to amount; transaction-type maps to transaction-type or amount-description; price type and fee type map to amount-description, disjointed amounts may be consolidated."
+ },
+ "columns": [
+  {
+   "position": 1,
+   "name": "settlement-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Amazon's unique identifier for the settlement. Numeric, 1 to 20 digits."
+  },
+  {
+   "position": 2,
+   "name": "settlement-start-date",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Start of the settlement period. 25 characters, example 2003-10-03T16:00:00-07:00."
+  },
+  {
+   "position": 3,
+   "name": "settlement-end-date",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "End of the settlement period. Same format."
+  },
+  {
+   "position": 4,
+   "name": "deposit-date",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Date funds are deposited to the bank account. Same format."
+  },
+  {
+   "position": 5,
+   "name": "total-amount",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 6,
+   "name": "currency",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Currency of the transaction (USD, GBP, EUR, CAD, JPY); all data in a settlement has the same currency."
+  },
+  {
+   "position": 7,
+   "name": "transaction-type",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Type of transaction (old doc: Order, Adjustment, OtherFee, MiscEvent; this list is not a V2 enumeration, real V2 files show other values)."
+  },
+  {
+   "position": 8,
+   "name": "order-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Amazon order id, 3-7-7 digits. In V2 real files it also carries FBA shipment ids on FBAFees rows or is empty (issue 5353)."
+  },
+  {
+   "position": 9,
+   "name": "merchant-order-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 10,
+   "name": "adjustment-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 11,
+   "name": "shipment-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 12,
+   "name": "marketplace-name",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Marketplace where the order was placed, string up to 50 characters."
+  },
+  {
+   "position": 13,
+   "name": "amount-type",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 14,
+   "name": "amount-description",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 15,
+   "name": "amount",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 16,
+   "name": "fulfillment-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 17,
+   "name": "posted-date",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Date the item was debited or credited to the account."
+  },
+  {
+   "position": 18,
+   "name": "posted-date-time",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 19,
+   "name": "order-item-code",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Amazon's identifier for an item within the order, 14 digits."
+  },
+  {
+   "position": 20,
+   "name": "merchant-order-item-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 21,
+   "name": "merchant-adjustment-item-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": null
+  },
+  {
+   "position": 22,
+   "name": "sku",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Merchant SKU, 1 to 40 characters."
+  },
+  {
+   "position": 23,
+   "name": "quantity-purchased",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Units purchased, numeric."
+  },
+  {
+   "position": 24,
+   "name": "promotion-id",
+   "amazonPublished": "name and list order only",
+   "meaningFromOldFlatFileDoc": "Merchant-specified promotion id, up to 50 characters."
+  }
+ ],
+ "meaningSource": "Definitions in meaningFromOldFlatFileDoc come from a seller's forum post that copies the definitions of the older flat file report (https://sellercentral-europe.amazon.com/seller-forums/discussions/t/328bfeed-9007-478e-bea8-20b370db2cde). That is a third-party copy of what it says is Amazon documentation. I did not read the original. Treat as unverified, and never as the V2 contract.",
+ "orderNote": "Order of the columns is the order of Amazon's attribute list. A real V2 file read in Amazon's own SP-API models repo issue 5353 (US, 2026-08-10) had exactly 24 columns with a header matching that list (https://github.com/amzn/selling-partner-api-models/issues/5353). The importer should find columns by header name, not by position.",
+ "observedInRealFiles": [
+  {
+   "source": "https://github.com/amzn/selling-partner-api-models/issues/5353",
+   "what": "fulfillment-id (column 16) held a currency code (AFN) on about 25,167 rows and the text Amazon on 17 AWD rows in one US file, so the header is misleading; order-id held an FBA shipment id on FBAFees rows and was empty on other-transaction - Reversal rows; shipment-id held the SKU on Order rows and sku held an ASIN-like code in the quoted sample (columns not reliable as a semantic contract)."
+  },
+  {
+   "source": "https://github.com/xieyi138-star/amazon-settlement-parser",
+   "what": "First row of a real file is a summary row carrying only settlement-id, the two period dates, deposit-date, total-amount and currency. Read as a data row it double-counts the total. Third-party claim, not documented by Amazon."
+  },
+  {
+   "source": "https://robnu.com/guides/amazon-settlement-report-v2-fields",
+   "what": "settlement-start-date is populated only on the first row. Third-party claim."
+  }
+ ],
+ "v1ColumnsRemovedInV2": {
+  "names": [
+   "shipment-fee-type",
+   "shipment-fee-amount",
+   "order-fee-type",
+   "order-fee-amount",
+   "price-type",
+   "price-amount",
+   "item-related-fee-type",
+   "item-related-fee-amount",
+   "misc-fee-amount",
+   "other-fee-amount",
+   "other-fee-reason-description",
+   "promotion-type",
+   "promotion-amount",
+   "direct-payment-type",
+   "direct-payment-amount",
+   "other-amount"
+  ],
+  "sources": [
+   "https://help.intentwise.com/amazon-settlement-report-v1-to-v2-mapping-guide (third-party mapping, lists shipment-fee, order-fee, promotion, direct-payment, misc-fee, other-fee)",
+   "the forum copy of the old doc above (lists order-fee, price, item-related-fee, misc-fee, promotion, other-amount)",
+   "sellersheetai.com column list (a vendor table that also lists other_fee_reason_description and price_type); not an Amazon source"
+  ],
+  "confidence": "The union of third-party lists. Amazon's own page names no removed column; its removal notice names the fee and price column families only."
+ },
+ "v2ColumnsNew": [
+  "amount-type",
+  "amount-description",
+  "amount"
+ ],
+ "possiblyNewInV2": [
+  "posted-date-time (third-party mapping shows the old posted-date mapped to both posted-date and posted-date-time; not confirmed by Amazon)"
+ ],
+ "identifyingV2": {
+  "documentedByAmazon": false,
+  "note": "Amazon documents no version string, header comment or metadata block. The only difference visible from the documented column sets is the columns.",
+  "proposedRuleInferred": "Inferred by the researcher from the documented column sets, not stated by Amazon. Accept as V2 when the header row contains all of: settlement-id, currency, transaction-type, marketplace-name, amount-type, amount-description, amount, posted-date, sku, quantity-purchased (match by name, case-insensitive, trimmed, allow extra columns). Refuse as old format when it lacks amount-type, amount-description or amount and contains any of: price-type, price-amount, item-related-fee-type, item-related-fee-amount, order-fee-type, shipment-fee-type, promotion-amount, other-amount. Refuse as XML when the content starts with an XML declaration or root element. Any other header: refuse and name the missing columns. Do not guess."
+ },
+ "amountAndCurrency": {
+  "amazonSays": "amount is one signed column in local currency format; EU example 95,00 (decimal comma). The currency column carries the currency of the settlement.",
+  "notDocumented": [
+   "thousands separator (a . or space or none)",
+   "negative sign position (leading minus, trailing minus, parentheses)",
+   "number of decimal places by currency",
+   "whether total-amount uses the same format as amount",
+   "whether the same file can mix formats",
+   "the date format of posted-date, and whether posted-date-time has an offset"
+  ],
+  "oldDocSaid": "The older doc copy says amounts have up to 2 digits after the decimal point and dates are 25-character ISO with offset, example 2003-10-03T16:00:00-07:00. That is the old report and no V2 statement confirms it.",
+  "observedSign": "Negative is money out, positive is a credit, per third-party descriptions (Robnu, dataprep) and the real rows quoted in issue 5353 (-128.00 fee, 7.52 reversal). Not documented by Amazon.",
+  "interaction": "The decimal-comma parser must also handle a thousands separator (for example 1.234,56) and a currency per file, not assume one format per marketplace. No source read shows a real EU V2 file with a decimal comma. The only EU decimal-comma statement is Amazon's own '95,00' example."
+ }
+}

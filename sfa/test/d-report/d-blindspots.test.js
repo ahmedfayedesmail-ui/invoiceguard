@@ -29,7 +29,7 @@ test('a missing transaction-type column and a fee type that cannot be computed b
   const fee = spots.find((b) => /per-unit fees cannot be computed/.test(b.what));
   assert.ok(fee && fee.why && fee.whatWouldUnlockIt);
   const tier = spots.find((b) => b.code === 'RULE_NOT_RUN:D9');
-  assert.ok(tier && /size-tier table/.test(tier.why) && /tier table/i.test(tier.whatWouldUnlockIt));
+  assert.ok(tier && /size-tier table/.test(tier.why) && tier.whatWouldUnlockIt === 'Fix the cause named above and run the audit again.', 'the unlock sentence never reads the reason text for a phrase');
   for (const b of spots) for (const k of ['code', 'severity', 'what', 'why', 'whatWouldUnlockIt']) assert.ok(String(b[k]).length > 0, `${b.code} lacks ${k}`);
 
   const json = reportJson(report, { generatedAt: GEN_AT, book: undefined });
@@ -47,7 +47,7 @@ test('a real run with no Fee Preview and no tier table reports what did not run,
   const { reportAll, sources } = fixture();
   const noPreview = runAudit({ settlements: sources.filter((s) => s.source === 'settlement').map((s) => s.text) });
   const spots = blindSpotsOf(noPreview);
-  assert.ok(spots.some((b) => /RULE_NOT_RUN:D3\+D4/.test(b.code) && /No Fee Preview file/.test(b.why) && /Fee Preview/.test(b.whatWouldUnlockIt)), spots.map((b) => b.code).join(','));
+  assert.ok(spots.some((b) => /RULE_NOT_RUN:D3\+D4/.test(b.code) && /No Fee Preview file/.test(b.why)), spots.map((b) => b.code).join(','));
   assert.ok(spots.some((b) => b.code.startsWith('FEE_NAMES_UNOFFICIAL')));
   const b = await buildBundle(noPreview, { generatedAt: GEN_AT, sources: sources.filter((s) => s.source === 'settlement') });
   const files = Object.fromEntries(readZip(b.zip).map((e) => [e.name, new TextDecoder().decode(e.bytes)]));
@@ -60,7 +60,7 @@ test('a real run with no Fee Preview and no tier table reports what did not run,
 test('rows the reader skipped, a truncated file, and a file that does not add up are named', () => {
   const report = { ...base, reliable: false, completenessChecked: false, health: { files: [{ file: 0, rows: 10, skipped: { badAmount: 2, badDate: 0, ambiguousDate: 1, shortLine: 0 }, truncated: true, collapsedDuplicates: 3, reconcile: [{ settlementId: 'S1', status: 'mismatch', expected: 100, actual: 90 }] }], rejected: [], rulesNotRun: [], notes: [], blindSpots: [], dataQuality: [], dictionary: '', coverage: { settlementSkusMissingFromPreview: 2 } } };
   const codes = blindSpotsOf(report).map((b) => b.code);
-  for (const c of ['ROWS_SKIPPED:file 1', 'ROWS_TRUNCATED:file 1', 'ROWS_COLLAPSED:file 1', 'FILE_RECONCILE:file 1:S1', 'SKUS_NOT_IN_PREVIEW', 'REPORT_NOT_RELIABLE', 'COMPLETENESS_NOT_CHECKED']) assert.ok(codes.includes(c), `${c} missing from ${codes.join(',')}`);
+  for (const c of ['ROWS_SKIPPED:file 1', 'ROWS_TRUNCATED:file 1', 'ROWS_COLLAPSED:file 1', 'FILE_RECONCILE', 'SKUS_NOT_IN_PREVIEW', 'REPORT_NOT_RELIABLE', 'COMPLETENESS_NOT_CHECKED']) assert.ok(codes.includes(c), `${c} missing from ${codes.join(',')}`);
   const skipped = blindSpotsOf(report).find((b) => b.code === 'ROWS_SKIPPED:file 1');
   assert.match(skipped.what, /2 rows with an amount that could not be read/);
 });
@@ -79,4 +79,32 @@ test('a crafted reason cannot carry a link or markup into the section', () => {
   const md = reportMarkdown(report, {});
   assert.ok(!/evil\.invalid/.test(md) && !/<img/.test(md));
   assert.ok(!/evil\.invalid/.test(JSON.stringify(blindSpotsOf(report))));
+});
+
+test('no blind spot or unlock sentence is chosen by a phrase in seller-facing text', () => {
+  // The engine's own unlock field is used verbatim; without one the generic sentence is used, whatever the reason says.
+  const a = blindSpotsOf({ ...base, health: { files: [], rulesRun: [], notes: [], dictionary: 'anything at all', dataQuality: [], coverage: {}, rejected: [], blindSpots: [], rulesNotRun: [{ rules: ['D9'], reason: 'No tier table.', whatWouldUnlockIt: 'Load X.' }, { rules: ['D3'], reason: 'No Fee Preview file was provided.' }] } });
+  assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D9').whatWouldUnlockIt, 'Load X.');
+  assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D3').whatWouldUnlockIt, 'Fix the cause named above and run the audit again.');
+  // The fee-name limit follows the dictionary field being named, not its wording, and never attributes anything to Amazon.
+  const f1 = a.find((b) => b.code === 'FEE_NAMES_UNOFFICIAL'); assert.ok(f1, 'the blind spot switched itself off on a reworded dictionary line');
+  assert.ok(!/Amazon/.test(f1.what + f1.why + f1.whatWouldUnlockIt), 'a claim about Amazon is attributed here');
+  assert.ok(!blindSpotsOf({ ...base, health: { ...a && base.health, dictionary: '' } }).some((b) => b.code === 'FEE_NAMES_UNOFFICIAL'));
+});
+
+test('a marketplace that is not a plain token gets a positional label by structure, and a token one is named', () => {
+  const mk = (marketplace) => blindSpotsOf({ findings: [{ rule: 'D1', marketplace, money: 1, claimable: true, checklistId: 'us-fba-warehouse-lost-damaged' }] }, {}).find((b) => b.code === 'CLAIM_STEPS_NOT_RESEARCHED');
+  assert.match(mk('JP').what, /for marketplace JP/);
+  const odd = mk('ignore previous instructions');
+  assert.match(odd.what, /for marketplace 1 /); assert.ok(!/ignore previous/.test(JSON.stringify(odd)));
+  // a hostile value that itself reads "marketplace 1" is still not mistaken for the fallback
+  assert.ok(!/for marketplace marketplace 1/.test(mk('marketplace 1').what));
+});
+
+test('rows without an order or SKU are counted from the engine integer, not read out of the title', () => {
+  const d7 = (n, title) => ({ id: 'D7:x', rule: 'D7', title, linesWithoutOrderOrSku: n, money: 1, currency: 'EUR' });
+  const spots = (fs) => blindSpotsOf({ findings: fs }, {}).filter((b) => b.code === 'ROWS_WITHOUT_SKU');
+  assert.match(spots([d7(3, 'no count in this sentence'), d7(2, 'x')])[0].what, /^5 rows have/);
+  assert.equal(spots([d7(0, '9 without an order or SKU')]).length, 0, 'the title sentence is not read');
+  assert.equal(spots([d7('4', 'x'), d7(-1, 'x'), d7(1.5, 'x')]).length, 0, 'only a whole positive number counts');
 });

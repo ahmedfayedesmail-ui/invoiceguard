@@ -7,24 +7,27 @@
 // dropped silently: if it was not checked, it appears.
 //
 // Each entry: { code, severity: 'high'|'medium'|'low', what, why, whatWouldUnlockIt }.
-import { clean, dataText } from './text.js';
-import { claimChecklist } from './claim-checklist.js';
+import { clean, dataText, idToken, nounFor } from './text.js';
+import { claimChecklist, windowStatusOf, windowSettled, windowReasonLine } from './claim-checklist.js';
 
 const SEV_ORDER = { high: 0, medium: 1, low: 2 };
 const text = (s, n = 400) => dataText(s, n);
-const spot = (code, severity, what, why, whatWouldUnlockIt) => ({
-  code: clean(code, 80), severity, what: text(what), why: text(why), whatWouldUnlockIt: text(whatWouldUnlockIt),
+// A value that came from the seller's file is printed in prose only as a plain token ([A-Za-z0-9._:-], at most 64), as it is, or not at all:
+// it is replaced by a positional reference. No sanitise-and-truncate middle path. The machine code stays stable and the reference sits beside it in `ref`.
+const TOKEN = /^[A-Za-z0-9._:-]{1,64}$/;
+const tok = (v, positional) => (typeof v === 'string' && TOKEN.test(v) ? v : positional);
+const num = (v) => (Number.isFinite(Number(v)) && v !== '' && v !== null && v !== undefined ? String(Number(v)) : '?');
+const spot = (code, severity, what, why, whatWouldUnlockIt, ref = null) => ({
+  code: clean(code, 80), severity, what: text(what), why: text(why), whatWouldUnlockIt: text(whatWouldUnlockIt), ...(ref ? { ref: clean(ref, 80) } : {}),
 });
 
-/** What would unlock a held rule, said only when the reason names it; otherwise the reason is the answer. */
-function unlockFor(reason) {
-  const r = String(reason ?? '');
-  if (/tier table/i.test(r)) return 'Load a dated, sourced size-tier table for this marketplace.';
-  if (/No Fee Preview file/i.test(r)) return 'Upload the Fee Preview file for the same period.';
-  if (/Fee Preview/i.test(r)) return 'Upload a Fee Preview file that has this SKU, the expected fee column and the same currency.';
-  if (/At least \d+ are needed|fewer than \d+ lines|usable .* line/i.test(r)) return 'Upload a longer period of settlement files so enough lines exist for this SKU and fee type.';
-  if (/declared|your (own )?(dimensions|measurements)/i.test(r)) return 'Enter your own dimensions and weight for the SKU.';
-  return 'Fix the cause named above and run the audit again.';
+/**
+ * What would unlock a held rule: the engine's own field when it sends one, otherwise the one generic sentence. This never reads the
+ * reason text for a phrase (a control made of prose switches itself off when someone rewords the prose).
+ */
+function unlockFor(item) {
+  const u = item?.whatWouldUnlockIt ?? item?.unlock;
+  return typeof u === 'string' && u.trim() ? u : 'Fix the cause named above and run the audit again.';
 }
 function unlockForError(code, e) {
   if (code === 'MISSING_CONTEXT_COLUMNS' || code === 'MISSING_COLUMNS') return `Download the settlement report again with ${Array.isArray(e.missing) && e.missing.length ? 'the ' + e.missing.join(' and ') + ' column' : 'every column'}, and upload it.`;
@@ -49,30 +52,35 @@ export function blindSpotsOf(report, opts = {}) {
   }
   for (const n of h.rulesNotRun ?? []) {
     const rules = (n?.rules ?? []).join('+') || 'unknown';
-    out.push(spot(`RULE_NOT_RUN:${rules}`, 'medium', `Rule${(n?.rules ?? []).length > 1 ? 's' : ''} ${rules} did not run.`, n?.reason ?? 'No reason was given.', unlockFor(n?.reason)));
+    out.push(spot(`RULE_NOT_RUN:${rules}`, 'medium', `Rule${(n?.rules ?? []).length > 1 ? 's' : ''} ${rules} did not run.`, n?.reason ?? 'No reason was given.', unlockFor(n)));
   }
-  for (const u of r.unchecked ?? []) {
-    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + u.sku : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${u?.sku ? ` for SKU ${u.sku}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u?.reason)));
-  }
+  // The SKU of a held rule prints only when it is a plain token; anything else is "SKU N" by position. The code never carries the SKU: it carries the position.
+  (r.unchecked ?? []).forEach((u, ui) => {
+    const sref = `SKU ${ui + 1}`;
+    const shown = u?.sku ? tok(String(u.sku), sref) : null;
+    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + (ui + 1) : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${shown ? ` for ${shown === sref ? sref : `SKU ${shown}`}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u)));
+  });
   (h.files ?? []).forEach((f, i) => {
     const label = fileLabel(f?.file ?? i);
     const s = f?.skipped ?? {};
-    const parts = [['badAmount', 'rows with an amount that could not be read'], ['badDate', 'rows with a date that could not be read'], ['ambiguousDate', 'rows with a date that could be read two ways'], ['shortLine', 'lines with too few cells']].filter(([k]) => s[k] > 0);
+    const parts = [['badAmount', 'rows with an amount that could not be read'], ['badDate', 'rows with a date that could not be read'], ['ambiguousDate', 'rows with a date that could be read two ways'], ['shortLine', 'lines with too few cells'], ['longLine', 'lines with too many cells (shifted columns)']].filter(([k]) => s[k] > 0);
     if (parts.length) out.push(spot(`ROWS_SKIPPED:${label}`, 'high', `${label}: ${parts.map(([k, w]) => `${s[k]} ${w}`).join(', ')} were skipped and are not in any total.`, 'A row the reader cannot interpret is left out rather than guessed.', 'Check those lines in the original file, or download the report again.'));
     if (f?.truncated) out.push(spot(`ROWS_TRUNCATED:${label}`, 'high', `${label} was cut off at the row limit: rows after it were not checked.`, 'The file is longer than the audit reads.', 'Split the period into smaller settlement reports.'));
-    if (f?.collapsedDuplicates > 0) out.push(spot(`ROWS_COLLAPSED:${label}`, 'low', `${label}: ${f.collapsedDuplicates} repeated row(s) were collapsed.`, 'Identical repeated settlement rows can come from a file uploaded twice.', 'Check that the file was not uploaded twice.'));
-    for (const rec of f?.reconcile ?? []) {
-      if (rec?.status && rec.status !== 'ok') out.push(spot(`FILE_RECONCILE:${label}:${rec.settlementId ?? ''}`, rec.status === 'mismatch' ? 'high' : 'medium', `${label}: the settlement ${rec.settlementId ?? ''} ${rec.status === 'mismatch' ? 'does not add up to its own stated total' : 'could not be checked against a stated total'}.`, rec.status === 'mismatch' ? `Rows add to ${rec.actual ?? '?'} but the file states ${rec.expected ?? '?'}, so rows may be missing.` : 'There is no readable summary row, so missing rows cannot be ruled out.', 'Download the settlement report again with its summary row.'));
-    }
+    if (f?.collapsedDuplicates > 0) out.push(spot(`ROWS_COLLAPSED:${label}`, 'low', `${label}: ${f.collapsedDuplicates} repeated ${nounFor(f.collapsedDuplicates, 'row')} were collapsed.`, 'Identical repeated settlement rows can come from a file uploaded twice.', 'Check that the file was not uploaded twice.'));
+    (f?.reconcile ?? []).forEach((rec, ri) => {
+      const sref = `settlement ${ri + 1}`; const sid = tok(rec?.settlementId == null ? null : String(rec.settlementId), sref);
+      if (rec?.status && rec.status !== 'ok') out.push(spot('FILE_RECONCILE', rec.status === 'mismatch' ? 'high' : 'medium', `${label}: ${sid === sref ? sref : `settlement ${sid}`} ${rec.status === 'mismatch' ? 'does not add up to its own stated total' : 'could not be checked against a stated total'}.`, rec.status === 'mismatch' ? `Rows add to ${num(rec.actual)} but the file states ${num(rec.expected)}, so rows may be missing.` : 'There is no readable summary row, so missing rows cannot be ruled out.', 'Download the settlement report again with its summary row.', `${label}, ${sref}`));
+    });
   });
   const cov = h.coverage ?? {};
-  if (cov.settlementSkusMissingFromPreview > 0) out.push(spot('SKUS_NOT_IN_PREVIEW', 'low', `${cov.settlementSkusMissingFromPreview} SKU(s) in the settlement are not in the Fee Preview file.`, 'Fee Preview comparisons need the SKU in both files.', 'Upload a Fee Preview file that lists every SKU.'));
-  if (/unofficial/i.test(String(h.dictionary ?? ''))) out.push(spot('FEE_NAMES_UNOFFICIAL', 'low', 'Fee type names are read from an unofficial list.', 'Amazon publishes no complete list of fee type names; a fee type outside the list is shown as unclassified, not judged.', 'Nothing a seller can load; the list is reviewed with each release.'));
-  for (const b of h.blindSpots ?? []) {
-    if (typeof b === 'string') out.push(spot(`ENGINE_BLIND_SPOT:${clean(b, 60)}`, 'medium', b, 'The audit reported this as something it cannot see.', 'Fix the cause named above and run the audit again.'));
-    else out.push(spot(String(b?.code ?? `ENGINE_BLIND_SPOT:${clean(b?.what ?? '', 40)}`), ['high', 'medium', 'low'].includes(b?.severity) ? b.severity : 'medium', b?.what ?? '', b?.why ?? '', b?.whatWouldUnlockIt ?? 'Fix the cause named above and run the audit again.'));
-  }
-  for (const n of h.notes ?? []) out.push(spot(`ENGINE_NOTE:${clean(n, 60)}`, 'low', n, 'The audit recorded this note while reading the files.', 'Read the note; no input is known to change it.'));
+  if (cov.settlementSkusMissingFromPreview > 0) out.push(spot('SKUS_NOT_IN_PREVIEW', 'low', `${cov.settlementSkusMissingFromPreview} ${nounFor(cov.settlementSkusMissingFromPreview, 'SKU')} in the settlement are not in the Fee Preview file.`, 'Fee Preview comparisons need the SKU in both files.', 'Upload a Fee Preview file that lists every SKU.'));
+  // The fee-name list is this tool's own and is not complete. That is true of every run, so it is stated on every run that names a dictionary, and it is keyed on the dictionary field being present, never on any wording in it.
+  if (typeof h.dictionary === 'string' && h.dictionary) out.push(spot('FEE_NAMES_UNOFFICIAL', 'low', 'Fee type names are matched against this tool\'s own list.', 'The list is ours and it is not complete. A fee type outside it is shown as unclassified, not judged.', 'Nothing a seller can load; the list is reviewed with each release.'));
+  (h.blindSpots ?? []).forEach((b, bi) => {
+    if (typeof b === 'string') out.push(spot('ENGINE_BLIND_SPOT', 'medium', b, 'The audit reported this as something it cannot see.', 'Fix the cause named above and run the audit again.', `blind spot ${bi + 1}`));
+    else out.push(spot(tok(typeof b?.code === 'string' ? b.code : null, 'ENGINE_BLIND_SPOT'), ['high', 'medium', 'low'].includes(b?.severity) ? b.severity : 'medium', b?.what ?? '', b?.why ?? '', b?.whatWouldUnlockIt ?? 'Fix the cause named above and run the audit again.', `blind spot ${bi + 1}`));
+  });
+  (h.notes ?? []).forEach((n, ni) => out.push(spot('ENGINE_NOTE', 'low', n, 'The audit recorded this note while reading the files.', 'Read the note; no input is known to change it.', `note ${ni + 1}`)));
   const dq = [...new Set([...(r.dataQuality ?? []), ...(h.dataQuality ?? [])].map(String))];
   for (const d of dq) out.push(spot(`DATA_QUALITY:${clean(d, 60)}`, 'medium', d, 'The audit found a data problem that limits what it can say.', 'Check the file named in the note and download it again if it looks wrong.'));
   if (r.ok !== false && r.reliable === false) out.push(spot('REPORT_NOT_RELIABLE', 'high', 'The audit as a whole is marked not reliable.', 'A file did not add up to its own total.', 'Download the settlement reports again.'));
@@ -80,13 +88,15 @@ export function blindSpotsOf(report, opts = {}) {
 
   const findings = Array.isArray(r.findings) ? r.findings : [];
   const heldOut = findings.filter((f) => f?.unreliable || f?.unverified);
-  if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} finding(s) are held out of every total: ${heldOut.map((f) => text(f.id, 80)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
-  const noSku = findings.filter((f) => f?.rule === 'D7').map((f) => Number(/(\d+) without an order or SKU/.exec(String(f.title ?? ''))?.[1] ?? 0)).reduce((a, b) => a + b, 0);
-  if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} row(s) have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
+  if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} ${nounFor(heldOut.length, 'finding')} are held out of every total: ${heldOut.map((f) => idToken(f.id, findings.indexOf(f) + 1)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
+  const noSku = findings.filter((f) => f?.rule === 'D7').map((f) => (Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? f.linesWithoutOrderOrSku : 0)).reduce((a, b) => a + b, 0);
+  if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} ${nounFor(noSku, 'row')} have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
 
   // Claim steps: a marketplace the research does not cover, and windows the sources disagree about.
   const noClaim = new Map(); const conflicts = new Map(); const euGaps = new Map();
   for (const f of findings) {
+    // A finding with no money figure has no claim to take steps for: it never gets a claim-steps hold.
+    if (typeof f?.money !== 'number') continue;
     if (f?.claimable === false && !['D1', 'D3', 'D4', 'D5', 'D6', 'D9', 'D8', 'D2', 'D7'].includes(f?.rule)) continue;
     const c = claimChecklist(f, { marketplace: opts.marketplace ?? f?.marketplace, checklists: opts.checklists });
     if (!c.loaded) {
@@ -95,22 +105,22 @@ export function blindSpotsOf(report, opts = {}) {
       noClaim.get(k).rules.add(f?.rule);
       const w = c.windowOnly;
       if (w) {
-        const hasDocs = (w.lines ?? []).some((l) => /^Documents/.test(l));
-        const mk = String(w.market ?? f?.marketplace ?? '');
+        const hasDocs = !!w.hasDocuments;
+        const mk = tok(String(w.market ?? f?.marketplace ?? ''), 'this-marketplace');
         if (!hasDocs && !euGaps.has(`${mk}|nodocs`)) euGaps.set(`${mk}|nodocs`, spot(`EU_NO_PUBLISHED_DOCUMENT_LIST:${mk}`, 'medium', `No published document list was found for some claim types on Amazon.${mk.toLowerCase()} (rules ${[...noClaim.get(k).rules].sort().join(', ')}). The report shows the route as a case in Seller Central and never another store's list.`, 'The research found no Amazon page or forum post with a document list for this store and claim type.', 'Ask Seller Support which documents the case needs, or wait for a published list.'));
         const spread = new Set((w.windows ?? []).map((x) => `${x.maxDays}|${x.maxMonths}`));
         if (spread.size > 1 && !euGaps.has(`${mk}|${[...spread].sort().join(',')}`)) euGaps.set(`${mk}|${[...spread].sort().join(',')}`, spot(`CLAIM_WINDOW_UNVERIFIED:${mk}:${f?.rule}`, 'medium', `The sources found for Amazon.${mk.toLowerCase()} give different claim windows for rule ${f?.rule}. Every candidate is shown with its source and no deadline is chosen.`, 'The windows come from forum posts that disagree.', 'Confirm the window in Seller Central.'));
       }
-    } else if (c.windowConflict && !conflicts.has(c.id)) conflicts.set(c.id, c);
+    } else if (!windowSettled(c) && !conflicts.has(c.id)) conflicts.set(c.id, c);
   }
-  for (const v of noClaim.values()) out.push(spot(`CLAIM_STEPS_NOT_RESEARCHED:${v.market ?? 'unknown'}`, 'medium', `Claim steps are not researched for ${v.market ? `marketplace ${v.market}` : 'a marketplace this audit could not identify'}${v.rules.size ? ` (rules ${[...v.rules].sort().join(', ')})` : ''}: no document list is shown.`, v.note, 'Read the claim form for your marketplace in Seller Central before sending.'));
+  [...noClaim.values()].forEach((v, vi) => { const isTok = !!v.market && TOKEN.test(String(v.market)); const mkTok = v.market ? tok(String(v.market), `marketplace ${vi + 1}`) : null; out.push(spot('CLAIM_STEPS_NOT_RESEARCHED', 'medium', `Claim steps are not researched for ${v.market ? (isTok ? `marketplace ${mkTok}` : mkTok) : 'a marketplace this audit could not identify'}${v.rules.size ? ` (rules ${[...v.rules].sort().join(', ')})` : ''}: no document list is shown.`, v.note, 'Read the claim form for your marketplace in Seller Central before sending.', mkTok ?? 'marketplace not identified')); });
   for (const g of euGaps.values()) out.push(g);
-  for (const c of conflicts.values()) out.push(spot(`CLAIM_WINDOW_UNVERIFIED:${c.id}`, 'medium', `The claim window for "${c.title}" is not settled: Amazon sources disagree.`, 'Every statement is shown with its source; none is turned into a deadline.', 'Confirm the window in Seller Central.'));
+  for (const c of conflicts.values()) out.push(spot(`CLAIM_WINDOW_UNVERIFIED:${c.id}`, 'medium', { conflict: `The claim window for "${c.title}" is not settled: Amazon sources disagree.`, unassessed: `The claim window for "${c.title}" has not been assessed, so no deadline is stated. That does not mean there is none.`, no_window: `We have no claim window for "${c.title}". That is a gap in what we found, not a statement that none applies.` }[windowStatusOf(c)], windowReasonLine(c) || 'Every statement is shown with its source; none is turned into a deadline.', 'Confirm the window in Seller Central.'));
 
-  const seen = new Set();
+  const seen = new Set(); const key = (b) => `${b.code}|${b.ref ?? ''}`;
   return out
-    .filter((b) => (seen.has(b.code) ? false : (seen.add(b.code), true)))
-    .sort((a, b) => (SEV_ORDER[a.severity] - SEV_ORDER[b.severity]) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+    .filter((b) => (seen.has(key(b)) ? false : (seen.add(key(b)), true)))
+    .sort((a, b) => (SEV_ORDER[a.severity] - SEV_ORDER[b.severity]) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }
 
 /** Plain sentences for report.md, one bullet per gap. */

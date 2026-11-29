@@ -49,7 +49,8 @@ export function csvTable(header, rows) {
   return [csvRow(header), ...rows.map((r) => csvRow(header.map((h) => r[h])))].join('\n') + '\n';
 }
 
-const MD_SPECIAL = /[\\`*_{}[\]()#+!|~]/g;
+// Only what can start markup in the middle of a line. Parentheses, braces, # + and ! cannot (a link needs [ and ], which stay escaped), so they stay readable.
+const MD_SPECIAL = /[\\`*_[\]|~]/g;
 const mdEscape = (c) => '\\' + c;
 
 /**
@@ -91,7 +92,7 @@ export function dataText(s, max = 60) {
 export function skuText(s, rank) {
   const t = dataText(s, 60);
   if (!t) return '';
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `[SKU with unusual characters, see evidence-${rank}.csv]`;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `SKU ${rank}`;
   return t;
 }
 
@@ -110,6 +111,15 @@ export function safeDescription(v, known = {}) {
   if (words.some((w) => /^[A-Z]{4,}$/.test(w))) return false;
   return !hasDeny(words);
 }
+/** A category-style label from a seller file (letters, digits, space, & , ' -; at most 6 words, 60 characters, no deny word
+ *  and no all-caps word of 4+ letters). Returns the label as written, or null when it is not a plain label. Never matched by similarity. */
+export function plainLabel(v) {
+  const t = String(v ?? '').trim();
+  if (!/^[A-Za-z][A-Za-z0-9 &,'-]{0,59}$/.test(t) || / {2}/.test(t)) return null;
+  const words = t.split(/[ ,&]+/).filter(Boolean);
+  if (words.length > 6 || words.some((w) => /^[A-Z]{4,}$/.test(w)) || hasDeny(words)) return null;
+  return t;
+}
 const PLAIN_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,59}$/;
 const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these or by the ends of the title
 
@@ -125,9 +135,23 @@ const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these
  *    fields only (rule, kind, currency, first posted date) and the evidence file reference.
  * `known` is the tool's dictionary (src/dictionary.js KNOWN); the caller may pass it, tests pass their own.
  */
+const POSITIONAL_LABEL = /^(?:(?:description|amount type) \d{1,4}|\(blank\)|no type)$/;
 export function titleText(finding, rank, max = 300, known = {}) {
   const f = finding ?? {};
   let title = String(f.title ?? '');
+  const generic0 = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
+  if (f.rule === 'D7') {
+    // The title is composed from the engine's fields, never read back out of its sentence. The engine tokenises the two labels
+    // (a plain token, or a positional reference such as "description 2"); a label of any other shape is not printed.
+    const label = (v) => (typeof v === 'string' && (PLAIN_TOKEN.test(v) || POSITIONAL_LABEL.test(v)) ? v : null);
+    const d = label(f.descriptionLabel), a = label(f.amountTypeLabel);
+    if (d == null || a == null || !Number.isInteger(f.lineCount) || f.lineCount < 0 || typeof f.netAmount !== 'number' || !Number.isFinite(f.netAmount) || !/^[A-Z]{3}$/.test(String(f.currency ?? ''))) return generic0();
+    // A name from our own dictionary is ours and prints as it is; the engine says which it is, the description text never does.
+    const name = f.descriptionSource === 'our_dictionary' && typeof f.descriptionName === 'string' && f.descriptionName ? dataText(f.descriptionName, 80) : d;
+    const why = { no_sku: ' with no SKU', no_quantity: ' with no quantity', no_date: ' with no usable date' }[f.missingForCheck] ?? '';
+    const noRef = Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? `, ${f.linesWithoutOrderOrSku} without an order or SKU` : '';
+    return dataText(`${f.lineCount} ${nounFor(f.lineCount, 'line')} "${name}" (${a})${why} total ${f.netAmount.toFixed(2)} ${f.currency}${noRef}`, max);
+  }
   const safe = (v) => PLAIN_TOKEN.test(v) || safeDescription(v, known);
   const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
   const once = (hay, needle) => {
@@ -145,24 +169,49 @@ export function titleText(finding, rank, max = 300, known = {}) {
     if (!v || safe(v)) continue;
     const at = once(title, v);
     if (at < 0) return generic();
-    title = title.slice(0, at) + `[${label} with unusual characters, see evidence-${rank}.csv]` + title.slice(at + v.length);
+    title = title.slice(0, at) + `${label === 'sku' ? 'SKU' : label} ${rank}` + title.slice(at + v.length);
   }
   // Text the engine quotes in a title (D7, D8 descriptions) and an order id before the first colon (D8).
   const quoted = [...title.matchAll(/"([^"]*)"/g)];
   for (const m of quoted.reverse()) {
     if (safe(m[1])) continue;
-    title = title.slice(0, m.index) + `"[description with unusual characters, see evidence-${rank}.csv]"` + title.slice(m.index + m[0].length);
-  }
-  if (f.rule === 'D7') { // "(<transaction type>)" is file text too
-    for (const m of [...title.matchAll(/\(([^()]*)\)/g)].reverse()) {
-      if (safe(m[1]) || /^line\(s\)$/.test(m[1])) continue;
-      title = title.slice(0, m.index) + `([type with unusual characters, see evidence-${rank}.csv])` + title.slice(m.index + m[0].length);
-    }
+    title = title.slice(0, m.index) + `"description ${rank}"` + title.slice(m.index + m[0].length);
   }
   if (f.rule === 'D8') {
     const c = title.indexOf(': ');
     const id = c > 0 ? title.slice(0, c) : '';
-    if (id && !safe(id)) title = `[order id with unusual characters, see evidence-${rank}.csv]` + title.slice(c);
+    if (id && !safe(id)) title = `order ${rank}` + title.slice(c);
   }
   return dataText(title, max);
 }
+
+/**
+ * A finding id as it may sit in a spreadsheet cell that looks like a key. The raw id can embed text
+ * from the seller's file (a fee description), so it prints as itself only when it is one plain token
+ * with no instruction word in it. Otherwise it is a generated id: the rank and a stable hash of the raw
+ * id, so the same finding keeps the same id between runs and nothing from the file reaches the cell.
+ *
+ * Why 60: it is the longest plain token the report prints anywhere (PLAIN_TOKEN, dataText's default). A
+ * longer id is long enough to carry a sentence of file text, so at 61 characters the id is replaced by the
+ * generated form. If an engine id legitimately grows past 60, the CSV shows the generated id and the raw
+ * id stays in report.json: change the bound here and in PLAIN_TOKEN together, and only after F has re-run C11.
+ */
+export function idToken(raw, rank) {
+  const t = String(raw ?? '');
+  if (!t) return '';
+  const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
+  if (PLAIN_TOKEN.test(t) && t.length <= 60 && !hasDeny(parts)) return t;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `finding-${rank}-${h.toString(16).padStart(8, '0')}`;
+}
+
+/** An upload file name as it may sit next to its neutral name: only when it is one plain token with no instruction word. */
+export function fileNameText(name) {
+  const t = String(name ?? '');
+  const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
+  return PLAIN_TOKEN.test(t) && !hasDeny(parts) ? t : '';
+}
+
+/** A real plural: the word as it is for one, with an s for any other count. */
+export const nounFor = (n, word) => (Number(n) === 1 ? word : `${word}s`);

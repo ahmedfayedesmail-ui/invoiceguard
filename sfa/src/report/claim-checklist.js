@@ -8,8 +8,9 @@
 // override it with opts.checklists. When no checklist matches, the case says so instead of inventing a
 // requirement.
 import { clean } from './text.js';
-import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
+import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON, WINDOW_STATUS_VALUES, WINDOW_STATUS_SETTLED } from './claim-data.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
+import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
 /**
  * Which researched checklist governs an engine rule, for the marketplace it was researched in.
@@ -19,6 +20,8 @@ import { euLayer, EU_STORES, surchargeLines } from './eu.js';
  * checklist covers it. Packs are US documents: see PACK_MARKETS.
  */
 export const RULE_TO_CHECKLIST = {
+  // D1 is mapped for the US only (see findChecklist): R found no EU claim path for a unit fee step.
+  D1: 'us-fba-fee-weight-dimensions',
   D3: 'us-fba-fee-weight-dimensions',
   D5: 'us-referral-fee-overcharge',
   D9: 'us-fba-fee-weight-dimensions',
@@ -33,53 +36,74 @@ export const PACK_MARKETS = {
   'us-inbound-shipment-discrepancy': 'US',
   'us-removal-order-discrepancy': 'US',
   'us-safet-seller-fulfilled': 'US',
+  // The weight and dimensions form pack is this report's own pack (claim-form.js), read from the Amazon.com help page (sellercentral.amazon.com, locale en-US).
+  [FORM_PACK_ID]: 'US',
 };
-
-/** Identifiers an Amazon claim form asks for that a settlement file does not contain, with the
- * researched route to each one. */
-export const CLAIM_IDS = [
-  { key: 'transactionItemId', label: 'Transaction Item ID', where: 'the Inventory Ledger report (and the transaction-item-id column of the settlement row). The Check warehouse damaged reimbursement status tool and the remeasurement request both take it.' },
-  { key: 'shipmentId', label: 'Shipment ID', where: 'Seller Central > Inventory > Shipments > Shipping Queue > Contents tab.' },
-  { key: 'removalOrderId', label: 'Removal order ID', where: "Seller Central > Removals: the 'Resolve a removal order issue' tool takes it." },
-  { key: 'orderId', label: 'Customer Order ID', where: 'Seller Central > Orders; the Check FBA order reimbursement status tool takes it.' },
-  { key: 'rmaId', label: 'RMA ID', where: 'Seller Central > Orders > Manage SAFE-T Claims: the form accepts an Order ID, an RMA ID or a Tracking ID.' },
-  { key: 'trackingId', label: 'Tracking ID', where: 'the carrier tracking number on the return or the shipment.' },
-  { key: 'sku', label: 'SKU / FNSKU', where: 'the sku column of the settlement row, or Seller Central > Inventory.' },
-];
 
 const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reimbursements for the same order, shipment or SKU in the same period. If Amazon already reimbursed it, say so in the case instead of claiming twice.';
 
-/** The researched window text says CONFLICT when Amazon's own sources disagree. */
-export const windowConflicts = (checklist) => /^conflict/i.test(String(checklist?.window ?? '').trim());
+/**
+ * R's `windowStatus` is the one owner of whether a window is settled (agreed or single_source). Nothing here reads the window
+ * text. A status that is missing or not in R's list is treated as unassessed: never as safe.
+ */
+export const windowStatusOf = (checklist) => (WINDOW_STATUS_VALUES.includes(checklist?.windowStatus) ? checklist.windowStatus : 'unassessed');
+export const windowSettled = (checklist) => WINDOW_STATUS_SETTLED.includes(windowStatusOf(checklist));
+/** Sources disagree: the windows are shown side by side and none is a deadline. */
+export const windowConflicts = (checklist) => windowStatusOf(checklist) === 'conflict';
+/** No stated deadline and the claim is held: sources disagree, or nobody has assessed the window. */
+export const windowHolds = (checklist) => ['conflict', 'unassessed'].includes(windowStatusOf(checklist));
+const TAGS = ['duplicate_fee_claim', 'already_reimbursed'];
+const rejectionEntry = (x) => ({
+  text: clean(typeof x === 'string' ? x : x?.text ?? '', 300),
+  tag: TAGS.includes(x?.tag) ? x.tag : null,
+  amazonDecides: x?.amazonDecides === true,
+});
 
-const marketOf = (f, opts) => {
+export const marketOf = (f, opts = {}) => {
   const m = opts.marketplace ?? f?.marketplace ?? null;
-  return m ? String(m).toUpperCase() : null;
+  // A marketplace is printed in prose, so it is a plain short token or it is not a marketplace we can name: null reads as "could not be told".
+  return m && /^[A-Za-z]{2,3}$/.test(String(m)) ? String(m).toUpperCase() : null;
 };
 
 /**
  * (marketplace, rule) -> pack. A pack is returned only when it was researched for the finding's own
  * marketplace. `why` says plainly why nothing is returned, so the case never shows a borrowed list.
  */
+export const EU_UNVERIFIED = (market) => `We have not verified how to file this on the ${market} marketplace, so no filing step is given here.`;
 function findChecklist(finding, opts) {
+  const r = findChecklistInner(finding, opts);
+  const market = marketOf(finding ?? {}, opts);
+  // A store with no verified route: the pack is research, and a route printed is an instruction a seller acts on. Only the window candidates stay.
+  if (market && EU_STORES.includes(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
+  return r;
+}
+function findChecklistInner(finding, opts) {
   const f = finding ?? {};
   const data = opts.checklists ?? CLAIM_CHECKLISTS;
   const list = Array.isArray(data) ? data : Array.isArray(data?.checklists) ? data.checklists : Object.values(data ?? {});
   const id = f.checklistId ?? (f.rule === 'D5' && !String(f.category ?? '').trim() ? null : RULE_TO_CHECKLIST[f.rule]) ?? null;
   const market = marketOf(f, opts);
   if (!id && f.rule === 'D6' && market) return { pack: null, market, windowOnly: { market, lines: surchargeLines(market), flags: [] }, why: 'A fuel and logistics surcharge is a published change, not a claim type.' };
+  if (!id && f.rule === 'D5' && market && market !== 'US') return { pack: null, market, why: 'We could not find an Amazon page that describes a claim route for this in your store.' };
   if (!id) return { pack: null, market, why: `No researched claim checklist covers rule ${f.rule ?? 'unknown'} yet: this finding is not one of the claim types the research has a pack for.` };
   const pack = list.find((c) => c?.id === id) ?? null;
+  // ES and DE: the route is in the dimensions certification policy (claim-form.js). No US figure or list is carried over.
+  if (FORM_RULES.includes(f.rule) && EU_FORM_PACKS[market] && !opts.checklists && (!f.checklistId || f.checklistId === 'us-fba-fee-weight-dimensions')) return { pack: EU_FORM_PACKS[market], market, id: EU_FORM_PACKS[market].id };
+  // D1 has a documented claim path in the US, ES and DE only.
+  if (f.rule === 'D1' && market !== 'US') return { pack: null, market, id: null, why: market ? `No claim path is documented for this finding on ${market}.` : 'The marketplace of these rows could not be told.' };
   if (!pack) return { pack: null, market, id, why: 'The researched pack for this case is not loaded.' };
   const packMarket = PACK_MARKETS[id] ?? String(pack.marketplace ?? '').slice(0, 2).toUpperCase();
   if (!market) return { pack: null, market, id, why: 'The marketplace of these rows could not be told, so no checklist is shown. The researched checklists are for the US only.' };
   if (market !== packMarket) {
     if (EU_STORES.includes(market)) {
       const eu = euLayer({ ...f, checklistId: id }, market, opts);
+      if (f.rule === 'D5') return { pack: null, market, id, windowOnly: eu, why: 'We could not find an Amazon page that describes a claim route for this in your store.' };
       return { pack: null, market, id, windowOnly: eu, why: `Claim steps for ${market} come only from what was found for that store, shown below. The researched US checklist is not shown here.` };
     }
     return { pack: null, market, id, why: `Claim steps not researched for this marketplace (${market}). The researched checklist is for ${packMarket} and is not shown here.` };
   }
+  // The US weight and dimensions pack is replaced by what the live page says (claim-form.js): R's forum-sourced items are not form requirements.
+  if (id === 'us-fba-fee-weight-dimensions' && FORM_RULES.includes(f.rule) && !opts.checklists) return { pack: FORM_PACK, market, id: FORM_PACK_ID };
   return { pack, market, id };
 }
 
@@ -88,53 +112,74 @@ function findChecklist(finding, opts) {
  * `route` is the researched claim route in Amazon's own words; `window` is verbatim, and a window
  * that starts with CONFLICT is shown as a conflict rather than turned into a deadline.
  */
+const ROUTE_ONLY_IF = 'That route applies only to fees charged on inaccurate weight or dimensions. Confirm in Seller Central.';
+export const CONDITIONAL = {
+  D1: `The fee for this SKU changed on the date shown, and we cannot tell from your settlement file why. If Amazon changed the weight or dimensions and you believe its values are wrong, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
+  D3: `Your declared dimensions differ from the Fee Preview row for this SKU. If you believe your own figures are right, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
+  D9: `This is an estimate, not an amount we can point to in your files. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
+};
 export function claimChecklist(finding, opts = {}) {
   const f = finding ?? {};
   const found = findChecklist(f, opts);
   const hit = found.pack;
   if (!hit) {
     return {
-      loaded: false, id: null, title: '', route: '', window: '', windowConflict: false,
-      required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
+      loaded: false, routeStatus: found.eu || !found.market || typeof f.money !== 'number' ? 'unstated' : 'not_found', id: null, title: '', route: '', window: '', windowStatus: null, windowReason: '',
+      checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
-      note: `${found.why} No requirement from the claim form is stated here. Read the claim form before sending.`,
+      // A finding with no money figure is a list to review: no sentence about money or a claim form is attached to it.
+      note: found.eu || typeof f.money !== 'number' ? found.why : `${found.why} ${NOT_STATED} Read the claim form before sending.`,
     };
   }
   return {
     loaded: true,
+    routeStatus: 'loaded',
     id: clean(hit.id, 80),
-    title: clean(hit.title, 200),
-    route: clean(hit.claimType, 600),
+    // A fee step, a dimension difference or a size-tier estimate is not by itself a measurement claim: no claim type is printed for these rules.
+    title: CONDITIONAL[f.rule] ? '' : clean(hit.title, 200),
+    conditional: CONDITIONAL[f.rule] ?? '',
+    route: clean(hit.claimType, 1600),
     window: clean(hit.window, 700),
-    windowConflict: windowConflicts(hit),
+    windowStatus: windowStatusOf(hit),
+    // R's sentence for why the status is what it is: shown beside the window, never rewritten, never used to branch.
+    windowReason: clean(hit.windowStatusReason ?? '', 900),
     marketplace: found.market,
     required: (hit.required ?? []).map((x) => clean(x, 300)),
     recommended: (hit.recommended ?? []).map((x) => clean(x, 300)),
     requiredProducedBy: hit.requiredProducedBy ?? [],
     recommendedProducedBy: hit.recommendedProducedBy ?? [],
     amazonDecides: (hit.amazonDecides ?? []).map((x) => (typeof x === 'string' ? { text: clean(x, 300), source: '' } : { text: clean(x?.text ?? x?.condition ?? '', 300), source: clean(x?.source ?? '', 300) })),
-    rejections: (hit.rejection ?? hit.rejections ?? hit.statedRejectionReasons ?? []).map((x) => clean(x, 300)),
+    rejections: (hit.rejection ?? []).map(rejectionEntry),
     sources: (hit.sources ?? []).map((x) => clean(x, 300)),
     confidence: clean(hit.confidence ?? '', 300),
     unverified: (hit.unverified ?? []).map((x) => clean(x, 300)),
+    checkYourself: (hit.checkYourself ?? []).map((x) => clean(x, 300)),
   };
 }
 
-/** Which identifiers the form needs that the finding does not carry. Empty when nothing is missing. */
-export function missingClaimIds(finding, opts = {}) {
-  const f = finding ?? {};
-  const held = f.claimIds ?? f.ids ?? {};
-  const keys = Array.isArray(opts.needs) && opts.needs.length ? opts.needs : CLAIM_IDS.map((x) => x.key);
-  return CLAIM_IDS.filter((x) => keys.includes(x.key) && !String(held?.[x.key] ?? '').trim());
+/**
+ * What the claim needs that this report cannot supply, from the checklist's own machine-readable `producedBy`
+ * (never from the wording): a report the seller must download. Empty when the checklist names none or none is loaded.
+ */
+export function missingReports(finding, opts = {}) {
+  const c = opts.checklist ?? claimChecklist(finding, opts);
+  if (!c.loaded) return [];
+  return c.required.filter((_, i) => c.requiredProducedBy?.[i]?.producedBy === 'seller_report');
 }
 
 /** What the seller must supply themselves, beyond the rows in the bundle. */
 export function attachFor(finding, opts = {}) {
   const checklist = opts.checklist ?? claimChecklist(finding, opts);
-  if (checklist.loaded) return [...checklist.required, ...checklist.recommended];
+  if (checklist.loaded) {
+    const own = (list, produced) => list.filter((_, i) => produced?.[i]?.producedBy !== 'seller_action');
+    return [...own(checklist.required, checklist.requiredProducedBy), ...own(checklist.recommended, checklist.recommendedProducedBy)];
+  }
   return [];
 }
+
+/** The line shown after a window: R's reason verbatim, or a plain line when none is recorded for an unsettled window. */
+export const windowReasonLine = (checklist) => (checklist?.windowReason ? `Why the window is read this way: ${checklist.windowReason}` : windowSettled(checklist) ? '' : 'We hold no explanation for this window status, so treat the window as unconfirmed and check Seller Central.');
 
 export const reimbursedCheck = () => REIMBURSED_CHECK;
 
@@ -147,7 +192,8 @@ export function windowConflict(finding, opts = {}) {
   const f = finding ?? {};
   const checklist = opts.checklist ?? claimChecklist(f, opts);
   const options = [];
-  if (checklist.loaded && checklist.windowConflict) options.push({ window: checklist.window, source: (checklist.sources ?? []).join('; ') || 'the researched checklist' });
+  const status = checklist.loaded ? checklist.windowStatus : null;
+  if (checklist.loaded && !windowSettled(checklist)) options.push({ window: checklist.window, source: (checklist.sources ?? []).join('; ') || 'the researched checklist' });
   const c = f.deadline?.conflict;
   if (c) {
     const a = c.a ?? c.first ?? {};
@@ -156,10 +202,14 @@ export function windowConflict(finding, opts = {}) {
     if (b.window || b.source) options.push({ window: clean(b.window ?? '', 300), source: clean(b.source ?? '', 300) });
   }
   if (!options.length) return null;
-  return {
-    text: 'The sources disagree about the window for this claim type. Every statement is shown with its source; this tool does not choose between them and does not turn any of them into a deadline.',
-    options,
-  };
+  const own = !!c && !(checklist.loaded && !windowSettled(checklist));
+  const kind = own || status === 'conflict' ? 'conflict' : status;
+  const text = {
+    conflict: 'The sources disagree about the window for this claim type. Every statement is shown with its source; this tool does not choose between them and does not turn any of them into a deadline.',
+    unassessed: 'We have not assessed the claim window for this claim type, so we state no deadline. That is not a sign that there is none or that time is not short. The text we hold is shown with its source. Confirm the window in Seller Central.',
+    no_window: 'We have no window for this claim type. That is a gap in what we found, not a statement that no deadline applies. The text we hold is shown with its source. Confirm the window in Seller Central.',
+  }[kind];
+  return { status: kind, holds: kind !== 'no_window', text, options };
 }
 
 /**
@@ -168,7 +218,7 @@ export function windowConflict(finding, opts = {}) {
  * and never a date. The window is a STATED BASIS, not a deadline this tool can promise.
  */
 export const STATED_WINDOWS = {
-  'us-fba-fee-weight-dimensions': { text: '90 days from the date the fee was charged', days: 90 },
+  [FORM_PACK_ID]: { text: '90 days from the date the fee was charged', days: FORM_WINDOW_DAYS },
   'us-fba-customer-return-not-received': { text: 'no sooner than 60 days and no later than 18 months after the customer refund or replacement', minDays: 60, days: 548 },
   'us-inbound-shipment-discrepancy': { text: 'after the shipment is closed and within 9 months', days: 274 },
 };
@@ -178,14 +228,14 @@ const dayNum = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? Date.parse(
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * The stated window for a case, with the charge age and the days left when a reference date is given
+ * The stated window for a case, with the dates it implies from the charge date (never a day count)
  * (`asOf`). Nothing here reads the clock: without `asOf` the case states the window and the charge
  * date and says that the days remaining need a reference date.
  */
 export function statedWindow(finding, opts = {}) {
   const f = finding ?? {};
   const checklist = opts.checklist ?? claimChecklist(f, opts);
-  if (!checklist.loaded || checklist.windowConflict) return null;
+  if (!checklist.loaded || !windowSettled(checklist)) return null;
   const w = STATED_WINDOWS[checklist.id];
   if (!w) return null;
   const out = {
@@ -194,20 +244,14 @@ export function statedWindow(finding, opts = {}) {
     days: w.days ?? null,
     minDays: w.minDays ?? null,
     source: (checklist.sources ?? [])[0] ?? '',
-    accessedOn: opts.accessedOn ?? CLAIM_CHECKLISTS_ACCESSED_ON,
+    accessedOn: opts.accessedOn ?? (checklist.id === FORM_PACK_ID ? FORM_ACCESSED_ON : CLAIM_CHECKLISTS_ACCESSED_ON),
     chargeDate: f.firstDay ?? null,
-    asOf: null, ageDays: null, daysLeft: null, earliestDate: null, latestDate: null, passed: null,
+    earliestDate: null, latestDate: null,
   };
-  const asOf = dayNum(opts.asOf ?? f.deadline?.asOf);
+  // Dates only, from the charge date and the window's own length. No day count is made or printed anywhere.
   const charge = dayNum(out.chargeDate);
-  if (Number.isFinite(asOf) && Number.isFinite(charge)) {
-    out.asOf = iso(asOf);
-    out.ageDays = Math.floor((asOf - charge) / DAY_MS);
-    if (w.days) {
-      out.daysLeft = Math.floor(w.days - out.ageDays);
-      out.passed = out.daysLeft < 0;
-      out.latestDate = iso(charge + w.days * DAY_MS);
-    }
+  if (Number.isFinite(charge)) {
+    if (w.days) out.latestDate = iso(charge + w.days * DAY_MS);
     if (w.minDays) out.earliestDate = iso(charge + w.minDays * DAY_MS);
   }
   return out;
@@ -216,5 +260,7 @@ export function statedWindow(finding, opts = {}) {
 /** The researched rejection reason a duplicate-charge case is about to run into, verbatim. */
 export function duplicateClaimWarning(checklist) {
   if (!checklist?.loaded) return null;
-  return (checklist.rejections ?? []).find((r) => /second claim for the same fee charge|already been reimbursed|already reimbursed/i.test(r)) ?? null;
+  // R tags the entries; a duplicate-fee-charge entry is preferred over an already-reimbursed one. The sentence is only printed.
+  for (const tag of TAGS) { const hit = (checklist.rejections ?? []).find((r) => r?.tag === tag); if (hit) return hit; }
+  return null;
 }

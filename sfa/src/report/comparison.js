@@ -7,7 +7,8 @@
 // state: a baseline row is shown only when its own cells reproduce the earlier level the finding
 // declares. When a row the money depends on cannot be found, `gaps` says so and `complete` is false,
 // and the submission checklist must not call the evidence complete.
-import { lineAt, numOrNull } from './sources.js';
+import { lineAt, numOrNull, neutralFileName } from './sources.js';
+import { nounFor } from './text.js';
 
 export const ROLE = {
   CITED: 'cited',
@@ -68,7 +69,7 @@ export function comparisonRows(finding, book, refs = []) {
     for (const src of citedFiles) {
       const t = table(src); const found = [];
       const [iSku, iDesc, iDay, iAmt, iQty] = ['sku', 'amount-description', 'posted-date', 'amount', 'quantity-purchased'].map(t.ix);
-      if ([iSku, iDesc, iDay, iAmt, iQty].some((i) => i < 0)) { gap(`${src.fileName} lacks a column needed to find the earlier rows (sku, amount-description, posted-date, amount or quantity-purchased)`); continue; }
+      if ([iSku, iDesc, iDay, iAmt, iQty].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index, src.fileName)} lacks a column needed to find the earlier rows (sku, amount-description, posted-date, amount or quantity-purchased)`); continue; }
       for (let i = 1; i < src.lines.length; i++) {
         const c = src.lines[i].split('\t');
         if (cellOf(c, iSku) !== finding.sku || cellOf(c, iDesc) !== finding.feeLine) continue;
@@ -90,7 +91,7 @@ export function comparisonRows(finding, book, refs = []) {
     for (const src of citedFiles) {
       const t = table(src);
       const [iSku, iDesc, iDay, iAmt, iOrd, iItem] = ['sku', 'amount-description', 'posted-date', 'amount', 'order-id', 'order-item-code'].map(t.ix);
-      if ([iSku, iDesc, iDay, iAmt, iOrd].some((i) => i < 0)) { gap(`${src.fileName} lacks a column needed to find the earlier rows`); continue; }
+      if ([iSku, iDesc, iDay, iAmt, iOrd].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index, src.fileName)} lacks a column needed to find the earlier rows`); continue; }
       const groups = new Map();
       for (let i = 1; i < src.lines.length; i++) {
         const c = src.lines[i].split('\t');
@@ -132,39 +133,37 @@ export function comparisonRows(finding, book, refs = []) {
         const c = src.lines[i].split('\t');
         if (cellOf(c, t.ix('order-id')) === key[0] && cellOf(c, t.ix('order-item-code')) === key[1] && numOrNull(cellOf(c, t.ix('quantity-purchased')))) { add(src, i + 1, ROLE.QUANTITY); hit++; break; }
       }
-      if (!hit) gap(`${l.fileName} line ${l.line} has no quantity and no other line of that order item supplies one`);
+      if (!hit) gap(`${neutralFileName(src.source, src.index, src.fileName)} line ${l.line} has no quantity and no other line of that order item supplies one`);
     }
   }
 
-  // Refunds and reversals on the cited order items are netted off by the engine.
+  // Refunds and fee reversals on the cited order items: the engine states the rows (refundRows, reversalRows) and their totals.
+  // No transaction type is read here. A list the engine capped is said to be capped, with the total, never shown as if it were whole.
   if (rule === 'D1' || rule === 'D4') {
-    const items = new Set();
-    for (const r of refs) { const l = lineAt(book, r); if (!l.ok || !l.tabular) continue; const i = l.header.indexOf('order-item-code'); if (i >= 0 && l.cells[i]) items.add(l.cells[i]); }
-    if (items.size) {
-      for (const src of book.entries.filter((e) => e.source === 'settlement')) {
-        const t = table(src); const [iT, iI] = [t.ix('transaction-type'), t.ix('order-item-code')];
-        if (iT < 0 || iI < 0) continue;
-        for (let i = 1; i < src.lines.length; i++) {
-          const c = src.lines[i].split('\t');
-          if (/refund|reversal/i.test(cellOf(c, iT)) && items.has(cellOf(c, iI))) add(src, i + 1, ROLE.REVERSAL);
-        }
+    const stated = [['refund', finding.refundRows, finding.refundRowsTotal], ['fee reversal', finding.reversalRows, finding.reversalRowsTotal]];
+    for (const [what, list, total] of stated) {
+      const rows = Array.isArray(list) ? list : [];
+      for (const q of rows) {
+        const src = book.resolve('settlement', q.file);
+        if (src && Number.isInteger(q.line)) add(src, q.line, ROLE.REVERSAL);
       }
+      const all = Number.isInteger(total) ? total : rows.length;
+      if (all > rows.length) gap(`there are ${all} ${what} ${nounFor(all, 'row')} on the cited order items; only the first ${rows.length} ${rows.length === 1 ? 'is' : 'are'} listed`);
     }
   }
 
   if (rule === 'D6') {
-    const items = new Set(); const orders = new Set();
-    for (const r of refs) { const l = lineAt(book, r); if (!l.ok || !l.tabular) continue; const i = l.header.indexOf('order-item-code'); const o = l.header.indexOf('order-id'); items.add(`${l.cells[o] ?? ''}|${l.cells[i] ?? ''}`); }
+    // The fee-basis rows are the ones the engine states (basisRows); the file is not searched for them.
+    const rows = Array.isArray(finding.basisRows) ? finding.basisRows : [];
     let n = 0;
-    for (const src of citedFiles) {
-      const t = table(src); const [iD, iI, iO] = [t.ix('amount-description'), t.ix('order-item-code'), t.ix('order-id')];
-      if (iD < 0) continue;
-      for (let i = 1; i < src.lines.length && n < MAX_BASIS; i++) {
-        const c = src.lines[i].split('\t');
-        if (/^FBA/.test(cellOf(c, iD)) && items.has(`${cellOf(c, iO)}|${cellOf(c, iI)}`) && add(src, i + 1, ROLE.FEE_BASIS)) n++;
-      }
+    for (const q of rows) {
+      if (n >= MAX_BASIS) break;
+      const src = book.resolve('settlement', q.file);
+      if (src && Number.isInteger(q.line) && add(src, q.line, ROLE.FEE_BASIS)) n++;
     }
-    if (!n) gap('no FBA fee line of the cited order items was found for the surcharge base');
+    const all = Number.isInteger(finding.basisRowsTotal) ? finding.basisRowsTotal : rows.length;
+    if (!n) gap('the engine states no fee line for the surcharge base');
+    else if (finding.basisRowsTruncated === true || all > n) gap(`there are ${all} fee ${nounFor(all, 'row')} the surcharge is applied to; only the first ${n} ${n === 1 ? 'is' : 'are'} listed`);
   }
   return out;
 }

@@ -1,6 +1,7 @@
 // Hardening tests for the independent verifier's findings S1-S6, S8, S9. SYNTHETIC data only.
 // Each test edits a generated file the way a real-world accident or attack would, then checks what the seller is told.
 import test from 'node:test';
+import { applyGate } from '../src/gate/apply.js';
 import assert from 'node:assert/strict';
 import { generate } from '../gen/generate.js';
 import { runAudit } from '../src/engine.js';
@@ -33,11 +34,11 @@ test('S1: file cut at a line boundary is flagged, its findings are not claimable
   const lines = g.files[last].split('\n'); const cut = lines.slice(0, 2 + Math.floor((lines.length - 3) * 0.4)).join('\n') + '\n';
   const files = [...g.files.slice(0, last), cut]; const r = audit(files, g);
   assert.ok(mismatchOf(r).length >= 1); assert.equal(r.reliable, false);
-  assert.ok(r.dataQuality.some((x) => /do NOT add up/.test(x)));
+  assert.ok(r.dataQuality.some((x) => /does? NOT add up/.test(x)));
   const f = d1(r); if (f) { assert.equal(f.claimable, false); assert.match(f.confidence, /not reliable/); }
   for (const x of r.findings.filter((x) => x.unreliable)) assert.equal(x.claimable, false);
   assert.ok(!r.totalsByCurrency.EUR || r.totalsByCurrency.EUR < (clean.totalsByCurrency.EUR ?? 0) + 0.001);
-  assert.match(reportMarkdown(r), /do NOT add up/); assert.match(findingsCsv(r), /do NOT add up/);
+  assert.match(reportMarkdown(r), /does? NOT add up/); assert.match(findingsCsv(r), /does? NOT add up/);
 });
 test('S1: summary total multiplied by 3, and every second row deleted, are both caught', () => {
   const g = base(); const lines = g.files[0].split('\n'); const head = lines[0].split('\t'); const s = lines[1].split('\t'); const i = head.indexOf('total-amount');
@@ -56,12 +57,17 @@ test('S9: a download cut in the middle of the last line is detected and that lin
   const r = audit([cutText, ...g.files.slice(1)], g); assert.ok(r.health.notes.some((n) => /cut off/.test(n))); assert.ok(r.dataQuality.some((n) => /cut off/.test(n)));
   assert.ok(mismatchOf(r).length >= 1, 'a missing row also fails the total check');
 });
-test('S2: mixed decimal marks: unreadable rows are shown on the page data, report.md and findings.csv, and the file is not trusted', () => {
+test('S2: mixed decimal marks: the file is REFUSED (never half-read), and the refusal is shown on the page data, report.md and findings.csv', () => {
   const g = base(); let n = 0;
   const files = g.files.map((t, fi) => (fi === 0 ? rewrite(t, (r) => { if (r.amount.includes('.') && n++ % 3 === 0) r.amount = r.amount.replace('.', ','); }, { keepTotal: true }) : t));
-  const r = audit(files, g); const f0 = r.health.files[0];
-  assert.ok(f0.skipped.badAmount > 0); assert.ok(r.dataQuality.some((x) => new RegExp(`unreadable amount: ${f0.skipped.badAmount}`).test(x)));
-  assert.equal(r.reliable, false); assert.match(reportMarkdown(r), /unreadable amount: \d+/); assert.match(findingsCsv(r), /unreadable amount: \d+/);
+  const r = audit(files, g);
+  const rej = r.health.rejected.find((x) => x.file === 0);
+  assert.ok(rej, 'the mixed-format file is rejected'); assert.equal(rej.error, 'MIXED_NUMBER_FORMATS');
+  assert.ok(n > 0, 'the fixture really mixed the decimal marks');
+  assert.equal(r.partial, true, 'the audit is partial: the refused file is in no figure');
+  assert.ok(r.dataQuality.some((x) => /was not read/.test(x) && /number format/.test(x)));
+  assert.match(reportMarkdown(r), /File 1 rejected/); assert.match(reportMarkdown(r), /number format/);
+  assert.match(findingsCsv(r), /was not read/);
 });
 test('S2: unreadable and ambiguous dates are counted and shown', () => {
   const g = base(); let n = 0; const files = g.files.map((t, fi) => (fi === 0 ? rewrite(t, (r) => { n++; if (n % 7 === 0) { r['posted-date'] = '03/04/2026'; r['posted-date-time'] = ''; } if (n % 11 === 0) { r['posted-date'] = 'soon'; r['posted-date-time'] = ''; } }) : t));
@@ -91,7 +97,7 @@ test('S4: fee reversals on refunded order lines are deducted from D1 money', () 
 test('S5: every data row duplicated: duplicates removed because the total only adds up without them, and the seller is told', () => {
   const g = base(); const clean = d1(audit(g.files, g));
   const files = g.files.map((t) => { const l = t.split('\n').filter(Boolean); return [l[0], l[1], ...l.slice(2).flatMap((x) => [x, x])].join('\n') + '\n'; });
-  const r = audit(files, g); assert.equal(d1(r).money, clean.money); assert.ok(r.dataQuality.some((x) => /duplicate line\(s\) were removed/.test(x)));
+  const r = audit(files, g); assert.equal(d1(r).money, clean.money); assert.ok(r.dataQuality.some((x) => /duplicate lines? (was|were) removed/.test(x)));
   assert.ok(r.health.files.every((f) => f.collapsedDuplicates > 0)); assert.equal(r.reliable, true);
 });
 test('S5: identical lines that the total confirms are real are kept (D8 lists them, nothing is removed)', () => {
@@ -103,11 +109,18 @@ test('S6: a fee description renamed mid-period is disclosed', () => {
   const r = audit(files, g); assert.ok(r.dataQuality.some((x) => /FBAPerUnitFulfillmentFee" last appears on .* "FBAWeightBasedFee" first appears/.test(x)));
   assert.match(reportMarkdown(r), /FBAWeightBasedFee/);
 });
-test('S8: report.md and findings.csv carry the total and the double-count caveat', () => {
+// The v1 "double count" caveat sentence was replaced by a guard: a charge line cited by two findings counts once (the second carries HELD_OVERLAP). This test asserts that behaviour, not the old wording.
+test('S8: report.md and findings.csv carry the total, and a charge cited by two findings counts once', () => {
   const g = base(); const r = audit(g.files, g); assert.ok(r.totalsByCurrency.EUR > 0);
   const md = reportMarkdown(r), csv = findingsCsv(r);
-  assert.match(md, /## Total/); assert.ok(md.includes(r.totalsByCurrency.EUR.toFixed(2))); assert.match(md, /double count/);
-  assert.match(csv, /,TOTAL,/); assert.match(csv, /double count/); assert.match(csv, /file_data_quality/);
+  // Property (was: the text says "double count"): the same money is never counted twice in the claimable total. The gate now enforces it (HELD_OVERLAP: a second finding that claims a fee row another claimable finding already claims is held),
+  // so no row is cited by two claimable findings, and the text says estimates and review money are never added to the claimable figure. The old sentence warned of a hazard the gate now removes.
+  assert.match(md, /## Totals/); assert.ok(md.includes(r.totalsByCurrency.EUR.toFixed(2))); assert.match(md, /never counted|not counted in that figure/);
+  const claimed = new Map(); for (const f of r.findings.filter((x) => x.claimState === 'claimable')) for (const ref of (f.refs ?? [])) { const k = ref.file + ':' + ref.line; assert.ok(!claimed.has(k), `row ${k} is cited by two claimable findings (${claimed.get(k)} and ${f.id}): the total double counts it`); claimed.set(k, f.id); }
+  assert.match(csv, /,TOTAL,/); assert.match(csv, /never added to the money we can point to/); assert.match(csv, /file_data_quality/);
+  { const mk = (id, rule, money, line) => ({ id, rule, proposal: 'claim', money, currency: 'EUR', refs: [{ file: 0, line }], refsFiles: [], confidence: 'depends on your numbers' }); const fs = [mk('a', 'D1', 4, 7), mk('b', 'D6', 1, 7)];
+    const out = applyGate({ input: {}, health: { dataQuality: [] }, findings: fs, unchecked: [], badFiles: [], unverifiedFiles: [] });
+    assert.equal(out.totals.byCurrency.EUR.claimable.minor, 400); assert.equal(fs[1].claimState, 'needs_review'); assert.equal(fs[1].overlapsWith, 'a'); assert.ok(fs[1].reasons.some((x) => x.code === 'HELD_OVERLAP')); }
   const two = runAudit({ settlements: g.files, feePreview: g.feePreview }); assert.ok(two.findings.filter((f) => f.rule === 'D1' || f.rule === 'D4').length >= 1);
 });
 test('D1 window rule: three matching lines followed by unrelated levels are not a step (guards the 60% window rule)', () => {

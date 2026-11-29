@@ -31,7 +31,7 @@ Source note: the tool runtime flagged `developer-docs.amazon` (without `.com`) a
 | 11 | https://www.skusum.com/amazon-settlement-report-explained.html | B | summary row, V1 column pairs, sign, account-level rows |
 | 12 | https://www.myprofit.co/guides/amazon-settlement-report-explained | B | worked sale and refund rows, observed descriptions |
 | 13 | https://booksready.org/amazon-settlement-report-converter | B | date formats by region (US ISO, EU dotted), decimal comma |
-| 14 | https://github.com/xieyi138-star/amazon-settlement-parser | B | observed value lists, "Amazon publishes none", Order_Retrocharge |
+| 14 | https://github.com/xieyi138-star/amazon-settlement-parser | B | observed value lists (its own claim that Amazon publishes none is not something we verified), Order_Retrocharge |
 | 15 | https://payoutcheck.online/guides/amazon-settlement-report-v2 | B | claims about `posted-date-time` UTC and quantity |
 | 16 | https://gotrellis.com/resources/reports/amazon-fba-fee-preview-report | B | Fee Preview row grain, region-wide rows, naming conflict |
 | 17 | https://github.com/amzn/selling-partner-api-models/issues/1145 | B | EU Fee Preview has no country column (2021 issue) |
@@ -195,7 +195,7 @@ Findings:
 
 1. A settlement row has a SKU but **no ASIN**. Any ASIN-keyed report (storage fees, overage) cannot be joined to settlement rows without a seller-SKU to ASIN link table from another report.
 2. The same SKU can be listed in several stores and appear once per store in the Fee Preview (B, 16: "the same SKU listed in two stores is two rows"). Several SKUs can share one ASIN (B, 16). A SKU-only join is unsafe when the file holds more than one store. The current engine already holds this case (P2-1).
-3. `marketplace-name` in the settlement file is free text whose values Amazon does not publish. `amazon-store` in Fee Preview is also unpublished. The two cannot be assumed to share a vocabulary. UNVERIFIED. A mapping table is needed and must be seller-confirmed.
+3. `marketplace-name` in the settlement file is free text whose values we did not find on the pages we read. `amazon-store` in Fee Preview values were also not found. The two cannot be assumed to share a vocabulary. UNVERIFIED. A mapping table is needed and must be seller-confirmed.
 4. `sku` and `seller-sku` and `MSKU` all mean the merchant SKU by name (UNVERIFIED that bytes are identical across reports, including case, whitespace and non-ASCII normalisation).
 
 **Safe join key** (recommendation, not an Amazon fact): `(marketplace slot, sku)` with byte-exact string equality after only a leading/trailing whitespace trim and BOM removal. No case folding, no Unicode normalisation, no ASIN-only joins. A match is accepted only when exactly one candidate row exists on the preview side for that key. If the SKU exists in several stores, require the seller to choose which store the settlement belongs to. If the SKU has a decoding replacement character (U+FFFD), a leading-zero-loss pattern, or scientific-notation shape, mark the join unreliable and hold the check.

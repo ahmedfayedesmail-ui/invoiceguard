@@ -54,7 +54,7 @@ test('findings.csv: an estimate never appears in a claimable column, and an esti
     assert.equal(at(r, 'total_estimate'), '');
   }
   for (const r of rows.filter((x) => at(x, 'rule') === 'TOTAL')) {
-    const filled = ['total_claimable', 'total_needs_review', 'total_estimate'].filter((c) => at(r, c) !== '');
+    const filled = ['total_claimable', 'total_needs_review', 'total_estimate', 'part_of_claimable'].filter((c) => at(r, c) !== '');
     assert.equal(filled.length, 1, 'a total row fills exactly one total column');
   }
 });
@@ -144,4 +144,14 @@ test('report.md tells the seller what to send, in order, starting with the first
   }
   assert.ok(md.indexOf('4. report.md') < md.indexOf('5. report.json'));
   assert.ok(md.indexOf('5. report.json') < md.indexOf('6. MANIFEST.txt'), 'the manifest comes last');
+});
+
+import { reportJson as _rj } from '../../src/report/index.js';
+test('report.json says whether the engine listed blind spots, so omission is not read as an empty list', () => {
+  const base = { ok: true, findings: [], totals: undefined };
+  assert.equal(_rj({ ...base, health: { blindSpots: [] } }, {}).blindSpotsEngineListed, true);
+  assert.equal(_rj({ ...base, health: {} }, {}).blindSpotsEngineListed, false);
+  assert.equal(_rj({ ...base }, {}).blindSpotsEngineListed, false);
+  const j = _rj({ ...base, health: { blindSpots: ['x'] } }, {});
+  for (const k of ['code', 'severity', 'what', 'why', 'whatWouldUnlockIt']) assert.ok(k in j.blindSpots[0], `blind spot lacks ${k}`);
 });

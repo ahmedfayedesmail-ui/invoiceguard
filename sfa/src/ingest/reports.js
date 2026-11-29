@@ -1,9 +1,10 @@
 // Evidence reports beyond settlement and Fee Preview: Reimbursements, Inventory Ledger (detail), FBA Customer Returns.
-// One shared reader path, one spec per report. Pure, no I/O. Column names and signatures come from src/data/report-schemas.js (names only; Amazon publishes
-// no types, units, date formats or value lists, so every type and value list here is UNVERIFIED). Nothing is guessed: unreadable cells are counted by column,
+// One shared reader path, one spec per report. Pure, no I/O. Column names and signatures come from src/data/report-schemas.js (names only; we found no
+// types, units, date formats or value lists, so every type and value list here is UNVERIFIED). Nothing is guessed: unreadable cells are counted by column,
 // shifted lines are not read, a wrong or unknown schema is refused with a named code. Values such as event types, reasons and dispositions are kept as Amazon's raw strings.
+import { shownList, shown } from './plain.js';
 import { readTable } from './reader.js';
-import { parseAmount, detectConvention } from './numbers.js';
+import { parseAmount, analyzeConvention, conventionRefusal } from './numbers.js';
 import { parseDate } from './dates.js';
 import { matchSchemaByHeader, normalizeHeaderCell, getSchema } from '../data/report-schemas.js';
 
@@ -11,7 +12,7 @@ const S = (key) => ({ key, kind: 'str' });
 export const REPORT_SPECS = {
   reimbursements: { schemaId: 'fba_reimbursements', source: 'reimbursements', label: 'Reimbursements', limits: { maxRows: 100_000, maxBytes: 30e6 },
     cols: { 'approval-date': { as: 'approval', kind: 'date' }, 'reimbursement-id': { as: 'reimbursementId', kind: 'str' }, 'case-id': { as: 'caseId', kind: 'str' }, 'amazon-order-id': { as: 'orderId', kind: 'str' }, reason: { as: 'reason', kind: 'str' }, sku: { as: 'sku', kind: 'str' }, fnsku: { as: 'fnsku', kind: 'str' }, asin: { as: 'asin', kind: 'str' }, condition: { as: 'condition', kind: 'str' }, 'currency-unit': { as: 'currency', kind: 'str' }, 'amount-per-unit': { as: 'amountPerUnit', kind: 'amount' }, 'amount-total': { as: 'amountTotal', kind: 'amount' }, 'quantity-reimbursed-cash': { as: 'qtyCash', kind: 'uint' }, 'quantity-reimbursed-inventory': { as: 'qtyInventory', kind: 'uint' }, 'quantity-reimbursed-total': { as: 'qtyTotal', kind: 'uint' }, 'original-reimbursement-id': { as: 'originalReimbursementId', kind: 'str' }, 'original-reimbursement-type': { as: 'originalReimbursementType', kind: 'str' } }, drop: ['product-name'] },
-  inventory_ledger: { schemaId: 'ledger_detail', source: 'inventory_ledger', label: 'Inventory Ledger (detail)', limits: { maxRows: 500_000, maxBytes: 100e6 },
+  inventory_ledger: { schemaId: 'ledger_detail', source: 'inventory_ledger', label: 'Inventory Ledger (detail)', limits: { maxRows: 500_000, maxBytes: 60e6 },
     cols: { date: { as: 'event', kind: 'date' }, 'date-and-time': { as: 'eventTime', kind: 'date' }, fnsku: { as: 'fnsku', kind: 'str' }, asin: { as: 'asin', kind: 'str' }, msku: { as: 'msku', kind: 'str' }, 'event-type': { as: 'eventType', kind: 'str' }, 'reference-id': { as: 'referenceId', kind: 'str' }, quantity: { as: 'quantity', kind: 'sint' }, 'fulfillment-center': { as: 'fulfillmentCenter', kind: 'str' }, disposition: { as: 'disposition', kind: 'str' }, reason: { as: 'reason', kind: 'str' }, country: { as: 'country', kind: 'str' }, 'reconciled-quantity': { as: 'reconciledQty', kind: 'sint' }, 'unreconciled-quantity': { as: 'unreconciledQty', kind: 'sint' }, store: { as: 'store', kind: 'str' } }, drop: ['title'] },
   customer_returns: { schemaId: 'fba_customer_returns', source: 'customer_returns', label: 'FBA Customer Returns', limits: { maxRows: 100_000, maxBytes: 30e6 },
     cols: { 'return-date': { as: 'returned', kind: 'date' }, 'order-id': { as: 'orderId', kind: 'str' }, sku: { as: 'sku', kind: 'str' }, asin: { as: 'asin', kind: 'str' }, fnsku: { as: 'fnsku', kind: 'str' }, quantity: { as: 'quantity', kind: 'uint' }, 'fulfillment-center-id': { as: 'fulfillmentCenter', kind: 'str' }, 'detailed-disposition': { as: 'detailedDisposition', kind: 'str' }, reason: { as: 'reason', kind: 'str' }, status: { as: 'status', kind: 'str' }, 'license-plate-number': { as: 'licensePlate', kind: 'str' } }, drop: ['product-name', 'customer-comments'], pii: ['customer-comments'] },
@@ -32,7 +33,7 @@ export function parseReport(kind, text, opts = {}) {
   const header = recs[0].cells.map(normalizeHeaderCell);
   if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: `The first line of the ${L} file is not tab-delimited. Use the tab-delimited report as downloaded, not a file re-saved from a spreadsheet.` };
   const schema = getSchema(spec.schemaId); const dup = header.filter((h, i) => h && header.indexOf(h) !== i && Object.keys(spec.cols).includes(h));
-  if (dup.length) return { ok: false, error: 'MISSING_COLUMNS', message: `The ${L} header repeats the column ${dup[0]}, so it is not clear which one holds the data. The file is not read.` };
+  if (dup.length) return { ok: false, error: 'MISSING_COLUMNS', message: `The ${L} header repeats the column ${shown(dup[0], 1, 'column')}, so it is not clear which one holds the data. The file is not read.` };
   const m = matchSchemaByHeader(header);
   if (m.status === 'refuse' || (m.status === 'match' && m.ids[0] !== spec.schemaId)) return { ok: false, error: 'WRONG_REPORT', message: `This looks like a different Amazon report (${m.ids[0]}), not the ${L} report. It was not read as ${L}.` };
   const missing = schema.requiredColumns.filter((c) => !header.includes(c));
@@ -42,8 +43,12 @@ export function parseReport(kind, text, opts = {}) {
   const unknownColumns = header.filter((h) => h && !(h in spec.cols) && !(spec.drop ?? []).includes(h));
   const amountKeys = Object.keys(spec.cols).filter((c) => spec.cols[c].kind === 'amount' && idx[c] >= 0);
   const body = []; for (let i = 1; i < recs.length; i++) if (recs[i].raw.trim()) body.push(recs[i]);
-  const vals = []; for (const r of body) for (const c of amountKeys) { const v = r.cells[idx[c]]; if (v) vals.push(v); if (vals.length > 5000) break; }
-  const conv = detectConvention(vals);
+  // Number convention settled from every amount the parser will read (shifted lines excluded), never guessed.
+  const vals = []; for (const r of body) { if (r.cells.length > header.length) continue; for (const c of amountKeys) { const v = r.cells[idx[c]]; if (v) vals.push(v); } }
+  const convAnalysis = analyzeConvention(vals);
+  const convRefusal = conventionRefusal(convAnalysis, `${L} report`);
+  if (convRefusal) return convRefusal;
+  const conv = convAnalysis.convention;
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0, fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   const unreadable = {}, badDate = {}, ambiguousDate = {}; const bump = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
   const rows = []; let longLine = 0; const shifted = [];
@@ -80,19 +85,19 @@ export const returnsFor = (res, { orderId, sku, fnsku } = {}) => !res?.ok ? [] :
 export function describeReportContribution(res) {
   if (!res?.ok) return []; const out = []; const add = (code, count, text) => out.push({ code, count, text }); const rows = res.rows;
   if (res.kind === 'reimbursements') {
-    const byCur = {}; for (const r of rows) if (r.amountTotal != null) byCur[r.currency || '?'] = (byCur[r.currency || '?'] ?? 0) + Math.round(r.amountTotal * 100);
+    const cur = (c) => (/^[A-Z]{3}$/.test(c) ? c : 'other'); const byCur = {}; for (const r of rows) if (r.amountTotal != null) byCur[cur(r.currency)] = (byCur[cur(r.currency)] ?? 0) + Math.round(r.amountTotal * 100);
     add('RB_PAID', rows.length, `${rows.length} reimbursement line(s) show what Amazon has already paid${Object.keys(byCur).length ? ' (' + Object.entries(byCur).map(([c, v]) => `${c} ${(v / 100).toFixed(2)}`).join(', ') + ' in total)' : ''}. A lost or damaged claim can be checked against these lines by order id, case id, SKU or FNSKU (exact match) so you do not dispute something Amazon already paid.`);
     add('RB_WITH_CASE', rows.filter((r) => r.caseId).length, `${rows.filter((r) => r.caseId).length} line(s) name a case id. A line with no order id or SKU cannot be matched to a claim.`);
     add('RB_NOT_PROVEN', 1, 'This file shows payments Amazon made. It does not show that a claim is owed, and it cannot show a reimbursement Amazon has not made.');
   } else if (res.kind === 'inventory_ledger') {
     const r = range(rows, (x) => x.eventDay);
     add('IL_EVENTS', rows.length, `${rows.length} inventory event(s)${r ? ` from ${r.from} to ${r.to}` : ''}, each with Amazon's own event type, reference id, quantity and date, per SKU and FNSKU. A claim for lost or damaged units needs the date and quantity of the loss; this is where Amazon records them.`);
-    add('IL_EVENT_TYPES', tally(rows, (x) => x.eventType).length, `Event types in this file (Amazon's own labels): ${tally(rows, (x) => x.eventType).slice(0, 8).map((t) => `${t.value} (${t.count})`).join(', ')}. Amazon does not publish which labels mean a loss, so this tool does not decide that.`);
+    add('IL_EVENT_TYPES', tally(rows, (x) => x.eventType).length, `${tally(rows, (x) => x.eventType).length} event type(s) in this file (Amazon's own labels; a label with spaces or unusual characters is shown by position only, the labels are in your own file): ${tally(rows, (x) => x.eventType).slice(0, 8).map((t, i) => `${shown(t.value, i + 1)} (${t.count})`).join(', ')}. We have not found which labels mean a loss, so this tool does not decide that.`);
     add('IL_UNRECONCILED', rows.filter((x) => x.unreconciledQty).length, `${rows.filter((x) => x.unreconciledQty).length} event(s) show a non-zero unreconciled quantity, as Amazon reports it.`);
     add('IL_NOT_PROVEN', 1, 'The ledger records what Amazon logged. It does not show that a unit was lost through Amazon\'s fault.');
   } else if (res.kind === 'customer_returns') {
     add('CR_RETURNS', rows.length, `${rows.length} customer return line(s), each with Amazon's own disposition and status for the returned units. This shows whether a returned unit reached a fulfilment centre and what Amazon did with it.`);
-    add('CR_DISPOSITIONS', tally(rows, (x) => x.detailedDisposition).length, `Dispositions in this file (Amazon's own labels): ${tally(rows, (x) => x.detailedDisposition).slice(0, 8).map((t) => `${t.value} (${t.count})`).join(', ')}. Amazon does not publish what each label entitles you to, so this tool does not decide that.`);
+    add('CR_DISPOSITIONS', tally(rows, (x) => x.detailedDisposition).length, `${tally(rows, (x) => x.detailedDisposition).length} disposition(s) in this file (Amazon's own labels; a label with spaces or unusual characters is shown by position only, the labels are in your own file): ${tally(rows, (x) => x.detailedDisposition).slice(0, 8).map((t, i) => `${shown(t.value, i + 1)} (${t.count})`).join(', ')}. We have not found what each label entitles you to, so this tool does not decide that.`);
     if (res.stats.piiColumnsDropped.length) add('CR_PII_DROPPED', res.stats.piiColumnsDropped.length, `The ${res.stats.piiColumnsDropped.join(', ')} column was not kept, because it can hold customer personal data.`);
     add('CR_NOT_PROVEN', 1, 'A return line shows a unit came back. It does not show that a refund was wrong.');
   }
@@ -109,7 +114,7 @@ export function describeReport(res, label = 'The file') {
   for (const [c, n] of Object.entries(t.badDate)) add('DATE_UNREADABLE_' + c.toUpperCase().replace(/-/g, '_'), n, `${n} date(s) in the column ${c} could not be read. Those lines cannot be placed in time.`, 'degraded');
   for (const [c, n] of Object.entries(t.ambiguousDate)) add('DATE_AMBIGUOUS_' + c.toUpperCase().replace(/-/g, '_'), n, `${n} date(s) in the column ${c} could mean two different days (day/month or month/day). They were not guessed.`, 'degraded');
   add('PII_COLUMN_DROPPED', t.piiColumnsDropped.length, `The ${t.piiColumnsDropped.join(', ')} column was not kept, because it can hold customer personal data.`, 'info');
-  add('COLUMNS_IGNORED', res.unknownColumns.length, `Columns this tool does not use were ignored: ${res.unknownColumns.slice(0, 8).join(', ')}.`, 'info');
+  add('COLUMNS_IGNORED', res.unknownColumns.length, `${res.unknownColumns.length} column(s) this tool does not use were ignored: ${shownList(res.unknownColumns, 'column')}${res.unknownColumns.length > 8 ? ', and more' : ''}. A name with spaces or unusual characters is shown by position only; the names are in your own file.`, 'info');
   add('ODD_LINE_ENDINGS', t.oddLineEnd, `${t.oddLineEnd} line end(s) had more than one carriage return before the line feed and were read as one line end.`, 'info');
   return out;
 }

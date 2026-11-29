@@ -4,7 +4,7 @@
 // Central; a rule resting on one post carries the single-source flag. Nothing is worded "Amazon says".
 import { EU_CHECKLISTS, SELLER_STRINGS, FEE_EVENTS } from './eu-data.js';
 import { clean } from './text.js';
-import { windowCandidates, windowVerdict, windowBlock, fillString, anchorInSettlement } from './windows.js';
+import { windowCandidates, windowVerdict, windowBlock, fillString } from './windows.js';
 import { aprlNotice } from './aprl.js';
 
 export const EU_STORES = ['ES', 'DE', 'IT', 'FR', 'UK'];
@@ -16,6 +16,14 @@ const PACK_WINDOWS = {
   'us-inbound-shipment-discrepancy': ['inbound'],
   'us-safet-seller-fulfilled': ['safet'],
 };
+/** US pack id -> the claimType under which R's EU checklist entries (and their windowStatusReason) are filed. */
+const ENTRY_TYPE = {
+  'us-fba-warehouse-lost-damaged': 'fba-warehouse-lost-damaged',
+  'us-fba-customer-return-not-received': 'fba-customer-return-not-received',
+  'us-removal-order-discrepancy': 'us-removal-order-discrepancy (EU)',
+  'us-inbound-shipment-discrepancy': 'us-inbound-shipment-discrepancy (EU)',
+  'us-safet-seller-fulfilled': 'safet-seller-fulfilled',
+};
 const NOT_PUBLISHED_KEY = (id) => String(id).replace(/^us-/, '');
 const S = SELLER_STRINGS;
 
@@ -24,6 +32,9 @@ const arr = (x) => (Array.isArray(x) ? x : []);
 
 function documentLines(id, market) {
   const out = { lines: [], sourced: false };
+  // No document list, action or day count for a store where we hold no Amazon page that says it, whatever the source label says (claims policy refusal 5).
+  // The forum-post material stays in the candidate window lines above, each labelled with its source kind. It is never a checklist row.
+  if (EU_STORES.includes(String(market).toUpperCase())) return out;
   if (id === 'us-safet-seller-fulfilled') {
     const c = entry('safet-seller-fulfilled', market);
     const docs = c ? [...arr(c.required), ...arr(c.recommendedEvidence ?? c.evidence)] : [];
@@ -54,13 +65,23 @@ export function euLayer(finding, market, opts = {}) {
   const id = f.checklistId ?? opts.packId ?? null;
   const lines = []; const flags = []; let verdict = null; let cands = [];
   const types = PACK_WINDOWS[id] ?? [];
+  let reasonShown = false;
   for (const t of types) {
     const c = windowCandidates(t, m);
     if (!c.length) continue;
-    const settle = c.every((x) => anchorInSettlement(x.anchor));
-    const v = windowVerdict(c, settle ? f.firstDay : null, opts.asOf ?? f.deadline?.asOf);
+    // Claims policy (refusal 5): for these stores we have not confirmed any deadline. No verdict, no countdown, no "possibly expired".
+    // The candidate windows above are what Amazon's own pages and posts said, side by side; whether any applies is for Seller Central to say.
+    const v = { state: 'unknown', perCandidate: c.map((x) => ({ id: x.id, status: 'unknown' })) };
     if (types.length > 1) lines.push(`Window for ${t}:`);
-    lines.push(...windowBlock(c, v));
+    // The caveat comes first, so no number is read before it. Each candidate then names its source and its weakness in the one line.
+    lines.push('We have not confirmed your deadline for this claim. Check Seller Central before you file or drop it.');
+    lines.push(windowBlock(c, null)[0]);
+    // R's sentence for how settled these windows are, shown whole once per finding; a missing sentence is said, never skipped.
+    if (!reasonShown) { reasonShown = true; const why = entry(ENTRY_TYPE[id], m)?.windowStatusReason; lines.push(why ? `Why these windows are read this way: ${why}` : 'We hold no explanation for how settled these windows are, so treat none of them as your deadline.'); }
+    for (const x of c) {
+      const kind = x.sourceKind || 'a source we could not classify';
+      lines.push(`${x.otherStore ? `Amazon.${String(x.sourceStore).toLowerCase()}, not your store: ` : ''}${x.text} (${kind}, ${x.sourceDate}). This is not a confirmed Amazon deadline. ${x.source}`.trim());
+    }
     cands = cands.concat(c); verdict = v;
   }
   if (id === 'us-safet-seller-fulfilled') {
@@ -76,7 +97,7 @@ export function euLayer(finding, market, opts = {}) {
     lines.push(S.certifiedDimensionsDE.line, `${S.singleSource.badge}: ${S.singleSource.tooltip} (${S.certifiedDimensionsDE.source})`);
     flags.push('singleSource:certifiedDimensionsDE');
   }
-  return { market: m, windows: cands, verdict, lines: lines.map((x) => clean(x, 900)), flags, provenanceCaveat: clean(EU_CHECKLISTS.provenanceCaveat ?? '', 600) };
+  return { market: m, hasDocuments: !!docs.sourced, windows: cands, verdict, lines: lines.map((x) => clean(x, 900)), flags, provenanceCaveat: clean(EU_CHECKLISTS.provenanceCaveat ?? '', 600) };
 }
 
 /** D6: the researched surcharge changes for the finding's marketplace. A published change, not a claim. */

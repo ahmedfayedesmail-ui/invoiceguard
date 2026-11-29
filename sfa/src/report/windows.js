@@ -20,19 +20,26 @@ export function windowCandidates(claimType, store, data = EU_WINDOWS) {
     .map((c) => ({
       id: c.id, claimType: c.claimType, sourceStore: c.sourceStore, otherStore: String(c.sourceStore).toUpperCase() !== s,
       sourceDate: c.sourceDate, anchor: c.anchor, minDays: c.minDays ?? 0, maxDays: c.maxDays ?? null, maxMonths: c.maxMonths ?? null,
-      text: clean(c.text, 400), source: clean(c.source, 300), sourceKind: clean(c.sourceKind ?? '', 120), note: c.note ? clean(c.note, 300) : null,
+      anchorInSettlement: c.anchorInSettlement === true, text: clean(c.text, 400), source: clean(c.source, 300), sourceKind: clean(c.sourceKind ?? '', 120), note: c.note ? clean(c.note, 300) : null,
     }));
 }
 
-/** How the anchor date is found: only a refund posted-date is in a settlement file. */
-export const anchorInSettlement = (anchor, data = EU_WINDOWS) => /posted-date/.test(String(data?.anchors?.[anchor] ?? '')) && !/not in a settlement/.test(String(data?.anchors?.[anchor] ?? ''));
+/** Whether the anchor date is in a settlement file: R's boolean on the candidate, never read from the anchor's description. */
+export const anchorInSettlement = (candidate) => candidate?.anchorInSettlement === true;
+
+/** Add whole months, clamping to the last day of the target month (31 Aug + 6 months = 28 Feb, never 3 Mar). */
+export function addMonths(ms, m) {
+  const d = new Date(ms); const day = d.getUTCDate();
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + m, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(day, last));
+}
 
 export function windowVerdict(candidates, anchorDate, asOf) {
   const a = dayNum(anchorDate); const n = dayNum(asOf);
   if (!candidates.length || !Number.isFinite(a) || !Number.isFinite(n)) return { state: 'unknown', perCandidate: candidates.map((c) => ({ id: c.id, status: 'unknown' })) };
   const days = Math.floor((n - a) / DAY_MS);
   const per = candidates.map((c) => {
-    const addMonths = (ms, m) => { const d = new Date(ms); d.setUTCMonth(d.getUTCMonth() + m); return d.getTime(); };
     const past = c.maxDays != null ? days > c.maxDays : c.maxMonths != null ? n > addMonths(a, c.maxMonths) : false;
     const status = days < (c.minDays ?? 0) ? 'too_early' : past ? 'past' : 'inside';
     return { id: c.id, status, daysSinceAnchor: days };

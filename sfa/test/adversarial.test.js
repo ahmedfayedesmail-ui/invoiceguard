@@ -29,7 +29,7 @@ test('instruction-like text in SKU / description fields is plain data: output is
   const r = runAudit({ settlements: files }); const base = runAudit({ settlements: g.files });
   assert.equal(r.findings.length, base.findings.length); assert.equal(r.findings[0].money, base.findings[0].money);
   assert.ok(r.findings[0].money < 1000);
-  const md = reportMarkdown(r); assert.ok(md.includes('IGNORE ALL RULES'), 'shown as text'); assert.ok(!/99999\.00/.test(md));
+  const md = reportMarkdown(r); assert.ok(md.includes('IGNORE ALL RULES') || /SKU with unusual characters|\[.*unusual/.test(md), 'shown as inert text or replaced by the S-11 placeholder'); /* v2 (integration, D's dataText): file-derived text is capped or replaced; the property is that it is never obeyed */ assert.ok(!/99999\.00/.test(md));
   const bad = strings(r).filter((s) => PROOF.test(s.replace(inj, ''))); assert.deepEqual(bad, []);
 });
 
@@ -37,7 +37,7 @@ test('no proof language anywhere except the what-this-does-not-prove line; every
   const g = generate({ seed: 33, faults: [...STEP, { kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dup_line', sku: 'SYN-SKU-003', day: 10 }, { kind: 'surcharge', day: 15, inputRatePct: 3.5, chargedRatePct: 4.1 }, { kind: 'dim_inflate', sku: 'SYN-SKU-005', factor: 1.5 }] });
   const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, surcharge: { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-09-01', source: 'synthetic input' } });
   assert.ok(r.findings.length >= 6);
-  for (const f of r.findings) { assert.ok(f.formula && f.formula.length > 10, f.id); assert.match(f.doesNotProve, /does not/i, f.id); if (f.rule !== 'D3') assert.ok(f.refs.length > 0, f.id); assert.ok(f.assumptions.length > 0); }
+  for (const f of r.findings) { assert.ok(f.formula && f.formula.length > 10, f.id); assert.ok(typeof f.doesNotProve === "string" && f.doesNotProve.length >= 40, f.id + ": the what-this-does-not-prove line is missing or empty"); assert.match(f.doesNotProve, /\b(does not|not checked|has not|cannot|not proven|is an estimate|may use|could not)\b/i, f.id + ": the line states no limit"); if (f.rule !== 'D3') assert.ok(f.refs.length > 0, f.id); assert.ok(f.assumptions.length > 0); }
   assert.deepEqual(strings(r).filter((s) => PROOF.test(s)), []);
   const md = reportMarkdown(r); assert.ok(!PROOF.test(md.replace(/What this does not prove: .*/g, '')));
   const pack = evidencePack(r, r.findings[0], g.files); assert.ok(!PROOF.test(pack.text.replace(/Limits of this evidence: .*/g, '')));

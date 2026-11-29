@@ -41,18 +41,25 @@ test('S-14: a line break in an uploaded file name cannot forge a MANIFEST line',
   const text = manifestText({ generatedAt: GEN_AT, report, files: [], inputs, integrity: { ok: true }, totals: resolveTotals(report) });
   const forged = text.split('\n').filter((l) => l.startsWith('  0000') || /^\s+0{4}\s/.test(l));
   assert.equal(forged.length, 0, 'the name is cleaned, so it cannot start a new line');
-  assert.ok(text.includes('acme.txt'), 'the readable part of the name is kept');
+  assert.ok(text.includes('settlement-1'), 'the file is named by its neutral role name; the SHA-256 ties it to the bytes');
+  assert.ok(!text.includes('forged-line'), 'text from a hostile file name is not printed');
 });
 
-test('S-12: a gap must be covered by the reversal lines it names; D4 is refused until the engine states grossMoney', () => {
+test('S-12: a gap must be covered by the reversal rows the engine states; an uncovered gap is refused', () => {
+  // The engine now states grossMoney, reversalRows, reversalNetted on D4 as well as D1, so the real report is accepted.
   const pre = preflight(reportAll, book);
-  assert.equal(pre.ok, false, 'the full fixture report is refused, because D4 states a figure its refs do not rebuild');
-  const issue = pre.issues.find((i) => i.code === 'MONEY_NOT_REPRODUCIBLE' && /D4/.test(i.text));
-  assert.ok(issue, pre.issues.map((i) => `${i.code}: ${i.text}`).join(' | '));
-  assert.match(issue.text, /does not account for the gap|adds up to/, 'the refusal names the unexplained gap');
-  const d1 = pre.issues.filter((i) => i.code === 'MONEY_NEEDS_UNCITED_ROWS' && /D1/.test(i.text));
-  assert.ok(d1.length, 'D1 is accepted as needs_uncited_rows');
-  assert.ok(!pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE' && /D1/.test(i.text)), 'D1 is not refused');
+  assert.ok(!pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE' && /D[14]/.test(i.text)), pre.issues.map((i) => `${i.code}: ${i.text}`).join(' | '));
+  const withRev = reportAll.findings.filter((f) => ['D1', 'D4'].includes(f.rule) && f.grossMoney != null && f.reversalNetted > 0);
+  assert.ok(withRev.length, 'vacuous: no D1 or D4 finding states a reversal in the fixture');
+  // Break the stated reversal total: the gap is no longer covered, and the finding must be refused naming the gap.
+  const broken = { ...reportAll, findings: reportAll.findings.map((f) => (f === withRev[0] ? { ...f, reversalNetted: f.reversalNetted + 5, grossMoney: undefined } : f)) };
+  const pre2 = preflight(broken, book);
+  const issue = pre2.issues.find((i) => i.code === 'MONEY_NOT_REPRODUCIBLE');
+  assert.ok(!pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'), 'the unbroken report has no such issue');
+  assert.ok(issue, pre2.issues.map((i) => `${i.code}: ${i.text}`).join(' | '));
+  assert.match(issue.text, /does not account for the gap|adds up to/);
+  const d1 = pre.issues.filter((i) => i.code === 'MONEY_NEEDS_UNCITED_ROWS');
+  assert.ok(d1.length, 'gross-then-netted figures are accepted as needs_uncited_rows');
 });
 
 const bare = (over = {}) => ({

@@ -3,9 +3,10 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
-import { dataText, skuText, titleText } from './text.js';
+import { dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
+import { EU_STORES } from './eu.js';
+import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -35,8 +36,8 @@ const ACTIONS = {
   },
   D6: {
     claimType: 'Surcharge correction',
-    action: 'Compare the surcharge lines with the rate and start date you entered, and ask Seller Support to explain or correct the difference.',
-    needs: 'the surcharge lines, the FBA fee lines they are based on, and the source of the rate you entered',
+    action: 'Compare what you were charged with and without the surcharge against the rate and start date you entered, and ask Seller Support to explain or correct the difference. We do not know whether Amazon shows the surcharge as its own settlement line or inside the fulfilment fee line, so check both.',
+    needs: 'the fulfilment fee lines for the period, any separate surcharge line you find, and the source of the rate you entered',
   },
   D7: {
     claimType: 'Line classification question',
@@ -61,6 +62,7 @@ const BLOCKERS = {
   unreliable_file: 'Re-download the settlement report first: the copy you uploaded does not add up to its own total.',
   unverified_file: 'Re-download the settlement report with its summary row, so completeness can be checked before anything is sent.',
   listing_only: 'There is no money figure here to act on; this is a list to review.',
+  advisory: 'This is a cost observation, not an amount to claim. Do not open a case for it.',
 };
 
 export function nextStep(finding, ctx = {}) {
@@ -68,61 +70,65 @@ export function nextStep(finding, ctx = {}) {
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
   const reasons = reasonCodesOf(finding);
   const map = ACTIONS[finding.rule] ?? null;
+  const mk = marketOf(finding, ctx); const eu = !!mk && EU_STORES.includes(mk);
   const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
   // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
   // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
-  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (its real name is in MANIFEST.txt)`));
+  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (listed in MANIFEST.txt with its SHA-256)`));
   if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
   for (const item of attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists })) if (!attach.includes(item)) attach.push(item);
+  if (mk && EU_STORES.includes(mk)) attach.length = 0; // no attach list for a store with no verified route
 
   const d = finding.deadline;
   let deadline = null;
   let deadlineText;
   if (d && d.date) {
-    deadline = { date: d.date, daysLeft: d.daysLeft ?? null, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
+    deadline = { date: d.date, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
     deadlineText = d.windowPassed
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
-      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left on the window you entered). ${d.basis ?? ''}`.trim();
+      : `The window you entered ends on ${d.date}. ${d.basis ?? ''}`.trim();
   } else {
-    deadlineText = 'No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.';
+    deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
-  const action = map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
+  const action = eu ? EU_UNVERIFIED(mk) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
   const blockers = [];
   const stateBlocker = BLOCKERS[state];
   if (stateBlocker) blockers.push(stateBlocker);
   for (const r of reasons) blockers.push(reasonLine(r));
   if (finding.windowNote) blockers.push(finding.windowNote);
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
-  // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
-  // where to get it, rather than hand over a case that cannot be submitted.
-  const missingIds = missingClaimIds(finding);
-  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
-  if (!checklist.loaded) blockers.push(`HELD_CLAIM_CHECKLIST_MISSING: ${checklist.note}`);
+  // Whether the window is settled is said beside the date the seller entered, so a date never reads as a deadline we stand behind.
+  if (deadline && !deadline.windowPassed) deadlineText += windowSettled(checklist) ? ' The Amazon pages we hold state this window as settled.' : ' We have not settled the real window for this claim, so treat this as the date you entered, not a deadline we confirm.';
   const conflict = windowConflict(finding, { checklist });
-  if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
+  if (conflict?.holds) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
+
+  // The claim window the researched page states, counted from the earliest charge in the finding: that is the deadline that runs out first.
+  const sw = statedWindow(finding, { checklist, asOf: ctx.asOf });
+  if (sw?.chargeDate && sw.latestDate) {
+    deadlineText = `Amazon's page for this claim gives ${sw.text}. The earliest charge in this finding posted on ${sw.chargeDate}, so the window counted from it ends on ${sw.latestDate}; later charges in the finding run out later, not on the same day. Confirm the window in Seller Central. ${deadlineText}`;
+  }
 
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const canClaim = claimLanguageAllowed(finding, state);
-  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
+  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not money we can point to in your files): ${estimate}.` : '') : money ? `Amount in question, not money we can point to in your files as it stands: ${money}.` : estimate ? `Amount in question, not money we can point to in your files as it stands: ${estimate}.` : '';
 
   const paste = [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,
     figure,
-    map ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
-    map ? `Attached: ${map.needs}.` : '',
-    state === 'claimable' ? '' : `State: ${state} (${STATE_TEXT[state] ?? ''}).`,
+    map && !eu ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
+    map && !eu ? `Attached: ${map.needs}.` : '',
   ].filter(Boolean).join(' ');
 
   return {
-    claimType: map?.claimType ?? null,
+    claimType: eu ? null : map?.claimType ?? null,
     action,
     attach,
-    needs: map?.needs ?? null,
+    needs: eu ? null : map?.needs ?? null,
     deadline,
     deadlineText,
     blockers,
@@ -130,12 +136,11 @@ export function nextStep(finding, ctx = {}) {
     state,
     stateText: STATE_TEXT[state] ?? '',
     checklist,
-    missingIds,
     conflict,
-    attachBySeller: attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists }),
+    attachBySeller: eu ? [] : attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists }),
     statedWindow: statedWindow(finding, { checklist, asOf: ctx.asOf }),
     duplicateWarning: duplicateClaimWarning(checklist),
     reimbursedCheck: reimbursedCheck(),
-    basis: [`rule ${finding.rule ?? 'unknown'}`, `claim state ${state}`, finding.deadline?.basis ? 'claim window entered by the seller' : 'no claim window in the data'],
+    basis: [`rule ${finding.rule ?? 'unknown'}`, `state ${state}`, finding.deadline?.basis ? 'window entered by the seller' : 'no window entered'],
   };
 }

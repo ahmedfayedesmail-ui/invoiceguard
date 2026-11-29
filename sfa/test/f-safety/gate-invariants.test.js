@@ -68,29 +68,47 @@ const fullInput = (files) => ({ settlements: files, feePreview: gg.feePreview, d
 const ghdr = gg.files[0].split('\n')[0].split('\t'); const gT = ghdr.indexOf('total-amount');
 const gmut = (fn) => gg.files.map((t, fi) => (fi !== 0 ? t : t.split('\n').map((l, i) => { if (i === 0 || !l) return l; const c = l.split('\t'); fn(c, i); return c.join('\t'); }).join('\n')));
 const FULL = { 'all rules': gg.files, 'file does not add up': gmut((c) => { if (c[gT]) c[gT] = String(Number(c[gT]) + 5); }), 'no summary total': gmut((c) => { c[gT] = ''; }) };
-const CLOSED = new Set(['ESTIMATE_ONLY', 'HELD_REFERRAL_CATEGORY', 'HELD_LOW_BASELINE', 'LISTING_ONLY', 'NEEDS_REVIEW', 'ZERO_AMOUNT', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE']);
-test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', { todo: WAIT4 || 'OPEN (owner A, gate): apply.js leaves money on estimate_only findings; D4 repeats the D1 figure and the bundle refuses to build (S-17)' }, () => {
-  if (WAIT4) return; const report = runAudit(fullInput(gg.files));
-  for (const f of report.findings) if (f.claimState === 'estimate_only') assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`);
+// The closed set of reason codes comes from the gate itself, never from a list written here (a list here drifted: HELD_CONFIDENCE_UNSPECIFIED, HELD_PACK_DERIVED and others were missing).
+// Preferred source: an exported constant (GATE_REASON_CODES) in src/gate/apply.js, owned by A. Until it exists, G5a is red and the set is every code literal found in the gate's source, which cannot drift from what the gate can emit.
+const GATE_SRC = existsSync(ROOT + 'src/gate/apply.js') ? readFileSync(ROOT + 'src/gate/apply.js', 'utf8') : '';
+const gateMod = existsSync(ROOT + 'src/gate/apply.js') ? await import('../../src/gate/apply.js') : {};
+const fromExport = gateMod.GATE_REASON_CODES ? new Set(Array.isArray(gateMod.GATE_REASON_CODES) ? gateMod.GATE_REASON_CODES : Object.values(gateMod.GATE_REASON_CODES)) : null;
+const fromSource = new Set([...GATE_SRC.matchAll(/(?:code:\s*|\[\s*)'([A-Z][A-Z_]{3,})'/g)].map((m) => m[1]));
+const CLOSED = fromExport ?? fromSource;
+test('G5a the gate exports its reason codes as a constant, and every code literal in the gate source is in it (the closed set cannot drift from what the gate can emit)', { todo: WAIT4 }, () => {
+  assert.ok(fromExport, 'src/gate/apply.js exports no GATE_REASON_CODES: request to A in docs/ws/f/REQUESTS.md S-28');
+  assert.ok(fromSource.size > 5, 'the source scan found almost no codes: the scan is broken');
+  assert.deepEqual([...fromSource].filter((c) => !fromExport.has(c)), [], 'codes in the gate source that the constant does not carry');
+});
+test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', () => {
+  const report = runAudit(fullInput(gg.files)); // no early return: a deferral that returns early reports a PASS it did not earn
+  let seen = 0;
+  for (const f of report.findings) if (f.claimState === 'estimate_only') { seen++; assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`); }
+  // Without this the test passes on a tree where the engine sets no claimState at all, which is a pass that proves nothing.
+  assert.ok(seen > 0, 'no finding carries claimState estimate_only on this tree, so this test proves nothing yet');
 });
 for (const [label, files] of Object.entries(FULL)) {
   test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 || (label === 'all rules' && 'blocked by S-17 (estimate_only keeps money, bundle refuses to build)') }, async () => {
-    if (WAIT4) return; const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
+    const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
     const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })).concat(gg.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: gg.feePreview }] : []));
     const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
     const csv = get('findings.csv'), md = get('report.md'), json = get('report.json');
-    report.findings.forEach((f, i) => { const ct = get(`case-text-${i + 1}.txt`);
+    const { idToken } = await import('../../src/report/text.js'); const { csvRows } = await import('./helpers.js');
+    const rows = csvRows(csv).slice(1); // the bundle ranks findings its own way: find each finding's rank from findings.csv, never from array order
+    report.findings.forEach((f) => { const row = rows.find((r) => r[1] === idToken(f.id, Number(r[0]))); assert.ok(row, f.id + ': not in findings.csv'); const ct = get(`case-text-${Number(row[0])}.txt`);
       for (const r of f.reasons) { for (const [where, text] of [['findings.csv', csv], ['case text', ct], ['report.json', json]]) assert.ok(text.includes(r.code), `${f.id}: reason ${r.code} missing from ${where}`);
         // report.md is prose for the seller: the code or the gate's own text must be there, and the finding's state name must be
         assert.ok(md.includes(r.code) || md.includes(r.text) || md.includes(f.claimState), `${f.id}: reason ${r.code} is not conveyed in report.md`); } });
   });
   test(`G5 no finding is unclaimable without a stated reason; reasons are from the closed set and carry text (${label})`, { todo: WAIT4 }, () => {
-    if (WAIT4) return; const report = runAudit(fullInput(files)); const seen = new Set();
+    const report = runAudit(fullInput(files)); const seen = new Set();
     for (const f of report.findings) { assert.ok(Array.isArray(f.reasons), f.id + ': no reasons array');
       if (f.claimState !== 'claimable') assert.ok(f.reasons.length > 0, `${f.id} is ${f.claimState} and the seller is told nothing`);
       for (const r of f.reasons) { assert.ok(CLOSED.has(r.code), 'code outside the closed set: ' + r.code); assert.ok(typeof r.text === 'string' && r.text.length > 20, r.code + ' has no text'); seen.add(r.code); }
-      if (f.claimState === 'claimable') { assert.equal(f.submitState === 'ready' || f.submitState === 'blocked', true, f.id); if (f.submitState === 'blocked') assert.ok(f.submitBlockers.length > 0, f.id + ': blocked with no blocker'); }
-      else assert.equal(f.submitState, 'blocked', f.id + ': a non-claimable finding is not blocked'); }
+      // One spelling of claimability: a boolean that always agrees with claimState, and no second field that could disagree with it.
+      assert.equal(typeof f.claimable, 'boolean', f.id + ': claimable is not a boolean'); assert.equal(f.claimable, f.claimState === 'claimable', f.id + ': claimable and claimState disagree');
+      assert.ok(!('submitState' in f) && !('submitBlockers' in f), f.id + ': a second spelling of claimability is back');
+      if (f.claimable) assert.ok(Number.isFinite(f.money) && f.money > 0, f.id + ': claimable without a positive amount'); else assert.ok(!(typeof f.money === 'number' && f.money > 0 && f.claimState === 'estimate_only'), f.id + ': an estimate carries money'); }
     assert.ok(seen.size >= 1);
   });
 }

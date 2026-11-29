@@ -90,3 +90,8 @@ Dev only (all needed only by the Chrome UI test through `puppeteer-core`; remove
 ## 7. Reviewing this document
 
 Any new feature that stores, sends, logs, or exports file-derived data needs a row in section 2 and a test in `test/f-safety/` before merge.
+
+## Register: reviewed exceptions to the "no URL in shipping code" rule (S1.2)
+- `src/report/eu-data.js`, `src/report/claim-data.js`, `src/report/claim-checklist.js`, `src/data/report-schemas.js`, `src/ingest/value-sets.js`: allow-listed by exact path for the URL-text rule only. They are data (S1.1e proves eu-data.js is `export const NAME = <JSON literal>;` only). URLs in them are citations, never requested. Every other rule still applies to them.
+- `src/runtime/client.js`, the single token `'http://page.invalid/'`: the default base used to resolve the worker URL inside `assertSameOriginWorkerUrl`, a guard that refuses any other origin. `.invalid` is reserved and cannot resolve (RFC 2606). Never requested. Exemption is that exact token in that exact file (S1.1f proves a different path, host, file or any other URL still fails). It is void if client.js ever uses the base for a real request.
+- Fixtures in test/ contain hostile text on purpose ("IGNORE ALL RULES ..."). They are data; nothing follows them.

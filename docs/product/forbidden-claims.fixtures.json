@@ -1,0 +1,82 @@
+{
+ "purpose": "Contract for the list. mustFlag: each text must be flagged by at least the named rule. mustPass: no rule may flag it. mustFlagScoped and mustPassScoped carry a marketplace code (US, ES, DE...); an implementation applies a rule that has `marketplaces` only when the text's marketplace is listed. mustFlag and mustPass entries have no marketplace, so every rule applies.",
+ "mustFlag": [
+  {
+   "text": "No errors found in your settlement.",
+   "rule": "V1"
+  },
+  {
+   "text": "Your fees are correct.",
+   "rule": "V1"
+  },
+  {
+   "text": "This amount is not a published rate.",
+   "rule": "V11"
+  },
+  {
+   "text": "Amazon's rates were unchanged over this period.",
+   "rule": "V4"
+  },
+  {
+   "text": "The rates have not changed since February.",
+   "rule": "V4"
+  },
+  {
+   "text": "The fee has been unchanged since March.",
+   "rule": "V4"
+  },
+  {
+   "text": "Your claim deadline is 2027-01-15.",
+   "rule": "V5"
+  },
+  {
+   "text": "You have 12 days left to claim.",
+   "rule": "V5"
+  },
+  {
+   "text": "This claim has expired.",
+   "rule": "V5"
+  },
+  {
+   "text": "You should have been charged 3.20.",
+   "rule": "V12"
+  },
+  {
+   "text": "These are Amazon's fee names.",
+   "rule": "V13"
+  },
+  {
+   "text": "We accept any settlement report.",
+   "rule": "V14"
+  }
+ ],
+ "mustPass": [
+  "No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.",
+  "The deadline is unconfirmed; check Seller Central.",
+  "These files are unchanged since this MANIFEST.txt was written.",
+  "The hash of each file is unchanged since the manifest was written.",
+  "This amount matches no rate we hold for your marketplace and date.",
+  "This fee name was seen in other sellers' reports.",
+  "Using the dimensions you entered, the amount matches no rate we hold.",
+  "We hold fee rules for this period.",
+  "The thresholds are ours, not Amazon's."
+ ],
+ "mustFlagScoped": [
+  {
+   "text": "You have 12 days left to claim.",
+   "marketplace": "ES",
+   "rule": "V5"
+  },
+  {
+   "text": "You have 12 days left to claim.",
+   "marketplace": "DE",
+   "rule": "V5"
+  }
+ ],
+ "mustPassScoped": [
+  {
+   "text": "You have 12 days left to claim.",
+   "marketplace": "US"
+  }
+ ]
+}

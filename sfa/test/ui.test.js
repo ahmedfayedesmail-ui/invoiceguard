@@ -46,7 +46,7 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     // a cut-off file: the page must put the warning first and keep the figures out of the totals
     const cutPath = dir + '/cut.txt'; const lines = g.files[g.files.length - 1].split('\n'); writeFileSync(cutPath, lines.slice(0, Math.floor(lines.length * 0.4)).join('\n') + '\n');
     await page.reload({ waitUntil: 'networkidle0' }); await (await page.$('#settle')).uploadFile(cutPath); await new Promise((r) => setTimeout(r, 300)); await page.click('#run');
-    await page.waitForSelector('#dq', { timeout: 20000 }); const dq = await page.$eval('#dq', (e) => e.textContent); assert.match(dq, /Read this first/); assert.match(dq, /do NOT add up/);
+    await page.waitForSelector('#dq', { timeout: 20000 }); const dq = await page.$eval('#dq', (e) => e.textContent); assert.match(dq, /Read this first/); assert.match(dq, /does? NOT add up/);
     await page.close();
   } finally { await browser.close(); server.close(); }
 });

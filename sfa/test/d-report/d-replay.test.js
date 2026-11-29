@@ -36,12 +36,24 @@ function replayOne(f, book) {
     assert.ok(deducted <= reversals + cited.length, `${shown}: ${deducted} cents were deducted but the evidence shows only ${reversals} cents of reversal rows`);
     if (!reversals) assert.ok(deducted <= cited.length, `${shown}: a deduction of ${deducted} cents with no reversal row in the evidence`);
   } else if (f.rule === 'D7') {
-    rebuilt = -cited.reduce((s, r) => s + cents(numOrNull(at(r, 'amount')), cur), 0);
-    assert.equal(rebuilt, cents(f.money, cur), `${shown}: rebuilt ${rebuilt} cents, finding states ${cents(f.money, cur)} cents`);
+    // The engine states a signed netAmount (a credit is negative) and may leave money null: replay the signed figure.
+    const sum = cited.reduce((s, r) => s + cents(numOrNull(at(r, 'amount')), cur), 0);
+    if (typeof f.netAmount === 'number') {
+      assert.equal(sum, cents(f.netAmount, cur), `${shown}: cited rows add to ${sum} cents, finding states netAmount ${cents(f.netAmount, cur)} cents`);
+    } else {
+      rebuilt = -sum;
+      assert.equal(rebuilt, cents(f.money, cur), `${shown}: rebuilt ${rebuilt} cents, finding states ${cents(f.money, cur)} cents`);
+    }
   } else {
     const a = cents(numOrNull(at(cited[0], 'amount')), cur);
-    rebuilt = -a * (f.refsTotal - 1);
-    assert.equal(rebuilt, cents(f.money, cur), `${shown}: rebuilt ${rebuilt} cents (one line x ${f.refsTotal - 1} repeats), finding states ${cents(f.money, cur)} cents`);
+    // The engine states the repeats as a signed netAmount (a charge is negative) and may leave money null.
+    if (typeof f.netAmount === 'number') {
+      rebuilt = a * (f.refsTotal - 1);
+      assert.equal(rebuilt, cents(f.netAmount, cur), `${shown}: rebuilt ${rebuilt} cents (one line x ${f.refsTotal - 1} repeats), finding states netAmount ${cents(f.netAmount, cur)} cents`);
+    } else {
+      rebuilt = -a * (f.refsTotal - 1);
+      assert.equal(rebuilt, cents(f.money, cur), `${shown}: rebuilt ${rebuilt} cents (one line x ${f.refsTotal - 1} repeats), finding states ${cents(f.money, cur)} cents`);
+    }
   }
 }
 
@@ -50,7 +62,7 @@ for (const [label, opts] of [['seed 41', {}], ['seed 7', { seed: 7 }], ['seed 99
     const { report, book } = fixture(opts);
     let replayed = 0;
     for (const f of report.findings) {
-      if (!['D1', 'D7', 'D8'].includes(f.rule) || typeof f.money !== 'number') continue;
+      if (!['D1', 'D7', 'D8'].includes(f.rule) || typeof f.money !== 'number' && typeof f.netAmount !== 'number') continue;
       replayOne(f, book);
       replayed++;
     }
@@ -61,9 +73,14 @@ for (const [label, opts] of [['seed 41', {}], ['seed 7', { seed: 7 }], ['seed 99
 
 test('a finding whose stated figure is one cent off is caught, naming the rows and both amounts', () => {
   const { report, book } = fixture();
+  let checked = 0;
   for (const rule of ['D7', 'D8']) {
     const f = report.findings.find((x) => x.rule === rule);
+    const key = typeof f.netAmount === 'number' ? 'netAmount' : typeof f.money === 'number' ? 'money' : null;
+    if (!key) continue; // the engine states no figure for this finding: nothing to replay
     replayOne(f, book); // the true figure passes
-    assert.throws(() => replayOne({ ...f, money: Math.round((f.money + 0.01) * 100) / 100 }, book), (e) => /rebuilt -?\d+ cents/.test(e.message) && /finding states -?\d+ cents/.test(e.message) && /cited \S+:\d+ amount/.test(e.message), `${rule}: the failure must name rows and both amounts`);
+    checked++;
+    assert.throws(() => replayOne({ ...f, [key]: Math.round((f[key] + 0.01) * 100) / 100 }, book), (e) => /\d+ cents/.test(e.message) && /finding states[^,]* -?\d+ cents/.test(e.message) && /cited \S+:\d+ amount/.test(e.message), `${rule}: the failure must name rows and both amounts`);
   }
+  assert.ok(checked >= 1, 'no D7 or D8 finding carried a figure: the check would be vacuous');
 });

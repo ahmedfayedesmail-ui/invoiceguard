@@ -12,6 +12,7 @@ import { reportJson } from './report-json.js';
 import { evidenceCsv, caseText } from './evidence.js';
 import { submissionCsv } from './submission.js';
 import { claimStateOf } from './state.js';
+import { skuText } from './text.js';
 import { nextStep } from './next-step.js';
 import { manifestText } from './manifest.js';
 import { sha256Hex } from './sha256.js';
@@ -21,17 +22,21 @@ import { TOOL } from './version.js';
 const utf8 = (s) => new TextEncoder().encode(String(s));
 
 const WHAT = {
-  'findings.csv': 'Every finding: claim state, reason codes, the figure in its own currency, the rows cited and the next step. Totals sit in their own columns at the end.',
+  'findings.csv': 'Every finding: state, reason codes, the figure in its own currency, the rows cited and the next step. Totals sit in their own columns at the end.',
   'next-steps.csv': 'One row per finding: what to ask for, what to attach, the deadline if a sourced window exists, and paste-ready text.',
   'report.md': 'The same numbers in reading order, with the limits of each finding next to it.',
   'report.json': 'The audit report plus export annotations, for a program or an accountant\'s tool.',
   'MANIFEST.txt': 'SHA-256 of every file here and of every file you uploaded.',
 };
 
-export function bundleNames(report) {
-  const n = (report?.findings ?? []).length;
+/** A submission checklist file exists only for a finding with a loaded route. A one-row file of blank columns is not written. */
+export const hasSubmission = (f) => f?.routeStatus === 'loaded';
+
+export function bundleNames(report, opts = {}) {
+  // The same view the bundle is built from: the same order, and routeStatus set where it is set for every other output.
+  const list = exportView(report, opts.book ?? null, {}).findings ?? [];
   const out = ['findings.csv', 'next-steps.csv', 'report.md', 'report.json'];
-  for (let i = 1; i <= n; i++) out.push(`evidence-${i}.csv`, `case-text-${i}.txt`, `submission-${i}.csv`);
+  list.forEach((f, k) => { const i = k + 1; out.push(`evidence-${i}.csv`, `case-text-${i}.txt`); if (hasSubmission(f)) out.push(`submission-${i}.csv`); });
   out.push('MANIFEST.txt');
   return out;
 }
@@ -43,7 +48,7 @@ export async function buildBundle(report, ctx = {}) {
   const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
   const pre = preflight(report, book, { generatedAt, requireGeneratedAt: true });
   if (!pre.ok) throw new ExportIntegrityError(pre.issues);
-  report = exportView(report, book);
+  report = exportView(report, book, { generatedAt });
 
   const findings = report?.findings ?? [];
   const totals = pre.totals;
@@ -55,30 +60,32 @@ export async function buildBundle(report, ctx = {}) {
   const push = (name, text, what) => built.set(name, { name, bytes: utf8(text), what });
   const whatFor = (name) => {
     if (WHAT[name]) return WHAT[name];
+    const sm = /^submission-(\d+)\.csv$/.exec(name);
+    if (sm) return `The claim checklist for finding ${sm[1]}: what the published requirements ask for, what this bundle already holds, and what you must supply, each cited to its source.`;
     const m = /^(evidence|case-text)-(\d+)\.(csv|txt)$/.exec(name);
     if (!m) return '';
     const f = findings[Number(m[2]) - 1];
-    const label = f ? `${f.rule}${f.sku ? `, ${f.sku}` : ''}` : '';
+    const label = f ? `${f.rule}${f.sku ? `, ${skuText(f.sku, m[2])}` : ''}` : '';
     return m[1] === 'evidence' ? `The original lines finding ${m[2]} is built from (${label}), quoted cell for cell.` : `Paste-ready text for finding ${m[2]}, with its formula, rows and limits.`;
   };
 
-  push('findings.csv', findingsCsv(report, { totals, fileNames, book }), WHAT['findings.csv']);
-  push('next-steps.csv', nextStepsCsv(report, { fileNames, book }), WHAT['next-steps.csv']);
+  push('findings.csv', findingsCsv(report, { totals, fileNames, book, generatedAt }), WHAT['findings.csv']);
+  push('next-steps.csv', nextStepsCsv(report, { fileNames, book, generatedAt }), WHAT['next-steps.csv']);
   findings.forEach((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
     const refs = refsOf(f, book);
-    const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf });
-    push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${f.sku}` : ''}), quoted cell for cell.`);
+    const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf, generatedAt });
+    push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${skuText(f.sku, rank)}` : ''}), quoted cell for cell.`);
     push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
-    push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf, book }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
+    if (hasSubmission(f)) push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf, book }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
   });
 
-  const described = bundleNames(report).map((name) => ({ name, what: whatFor(name) }));
+  const described = bundleNames(report, { book }).map((name) => ({ name, what: whatFor(name) }));
   push('report.md', reportMarkdown(report, { generatedAt, tool: TOOL.name, version: TOOL.version, fileNames, totals, book, files: described, reproduction: pre.reproduction, totalsSource: totals.gate ? 'the gate' : 'built from the findings for this bundle (no gate totals in the report)' }), WHAT['report.md']);
   push('report.json', JSON.stringify(reportJson(report, { book, totals, generatedAt, inputs, integrity: pre, fileNames }), null, 2) + '\n', WHAT['report.json']);
 
-  const order = bundleNames(report);
+  const order = bundleNames(report, { book });
   const files = order.map((n) => built.get(n)).filter(Boolean);
   if (files.length !== built.size) throw new Error('the bundle built a file that bundleNames does not list');
 
