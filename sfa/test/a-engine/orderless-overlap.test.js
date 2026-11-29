@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generate } from '../../gen/generate.js';
+import { runAudit } from '../../src/engine.js';
+// Lines with an empty order-id (reversals, fee lines on shipment-level rows) have no order identity, so the cross-file overlap check used to skip them:
+// the same lines in two files were counted twice, and a doubled fee step was claimable.
+const COLS = 'settlement-id,settlement-start-date,settlement-end-date,deposit-date,total-amount,currency,transaction-type,order-id,merchant-order-id,adjustment-id,shipment-id,marketplace-name,amount-type,amount-description,amount,fulfillment-id,posted-date,posted-date-time,order-item-code,merchant-order-item-id,merchant-adjustment-item-id,sku,quantity-purchased,promotion-id'.split(',');
+const row = (o) => COLS.map((c) => o[c] ?? '').join('\t');
+const line = (i, amount = '-9.00') => ({ currency: 'EUR', 'transaction-type': 'FBAFees', 'order-id': '', 'marketplace-name': 'Amazon.es (SYNTHETIC)', 'amount-type': 'ItemFees', 'amount-description': 'FBAPerUnitFulfillmentFee', amount, 'fulfillment-id': 'AFN', 'posted-date': '2026-11-' + String(1 + i).padStart(2, '0'), 'posted-date-time': '2026-11-' + String(1 + i).padStart(2, '0') + 'T10:00:00+00:00', sku: 'SYN-SKU-002', 'quantity-purchased': '1' });
+const file = (rows, id) => COLS.join('\t') + '\n' + row({ 'settlement-id': id, 'total-amount': rows.reduce((a, r) => a + Number(r.amount), 0).toFixed(2), currency: 'EUR' }) + '\n' + rows.map((r) => row({ ...r, 'settlement-id': id })).join('\n') + '\n';
+const base = generate({ seed: 3, refundRate: 0 }).files;
+const six = [0, 1, 2, 3, 4, 5].map((i) => line(i));
+const claimable = (r) => (r.findings ?? []).filter((f) => f.claimState === 'claimable').reduce((a, f) => a + f.money, 0);
+test('A the same order-less lines in two files are not both counted: a full duplicate upload is refused', () => {
+  const once = runAudit({ settlements: [...base, file(six, 'SYN-SET-900001')] });
+  assert.equal(once.ok, true); assert.ok(Math.abs(claimable(once) - 30.3) < 0.005, 'one copy is claimable once');
+  const twice = runAudit({ settlements: [...base, file(six, 'SYN-SET-900001'), file(six, 'SYN-SET-900002')] });
+  assert.ok(claimable(twice) < 31, 'never 60.60 claimable');
+  assert.equal(twice.ok, false); assert.ok(twice.health.notes.some((n) => /share 6 of 6 lines/.test(n)));
+});
+test('A a partial repeat of order-less lines is not claimable: it is held for review with a reason', () => {
+  const more = [6, 7, 8, 9, 10, 11].map((i) => line(i));
+  const r = runAudit({ settlements: [...base, file(six, 'SYN-SET-900001'), file([...six.slice(0, 2), ...more], 'SYN-SET-900002')] });
+  assert.equal(r.ok, true);
+  const d1 = r.findings.filter((f) => f.rule === 'D1' && f.sku === 'SYN-SKU-002');
+  assert.ok(d1.length > 0); for (const f of d1) { assert.notEqual(f.claimState, 'claimable'); assert.ok(f.reasons.some((x) => /no order id/.test(x.text) && /more than one file/.test(x.text))); }
+  assert.ok(r.health.dataQuality.some((t) => /2 lines with no order id also appear in another file/.test(t)));
+});

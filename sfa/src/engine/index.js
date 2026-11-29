@@ -1,6 +1,6 @@
 // Engine orchestration. Rules run in one fixed order; each rule returns its own findings, explained, unchecked and health lines,
 // merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
-import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList, plainToken } from './shared.js';
+import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList, plainToken, pl, vb } from './shared.js';
 import { DICTIONARY_SOURCE } from '../dictionary.js';
 import { loadFiles } from './derive/load.js';
 import { deriveFeeLines } from './derive/fee-lines.js';
@@ -47,7 +47,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   if (!all.length) return { ok: false, findings, explained, unchecked, health, params: p, error: health.rejected[0]?.error ?? 'NO_INPUT', message: health.rejected[0]?.message ?? 'No settlement file was given.' };
 
   // Same settlement id in several files is normal (Amazon splits a settlement). Only repeated ORDER LINES make a duplicate upload.
-  if (c.overlap.length) { const t = 'Uploaded files ' + c.overlap.map((o) => `${o.files[0] + 1} and ${o.files[1] + 1} share ${o.shared} of ${o.of} order lines`).join('; ') + '. Findings were not run, so no row is counted twice.'; health.notes.push(t); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'Some of the same order lines appear in more than one uploaded file (' + t.replace(/\.$/, '') + '). Remove the copy and run again.' }; }
+  if (c.overlap.length) { const t = 'Uploaded files ' + c.overlap.map((o) => `${o.files[0] + 1} and ${o.files[1] + 1} share ${o.shared} of ${o.of} ${o.orderless ? 'lines' : 'order lines'}`).join('; ') + '. Findings were not run, so no row is counted twice.'; health.notes.push(t); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'Some of the same order lines appear in more than one uploaded file (' + t.replace(/\.$/, '') + '). Remove the copy and run again.' }; }
 
   Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); for (const sk of c.shortChangeSkus.slice(0, 5)) c.health.notes.push(`SKU ${plainToken(sk, 'one SKU')}: a fee change lasted fewer than ${c.p.minRun} rows and then went back. It is counted in coverage and not listed as a finding.`); Object.assign(c, deriveGlobals(c));
   emit({ stage: 'prepare', rows: all.length, rowsTotal: all.length, rulesDone: 0 });
@@ -56,6 +56,8 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   Object.assign(c, derivePack(c)); rules('D3', runD3); rules('D9', runD9);
   rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
   emit({ stage: 'gate', rulesDone });
+  // Lines with no order id repeated in another file were counted in each file (they cannot be matched safely, so they are not dropped). Hold every finding on those SKUs for review.
+  if (c.orderlessRepeat?.size) for (const f of findings) { const sk = [f.sku, ...(f.skus ?? [])].filter((k) => k && c.orderlessRepeat.has(k)); if (!sk.length) continue; const n = sk.reduce((a, k) => a + c.orderlessRepeat.get(k), 0); const text = `${pl(n, 'line with no order id', 'lines with no order id')} for ${sk.length === 1 ? 'this SKU' : 'these SKUs'} ${vb(n, 'appears', 'appear')} in more than one file, so this figure may count ${n === 1 ? 'it' : 'them'} twice. Check the files before filing.`; f.holds = [...(f.holds ?? []), { code: 'NEEDS_REVIEW', text }]; }
 
   applyClaimWindows(c);
   { // Finding ids must be unique. Two series of one SKU in different marketplaces or currencies can otherwise produce the same id; the id then names the currency and marketplace.
