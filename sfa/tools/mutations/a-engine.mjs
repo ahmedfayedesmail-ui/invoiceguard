@@ -71,5 +71,7 @@ export default [
   { id: 148, m: ['a claimable finding with an unrecognised confidence label is no longer held (gate)', 'src/gate/apply.js', "if (f.confidenceCode === 'unspecified' && state === 'claimable') {", "if (false && state === 'claimable') {"] },
   { id: 149, m: ['reversal rows lose their type', 'src/engine/derive/fee-lines.js', ", kind: 'fee_reversal', amountType: x.amountType }", ' }'] },
   { id: 150, m: ['the loader drops periodEndDate', 'src/rulepack.js', 'periodEndDate: isDay(pack.periodEndDate) ? pack.periodEndDate : null, ', ''] },
+  { id: 151, m: ['D7 prints a seller-file description as ours', 'src/engine/rules/d7-unclassified.js', "descriptionSource: ourName(d) ? 'our_dictionary' : 'seller_file', descriptionName: ourName(d),", "descriptionSource: 'our_dictionary', descriptionName: String(d),"] },
+  { id: 152, m: ['D7 loses the no_date code', 'src/engine/rules/d7-unclassified.js', "why === 'no_date' ? 'no_date' : null,", 'null,'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
