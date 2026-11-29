@@ -351,8 +351,8 @@
   "caveat": "One Amazon document. The pack name \"Vitamins, Minerals and Supplements\" is spelled \"Vitamins, Minerals & Supplements\" on the card; match by meaning, not by string. \"Cycling\" is \"-\" in this column (not shipped, noted in the pack). The marginal and threshold pairings (which percentage applies below or above which price) were read by eye on each of the 15 banded rows; all correct.",
   "categoryAssignment": {
    "checkedOn": "2026-11-29",
-   "status": "no_published_mapping",
-   "finding": "Amazon assigns one fee category to each ASIN and does not publish a product-to-category list. The category is not in the settlement file (columns: sku, no ASIN, no category, no product-group). The product-group field of the FBA Inventory report (values like gl_grocery) has no published mapping to fee categories. Per-SKU category must come from the seller. The engine must never fill it.",
+   "status": "category_per_sku_in_fee_preview_us_documented_mapping_and_eu_columns_unverified",
+   "finding": "Amazon assigns one fee category to each ASIN. There is no published product-to-category map. The category per SKU is in the seller's own Fee Preview report (column current-fee-category), documented on Amazon's US help page 201115050 (read 2026-11-29). NOT verified: (1) that the UK, DE, ES, FR and IT Fee Preview reports carry that column (no EU page listing the columns could be read: the same help id returned an empty shell on es, de, fr and the UK page has no column table); (2) that the values in current-fee-category equal the category names in this pack. Amazon publishes no value list for that column; its examples (Books, DVD) are not a list. Without a verified name match the engine must not map a Fee Preview category to a pack category by similarity. The settlement file has no category.",
    "sources": [
     "https://sellercentral.amazon.com/help/hub/reference/external/GNJSJ7GP26PD5XWJ?locale=en-US",
     "https://sellercentral.amazon.com/help/hub/reference/external/TG4BAWSY39Z98Z3?locale=en-US",
@@ -362,7 +362,14 @@
    ],
    "sourceKind": "Amazon help pages read as search excerpts, plus one forum post under an Amazon-labelled handle",
    "recheck": "Search the Amazon fee category help pages for a published per-product or per-product-group list. If one appears, this limitation can be revisited.",
-   "feePreviewLead": "US only, verified from Amazon's Fee Preview report help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB, read 2026-11-29): the seller's own report has per-SKU columns asin, current-fee-category, future-fee-category, future-fee-category-effective-date, estimated-referral-fee-per-unit. So a trustworthy per-SKU category exists in a file the seller can download, but only when that file is uploaded, and only for the US as documented. Whether the EU Fee Preview carries these columns was not verified. There is still no static product-to-category map. The Fee Preview is a current-state estimate that may be up to 72 hours old."
+   "feePreviewLead": "US only, verified from Amazon's Fee Preview report help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB, read 2026-11-29): the seller's own report has per-SKU columns asin, current-fee-category, future-fee-category, future-fee-category-effective-date, estimated-referral-fee-per-unit. So a trustworthy per-SKU category exists in a file the seller can download, but only when that file is uploaded, and only for the US as documented. Whether the EU Fee Preview carries these columns was not verified. There is still no static product-to-category map. The Fee Preview is a current-state estimate that may be up to 72 hours old.",
+   "nameMapping": {
+    "packCategoryNames": 52,
+    "nameSource": "Amazon fee card, Rate Card Europe pages 28 to 30, English names, one list for all five European stores",
+    "policy": "Exact string equality only, after trimming spaces. No case folding, no punctuation or ampersand rewriting, no similarity. Anything unmatched is held and shown to the seller with the Fee Preview's own value.",
+    "verifiedAgainstRealFile": false,
+    "note": "Spanish, German, French and Italian store interfaces may show localised names. Amazon publishes no bilingual category list, so a Spanish value cannot be matched to these English names."
+   }
   }
  }
 }
