@@ -1,6 +1,7 @@
 // Preflight: the checks that run before any export file is produced. A fatal issue means the
 // bundle is not built at all, because an export that cites a line that does not exist, or that
 // shows an estimate in a claimable column, is worse than no export.
+import { dataText } from './text.js';
 import { claimStateOf, isClaimState, CLAIM_STATES } from './state.js';
 import { lineAt, refsOf } from './sources.js';
 import { reproduceFinding } from './reproduce.js';
@@ -28,7 +29,7 @@ export function preflight(report, book, opts = {}) {
   const reproduction = [];
   findings.forEach((f, i) => {
     const rank = i + 1;
-    const where = `finding ${rank}${f.id ? ` (${f.id})` : ''}`;
+    const where = `finding ${rank}${f.id ? ` (${dataText(f.id, 80)})` : ''}`;
     if (f.id && seen.has(f.id)) issues.push(issue('warn', 'DUPLICATE_FINDING_ID', `${where}: the same finding id appears more than once.`, { findingId: f.id }));
     if (f.id) seen.add(f.id);
     if (!f.formula || String(f.formula).length < 10) issues.push(issue('fatal', 'NO_FORMULA', `${where} has no formula, so the number cannot be followed.`, { findingId: f.id }));
