@@ -168,7 +168,9 @@ export function titleText(finding, rank, max = 300, known = {}) {
     // other shape, does not match, so the title is withheld (generic) rather than letting a raw value through. S-24.
     const m = /^(\d+ line\(s\) "[^"]*")(?: \(([^()"]*)\))?( total -?[\d.,]+ [A-Z]{3}(?:, \d+ without an order or SKU)?)$/.exec(title);
     if (!m) return generic();
-    if (m[2] != null && !(safe(m[2]) || /^line\(s\)$/.test(m[2]))) title = `${m[1]} ([type with unusual characters, see evidence-${rank}.csv])${m[3]}`;
+    // The engine now states the type in f.amountType (A, 7ee7bc2): judge that field when it is present, the matched text otherwise.
+    const typeText = typeof f.amountType === 'string' ? f.amountType : m[2];
+    if (m[2] != null && !(safe(typeText) && safe(m[2]) || /^line\(s\)$/.test(m[2]))) title = `${m[1]} ([type with unusual characters, see evidence-${rank}.csv])${m[3]}`;
   }
   if (f.rule === 'D8') {
     const c = title.indexOf(': ');
