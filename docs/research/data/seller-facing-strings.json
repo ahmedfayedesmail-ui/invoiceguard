@@ -12,7 +12,8 @@
    "removal-order-discrepancy": "We found a claim window for Amazon.{mk} but no document list. Open a case in Seller Central.",
    "inbound-shipment-discrepancy": "We did not find a current Amazon.{mk} page. The Amazon.co.uk and Amazon.de posts list the same documents, shown here as from those stores. Confirm in Seller Central.",
    "safet-seller-fulfilled": "Documents are sourced for Amazon.es and Amazon.de (see the posts). For other stores we found no list."
-  }
+  },
+  "sourceClass": "policy"
  },
  "windowCandidates": {
   "header": "Claim window: sources disagree. Check your deadline in Seller Central.",
@@ -21,11 +22,13 @@
   "possiblyOpen": "Possibly open: inside at least one of the windows above. File as soon as you can and confirm the deadline in Seller Central.",
   "possiblyExpired": "Possibly expired: past every window we found. Confirm in Seller Central before you drop it; some cases are still accepted.",
   "unknown": "We could not work out the date of the event from your file, so we cannot compare it with the windows.",
-  "rule": "possiblyExpired only if past EVERY candidate; possiblyOpen if inside ANY; never show a single deadline."
+  "rule": "possiblyExpired only if past EVERY candidate; possiblyOpen if inside ANY; never show a single deadline.",
+  "sourceClass": "policy"
  },
  "singleSource": {
   "badge": "One source",
-  "tooltip": "Based on one Amazon seller forum post. Confirm in Seller Central before you rely on it."
+  "tooltip": "Based on one Amazon seller forum post. Confirm in Seller Central before you rely on it.",
+  "sourceClass": "policy"
  },
  "forumSourceLine": "From an Amazon seller forum post of {date}. The author name shown there says Amazon; we cannot verify it. Confirm in Seller Central.",
  "documentsRequiredNotSufficient": "These documents are required. They do not guarantee approval: Amazon can close a case for a reason this list does not cover.",
@@ -35,17 +38,31 @@
   "stillOpen": "Damaged, materially different or fraudulent returns can still be claimed with SAFE-T. Check the deadline in Seller Central.",
   "beforeDate": "Returns before 10 December 2026: we have no source for how the change applies, so we show no suggestion.",
   "source": "Amazon.de seller forum post of 2026-11-25 https://sellercentral.amazon.de/seller-forums/discussions/t/8f829e3d-093b-44a3-ae69-5ea9d23d6d55",
-  "flag": "singleSource"
+  "flag": "singleSource",
+  "sourceClass": "policy"
  },
  "certifiedDimensionsDE": {
   "line": "On Amazon.de, sellers registered outside Germany are charged FBA fees on their certified package dimensions, measured with a tape measure or similar EU-compliant instrument. If you think Amazon's measurement is wrong, you can request a re-measurement. This applies to Amazon.de only.",
   "source": "Amazon.de seller forum post of 2026-02-19",
-  "flag": "singleSource"
+  "flag": "singleSource",
+  "sourceClass": "policy"
  },
  "referralCategoryUnknown": {
   "en": "Referral fees depend on a category Amazon assigns to each ASIN. We cannot see it. Tell us the category for this SKU, or check it in Seller Central.",
   "status": "PERMANENT_LIMITATION",
   "evidence": "referral-fee.json verification.categoryAssignment (checked 2026-11-29)",
-  "note": "Never guess a category. No seller-input field built this phase."
- }
+  "note": "Never guess a category. No seller-input field built this phase.",
+  "sourceClass": "policy"
+ },
+ "sourceClassByKey": {
+  "notPublished": "policy",
+  "windowCandidates": "policy",
+  "singleSource": "policy",
+  "forumSourceLine": "policy",
+  "documentsRequiredNotSufficient": "policy",
+  "aprl2026_12_10": "policy",
+  "certifiedDimensionsDE": "policy",
+  "referralCategoryUnknown": "policy"
+ },
+ "sourceClassNote": "Every string is class policy: a platform expectation (Amazon's rules or process), never law. Allowed values are exactly policy or law. Class law needs a cited statutory article; none is cited here, so none is law. When undecided, policy. Never print a platform deadline as a legal requirement. For a dict entry the field sourceClass applies to every string inside it; plain-string entries are classed only in sourceClassByKey."
 }
