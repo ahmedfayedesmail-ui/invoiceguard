@@ -52,7 +52,7 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('  A cell that would start a formula in a spreadsheet is prefixed with an apostrophe; that is the');
   L.push('  only change ever made to a quoted cell, and it keeps the value from being executed.');
   L.push('');
-  L.push('What this does not prove: this does not prove Amazon owes you money. The bundle is evidence');
+  L.push('What this does not prove: the figures are arithmetic on rows in the seller\'s own files, not the view Amazon takes of those charges. The bundle is evidence');
   L.push('built from the seller\'s own files, with the limits of each finding stated next to it.');
   return L.join('\n') + '\n';
 }
