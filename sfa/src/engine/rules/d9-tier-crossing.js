@@ -9,7 +9,7 @@ export function runD9(c) {
     health.rulesRun.push('D9'); const pk = packV.pack; const cur0 = pk.currency;
     for (const c of tierCross) {
       const rowsS = []; for (const [k, arr] of series) { const [sku, desc, cur, mkt] = k.split('\u0000'); if (sku === c.sku && /perunit/i.test(desc.replace(/[^a-z]/gi, '')) && (!cur0 || cur === cur0) && sameStore(c.store, mkt)) rowsS.push(...arr); }
-      if (!rowsS.length) { unchecked.push({ rule: 'D9', sku: c.sku, reason: `The Fee Preview row for this SKU is for ${plainToken(c.store, 'a marketplace')}, and no per-unit fee lines for that marketplace were found, so the tier estimate was not made. Units from another marketplace are never used.` }); continue; }
+      if (!rowsS.length) { unchecked.push({ rule: 'D9', sku: c.sku, whatWouldUnlockIt: 'Use a Fee Preview row for the same marketplace as these settlement lines.', reason: `The Fee Preview row for this SKU is for ${plainToken(c.store, 'a marketplace')}, and no per-unit fee lines for that marketplace were found, so the tier estimate was not made. Units from another marketplace are never used.` }); continue; }
       const delta = c.ff - c.df; const units = rowsS.reduce((a, x) => a + x.q, 0);
       const est = r2(units * delta);
       if (!(delta > 0)) { explained.push({ rule: 'D9', sku: c.sku, firstDay: null, text: `${plainToken(c.sku, 'One SKU')}: the tier from your dimensions (${plainToken(c.td.name, 'your measurements')}) costs the same or more than the Fee Preview tier (${plainToken(c.tf.name, 'Fee Preview')}). Not flagged.` }); continue; }
