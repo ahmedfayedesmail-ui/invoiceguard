@@ -55,3 +55,12 @@ test('a currency named __proto__, constructor or toString cannot poison the tota
   assert.equal(out.totals.heldNoCurrency.count, 3);
   assert.equal(({}).claim, undefined); assert.equal(Object.prototype.hasOwnProperty.call(Object.prototype, 'claimable'), false);
 });
+
+test('two rules that cite the same charge line cannot both be claimable: the total counts the line once', () => {
+  const mk = (id, rule, money, refs) => ({ id, rule, proposal: 'claim', money, currency: 'EUR', refs, refsFiles: [], confidence: 'depends on your numbers' });
+  const findings = [mk('d1', 'D1', 4, [{ file: 0, line: 5 }, { file: 0, line: 6 }]), mk('d6', 'D6', 1, [{ file: 0, line: 6 }]), mk('d1b', 'D1', 2, [{ file: 0, line: 9 }])];
+  const out = applyGate({ input: {}, health: { dataQuality: [] }, findings, unchecked: [], badFiles: [], unverifiedFiles: [] });
+  const by = Object.fromEntries(findings.map((f) => [f.id, f]));
+  assert.equal(by.d1.claimState, 'claimable'); assert.equal(by.d6.claimState, 'needs_review'); assert.equal(by.d6.overlapsWith, 'd1'); assert.ok(by.d6.reasons.some((r) => r.code === 'HELD_OVERLAP')); assert.equal(by.d1b.claimState, 'claimable');
+  assert.equal(out.totals.byCurrency.EUR.claimable.minor, 600); assert.equal(out.totals.byCurrency.EUR.needsReview.minor, 100);
+});

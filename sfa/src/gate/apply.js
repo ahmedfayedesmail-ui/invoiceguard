@@ -20,7 +20,7 @@ const BASE_REASON = {
 };
 
 /** Every reason code the gate can put on a finding. One list: a code that is not here cannot be emitted (decide() throws). Consumers derive their sets from this. */
-export const GATE_REASON_CODES = Object.freeze(Object.fromEntries(['ADVISORY_COST', 'ESTIMATE_ONLY', 'HELD_CONFIDENCE_UNSPECIFIED', 'HELD_CURRENCY_UNKNOWN', 'HELD_LOW_BASELINE', 'HELD_PACK_DERIVED', 'HELD_REFERRAL_CATEGORY', 'HELD_UNLINKED_REVERSAL', 'LISTING_ONLY', 'NEEDS_REVIEW', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE', 'ZERO_AMOUNT'].map((c) => [c, c])));
+export const GATE_REASON_CODES = Object.freeze(Object.fromEntries(['ADVISORY_COST', 'ESTIMATE_ONLY', 'HELD_CONFIDENCE_UNSPECIFIED', 'HELD_CURRENCY_UNKNOWN', 'HELD_LOW_BASELINE', 'HELD_OVERLAP', 'HELD_PACK_DERIVED', 'HELD_REFERRAL_CATEGORY', 'HELD_UNLINKED_REVERSAL', 'LISTING_ONLY', 'NEEDS_REVIEW', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE', 'ZERO_AMOUNT'].map((c) => [c, c])));
 /** Stable codes for the confidence label. The report branches on the code; the label is presentation. */
 export const CONFIDENCE_CODES = { 'listing only': 'listing_only', 'estimate-based': 'estimate_based', 'pattern': 'pattern', 'verify baseline first': 'verify_baseline', 'consistent': 'consistent', 'limited': 'limited', 'depends on your numbers': 'own_numbers', 'depends on your inputs': 'own_inputs', 'depends on your numbers and the rule pack': 'own_numbers_and_pack' };
 /** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
@@ -67,6 +67,11 @@ export function applyGate(c) {
   if (unverifiedFiles.length) { const uv = new Set(unverifiedFiles); for (const f of findings) { if (f.unreliable) continue; const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if (!fl.size || [...fl].some((x) => uv.has(x))) { f.unverified = true; f.claimable = false; f.confidence = 'not claimable: completeness of the file was not checked'; f.assumptions = [...(f.assumptions || []), 'The settlement file has no readable summary total, so the tool could not check that no rows are missing. Not counted in totals.']; } } }
   for (const f of findings) decide(f);
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
+  // One charge line is claimed once. If a claimable finding cites a line that an earlier claimable finding (larger figure first) already cites, it is held for review and its money is not added, so the claimable total cannot count the same line twice.
+  { const claimedBy = new Map();
+    for (const f of findings) { if (f.claimState !== 'claimable') continue; const keys = (f.refs ?? []).map((r) => r.file + ':' + r.line); const clash = keys.find((k) => claimedBy.has(k));
+      if (clash !== undefined) { f.claimState = 'needs_review'; f.claimable = false; f.overlapsWith = claimedBy.get(clash); (f.reasons ??= []).push({ code: 'HELD_OVERLAP', text: 'Another finding already counts one of the lines behind this figure, so this one is held for review and not added again.' }); }
+      else for (const k of keys) claimedBy.set(k, f.id); } }
   // Totals in integer minor units. Currency comes from file data: own-property define, never assignment (S-3).
   const minor = {}; let noCurrency = 0;
   const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { claim: 0, claimN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
@@ -81,5 +86,5 @@ export function applyGate(c) {
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
     put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, heldNoCurrency: { count: noCurrency }, note: 'Claimable is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
+  return { totalsByCurrency, totals: { byCurrency, heldNoCurrency: { count: noCurrency }, note: 'Money to claim is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
 }
