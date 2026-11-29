@@ -10,7 +10,7 @@ export function score(report, g, tolPct = 1, tolAbs = 0.02, dateTol = 0, atLeast
     if (l.kind === 'other_lump') return dayDiff(f.firstDay, l.firstDay) <= dateTol && f.netAmount != null && moneyOk(-f.netAmount, l.money);
     if (l.kind === 'global') return f.kind === 'schedule_change' && dayDiff(f.firstDay, l.firstDay) <= dateTol && (l.skus || []).every((s) => (f.skus || []).includes(s));
     if (l.kind === 'dim_inflate') return f.sku === l.sku;
-    return f.sku === l.sku && dayDiff(f.firstDay, l.firstDay) <= dateTol && (l.money == null || (f.money != null && moneyOk(f.money, l.money)));
+    return f.sku === l.sku && dayDiff(f.firstDay, l.firstDay) <= dateTol && (l.money == null || ((f.money ?? f.estimateMoney) != null && moneyOk(f.money ?? f.estimateMoney, l.money)));
   };
   for (const l of g.ledger) for (const rule of l.detectableBy) {
     const hit = report.findings.find((f, i) => !used.has(i + ':' + rule + ':' + l.id) && matches(f, l, rule));

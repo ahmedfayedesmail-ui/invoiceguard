@@ -9,7 +9,7 @@ const BASE_REASON = {
   D2: { listing: ['LISTING_ONLY', 'An account-wide fee change is listed for you to check against Amazon announcements. It is not a claim.'] },
   D3: { review: ['NEEDS_REVIEW', 'The dimensions comparison needs a person to check the listing and the Fee Preview.'] },
   D4: { estimate: ['ESTIMATE_ONLY', 'This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows.'] },
-  D5: { review: ['HELD_REFERRAL_CATEGORY', 'A referral rate cannot be judged without the fee category. Add a seller category map (sku, marketplace, category) to check it. Listed for review, not a claim.'] },
+  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: Amazon sets the fee category per ASIN and it is not visible in the files we read. Listed for your review, not a claim.'] },
   D7: { listing: ['LISTING_ONLY', 'These lines could not be classified. They are listed so you can look at them.'] },
   D8: { listing: ['LISTING_ONLY', 'Identical lines are listed for you to check. They are not a claim.'] },
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
@@ -20,10 +20,12 @@ function decide(f) {
   const reasons = [];
   let state = STATE[f.proposal] ?? 'needs_review';
   const base = BASE_REASON[f.rule]?.[f.proposal]; if (base) reasons.push({ code: base[0], text: base[1] });
-  if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: 'The net amount is 0.00, so there is nothing to claim.' }); }
+  if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
   delete f.proposal;
+  // An estimate or a listing never carries a claimable-looking amount: the figure moves to estimateMoney, money is null (S-17).
+  if ((state === 'estimate_only' || state === 'listing_only') && f.money != null) { f.estimateMoney = f.money; f.money = null; }
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
   f.submitState = f.claimable ? 'ready' : 'blocked';
   f.submitBlockers = f.claimable ? [] : [{ code: 'NOT_CLAIMABLE', text: 'This finding is not claimable, so there is nothing to submit.' }];
