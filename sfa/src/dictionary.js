@@ -16,7 +16,7 @@ export const KNOWN = {
 };
 export function classify(amountType, desc) {
   const d = norm(desc), t = norm(amountType);
-  if (KNOWN[d]) return KNOWN[d].cls;
+  if (Object.hasOwn(KNOWN, d)) return KNOWN[d].cls; // own keys only: file text like 'constructor' must not hit the prototype (S-4)
   if (/^fba/.test(d)) return 'fba_fee'; // pattern: any FBA-prefixed fee line is treated as an FBA fee line
   if (d === '' && t === '') return 'unclassified';
   return 'unclassified';
