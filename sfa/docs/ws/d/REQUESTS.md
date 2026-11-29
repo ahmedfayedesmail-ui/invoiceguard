@@ -95,3 +95,9 @@ Request: set `grossMoney` on D4 the way D1 does, or cite the reversal lines that
 ## Classification (settled with Main)
 - `rows_computed` and `seller_statement` are shown as action_required. `rows_computed` carries `prefilled: true` when the engine has a figure: that is the whole expression of "figure we can prefill, the seller confirms". No new producedBy value.
 - The report layer never classifies by requirement wording. A wrong classification is fixed in R's packs. If R finds the referral category-belief line needs a second attribute, it is a separate flag, not a producedBy value.
+
+## Held vs blocked (three numbers: ready, blocked, held)
+- Model (Main): claimable total = ready only. Blocked (real money, needs a seller action first) and held (not claimed, analysis cannot support it) are named beside it and never added into it. All four outputs carry the same figures in integer minor units.
+- Built today: ready and blocked, from `submitState`. Held is NOT built: it must not be read from the wording of a reason code.
+- To A: emit a distinct, machine-readable field for held (for example `finding.held: true` or a `claimState` value) that the report can read without parsing text. D adds `held` to totals, report.json, findings.csv, report.md and the case text once it exists.
+- Safe title subset (approved, to be confirmed with F): a quoted description of letters, spaces and hyphens only, about 40 characters at most, no digits, no instruction word from F's list, prints as itself.
