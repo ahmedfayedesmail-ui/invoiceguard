@@ -77,7 +77,10 @@ test('F8 Special oversize: unit weight bands, inclusive edges, and the cells tha
   assert.deepEqual(codes(sp('DE', 40, { program: 'CEP' })), ['CELL_NOT_ON_CARD']);
   assert.equal(sp('DE', 40, { program: 'DE_only' }).status, 'held_conflict'); // 24.19 and 24.45
   assert.ok(minors(sp('DE', 40, { program: 'DE_only' })).includes(2419) && minors(sp('DE', 40, { program: 'DE_only' })).includes(2445));
-  assert.ok(sp('UK', 20).assumptions.length === 1, 'the band reading is stated, not hidden');
+  assert.deepEqual(sp('UK', 20).assumptions, []);
+  assert.match(sp('UK', 20).basis[0], /Ruling R3/); assert.match(sp('UK', 20).basis[0], /up to and including/);
+  // the kg over 60 are still read both ways: 42.04 + 0.35 x 6 (started) and 0.35 x 5.5 (pro rata)
+  assert.deepEqual([...new Set(minors(frac))].sort((x, y) => x - y), [4396, 4397, 4414]); // 43.965 is exactly half a cent, so both neighbours are shown
 });
 test('F9 peak applies to UK and DE only and never changes oversize values', () => {
   // Same item, FR has no peak; UK Light weight 13.76: UK peak page 7 values equal non-peak, so 6.30 either way

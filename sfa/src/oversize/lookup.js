@@ -206,7 +206,8 @@ function oversizeFee(n, forced = null) {
     if (used.some((b) => b.cands.length > 1) || (!le(n.w, last.upTo) && over.length > 1)) reasons.push(reason('CARD_CONFLICT'));
     const finalRs = withDeOnly(n, rs, reasons);
     const res = finish(n, {}, finalRs, reasons, tierName, TABLE(tblPages), shipping);
-    res.assumptions = ['Special oversize bands are read as "over the previous band up to this band"; above 60 kg the fee is the 60 kg band fee plus the per-kg amount for the kilograms over 60 (the card data names it plusPerKgOver60).'];
+    res.assumptions = [];
+    res.basis = ['Special oversize bands are read from the card as over the previous band and up to and including this band (card rows <= 30, 40, 50, 60 kg, ascending). Above 60 kg the fee is the 60 kg band fee plus the per-kg amount times (unit weight - 60), the same layout as every other tier\'s "above the threshold" row. Ruling R3, 2026-11-29. Rounding of the kilograms over 60 is not stated by the card, so both readings are shown.'];
     return res;
   }
   const t6 = tierByName(tierName), t7 = tier7(tierName);
