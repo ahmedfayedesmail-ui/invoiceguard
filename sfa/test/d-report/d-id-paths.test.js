@@ -53,3 +53,14 @@ test('S-19 finding_id in findings.csv and next-steps.csv never carries file text
   const report = { findings: [{ id: evil, rule: 'D1', title: 't', money: 1, currency: 'EUR', claimState: 'claimable', claimable: true, refs: [], refsTotal: 0, assumptions: [] }] };
   for (const out of [_fc(report), _nc(report)]) { assert.ok(!/evil|refund|Ignore/i.test(out), 'file text reached a CSV'); assert.ok(out.includes('finding-1-')); }
 });
+
+import { fixture as _fx } from './d-helpers.js';
+test('findings.csv and next-steps.csv name every finding with the same id', () => {
+  const { report } = _fx({});
+  const col = (rows, n) => rows[0].indexOf(n);
+  const a = parseCsv(_fc(report)); const b = parseCsv(_nc(report));
+  const ids = (rows) => rows.slice(1).filter((r) => /^\d+$/.test(r[col(rows, 'rank')] ?? '') && !/^(TOTAL|EXCLUDED|NOTE)/.test(r[col(rows, 'finding_id')] ?? '')).map((r) => [r[col(rows, 'rank')], r[col(rows, 'finding_id')]].join('='));
+  const ia = ids(a), ib = ids(b);
+  assert.ok(ia.length >= 3, 'vacuous: fewer than three findings');
+  assert.deepEqual(ib, ia, 'the two files name findings differently');
+});
