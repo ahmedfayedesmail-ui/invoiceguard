@@ -97,6 +97,8 @@ const SHAPE = [
   ["state.js", "===:listing_only", "a claim state code the gate sets (a value)"],
   ["state.js", "===:needs_review", "a claim state code the gate sets (a value)"],
   ["state.js", "===:not_stated", "a netDirection code the gate sets (a value)"],
+  ["text.js", "===:our_dictionary", "the engine's descriptionSource code (a value)"],
+  ["state.js", "===:limited", "the engine's confidence code (a value)"],
   ["state.js", "===:unspecified", "the engine's confidence code (a value)"],
   ["state.js", "===:zero", "a netDirection code the gate sets (a value)"],
   ["submission.js", "===:amazon_record", "a source or producedBy kind code (a value, not wording)"],
@@ -121,7 +123,6 @@ const SHAPE = [
   ["windows.js", "===:too_early", "a window verdict code this module sets (a value)"],
 ];
 const DEBT = [
-  ["state.js", "===:limited", "Branches on the engine's confidence label 'limited'. Goes when A adds a code for it (owner: A); the unspecified fallback covers it meanwhile."],
   ["comparison.js", "/refund|reversal/i", "File text classifies a row as a reversal. Goes when the engine's reversalRows are consumed."],
   ["comparison.js", "/^FBA/", "File text classifies a row as fee basis. Goes when the engine's reversalRows are consumed."],
 ];

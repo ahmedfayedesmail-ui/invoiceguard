@@ -146,8 +146,11 @@ export function titleText(finding, rank, max = 300, known = {}) {
     const label = (v) => (typeof v === 'string' && (PLAIN_TOKEN.test(v) || POSITIONAL_LABEL.test(v)) ? v : null);
     const d = label(f.descriptionLabel), a = label(f.amountTypeLabel);
     if (d == null || a == null || !Number.isInteger(f.lineCount) || f.lineCount < 0 || typeof f.netAmount !== 'number' || !Number.isFinite(f.netAmount) || !/^[A-Z]{3}$/.test(String(f.currency ?? ''))) return generic0();
+    // A name from our own dictionary is ours and prints as it is; the engine says which it is, the description text never does.
+    const name = f.descriptionSource === 'our_dictionary' && typeof f.descriptionName === 'string' && f.descriptionName ? dataText(f.descriptionName, 80) : d;
+    const why = { no_sku: ' with no SKU', no_quantity: ' with no quantity', no_date: ' with no usable date' }[f.missingForCheck] ?? '';
     const noRef = Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? `, ${f.linesWithoutOrderOrSku} without an order or SKU` : '';
-    return dataText(`${f.lineCount} line(s) "${d}" (${a}) total ${f.netAmount.toFixed(2)} ${f.currency}${noRef}`, max);
+    return dataText(`${f.lineCount} line(s) "${name}" (${a})${why} total ${f.netAmount.toFixed(2)} ${f.currency}${noRef}`, max);
   }
   const safe = (v) => PLAIN_TOKEN.test(v) || safeDescription(v, known);
   const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);

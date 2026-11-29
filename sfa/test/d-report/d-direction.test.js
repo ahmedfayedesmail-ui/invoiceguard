@@ -29,6 +29,9 @@ test('confidence is read from the engine code: an unknown or missing code reads 
   assert.ok(low({ confidence: 'listing only', confidenceCode: 'unspecified' }), 'unspecified is least sure');
   assert.ok(low({ confidence: 'listing only', confidenceCode: undefined }), 'a missing code is least sure');
   assert.ok(low({ confidenceCode: 'made_up_code' }), 'an unknown code is least sure');
+  assert.ok(low({ confidence: 'sure', confidenceCode: 'limited' }), 'limited is read from the code');
+  assert.ok(!low({ confidence: 'limited', confidenceCode: 'consistent' }), 'the label text decides nothing');
+  assert.ok(!low({ confidenceCode: 'verify_baseline' }));
   // the old label no longer decides listing-only: the code does
   assert.ok(reasonCodesOf(f({ money: null, netAmount: undefined, confidence: 'something else', confidenceCode: 'listing_only' })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
   assert.ok(!reasonCodesOf(f({ money: null, netAmount: undefined, confidence: 'listing only', confidenceCode: 'pattern', claimState: 'needs_review' })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
