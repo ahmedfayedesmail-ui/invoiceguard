@@ -103,7 +103,13 @@ export function submissionChecklist(finding, opts = {}) {
   const requirements = [];
   const decides = (checklist.amazonDecides ?? []).slice();
   const take = (list, produced, kind) => {
+    // R's row dependency: a row with `appliesOnlyIfAbsent: <id>` is not required while the row with that id is
+    // present in this bundle, and is required (shown with its own status) when that row is not present.
+    const byId = new Map(); produced.forEach((p, i) => { if (p?.id) byId.set(p.id, i); });
+    const statusOfRow = (i) => classifyRequirement(produced[i], f, { evidence, text: list[i] })?.status ?? null;
     list.forEach((r, i) => {
+      const dep = produced[i]?.appliesOnlyIfAbsent;
+      if (dep && byId.has(dep) && statusOfRow(byId.get(dep)) === STATUS.PRESENT) return;
       const c = classifyRequirement(produced[i], f, { evidence, text: r });
       if (!c) {
         if (produced[i]?.producedBy === 'amazon_record') decides.push({ text: clean(r, 300), source: checklist.sources?.[0] ?? '' });

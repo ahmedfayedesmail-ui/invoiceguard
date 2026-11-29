@@ -1,9 +1,10 @@
-// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit c5d02a4).
+// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit 8e3c2e7).
 // The JSON is the research artifact; this module is the copy the exports use so the browser bundle
 // needs no JSON loader. test/d-report/d-claim-data.test.js asserts the two stay identical.
-// Regenerated after the artifact gained `amazonDecides` per pack (R, 6030689); the earlier copy predated it.
+// Regenerated for R's row split (id and appliesOnlyIfAbsent on requiredProducedBy entries).
 export const CLAIM_CHECKLISTS_ACCESSED_ON = "2026-11-29";
 export const CLAIM_CHECKLISTS_NOTE = "Observed from public Amazon help pages (via search excerpts, because Seller Central help pages need JavaScript) and Amazon staff forum posts. Where sources conflict the window is not an active value.";
+export const ROW_DEPENDENCY_NOTE = "Optional per-row fields on requiredProducedBy entries: id (string, unique in the checklist) and appliesOnlyIfAbsent (the id of another row). A row with appliesOnlyIfAbsent is not required, and shows no missing status, while that other row is present; if that other row is absent, this row is required. Rows without these fields are unchanged. Currently used only by us-referral-fee-overcharge.";
 export const PRODUCED_BY_VOCABULARY = {
   "rows": "in the settlement rows; present if the finding cites those rows",
   "rows_partial": "part is in the rows; the note says which part is not",
@@ -321,7 +322,8 @@ export const CLAIM_CHECKLISTS = [
     "scope": "One claim per fee charge. SKU count or period per claim: NOT STATED. Evidence pack must be per transaction.",
     "required": [
       "The Custom Unified Transaction report from the Reports Repository for the period in which the wrong fee was charged",
-      "The fee category guidelines that place the product in a different category (or the category you believe applies and your rationale if the guidelines do not name the product)",
+      "The fee category guidelines entry that names the product in a different category",
+      "The category you believe applies and your rationale (only needed if the guidelines do not name the product)",
       "The referral fee amount you believe is correct for each transaction, with rationale",
       "The transactions concerned and the referral fee amounts charged",
       "The date of each transaction"
@@ -351,8 +353,15 @@ export const CLAIM_CHECKLISTS = [
         "note": "Custom Unified Transaction report from the Reports Repository. A settlement file is a different report; do not mark this present because the rows hold the same amounts."
       },
       {
-        "producedBy": "seller_document",
-        "note": "The fee category guidelines entry, or the seller's rationale. The engine has no category per SKU."
+        "id": "referral-category-guideline-entry",
+        "producedBy": "seller_record",
+        "note": "Amazon's public fee category guidelines entry that names the product. The seller finds and cites it; the engine has no category per SKU and does not prefill one. Normally expected to be present for a well-known product type."
+      },
+      {
+        "id": "referral-category-belief",
+        "producedBy": "seller_statement",
+        "appliesOnlyIfAbsent": "referral-category-guideline-entry",
+        "note": "The category the seller believes applies, with the reason. Needed only when the guidelines do not name the product. The engine has no category per SKU, so there is no prefill."
       },
       {
         "producedBy": "rows_computed",

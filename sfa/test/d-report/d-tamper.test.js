@@ -126,3 +126,15 @@ test('the file list is not taken from MANIFEST.txt: a manifest that drops a line
   const p = verify(bad, names);
   assert.ok(p.includes('case-text-1.txt is not in MANIFEST.txt'), p.join(' | '));
 });
+
+test('the manifest ties the bundle to the uploaded input: the listed SHA-256 is the hash of the source text', async () => {
+  const { report, sources } = fixture();
+  const b = await buildBundle(report, { generatedAt: GEN_AT, sources });
+  const man = td.decode(readZip(b.zip).find((e) => e.name === 'MANIFEST.txt').bytes);
+  for (const s of sources) {
+    const h = sha(Buffer.from(s.text, 'utf8'));
+    assert.ok(man.includes(`${h}`) && new RegExp(`${h}.*${s.fileName.replace('.', '\\.')}`).test(man), `${s.fileName}: the manifest does not list the SHA-256 of the uploaded bytes`);
+  }
+  assert.match(man, /What the hashes prove:/);
+  assert.match(man, /What they do not prove: who wrote this bundle/);
+});

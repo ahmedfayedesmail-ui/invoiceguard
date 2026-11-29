@@ -170,3 +170,24 @@ test('a required requirement that is absent from the output fails the build, not
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, sub.requirements.length + 1, 'one header plus one row per requirement');
 });
+
+test('R\'s row dependency, both directions: a row that applies only if another is absent', () => {
+  const pack = (guide) => ({ id: 'x', title: 't', claimType: 'route route route route', window: 'w w w w w', sources: ['https://example.invalid/s'],
+    required: ['guideline entry', 'category belief and rationale', 'plain row'],
+    requiredProducedBy: [{ id: 'g', producedBy: guide }, { id: 'b', producedBy: 'seller_statement', appliesOnlyIfAbsent: 'g' }, { producedBy: 'seller_record' }], recommended: [], amazonDecides: [] });
+  const ev = { cited: 3, complete: true, gaps: [], previewRows: 0 };
+  const texts = (guide) => submissionChecklist(finding({ rule: 'D5', marketplace: 'US' }), { rank: 1, evidence: ev, checklist: { loaded: true, ...pack(guide), marketplace: 'US', sources: ['https://example.invalid/s'], requiredProducedBy: pack(guide).requiredProducedBy, required: pack(guide).required, recommended: [], recommendedProducedBy: [], amazonDecides: [], route: 'r', windowConflict: false, rejections: [] } }).requirements.map((r) => `${r.requirement}=${r.status}`);
+  const present = texts('rows');
+  assert.ok(present.includes('guideline entry=present'), present.join('|'));
+  assert.ok(!present.some((x) => x.startsWith('category belief')), 'the belief row must not appear while the guideline row is present: ' + present.join('|'));
+  const absent = texts('seller_record');
+  assert.ok(absent.includes('guideline entry=missing'), absent.join('|'));
+  assert.ok(absent.includes('category belief and rationale=action_required'), 'the belief row must be required when the guideline row is absent: ' + absent.join('|'));
+});
+
+test('the shipped referral pack carries the split and, with no way to prove the guideline entry, always asks for the belief', () => {
+  const sub = submissionChecklist(finding({ rule: 'D5', category: 'Home', marketplace: 'US' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
+  const rows = sub.requirements.filter((r) => /category/.test(r.requirement));
+  assert.equal(rows.length, 2, rows.map((r) => r.requirement).join('|'));
+  assert.ok(rows.every((r) => r.status !== STATUS.PRESENT));
+});
