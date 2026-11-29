@@ -8,6 +8,7 @@ import { deriveSteps } from './derive/steps.js';
 import { deriveGlobals } from './derive/globals.js';
 import { derivePreview } from './derive/preview.js';
 import { derivePack } from './derive/pack.js';
+import { buildCoverage } from './derive/coverage.js';
 import { runD1 } from './rules/d1-unit-fee-step.js';
 import { runD2 } from './rules/d2-global-change.js';
 import { runD4 } from './rules/d4-charged-vs-preview.js';
@@ -56,6 +57,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
 
   const { totalsByCurrency, totals } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
+  const coverage = buildCoverage(c, findings, (f) => f.claimState); health.coverage = { ...health.coverage, ...coverage };
   const filesNotRead = health.rejected.filter((x) => x.file != null).map((x) => ({ file: x.file, error: x.error })); const filesAudited = health.files.map((x) => x.file);
-  return { ok: true, partial: filesNotRead.length > 0, blindSpots: health.blindSpots, encodings: health.encodings ?? [], ingestSummary: health.ingest ?? [], filesAudited, filesNotRead, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totals, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
+  return { ok: true, partial: filesNotRead.length > 0, blindSpots: health.blindSpots, encodings: health.encodings ?? [], ingestSummary: health.ingest ?? [], filesAudited, filesNotRead, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, coverage, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totals, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
 }

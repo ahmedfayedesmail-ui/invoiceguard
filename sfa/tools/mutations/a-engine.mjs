@@ -49,4 +49,5 @@ export default [
   { id: 125, m: ['a file that was not read is no longer named in dataQuality', 'src/engine/derive/load.js', 'health.dataQuality.push(t); health.blindSpots.push(t); return; }', 'health.blindSpots.push(t); return; }'] },
   { id: 126, m: ['reversal lines are not exposed on findings', 'src/engine/derive/fee-lines.js', 'refRows: used > 0 ? reversalRowsOf.get(rkey(x)) : null', 'refRows: null'] },
   { id: 127, m: ['engine classifies any FBA-prefixed description as an FBA fee again', 'src/engine/derive/fee-lines.js', "return c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };", "return /^fba/i.test(String(desc).replace(/[^a-z0-9]/gi, '')) ? 'fba_fee' : c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };"] },
+  { id: 128, m: ['coverage reports flagged as zero for every rule', 'src/engine/derive/coverage.js', "const row = { rule, ran: ran.has(rule), flagged: fs.length,", "const row = { rule, ran: ran.has(rule), flagged: 0,"] },
 ];

@@ -22,7 +22,7 @@ test('a positive FBA fee line with a different fee description on the same order
   assert.equal(d1(r)[0].money, 4); assert.ok(!d1(r)[0].refundLines);
 });
 test('the documented case: a positive line with the SAME order item, SKU and fee description credits that line, and the finding cites it', () => {
-  const L = run(fees, 'RP4', 0, 1); const cr = order(10, 11, 'RP4', -0.5, 1).filter((x) => x['amount-description'] === 'FBAPerUnitFulfillmentFee'); // +0.50 on order 10 (a 3.50 line)
+  const L = run(fees, 'RP4', 0, 1); const cr = order(10, 11, 'RP4', -0.5, 1).filter((x) => x['amount-description'] === 'FBAPerUnitFulfillmentFee').map((x) => ({ ...x, 'transaction-type': 'Refund' })); // +0.50 on order 10 (a 3.50 line)
   const r = runAudit({ settlements: [tsv([...L, ...cr])] }); const f = d1(r)[0];
   assert.equal(f.refundLines, 1); assert.equal(f.reversalNetted, 0.5); assert.equal(f.money, 3.5); assert.equal(f.reversalRows.length, 1);
 });
@@ -37,4 +37,15 @@ test('classifyPair: an FBA-prefixed line that is not one of the four fulfilment 
 test('classifyPair: the observed fulfilment strings still classify, case-insensitively', () => {
   const L = run([...rep(3, 6), ...rep(3.5, 8)], 'CP2', 0, 1, 1, { desc: 'fbaperunitfulfillmentfee' });
   assert.equal(d1(runAudit({ settlements: [tsv(L)] })).length, 1);
+});
+
+test('a positive same-key FBA fee line of ANY transaction type credits the charge (decision pending with Main: red team F4b expects Adjustment credits to net; the corpus has only Refund-type credits, 236 of 236)', () => {
+  const L = run(fees, 'RP7', 0, 1); const cr = order(10, 11, 'RP7', -0.5, 1).filter((x) => x['amount-description'] === 'FBAPerUnitFulfillmentFee').map((x) => ({ ...x, 'transaction-type': 'Adjustment' }));
+  const f = d1(runAudit({ settlements: [tsv([...L, ...cr])] }))[0];
+  assert.equal(f.money, 3.5); assert.equal(f.refundLines, 1);
+});
+test('pair: a charge and its full reversal present together is netted once: the reversed amount is not claimed again (the series finding remains for the other lines)', () => {
+  const L = run([...rep(3, 6), ...rep(3.5, 8)], 'RP8', 0, 1); const cr = order(10, 11, 'RP8', -0.5, 1).filter((x) => x['amount-description'] === 'FBAPerUnitFulfillmentFee').map((x) => ({ ...x, 'transaction-type': 'Refund' }));
+  const f = d1(runAudit({ settlements: [tsv([...L, ...cr])] }))[0];
+  assert.equal(f.money, 3.5, 'the reversed 0.50 is not claimed twice'); assert.equal(f.reversalNetted, 0.5);
 });

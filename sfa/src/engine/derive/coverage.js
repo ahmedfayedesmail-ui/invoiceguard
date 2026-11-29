@@ -1,0 +1,31 @@
+// derive/coverage: what the run looked at, in counts a seller can read. Separates "checked and clean" from "not looked at".
+// Pure counting over rows the engine already holds. No rule is re-run and no rate or rule is assumed.
+const UNIT = {
+  D1: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D2: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D5: ['rows of the item-price class', (c, all) => all.filter((x) => x.cls === 'item_price').length],
+  D7: ['rows read', (c, all) => all.length],
+  D8: ['rows with an order id', (c, all) => all.filter((x) => x.orderId).length],
+};
+export function buildCoverage(c, findings, stateOf = () => null) {
+  const { all, health } = c; const days = all.map((x) => x.day).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const skus = new Set(all.map((x) => x.sku).filter(Boolean));
+  const feeTypes = [...new Set(all.filter((x) => x.cls === 'fba_fee').map((x) => x.desc))].sort();
+  const classes = {}; for (const x of all) classes[x.cls ?? 'unclassified'] = (classes[x.cls ?? 'unclassified'] ?? 0) + 1;
+  const ran = new Set(health.rulesRun.map((r) => (typeof r === 'string' ? r : r.rule ?? r.id))); const notRan = new Map();
+  for (const n of health.rulesNotRun) for (const r of n.rules ?? [n.rule]) notRan.set(r, n.reason);
+  const perRule = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9'].map((rule) => {
+    const fs = findings.filter((f) => f.rule === rule); const u = UNIT[rule];
+    const row = { rule, ran: ran.has(rule), flagged: fs.length, flaggedByState: {} };
+    for (const f of fs) { const s = stateOf(f); row.flaggedByState[s] = (row.flaggedByState[s] ?? 0) + 1; }
+    if (row.ran && u) { row.examined = u[1](c, all); row.unit = u[0]; } else if (row.ran) { row.examined = null; row.unit = 'not counted for this rule'; }
+    if (!row.ran) row.reasonNotRun = notRan.get(rule) ?? 'not run';
+    row.cleanOrEmpty = row.ran && fs.length === 0 && rule === 'D5' ? 'ran, nothing flagged (the referral category is not in a settlement file, so this rule can only hold, never clear)' : row.ran && fs.length === 0 ? (row.examined > 0 ? 'checked, nothing flagged' : row.examined === 0 ? 'nothing to check' : 'ran, nothing flagged') : null;
+    return row;
+  });
+  return {
+    filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
+    dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
+    distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
+  };
+}
