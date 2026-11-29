@@ -1,5 +1,11 @@
 // derive/coverage: what the run looked at, in counts a seller can read. Separates "checked and clean" from "not looked at".
 // Pure counting over rows the engine already holds. No rule is re-run and no rate or rule is assumed.
+// Seller-visible labels: what was examined, never what was found. No verdict words.
+export const RULE_LABELS = Object.freeze({
+  D1: 'Per-unit fee changes on one SKU', D2: 'Same-day fee changes across many SKUs', D3: 'Dimensions and weight, Fee Preview against your declared values',
+  D4: 'Charged fee against the Fee Preview estimate', D5: 'Referral rate at a similar price', D6: 'Surcharge recomputed from your inputs',
+  D7: 'Lines we could not classify or attribute', D8: 'Identical repeated lines', D9: 'Size tier crossing from a fee table you supplied',
+});
 const UNIT = {
   D1: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
   D2: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
@@ -20,7 +26,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
   for (const n of health.rulesNotRun) for (const r of n.rules ?? [n.rule]) notRan.set(r, n.reason);
   const perRule = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9'].map((rule) => {
     const fs = findings.filter((f) => f.rule === rule); const u = UNIT[rule];
-    const row = { rule, ran: ran.has(rule), flagged: fs.length, flaggedByState: {} };
+    const row = { rule, label: RULE_LABELS[rule], ran: ran.has(rule), flagged: fs.length, flaggedByState: {} };
     for (const f of fs) { const s = stateOf(f); row.flaggedByState[s] = (row.flaggedByState[s] ?? 0) + 1; }
     if (row.ran && u) { row.examined = u[1](c, all); row.unit = u[0]; } else if (row.ran) { row.examined = null; row.unit = 'not counted for this rule'; }
     if (!row.ran) row.reasonNotRun = notRan.get(rule) ?? 'not run';
@@ -37,8 +43,8 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.
     run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false },
     packs: (() => { const raw = c.input?.rulePack; if (raw == null || raw === '') return []; let id = null; try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; id = o?.id ? String(o.id).slice(0, 80) : null; } catch { /* unparseable: id stays null */ }
-      if (c.packV?.ok) { const used = (health.rulesRun ?? []).includes('D9'); return [{ id: c.packV.pack.id || id, disposition: used ? 'selected' : 'valid_not_used', usedBy: used ? ['D9'] : [], validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, reason: used ? null : 'The pack is valid for these files but the check that reads it did not run (it needs a Fee Preview file and declared dimensions).' }]; }
-      return [{ id, disposition: c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held', usedBy: [], validFrom: null, validTo: null, reason: c.packV?.reason ?? 'The pack was not accepted.' }]; })(),
+      if (c.packV?.ok) { const used = (health.rulesRun ?? []).includes('D9'); return [{ id: c.packV.pack.id || id, label: 'Fee table you supplied', disposition: used ? 'selected' : 'valid_not_used', usedBy: used ? ['D9'] : [], validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, reason: used ? null : 'The pack is valid for these files but the check that reads it did not run (it needs a Fee Preview file and declared dimensions).' }]; }
+      return [{ id, label: 'Fee table you supplied', disposition: c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held', usedBy: [], validFrom: null, validTo: null, reason: c.packV?.reason ?? 'The pack was not accepted.' }]; })(),
     // The packs this run actually reached: loaded, valid for the files' dates, and read by a rule that ran. A pack that was only held is not listed.
     packsReached: c.packV?.ok && (health.rulesRun ?? []).includes('D9') ? [{ id: c.packV.pack.id, validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, usedBy: ['D9'] }] : [],
     ...(c.packV?.ok && c.packV.pack.validFrom && c.packV.pack.validTo ? { rulesPeriod: { from: c.packV.pack.validFrom, to: c.packV.pack.validTo } } : {}),

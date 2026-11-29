@@ -75,3 +75,9 @@ test('every check that ran carries a numeric examined and flagged; the run says 
   assert.equal(cov.run.bundledFeeTablesConsulted, false);
   for (const r of cov.perRule.filter((x) => x.ran)) { assert.equal(typeof r.examined, 'number', r.rule); assert.equal(typeof r.flagged, 'number', r.rule); }
 });
+
+test('every perRule and packs entry carries a label that states what was examined and no verdict', () => {
+  const s = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
+  const cov = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-06-01' }).coverage;
+  for (const e of [...cov.perRule, ...cov.packs]) { assert.ok(typeof e.label === 'string' && e.label.length > 3, e.rule ?? e.id); assert.ok(!/verified|correct|clean|checked out|proven|reliable/i.test(e.label), e.label); }
+});
