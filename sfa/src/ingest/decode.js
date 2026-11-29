@@ -33,7 +33,7 @@ export function decodeBytes(buf, opts = {}) {
   if (opts.encoding) {
     const d = td(opts.encoding, false);
     if (d) { text = d.decode(u); encoding = String(opts.encoding).toLowerCase(); if (text.charCodeAt(0) === 0xfeff) { text = text.slice(1); bom = 'bom'; } }
-    else issues.push({ code: 'ENCODING_LABEL_UNSUPPORTED', message: 'The encoding "' + String(opts.encoding).slice(0, 40) + '" is not supported by this browser. The file was decoded automatically instead.' });
+    else issues.push({ code: 'ENCODING_LABEL_UNSUPPORTED', message: 'The encoding "' + (/^[A-Za-z0-9][A-Za-z0-9._:-]{0,39}$/.test(String(opts.encoding)) ? String(opts.encoding) : 'the one chosen') + '" is not supported by this browser. The file was decoded automatically instead.' });
   }
   if (text === undefined) {
     if (u.length >= 3 && u[0] === 0xef && u[1] === 0xbb && u[2] === 0xbf) { bom = 'utf-8'; start = 3; }
