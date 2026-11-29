@@ -47,3 +47,15 @@ test('A a refused duplicate upload does not also say its lines were counted in e
   assert.equal(r.ok, false); assert.equal(r.error, 'DUPLICATE_UPLOAD');
   assert.ok(!r.health.dataQuality.some((t) => /counted in each file/.test(t)));
 });
+// Currency carried onto the EARLIER-LEVEL lines of a D1 step (not among the lines that carry the excess): the money still rests on the assumed currency.
+import fs from 'node:fs';
+test('A a D1 step whose earlier-level lines carry an assumed currency is held for review, not claimable', () => {
+  const L = fs.readFileSync(new URL('../w1-real/fixtures/h2-d1-step-summary-currency-only.tsv', import.meta.url), 'utf8').split('\n').filter(Boolean);
+  const h = L[0].split('\t'), I = (n) => h.indexOf(n), sum = L[1].split('\t'), det = L.slice(2).map((l) => l.split('\t'));
+  const mk = (rows, id, cur) => { const s = [...sum]; s[I('settlement-id')] = id; s[I('total-amount')] = rows.reduce((a, c) => a + Number(c[I('amount')]), 0).toFixed(2); return [L[0], s.join('\t'), ...rows.map((c) => { const d = [...c]; d[I('settlement-id')] = id; d[I('currency')] = cur; return d.join('\t'); })].join('\n') + '\n'; };
+  const early = det.filter((c) => c[I('posted-date')] <= '2026-07-12'), late = det.filter((c) => c[I('posted-date')] > '2026-07-12');
+  const d1 = (ca) => runAudit({ settlements: [mk(early, '97100000011', ca), mk(late, '97100000012', 'USD')] }).findings.find((f) => f.rule === 'D1');
+  assert.equal(d1('USD').claimState, 'claimable', 'currency on every row: unchanged');
+  const f = d1('');
+  assert.equal(f.claimState, 'needs_review'); assert.ok(f.holds.some((x) => x.code === 'CURRENCY_ASSUMED')); assert.equal(f.money, 2.72);
+});
