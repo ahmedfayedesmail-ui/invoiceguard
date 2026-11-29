@@ -60,3 +60,13 @@ test('missing, partial, malformed or throwing progress never fails the run and d
   const old = { ...(await import('../../src/index.js')), decodeBytes: () => ({ text: 'T', issues: [] }), runAudit: () => ({ ok: true, findings: [], dataQuality: [], health: { notes: [] } }) }; // an engine with no hook at all
   assert.equal((await collect({ settlements: [{ name: 'a', bytes: Buffer.from('q') }] }, { deps: old })).at(-1).type, 'result');
 });
+
+test('createRunner refuses a worker URL that is not same-origin http(s): remote, protocol-relative, blob, data, javascript, file, credentials', async () => {
+  const { createRunner, assertSameOriginWorkerUrl } = await import('../../src/runtime/client.js'); const ctx = { base: 'https://seller.example/web/index.html', origin: 'https://seller.example' };
+  for (const bad of ['https://evil.example/w.js', '//evil.example/w.js', 'http://seller.example/w.js', 'https://seller.example:8443/w.js', 'blob:https://seller.example/abc', 'data:text/javascript,1', 'javascript:1', 'file:///w.js', 'https://u:p@seller.example/w.js', 'https://seller.example.evil.example/w.js'])
+    assert.throws(() => assertSameOriginWorkerUrl(bad, ctx), (e) => e.code === 'WORKER_URL_REFUSED', bad);
+  assert.equal(assertSameOriginWorkerUrl('worker/audit.worker.js', ctx), 'https://seller.example/web/worker/audit.worker.js');
+  assert.equal(assertSameOriginWorkerUrl(new URL('https://seller.example/web/worker/audit.worker.js'), ctx), 'https://seller.example/web/worker/audit.worker.js');
+  assert.throws(() => createRunner({ workerUrl: 'https://evil.example/w.js', WorkerCtor: class { constructor() { throw new Error('must never be constructed'); } }, originOverride: ctx }), /WORKER_URL_REFUSED/);
+  assert.doesNotThrow(() => createRunner({ workerUrl: 'worker/audit.worker.js', WorkerCtor: null, originOverride: ctx }));
+});
