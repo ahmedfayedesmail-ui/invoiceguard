@@ -56,5 +56,13 @@
   },
   "notes": [
     "Not recomputable from settlement files: the ratio needs 13 weeks of volume and shipped volume. The card states the UK rate in GBP per cubic foot and the euro rate per cubic metre; the euro surcharge table is headed DE/FR/IT/ES only."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: 10 surcharge values (5 ratio bands x standard and oversize) re-read by word position; zero differences.",
+    "caveat": "One Amazon document."
+  }
 }

@@ -120,5 +120,13 @@
     "Low-Price FBA uses unit weight only, never dimensional weight (rate card footnote 1 to page 5).",
     "Fee excludes the fuel and logistics surcharge.",
     "Parcels above 400 g and oversize have no Low-Price rate; they fall under the standard pack."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 5: every fee cell and weight limit (11 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
+    "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+  }
 }

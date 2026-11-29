@@ -54,7 +54,7 @@
           "fee": 2.08
         }
       ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6 (same values on page 7)"
     },
     {
       "name": "Standard envelope",
@@ -74,7 +74,7 @@
           "fee": 2.16
         }
       ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6 (same values on page 7)"
     },
     {
       "name": "Large envelope",
@@ -83,7 +83,7 @@
       "maxShortest": 4,
       "maxWeight": 0.96,
       "fee": 2.72,
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6 (same values on page 7)"
     },
     {
       "name": "Extra-large envelope",
@@ -92,7 +92,7 @@
       "maxShortest": 6,
       "maxWeight": 0.96,
       "fee": 2.94,
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6 (same values on page 7)"
     },
     {
       "name": "Small parcel",
@@ -132,7 +132,7 @@
           "fee": 3.27
         }
       ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6 (same values on page 7)"
     },
     {
       "name": "Standard parcel",
@@ -192,7 +192,7 @@
           "fee": 3.58
         }
       ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6 (same values on page 7)"
     }
   ],
   "notes": [
@@ -203,5 +203,13 @@
     "Add 0.10 (GBP/EUR) per unit for lithium battery and dangerous goods items (rate card footnote 1); not modelled.",
     "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
     "Non-peak values as printed on the 2 Nov 2026 card (page 6, labelled \"2026 Non-peak fees\", 15 Jan to 14 Oct 2026). The 2026 cards in force earlier in that period were not compared. A file whose newest posted day is after 2026-10-14 holds this pack by design."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), pages 6 and 7: every fee cell and weight limit (25 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
+    "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees. Non-peak values were also checked against page 6 (identical)."
+  }
 }

@@ -340,5 +340,13 @@
   ],
   "categoriesNotInThisStoreColumn": [
     "Cycling (shown as \"-\" for UK/DE/FR/IT/ES)"
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), pages 28-30: all 52 category cells compared to the first-column text by row (separator lines) and number set; zero differences. Per-item minimum, media closing fees, heavy oversize 20 and heavy bulky 25 minimums re-read in footnotes 1 to 4: match.",
+    "caveat": "One Amazon document. The pack name \"Vitamins, Minerals and Supplements\" is spelled \"Vitamins, Minerals & Supplements\" on the card; match by meaning, not by string. \"Cycling\" is \"-\" in this column (not shipped, noted in the pack). The marginal and threshold pairings (which percentage applies below or above which price) were read by eye on each of the 15 banded rows; all correct."
+  }
 }

@@ -203,5 +203,13 @@
     "Add 0.10 (GBP/EUR) per unit for lithium battery and dangerous goods items (rate card footnote 1); not modelled.",
     "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
     "The rate card lists no festive-peak table for this store and says fulfilment fees revert to unchanged rates on 2027-01-15. expiresOn is set to 2027-01-14 only because a new card is likely; Amazon states no expiry."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 6: every fee cell and weight limit (25 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
+    "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+  }
 }

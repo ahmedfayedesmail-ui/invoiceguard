@@ -1,213 +1,218 @@
 {
- "schemaVersion": 2,
- "schemaKind": "claim_windows",
- "id": "us/claim-windows",
- "label": "Amazon US: reimbursement and SAFE-T claim windows",
- "marketplacePattern": "amazon\\.com",
- "reviewedOn": "2026-11-29",
- "accessedOn": "2026-11-29",
- "expiresOn": "2027-02-28",
- "confidence": "mixed: see each window",
- "windows": [
-  {
-   "id": "us-safet-seller-fulfilled",
-   "claimType": "SAFE-T claim, US seller-fulfilled orders",
-   "startsFrom": "30-day version: the later of the return delivery scan and the refund date; lost shipments from the last scan. 60-day version: from the refund being charged.",
-   "validFrom": "2026-02-16",
-   "supersedes": "60 days before 2026-02-16",
-   "conditions": [
-    "Wait 15 business days after refund for return related claims (2026-02-25 post); the help page says 15 days.",
-    "Not available when Amazon issued an automatic refund after the 4 calendar day refund window, except for items lost in transit (post of 2026-02-04)."
-   ],
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c",
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/7dc3a61b-a21f-48a6-8242-bafb286f5f53"
-   ],
-   "sourceNote": "Amazon staff posts (News_Amazon dated 2026-01-21; Joey_Amazon dated 2026-02-04) in the Seller Forums; the policy page \"Reimbursement for seller-fulfilled orders\" (G202188810) is a JavaScript page that could not be read.",
-   "confidence": "high",
-   "status": "conflict",
-   "heldReason": "HELD_CLAIM_WINDOW_CONFLICT",
-   "candidates": [
+  "schemaVersion": 2,
+  "schemaKind": "claim_windows",
+  "id": "us/claim-windows",
+  "label": "Amazon US: reimbursement and SAFE-T claim windows",
+  "marketplacePattern": "amazon\\.com",
+  "reviewedOn": "2026-11-29",
+  "accessedOn": "2026-11-29",
+  "expiresOn": "2027-02-28",
+  "confidence": "mixed: see each window",
+  "windows": [
     {
-     "days": 30,
-     "validFrom": "2026-02-16",
-     "authoredByAmazon": true,
-     "publishedOn": "2026-02-04 and 2026-04-23",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c",
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/7dc3a61b-a21f-48a6-8242-bafb286f5f53",
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/4ac20fda-cc75-4d31-8ddb-937eda840215"
-     ],
-     "text": "Amazon forum posts: window cut from 60 to 30 days effective 2026-02-16"
+      "id": "us-safet-seller-fulfilled",
+      "claimType": "SAFE-T claim, US seller-fulfilled orders",
+      "startsFrom": "30-day version: the later of the return delivery scan and the refund date; lost shipments from the last scan. 60-day version: from the refund being charged.",
+      "validFrom": "2026-02-16",
+      "supersedes": "60 days before 2026-02-16",
+      "conditions": [
+        "Wait 15 business days after refund for return related claims (2026-02-25 post); the help page says 15 days.",
+        "Not available when Amazon issued an automatic refund after the 4 calendar day refund window, except for items lost in transit (post of 2026-02-04)."
+      ],
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c",
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/7dc3a61b-a21f-48a6-8242-bafb286f5f53"
+      ],
+      "sourceNote": "Amazon staff posts (News_Amazon dated 2026-01-21; Joey_Amazon dated 2026-02-04) in the Seller Forums; the policy page \"Reimbursement for seller-fulfilled orders\" (G202188810) is a JavaScript page that could not be read.",
+      "confidence": "high",
+      "status": "conflict",
+      "heldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+      "candidates": [
+        {
+          "days": 30,
+          "validFrom": "2026-02-16",
+          "authoredByAmazon": true,
+          "publishedOn": "2026-02-04 and 2026-04-23",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c",
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/7dc3a61b-a21f-48a6-8242-bafb286f5f53",
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/4ac20fda-cc75-4d31-8ddb-937eda840215"
+          ],
+          "text": "Amazon forum posts: window cut from 60 to 30 days effective 2026-02-16"
+        },
+        {
+          "days": 60,
+          "authoredByAmazon": true,
+          "publishedOn": "undated help page",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/help/hub/reference/external/G202188810?locale=en-US"
+          ],
+          "text": "SAFE-T help page: claims within 60 calendar days of the refund being charged"
+        }
+      ]
     },
     {
-     "days": 60,
-     "authoredByAmazon": true,
-     "publishedOn": "undated help page",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/help/hub/reference/external/G202188810?locale=en-US"
-     ],
-     "text": "SAFE-T help page: claims within 60 calendar days of the refund being charged"
+      "id": "us-fba-warehouse-lost-damaged",
+      "claimType": "FBA fulfillment center operations claim, lost or damaged",
+      "startsFrom": "the date the loss or damage event appears in the seller reports",
+      "validFrom": null,
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "Amazon staff post (Indy_Amazon, page says 4 months ago on 2026-11-29). The change from 18 months to 60 days was announced for 2024-10-23 (quoted by a seller in https://sellercentral.amazon.com/seller-forums/discussions/t/2de1ef2f-e299-486c-9466-48a885c3faef, not an Amazon post).",
+      "confidence": "medium",
+      "status": "conflict",
+      "heldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+      "candidates": [
+        {
+          "days": 60,
+          "authoredByAmazon": true,
+          "publishedOn": "2026-08-13",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+          ],
+          "text": "within 60 days of the date the loss or damage event appears in your reports"
+        },
+        {
+          "days": 61,
+          "authoredByAmazon": true,
+          "publishedOn": "2026-04-09",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/969ce6b1-2baf-445a-830a-9ebcbdecf14e"
+          ],
+          "text": "61 days from the date of the event"
+        },
+        {
+          "months": 18,
+          "authoredByAmazon": false,
+          "publishedOn": "2026-07-16",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/e2abd798-40c8-4ac3-944f-b8b17662c4b0"
+          ],
+          "text": "claims can be filed for events up to 18 months in the past (post by a seller-handle author, not an Amazon account)"
+        }
+      ]
+    },
+    {
+      "id": "us-fba-customer-return",
+      "claimType": "FBA customer return claim",
+      "notEarlierThanDays": 60,
+      "months": 18,
+      "days": null,
+      "startsFrom": "the customer refund or replacement (earliest 60 days after, latest 18 months after)",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/help/hub/reference/external/G9N934L7Y4SFWPJ4?locale=en-US",
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "same post",
+      "confidence": "high",
+      "status": "agreed",
+      "minDaysAfterRefund": 60,
+      "notes": [
+        "Help page: no sooner than 60 days and no later than 18 months after the refund or replacement. 2024-07-24 post said 60 to 120 days; the current help page differs."
+      ]
+    },
+    {
+      "id": "us-fba-shipment-to-amazon",
+      "claimType": "Shipment to Amazon (missing from inbound)",
+      "months": 9,
+      "days": null,
+      "startsFrom": "after the shipment is closed or finalised, allow time for reconciliation",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "same post",
+      "confidence": "medium",
+      "status": "single_source",
+      "notes": [
+        "9 months and \"after the shipment is closed\" come only from the 2026-08-13 Amazon forum post. The reconciliation help page names a \"Claim window expired\" status but not its length."
+      ]
+    },
+    {
+      "id": "us-fba-removal",
+      "claimType": "FBA removal order claim",
+      "startsFrom": "the removal shipment being delivered or lost",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+      ],
+      "sourceNote": "same post",
+      "confidence": "medium",
+      "status": "conflict",
+      "heldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+      "candidates": [
+        {
+          "months": 18,
+          "authoredByAmazon": true,
+          "publishedOn": "2026-08-13",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
+          ],
+          "text": "within 18 months of the shipment being delivered or lost"
+        },
+        {
+          "days": "15 to 75 from shipment creation (in transit loss); 60 after delivery (other removal claims)",
+          "authoredByAmazon": true,
+          "publishedOn": "2024-07-24 (effective 2024-10-23)",
+          "sourceUrls": [
+            "https://sellercentral.amazon.com/seller-forums/discussions/t/81c3235d-4c44-47ba-96c5-883cecab3244"
+          ],
+          "text": "older rule; not shown to be replaced"
+        }
+      ]
+    },
+    {
+      "id": "us-fba-fee-itemised-weight-dimensions",
+      "claimType": "FBA fee error, itemised (weight or dimensions)",
+      "days": 90,
+      "months": null,
+      "status": "agreed",
+      "startsFrom": "the date the fee was charged",
+      "confidence": "high",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/help/hub/reference/external/GL7U4JFSDXUTQAJ?locale=en-US",
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/ce0bea71-dd81-4a08-808a-893ecc1572dd"
+      ],
+      "conditions": [
+        "One claim per fee charge."
+      ]
+    },
+    {
+      "id": "us-fba-fee-non-itemised",
+      "claimType": "FBA fee error, non-itemised (removal and disposal fees, prep and labeling)",
+      "days": null,
+      "months": 18,
+      "status": "single_source",
+      "startsFrom": "not stated; the post says an 18-month statute of limitations",
+      "confidence": "medium",
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/seller-forums/discussions/t/ce0bea71-dd81-4a08-808a-893ecc1572dd"
+      ]
+    },
+    {
+      "id": "us-referral-fee-dispute",
+      "claimType": "Referral fee dispute",
+      "days": null,
+      "months": null,
+      "status": "no_window_stated",
+      "confidence": "medium",
+      "notes": [
+        "The 90-day dispute window was removed effective 2021-12-02 (program policy changes page). Amazon states no replacement window. This does not prove there is none."
+      ],
+      "sourceUrls": [
+        "https://sellercentral.amazon.com/help/hub/reference/external/GRRJCFXD6474GRLY?locale=en-US",
+        "https://sellercentral.amazon.com/help/hub/reference/external/QHQGBTD7XB7EECN?locale=en-US"
+      ]
     }
-   ]
-  },
-  {
-   "id": "us-fba-warehouse-lost-damaged",
-   "claimType": "FBA fulfillment center operations claim, lost or damaged",
-   "startsFrom": "the date the loss or damage event appears in the seller reports",
-   "validFrom": null,
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
-   ],
-   "sourceNote": "Amazon staff post (Indy_Amazon, page says 4 months ago on 2026-11-29). The change from 18 months to 60 days was announced for 2024-10-23 (quoted by a seller in https://sellercentral.amazon.com/seller-forums/discussions/t/2de1ef2f-e299-486c-9466-48a885c3faef, not an Amazon post).",
-   "confidence": "medium",
-   "status": "conflict",
-   "heldReason": "HELD_CLAIM_WINDOW_CONFLICT",
-   "candidates": [
-    {
-     "days": 60,
-     "authoredByAmazon": true,
-     "publishedOn": "2026-08-13",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
-     ],
-     "text": "within 60 days of the date the loss or damage event appears in your reports"
-    },
-    {
-     "days": 61,
-     "authoredByAmazon": true,
-     "publishedOn": "2026-04-09",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/969ce6b1-2baf-445a-830a-9ebcbdecf14e"
-     ],
-     "text": "61 days from the date of the event"
-    },
-    {
-     "months": 18,
-     "authoredByAmazon": false,
-     "publishedOn": "2026-07-16",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/e2abd798-40c8-4ac3-944f-b8b17662c4b0"
-     ],
-     "text": "claims can be filed for events up to 18 months in the past (post by a seller-handle author, not an Amazon account)"
-    }
-   ]
-  },
-  {
-   "id": "us-fba-customer-return",
-   "claimType": "FBA customer return claim",
-   "notEarlierThanDays": 60,
-   "months": 18,
-   "days": null,
-   "startsFrom": "the customer refund or replacement (earliest 60 days after, latest 18 months after)",
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/help/hub/reference/external/G9N934L7Y4SFWPJ4?locale=en-US",
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
-   ],
-   "sourceNote": "same post",
-   "confidence": "high",
-   "status": "agreed",
-   "minDaysAfterRefund": 60,
-   "notes": [
-    "Help page: no sooner than 60 days and no later than 18 months after the refund or replacement. 2024-07-24 post said 60 to 120 days; the current help page differs."
-   ]
-  },
-  {
-   "id": "us-fba-shipment-to-amazon",
-   "claimType": "Shipment to Amazon (missing from inbound)",
-   "months": 9,
-   "days": null,
-   "startsFrom": "after the shipment is closed or finalised, allow time for reconciliation",
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
-   ],
-   "sourceNote": "same post",
-   "confidence": "medium",
-   "status": "single_source",
-   "notes": [
-    "9 months and \"after the shipment is closed\" come only from the 2026-08-13 Amazon forum post. The reconciliation help page names a \"Claim window expired\" status but not its length."
-   ]
-  },
-  {
-   "id": "us-fba-removal",
-   "claimType": "FBA removal order claim",
-   "startsFrom": "the removal shipment being delivered or lost",
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
-   ],
-   "sourceNote": "same post",
-   "confidence": "medium",
-   "status": "conflict",
-   "heldReason": "HELD_CLAIM_WINDOW_CONFLICT",
-   "candidates": [
-    {
-     "months": 18,
-     "authoredByAmazon": true,
-     "publishedOn": "2026-08-13",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04"
-     ],
-     "text": "within 18 months of the shipment being delivered or lost"
-    },
-    {
-     "days": "15 to 75 from shipment creation (in transit loss); 60 after delivery (other removal claims)",
-     "authoredByAmazon": true,
-     "publishedOn": "2024-07-24 (effective 2024-10-23)",
-     "sourceUrls": [
-      "https://sellercentral.amazon.com/seller-forums/discussions/t/81c3235d-4c44-47ba-96c5-883cecab3244"
-     ],
-     "text": "older rule; not shown to be replaced"
-    }
-   ]
-  },
-  {
-   "id": "us-fba-fee-itemised-weight-dimensions",
-   "claimType": "FBA fee error, itemised (weight or dimensions)",
-   "days": 90,
-   "months": null,
-   "status": "agreed",
-   "startsFrom": "the date the fee was charged",
-   "confidence": "high",
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/help/hub/reference/external/GL7U4JFSDXUTQAJ?locale=en-US",
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/ce0bea71-dd81-4a08-808a-893ecc1572dd"
-   ],
-   "conditions": [
-    "One claim per fee charge."
-   ]
-  },
-  {
-   "id": "us-fba-fee-non-itemised",
-   "claimType": "FBA fee error, non-itemised (removal and disposal fees, prep and labeling)",
-   "days": null,
-   "months": 18,
-   "status": "single_source",
-   "startsFrom": "not stated; the post says an 18-month statute of limitations",
-   "confidence": "medium",
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/seller-forums/discussions/t/ce0bea71-dd81-4a08-808a-893ecc1572dd"
-   ]
-  },
-  {
-   "id": "us-referral-fee-dispute",
-   "claimType": "Referral fee dispute",
-   "days": null,
-   "months": null,
-   "status": "no_window_stated",
-   "confidence": "medium",
-   "notes": [
-    "The 90-day dispute window was removed effective 2021-12-02 (program policy changes page). Amazon states no replacement window. This does not prove there is none."
-   ],
-   "sourceUrls": [
-    "https://sellercentral.amazon.com/help/hub/reference/external/GRRJCFXD6474GRLY?locale=en-US",
-    "https://sellercentral.amazon.com/help/hub/reference/external/QHQGBTD7XB7EECN?locale=en-US"
-   ]
+  ],
+  "notes": [
+    "Months are not converted to days because Amazon does not say whether a month is a calendar month. The engine claim window input takes days; use a conservative day count or add month support.",
+    "Valuation disputes: UK policy PDF says a valuation dispute must be filed within 90 days after the reimbursement was issued; no US source for this was read.",
+    "None of these says that a fee is wrong. A claim window only says how long a seller can file.",
+    "A window with status \"conflict\" has no days or months field on purpose. The engine and UI must show every candidate with its source and must not compute a deadline from any one of them (reason code HELD_CLAIM_WINDOW_CONFLICT)."
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "see each window",
+    "note": "Each window carries its own status: agreed, single_source, conflict or no_window_stated. Conflict windows have no days field by design."
   }
- ],
- "notes": [
-  "Months are not converted to days because Amazon does not say whether a month is a calendar month. The engine claim window input takes days; use a conservative day count or add month support.",
-  "Valuation disputes: UK policy PDF says a valuation dispute must be filed within 90 days after the reimbursement was issued; no US source for this was read.",
-  "None of these says that a fee is wrong. A claim window only says how long a seller can file.",
-  "A window with status \"conflict\" has no days or months field on purpose. The engine and UI must show every candidate with its source and must not compute a deadline from any one of them (reason code HELD_CLAIM_WINDOW_CONFLICT)."
- ]
 }

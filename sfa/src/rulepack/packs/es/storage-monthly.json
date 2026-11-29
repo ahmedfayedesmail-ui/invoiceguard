@@ -48,5 +48,13 @@
   "notes": [
     "Charged on the daily average volume stored in the calendar month, measured on the unit packaged for shipping. The settlement shows only the monthly amount; the daily volume is not in any settlement or Fee Preview file, so the fee cannot be recomputed from those files.",
     "Columns for DE/FR/IT/ES/NL/PL/BE/IE share one set of euro rates on the card; this file is the same for each of DE, FR, IT, ES."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: all 10 values in the ES row of the monthly storage table re-read by word position; zero differences.",
+    "caveat": "One Amazon document."
+  }
 }

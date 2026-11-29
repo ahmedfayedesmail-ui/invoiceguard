@@ -59,5 +59,13 @@
   "notes": [
     "The card prints the last two bands as \"365-455\" and \"455+\". 365 is shown in the pdf as the lower end of the 365-455 band and as the upper end of 331-365, so day 365 is ambiguous; this file starts the 365-455 band at 366 and that choice is NOT confirmed by Amazon.",
     "Age-based rate needs per-unit age in days, which a settlement does not carry."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 21: 4 band rates, 2 per-volume rates and the 0.20 and 0.25 per-unit minimums re-read by word position; zero differences.",
+    "caveat": "One Amazon document. Day boundaries: the card prints \"331-365\" and \"365-455\", so day 365 appears in both. The pack puts day 365 in the 331-365 band and starts the next band at 366. That is an interpretation. The US staff post uses 366-455, which supports it, but nothing Amazon wrote for the EU says so."
+  }
 }

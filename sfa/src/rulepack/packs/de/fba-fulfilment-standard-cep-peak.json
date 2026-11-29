@@ -4,7 +4,8 @@
   "publishedOn": "2026-10-14 (PDF creation date 2026-10-15; card title: effective as of 2 November 2026)",
   "accessedOn": "2026-11-29",
   "sourceUrls": [
-    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf",
+    "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d8c34b0b-86ed-4aec-9b0a-8be6eabb8fb0"
   ],
   "confidence": "high",
   "units": {
@@ -202,6 +203,15 @@
     "Parcel tiers in the \"selected categories\" table (base + per 100 g) are not in this pack.",
     "Add 0.10 (GBP/EUR) per unit for lithium battery and dangerous goods items (rate card footnote 1); not modelled.",
     "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
-    "Peak period values (rate card page 7). Only parcels and, in the UK, large and extra-large envelopes differ from non-peak."
-  ]
+    "Peak period values (rate card page 7). Only parcels and, in the UK, large and extra-large envelopes differ from non-peak.",
+    "Scope of the peak fee (Amazon Seller Forums, 2026-07-14, https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d8c34b0b-86ed-4aec-9b0a-8be6eabb8fb0): UK, small and standard parcels and large and extra-large envelopes, local FBA and Remote Fulfilment from the EU; Germany, small and standard parcels via local and Pan-EU FBA, EFN and Remote Fulfilment from the UK. Not oversize, not Low-Price FBA, and in Germany not items delivered to other EU countries. The UK average rise is 0.12 GBP per parcel and 0.07 GBP per large or extra-large envelope, which matches page 7 (large envelope 2.72 to 2.79, extra-large 2.94 to 3.01)."
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 7 (peak columns): every fee cell and weight limit (25 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
+    "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+  }
 }

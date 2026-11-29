@@ -5,7 +5,8 @@
   "label": "Amazon US: referral fee by category",
   "source": "https://sell.amazon.com/pricing (Amazon page, referral fees table)",
   "sourceUrls": [
-    "https://sell.amazon.com/pricing"
+    "https://sell.amazon.com/pricing",
+    "https://sellercentral.amazon.com/help/hub/reference/external/TG4BAWSY39Z98Z3?locale=en-US"
   ],
   "publishedOn": null,
   "accessedOn": "2026-11-29",
@@ -289,5 +290,57 @@
     "Footnote 2 and 3 of the page mark Consumer Electronics (some phones need approval) and Electronics Accessories (camera bundles are classed as Electronics Accessories).",
     "\"Everything Else\" footnote 6 is cut off in the page text read; its content was not captured.",
     "A SKU is mapped to a fee category by Amazon (fee category guidelines), not by anything in a settlement file."
-  ]
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_for_flat_rates",
+    "readings": 2,
+    "independentSources": 2,
+    "checkedAt": "sell.amazon.com/pricing fetched twice (first read, then a fresh independent parse of the page on 2026-11-29): all 38 categories match. Seller Central help page TG4BAWSY39Z98Z3 (second Amazon source) confirms the flat percentages by search excerpt; it also confirms the Jewelry 250, Lawn Mowers 500 and Watches 1500 thresholds.",
+    "caveat": "The help-page excerpt drops the banded cells for most categories, so the banded ones are single-source. The help page lists \"Amazon Explore\" (30 percent for Experiences, 2.00 minimum), which sell.amazon.com/pricing does not list; it is not shipped. Names differ between the two pages (for example \"Pet Products\" vs \"Pet Supplies\", \"Compact Appliances\" vs \"Appliances - Compact\"). \"Merchant Fulfilled Services\" (20 percent) is on sell.amazon.com/pricing only; the help-page excerpt did not show it.",
+    "perItem": {
+      "verified_twice": [
+        "Amazon Device Accessories",
+        "Appliances - Full-size",
+        "Automotive and Powersports",
+        "Base Equipment Power Tools",
+        "Backpacks, Handbags, and Luggage",
+        "Business, Industrial, and Scientific Supplies",
+        "Computers",
+        "Consumer Electronics",
+        "Eyewear",
+        "Footwear",
+        "Home and Kitchen",
+        "Lawn and Garden",
+        "Mattresses",
+        "Media - Books, DVD, Music, Software, Video",
+        "Musical Instruments and AV Production",
+        "Office Products",
+        "Pet Supplies",
+        "Sports and Outdoors",
+        "Tires",
+        "Tools and Home Improvement",
+        "Toys and Games",
+        "Video Games and Gaming Accessories",
+        "Video Game Consoles",
+        "Everything Else",
+        "Gift Cards"
+      ],
+      "single_source": [
+        "Appliances - Compact",
+        "Baby Products",
+        "Beauty, Health, and Personal Care",
+        "Clothing and Accessories",
+        "Electronics Accessories",
+        "Furniture",
+        "Grocery and Gourmet",
+        "Jewelry",
+        "Lawn Mowers and Snow Throwers",
+        "Watches",
+        "3D Printers",
+        "Fine Art",
+        "Merchant Fulfilled Services"
+      ]
+    }
+  }
 }
