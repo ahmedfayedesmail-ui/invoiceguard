@@ -79,5 +79,6 @@ export default [
   { id: 156, m: ['pack-derived money becomes claimable (gate)', 'src/gate/apply.js', "if (f.packId && state === 'claimable') {", "if (false && state === 'claimable') {"] },
   { id: 157, m: ['an out-of-period pack is reported as held', 'src/engine/derive/coverage.js', "const d = c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held';", "const d = 'held';"] },
   { id: 158, m: ['a pack that no rule used is reported as selected', 'src/engine/derive/coverage.js', "disposition: used ? 'selected' :", "disposition: 'selected' ? 'selected' :"] },
+  { id: 159, m: ['D6 drops its fee-basis rows', 'src/engine/rules/d6-surcharge.js', "rule: 'D6', ...basisOf(pos), kind:", "rule: 'D6', kind:"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
