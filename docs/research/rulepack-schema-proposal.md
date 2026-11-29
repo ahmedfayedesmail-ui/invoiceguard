@@ -76,3 +76,37 @@ Not recomputable from settlement files (no daily volume).
  "startsFrom": "the later of the return delivery scan and the refund date; for lost shipments the last scan event"}
 ```
 `months` windows carry `days: null`; the engine claim-window input takes days, so either convert with a stated rule or add month support.
+
+## D. Held-with-reason strings (engine and UI use these exact strings)
+
+| Code | Exact reason string | When |
+|---|---|---|
+| `HELD_US_TIERS` | "US FBA size tiers and fulfilment fees could not be verified from a public Amazon source, so no US tier check was run." | any US tier or fee-delta check |
+| `HELD_OVERSIZE` | "Oversize fees depend on unit weight and shipping weight, which the rule format cannot hold yet, so this SKU was not checked." | SKU exceeds large-envelope/standard-parcel limits |
+| `HELD_LOW_PRICE` | "This SKU may qualify for Low-Price FBA rates. Its eligibility depends on price and category, so the standard rate was not applied." | price at or below the Low-Price threshold |
+| `HELD_PARCEL_CATEGORY` | "This SKU may be in a category with separate parcel rates. The category is not known, so it was not checked." | category unknown or in the card's list |
+| `HELD_PERIOD` | "The rule pack does not cover this date (peak and non-peak rates differ), so this line was not checked." | fee day outside validFrom..validTo |
+| `HELD_DE_COLUMN` | "Germany has two rate columns (CEP and Germany-only). Which applies to this seller is not known." | DE without seller answer |
+| `HELD_CLAIM_WINDOW_EU` | "Amazon's published claim windows for this marketplace conflict, so no deadline was calculated." | UK/EU claim deadline |
+| `HELD_REFERRAL_CATEGORY` | "The referral fee category for this SKU is not known, so the rate change was not judged." | no category map entry |
+| `HELD_STORAGE` | "Storage fees depend on daily volume, which settlement files do not contain, so they were not recomputed." | storage lines |
+| `HELD_SURCHARGE_PATTERN` | "Amazon publishes no description for the fuel and logistics surcharge line, so it was not matched to the rate." | unmatched surcharge |
+
+Every held case shows as a visible row with its string and the evidence that would unblock it. Never a silent skip.
+
+## E. Seller category map for capability 4 (referral rate change)
+
+What Fee Preview gives (SCHEMA-VERIFIED.md section 2): `product-group`, `your-price`, `estimated-referral-fee-per-unit`. `product-group` is Amazon's internal product group, not the referral fee category, and no Amazon source maps one to the other. `current-fee-category` is not an official column. So Fee Preview cannot supply the category on its own.
+
+What it can supply: an implied rate = `estimated-referral-fee-per-unit` / `your-price`. It can be matched against the candidate rates in `referral-fee.json` as a hint only, never as the category. Several categories share rates (15% is common), so a match proves nothing.
+
+Proposed seller-supplied map (CSV or JSON, one row per SKU or per product-group):
+
+```
+sku,marketplace,referralCategory
+ABC-1,amazon.co.uk,Baby Products
+```
+- `referralCategory` must equal a key in that marketplace's `referral-fee.json` `categories` (the UI offers a dropdown of those keys; free text is rejected).
+- Minimum: one row per SKU that the seller wants judged. Rows can be keyed by `product-group` instead, if the seller confirms one group is one category. SKUs with no row get `HELD_REFERRAL_CATEGORY`.
+- Source for the seller: the category shown on the listing in Seller Central. The map is the seller's statement, recorded as such, with its date; it is not Amazon-verified.
+- With a map entry, the engine computes expected fee = rule(price) (greater of the percentage and `perItemMinimum`) and compares it with `estimated-referral-fee-per-unit` and with the settlement referral line. A difference is reported as a mismatch to check, not as an Amazon error.
