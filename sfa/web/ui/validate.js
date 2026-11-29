@@ -1,6 +1,7 @@
 // File validation before analysis. Pure functions over text. Every rejection says what the file is, what is wrong, and what to do next.
 import { parseSettlement, parseFeePreview } from '../../src/parse.js';
 import { sniffKind, KIND_NAME } from './model.js';
+import { proseToken, proseTokens } from './token.js';
 
 export const MAX_BYTES = 150e6;
 const reject = (title, why, next) => ({ ok: false, title, why, next });
@@ -27,9 +28,9 @@ export function validateSettlement(text) {
   if (st.replacementChars) warnings.push(`${st.replacementChars} character(s) could not be decoded. SKUs or descriptions may be wrong.`);
   let sum = 'ok'; const bad = r.reconcile.filter((x) => x.status === 'mismatch'), none = r.reconcile.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total');
   if (!r.reconcile.length) { sum = 'none'; warnings.push('This file has no summary row with a total, so the page cannot check that no rows are missing. Findings from it will be held and not counted.'); }
-  else if (bad.length) { sum = 'mismatch'; warnings.push(...bad.map((b) => `Does NOT add up: ${b.settlementId} lines add to ${b.actual ?? '?'} but the file states ${b.expected ?? '?'}. Findings from this file will be marked not reliable and left out of every total.`)); }
+  else if (bad.length) { sum = 'mismatch'; warnings.push(...bad.map((b) => `Does NOT add up: ${proseToken(b.settlementId, 'settlement', Math.max(0, r.reconcile.indexOf(b)))} lines add to ${b.actual ?? '?'} but the file states ${b.expected ?? '?'}. Findings from this file will be marked not reliable and left out of every total.`)); }
   else if (none.length) { sum = 'none'; warnings.push('This file has no summary row with a readable total, so the page cannot check that no rows are missing. Findings from it will be held and not counted.'); }
-  return { ok: true, kind: 'settlement', rows: st.used, settlements: [...new Set(r.rows.map((x) => x.settlementId))].length, from: days[0] ?? null, to: days[days.length - 1] ?? null, currencies: cur, marketplaces: mk, newestDay: days[days.length - 1] ?? null, sum, warnings, level: warnings.length ? 'warn' : 'ok', ids: [...new Set(r.rows.map((x) => x.settlementId))] };
+  return { ok: true, kind: 'settlement', rows: st.used, settlements: [...new Set(r.rows.map((x) => x.settlementId))].length, from: days[0] ?? null, to: days[days.length - 1] ?? null, currencies: cur, marketplaces: mk, currenciesShown: proseTokens(cur, 'currency'), marketplacesShown: proseTokens(mk, 'marketplace'), newestDay: days[days.length - 1] ?? null, sum, warnings, level: warnings.length ? 'warn' : 'ok', ids: [...new Set(r.rows.map((x) => x.settlementId))] };
 }
 
 export function validatePreview(text) {
@@ -41,7 +42,7 @@ export function validatePreview(text) {
   if (!r.columnsPresent.includes('expected-fulfillment-fee-per-unit') && !r.columnsPresent.includes('expected-domestic-fulfilment-fee-per-unit')) warnings.push('No expected-fee column was found, so the charged-fee check cannot run.');
   if (!r.rows.length) return reject('This Fee Preview file has no rows', 'The header was read but no SKU lines follow it.', 'Download the Fee Preview report again.');
   if (r.badRows) warnings.push(`${r.badRows} line(s) had no SKU and were ignored.`);
-  return { ok: true, kind: 'feepreview', rows: r.rows.length, skus: new Set(r.rows.map((x) => x.sku)).size, currencies: [...new Set(r.rows.map((x) => x.currency).filter(Boolean))], warnings, level: warnings.length ? 'warn' : 'ok' };
+  return { ok: true, kind: 'feepreview', rows: r.rows.length, skus: new Set(r.rows.map((x) => x.sku)).size, currencies: [...new Set(r.rows.map((x) => x.currency).filter(Boolean))], currenciesShown: proseTokens([...new Set(r.rows.map((x) => x.currency).filter(Boolean))], 'currency'), warnings, level: warnings.length ? 'warn' : 'ok' };
 }
 
 const DECL = ['sku', 'longest', 'median', 'shortest', 'dimUnit', 'weight', 'weightUnit'];

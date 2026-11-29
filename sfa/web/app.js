@@ -7,6 +7,7 @@ import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
 import { stateForCode } from './ui/run-states.js';
 import { progressText } from './ui/progress.js';
+import { proseToken } from './ui/token.js';
 import { coverageEl } from './ui/coverage.js';
 import { summaryEl, filingBadge, filingBlockersEl, filingActive } from './ui/filing.js';
 import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
@@ -36,7 +37,7 @@ const chip = (cls, name, meta, lines, onRemove, title) => el('li', { class: 'fil
     onRemove ? el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Remove ' + clean(name, 80), onclick: onRemove }, 'Remove') : null),
   title ? el('p', { class: 'small', style: null }, el('b', {}, title)) : null, lines.length ? el('ul', {}, lines.map((l) => el('li', {}, l))) : null);
 const rejectChip = (name, v) => chip('bad', name, null, [`Why: ${v.why}`, `What to do: ${v.next}`], null, v.title);
-const infoMeta = (i) => i.kind === 'settlement' ? [`${num(i.settlements)} settlement(s)`, `${num(i.rows)} lines read`, i.from ? `${i.from} to ${i.to}` : null, i.currencies.join(', ') || null, i.marketplaces.join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${i.currencies.length ? ' · ' + i.currencies.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source || 'none named'} · reviewed ${i.reviewedOn ?? '?'} · expires ${i.expiresOn ?? '?'} · ${i.tiers} tier(s)`;
+const infoMeta = (i) => i.kind === 'settlement' ? [`${num(i.settlements)} settlement(s)`, `${num(i.rows)} lines read`, i.from ? `${proseToken(String(i.from), 'date', 0)} to ${proseToken(String(i.to), 'date', 1)}` : null, (i.currenciesShown ?? []).join(', ') || null, (i.marketplacesShown ?? []).join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${(i.currenciesShown ?? []).length ? ' · ' + i.currenciesShown.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source ? proseToken(String(i.source), 'source', 0) : 'none named'} · reviewed ${i.reviewedOn ? proseToken(String(i.reviewedOn), 'date', 0) : '?'} · expires ${i.expiresOn ? proseToken(String(i.expiresOn), 'date', 1) : '?'} · ${i.tiers} tier(s)`;
 const sumLine = (i) => i.sum === 'ok' ? 'Adds up to the total written in the file.' : null;
 let rejections = { settle: [], preview: null, declared: null, rulepack: null };
 function renderSlots() {
@@ -109,7 +110,7 @@ onInput('settle', 'settle', async (files) => {
   }
   state.synthetic = false;
   const dupIds = (() => { const m = new Map(); state.infos.forEach((i, k) => i.ids.forEach((id) => m.set(id, [...(m.get(id) ?? []), k + 1]))); return [...m].filter(([, a]) => a.length > 1); })();
-  if (dupIds.length) rejections.settle.push({ name: 'duplicate settlement', v: { title: 'The same settlement is in more than one file', why: `Settlement id ${clean(dupIds[0][0], 40)} appears in files ${dupIds[0][1].join(' and ')}. Counting both would double the rows.`, next: 'Remove one of the files before checking.' } });
+  if (dupIds.length) rejections.settle.push({ name: 'duplicate settlement', v: { title: 'The same settlement is in more than one file', why: `Settlement id ${proseToken(dupIds[0][0], 'settlement', 0)} appears in files ${dupIds[0][1].join(' and ')}. Counting both would double the rows.`, next: 'Remove one of the files before checking.' } });
   if (firstRej) rejectNote('settle', firstRej.name, firstRej.v);
 });
 const SINGLE_CAP = { preview: BUDGET.maxPreviewBytes, declared: BUDGET.maxDeclaredBytes, rulepack: BUDGET.maxRulePackBytes };
