@@ -100,5 +100,8 @@ export default [
   { id: 177, m: ['ingest values not tokenised', 'src/engine/derive/load.js', "`\"${plainToken(inner, 'a value from your file')}\"`", '`"${inner}"`'] },
   { id: 178, m: ['ingest items keep (s)', 'src/engine/derive/load.js', "{ ...it, text: ingestText(it.text) }", "{ ...it, text: it.text }"] },
   { id: 179, m: ['D8 title claims every field identical', 'src/engine/rules/d8-duplicates.js', 'with the same values in the fields compared`', 'with every field identical`'] },
+  { id: 180, m: ['short change not counted', 'src/engine/derive/steps.js', 'j - i < p.minRun) hit = true', 'j - i > p.minRun) hit = true'] },
+  { id: 181, m: ['short change line not shown in D1 limits', 'src/engine/derive/coverage.js', "if (rule === 'D1' && (c.shortChangeSeries ?? 0) > 0)", "if (false)"] },
+  { id: 182, m: ['short change note drops the SKU', 'src/engine/index.js', "`SKU ${plainToken(sk, 'one SKU')}: a fee change", "`A fee change"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
