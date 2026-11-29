@@ -6,10 +6,12 @@ export function describeSettlement(r, fileLabel = 'The file') {
   if (!r) return out;
   if (!r.ok) {
     if (r.error === 'TOO_MANY_ROWS') add('OVER_CAP_ROWS', r.dataLines ?? 1, `${fileLabel} has ${r.dataLines} data lines. The most that is read is ${r.maxRows} per file. It was not read at all, so nothing from it was checked.`, 'held');
+    else if (r.error === 'MISSING_CONTEXT_COLUMNS') add('REFUSED_MISSING_CONTEXT_COLUMNS', r.missing.length, `${fileLabel} was not read. ${r.message}`, 'held');
     else add('REFUSED_' + r.error, 1, `${fileLabel} was not read. ${r.message}`, 'held');
     return out;
   }
   const t = r.stats;
+  for (const g of r.gaps || []) add('GAP_' + g.code, 1, `The settlement file has no ${g.column} column, so ${g.effect === 'refunds_not_distinguishable' ? 'refunds cannot be told apart from orders' : 'lines cannot be grouped by order'}. Totals from this file need review before any claim.`, 'held');
   add('LINES_NOT_READ_SHIFTED', t.longLine, `${t.longLine} line(s) had more columns than the header (first lines: ${t.shiftedLines.slice(0, 5).join(', ')}). They were not read, because the columns after the extra one would be shifted.`, 'ignored');
   add('LINES_NOT_READ_SHORT', t.shortLine, `${t.shortLine} line(s) ended before the amount column and were not read.`, 'ignored');
   add('LINES_NOT_READ_AMOUNT', t.badAmount, `${t.badAmount} line(s) had an amount that could not be read as a number and were not read.`, 'ignored');
@@ -22,6 +24,7 @@ export function describeSettlement(r, fileLabel = 'The file') {
   add('ENCODING_REPLACEMENT_CHARS', t.replacementChars, `${t.replacementChars} character(s) could not be decoded. Text such as SKUs may be wrong.`, 'degraded');
   add('LINES_TRUNCATED', t.truncated ? 1 : 0, 'The file looks cut off or too large. Only the part that was read is checked.', 'degraded');
   add('QUOTES_UNCLOSED', (t.strayQuote || 0) + (t.unterminatedQuote || 0), `${(t.strayQuote || 0) + (t.unterminatedQuote || 0)} field(s) had a quote mark that did not close. They were read as plain text.`, 'info');
+  add('ODD_LINE_ENDINGS', t.oddLineEnd, `${t.oddLineEnd} line end(s) were written with more than one carriage return before the line feed. Each was read as one line end, so row numbers match the lines a spreadsheet shows.`, 'info');
   add('QUOTED_MULTILINE', t.quotedMultiline, `${t.quotedMultiline} record(s) contain a line break inside a quoted field. Line numbers show where each record starts.`, 'info');
   add('HELD_UNKNOWN_VALUE', t.unknownValueRows, `${t.unknownValueRows} line(s) use an amount-type and amount-description pair that is not in the list of values we have seen (${t.unknownPairKinds} kind(s), for example: ${(t.unknownPairs || []).slice(0, 3).map((x) => x.pair).join('; ')}). Amazon does not publish that list, so these lines were kept as unclassified and counted in the totals. They were not treated as an error.`, 'degraded');
   add('HELD_UNKNOWN_TRANSACTION_TYPE', t.unknownTransactionTypeRows, `${t.unknownTransactionTypeRows} line(s) have a transaction-type we have not seen before (for example: ${(t.unknownTransactionTypes || []).slice(0, 3).map((x) => x.value).join('; ')}). They were kept and not treated as an error.`, 'info');
