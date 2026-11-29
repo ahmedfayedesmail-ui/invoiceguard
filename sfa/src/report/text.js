@@ -95,29 +95,59 @@ export function skuText(s, rank) {
   return t;
 }
 
+const PLAIN_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,59}$/;
+const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these or by the ends of the title
+
 /**
- * The finding title for text a person will read or paste. The engine builds a title that contains the
- * seller's SKU word for word, so the title is the way a crafted SKU would get past skuText(): the SKU
- * is replaced by what skuText() would print for it, then the title is cleaned like any other file data.
- * (F's patch S-11, feat/sfa-v2-security.)
+ * The finding title for text a person will read or paste. The engine builds titles from file text: the SKU,
+ * the fee description (feeLine), the order id and the description of an unclassified or repeated line. Every
+ * such string goes through the same rule (F's S-11 and S-16):
+ *  - a SKU, fee line, order id or quoted description that is in the tool's own dictionary or is one plain code
+ *    token prints as itself;
+ *  - anything else is replaced by a placeholder that points at the evidence file, but only when it can be found
+ *    exactly once as a whole token (edges: whitespace : , ; ( ) or the ends of the title);
+ *  - if it cannot be located that way, the raw title is NOT used at all: the title is built from structured
+ *    fields only (rule, kind, currency, first posted date) and the evidence file reference.
+ * `known` is the tool's dictionary (src/dictionary.js KNOWN); the caller may pass it, tests pass their own.
  */
-export function titleText(finding, rank, max = 300) {
-  const title = String(finding?.title ?? '');
-  const sku = finding?.sku == null ? '' : String(finding.sku);
-  if (!sku) return dataText(title, max);
-  const shown = skuText(sku, rank);
-  if (shown === dataText(sku, 60) && shown === sku) return dataText(title, max); // a plain SKU prints as itself: nothing to replace
-  // Only whole-token occurrences count: the characters either side must not be letters or digits. A short
-  // SKU such as "A1" inside "A12" or "TV" inside "TVs" is not an occurrence.
-  const alnum = /[A-Za-z0-9]/;
-  const hits = [];
-  for (let i = title.indexOf(sku); i !== -1; i = title.indexOf(sku, i + 1)) {
-    const before = i === 0 ? '' : title[i - 1]; const after = title[i + sku.length] ?? '';
-    if (!alnum.test(before) && !alnum.test(after)) hits.push(i);
+export function titleText(finding, rank, max = 300, known = {}) {
+  const f = finding ?? {};
+  let title = String(f.title ?? '');
+  const safe = (v) => PLAIN_TOKEN.test(v) || Object.prototype.hasOwnProperty.call(known, v);
+  const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
+  const once = (hay, needle) => {
+    const hits = []; let anywhere = 0;
+    for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + 1)) {
+      anywhere++;
+      const before = i === 0 ? '' : hay[i - 1]; const after = hay[i + needle.length] ?? '';
+      if ((before === '' || TOKEN_EDGE.test(before)) && (after === '' || TOKEN_EDGE.test(after))) hits.push(i);
+    }
+    return hits.length === 1 && anywhere === 1 ? hits[0] : -1;
+  };
+  const fields = [['sku', f.sku], ['fee description', f.feeLine], ['description', f.desc ?? f.description]];
+  for (const [label, raw] of fields) {
+    const v = raw == null ? '' : String(raw);
+    if (!v || safe(v)) continue;
+    const at = once(title, v);
+    if (at < 0) return generic();
+    title = title.slice(0, at) + `[${label} with unusual characters, see evidence-${rank}.csv]` + title.slice(at + v.length);
   }
-  const anywhere = title.split(sku).length - 1;
-  // Exactly one whole-token occurrence and no other trace of the SKU text: replace it. Anything else (not found,
-  // found twice, or also inside another word) is never half-substituted: the generic title is used.
-  if (hits.length === 1 && anywhere === 1) return dataText(title.slice(0, hits[0]) + shown + title.slice(hits[0] + sku.length), max);
-  return dataText(`${finding?.rule ?? 'Finding'} finding on a SKU with unusual characters (see evidence-${rank}.csv)`, max);
+  // Text the engine quotes in a title (D7, D8 descriptions) and an order id before the first colon (D8).
+  const quoted = [...title.matchAll(/"([^"]*)"/g)];
+  for (const m of quoted.reverse()) {
+    if (safe(m[1])) continue;
+    title = title.slice(0, m.index) + `"[description with unusual characters, see evidence-${rank}.csv]"` + title.slice(m.index + m[0].length);
+  }
+  if (f.rule === 'D7') { // "(<transaction type>)" is file text too
+    for (const m of [...title.matchAll(/\(([^()]*)\)/g)].reverse()) {
+      if (safe(m[1]) || /^line\(s\)$/.test(m[1])) continue;
+      title = title.slice(0, m.index) + `([type with unusual characters, see evidence-${rank}.csv])` + title.slice(m.index + m[0].length);
+    }
+  }
+  if (f.rule === 'D8') {
+    const c = title.indexOf(': ');
+    const id = c > 0 ? title.slice(0, c) : '';
+    if (id && !safe(id)) title = `[order id with unusual characters, see evidence-${rank}.csv]` + title.slice(c);
+  }
+  return dataText(title, max);
 }
