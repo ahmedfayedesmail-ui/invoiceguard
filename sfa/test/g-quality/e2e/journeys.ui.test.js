@@ -50,9 +50,9 @@ test('J1 happy path: one fee step is shown with money, formula, row references, 
 test('J2 held journey: a cut-off file puts the warning first, shows no confirmed claimable figure and says why, and downloads carry the warning', to, async () => {
   const b = scenario('s16-download-cut-off'); const { page } = await open();
   await upload(page, SEL.settle, b.input.settlements); await page.click(SEL.run); await page.waitForSelector(SEL.dq, { timeout: 30000 });
-  const dq = await textOf(page, SEL.dq); assert.match(dq, /Read this first/); assert.match(dq, /do NOT add up/);
+  const dq = await textOf(page, SEL.dq); assert.match(dq, /Read this first/); assert.match(dq, /does? NOT add up/);
   const first = await page.$eval(SEL.out, (e) => e.firstElementChild?.id ?? e.firstElementChild?.textContent?.slice(0, 40)); assert.ok(/dq|Read this first/.test(first), `the warning must be the first block, got "${first}"`);
-  const t = await textOf(page, SEL.out); assert.ok(!/\bnot reliable\b/.test(t) || /do NOT add up/.test(t));
+  const t = await textOf(page, SEL.out); assert.ok(!/\bnot reliable\b/.test(t) || /does? NOT add up/.test(t));
   // S-8 removed window.__report on purpose, so the held state is asserted where the seller sees it. The decided rule (B8) is that a held case's money
   // stays in the claimable total and is broken out in parallel: ready plus blocked equals claimable, with the blocked part named. So the page may show
   // a figure, but it must say how much of it is blocked - presenting it as ready money is the failure this journey exists to catch.

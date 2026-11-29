@@ -15,7 +15,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 // [name, file, from, to]  from must occur exactly once in file.
 export let M = [
   ["X01 totals add non-claimable findings", "src/gate/apply.js", "if (f.claimState === 'claimable' && f.money) bump(", "if (f.money) bump("],
-  ["X02 totals mix currencies into one key", "src/gate/apply.js", "bump(f.currency, f.submitState === 'ready'", "bump('EUR', f.submitState === 'ready'"],
+  ["X02 totals mix currencies into one key", "src/gate/apply.js", "bump(f.currency, 'claim', toMinor(", "bump('EUR', 'claim', toMinor("],
   ["X03 D3 dimension finding becomes claimable", "src/engine/rules/d3-dimensions.js", "proposal: 'review', linkedFees:", "proposal: 'claim', linkedFees:"],
   ["X04 D7 listing becomes claimable", "src/engine/rules/d7-unclassified.js", "proposal: 'listing' });", "proposal: 'claim' });"],
   ["X05 D8 listing becomes claimable", "src/engine/rules/d8-duplicates.js", "proposal: 'listing' });", "proposal: 'claim' });"],
@@ -28,7 +28,6 @@ export let M = [
   ["X12 minimum base of 3 lowered to 1", "src/engine/shared.js", "minBase: 3,", "minBase: 1,"],
   ["X13 low-baseline guard ratio set to 0", "src/engine/shared.js", "baselineMinRatioPct: 10,", "baselineMinRatioPct: 0,"],
   ["X14 global step needs only 1 SKU", "src/engine/shared.js", "globalMinSkus: 3,", "globalMinSkus: 1,"],
-  ["X15 days-left may go negative", "src/gate/apply.js", "daysLeft: Math.max(0, Math.floor(Number(input.claimWindow.days) - age))", "daysLeft: Math.floor(Number(input.claimWindow.days) - age)"],
   ["X16 report line numbers skip the header line", "src/ingest/settlement.js", "line: rec.line, settlementId", "line: rec.line + 1, settlementId"],
   ["X17 money rounded down to whole units", "src/engine/shared.js", "const r2 = (x) => Math.round(x * 100) / 100,", "const r2 = (x) => Math.round(x) ,"],
   ["X18 unverified files stay claimable in totals only", "src/gate/apply.js", "f.unverified = true; f.claimable = false;", "f.unverified = true;"],
@@ -40,6 +39,7 @@ export let M = [
   ["X24 control and bidi characters kept in exports", "src/report/text.js", "const clean = (s, max = 200) => String(s ?? '').replace(CTRL, '')", "const clean = (s, max = 200) => String(s ?? '')"],
   ["X25 duplicate upload guard never fires", "src/engine/derive/load.js", "if (hit / small.size >= 0.5) overlap.push(", "if (hit / small.size > 1) overlap.push("],
   ["X26 a failed parse of one file is silently ignored in health", "src/engine/derive/load.js", "if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message });", "if (!r.ok) {"],
+  ["X31 a day count reaches the seller in the next step (replaces X15)", "src/report/next-step.js", "The window you entered ends on ${d.date}. ${d.basis", "The window you entered ends on ${d.date} (31 days left). ${d.basis"],
   ["X27 D4 preview tolerance of 10 cents raised to 5 euros", "src/engine/shared.js", "previewTolAbs: 0.10,", "previewTolAbs: 5,"],
   ["X28 unreadable amounts counted as 0 instead of skipped", "src/ingest/settlement.js", "stats.badAmount++", "stats.badAmount += 0"],
   ["X29 CSV formula guard lets \"+\" through", "src/report/text.js", "if (/^[\\s]*[=+\\-@]/.test(s)) s = \"'\" + s;", "if (/^[\\s]*[=\\-@]/.test(s)) s = \"'\" + s;"],
