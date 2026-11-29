@@ -32,6 +32,8 @@ function decide(f) {
   if (f.rule === 'D7' && f.listingKind === 'known_line_not_checkable') base = ['LISTING_ONLY', 'This is a fee line type we know, but the line does not carry what the fee checks need (a SKU, a quantity or a date). It is listed with its amount and was not checked.'];
   else if (f.rule === 'D7' && f.listingKind === 'known_not_audited') base = ['LISTING_ONLY', 'This is a line type we know. No check in this version covers it, so it was listed with its amount and not audited.'];
   else if (f.rule === 'D7') base = ['LISTING_ONLY', 'This description is not one of the line types we know. That is a gap in our list. It is listed with its amount so you can look at it.'];
+  // A surcharge figure rests on a rate the seller typed. The file shows the surcharge line and the base fee lines, not the rate, so the figure is an estimate and never claimable.
+  if (f.rule === 'D6' && f.rateSource != null && state === 'claimable') { state = 'estimate_only'; base = ['ESTIMATE_ONLY', 'The figure uses a rate entered by the seller, not verified. The file shows the surcharge lines and the base fee lines, not the rate.']; }
   if (base) reasons.push({ code: base[0], text: base[1] });
   // Holds proposed by derive stages (e.g. a scheduled fee change whose scope the file cannot show): never claimable, and the stage's own reason replaces the rule's generic one.
   if (f.holds?.length) { if (state === 'claimable' || state === 'needs_review') state = 'needs_review'; reasons.length = 0; for (const h of f.holds) reasons.push({ code: 'NEEDS_REVIEW', text: String(h.text) }); }
