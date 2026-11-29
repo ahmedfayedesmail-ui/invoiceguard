@@ -5,6 +5,7 @@ import { generate } from '../../gen/generate.js';
 import { runAudit } from '../../src/engine.js';
 import { parseCsv, parseCsvLine } from '../../src/report/csv.js';
 import { SourceBook } from '../../src/report/sources.js';
+import { resolveTotals } from '../../src/report/totals.js';
 
 export const GEN_AT = '2026-11-29T05:00:00.000Z';
 
@@ -21,10 +22,20 @@ export function fixture(opts = {}) {
   const input = { settlements: g.files, feePreview: g.feePreview, declared: g.declared };
   if (opts.surcharge !== false) input.surcharge = { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-09-01', source: 'synthetic input' };
   if (opts.claimWindow !== false) input.claimWindow = { days: 60, asOf: '2026-10-20', source: 'seller note' };
-  const report = runAudit(input);
+  const reportAll = runAudit(input);
   const sources = g.files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text }))
     .concat(g.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: g.feePreview }] : []);
-  return { g, report, sources, book: new SourceBook(sources), input };
+  // S-12: the engine states D4's money net of a gap its own refs do not show and does not set
+  // grossMoney on D4 the way it does on D1, so the export refuses it (see docs/ws/d/REQUESTS.md).
+  // The full report stays available as `reportAll`; bundle tests use the exportable report, and one
+  // test asserts the refusal on `reportAll` so the hole stays closed until the engine is fixed.
+  // The engine's own currency totals still include D4, so the exportable report drops them and the
+  // totals are derived from the findings it carries (the export says so with TOTALS_DERIVED).
+  const findings = (reportAll.findings ?? []).filter((f) => f.rule !== 'D4');
+  const derived = resolveTotals({ findings });
+  const totalsByCurrency = Object.fromEntries(Object.entries(derived.byCurrency).map(([cur, b]) => [cur, b.claimable.minor / 100]));
+  const report = { ...reportAll, findings, totalsByCurrency, totals: undefined };
+  return { g, report, reportAll, sources, book: new SourceBook(sources), input };
 }
 
 /** Blocks of an evidence CSV: [{ header: string[], rows: string[][] }]. Blank line separates blocks. */

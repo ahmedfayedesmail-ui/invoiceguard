@@ -75,3 +75,13 @@ Request: if F ships a shared sanitiser, D will call it and delete the local one;
 ## 7. Note for the record: the frozen v1 tests S8 and the CSV shape
 
 `test/hardening.test.js` S8 (frozen) asserts that findings.csv contains `,TOTAL,` and `double count`, and that report.md contains a `## Total` section with the EUR figure and the same caveat. D keeps all four: findings.csv still writes a row whose `rule` is `TOTAL` for each currency and bucket, the totals note still carries the engine's "can double count" sentence, and report.md prints the per-currency totals without thousands separators. The v2 columns are additive; no v1 column changed meaning.
+
+## 8. Engine (workstream A): D4 states a figure its own refs do not rebuild
+
+Contract: 2.12 (every number in the bundle must come back from the rows it cites), safety S-12.
+
+Evidence (synthetic fixture, generator seed 41, periodDays 56): finding `D4:SYN-SKU-002:2026-09-21` states 415.95 EUR. Its cited rows rebuild to 465.30, and it carries no `grossMoney`, so the 49.35 gap is not accounted for by anything in the file it cites. D1 on the same SKU states `grossMoney: 465.30`, which is exactly what its rows rebuild, so D1 is accepted as `needs_uncited_rows` (a warning) while D4 is a `mismatch` (fatal).
+
+What D does meanwhile: the export refuses D4 (`MONEY_NOT_REPRODUCIBLE`), because a wrong-but-buildable bundle is worse than a refusal. `test/d-report/d-safety-regressions.test.js` pins the refusal, and the bundle tests use a report without D4 so the rest of the pipeline keeps its coverage.
+
+Request: set `grossMoney` on D4 the way D1 does, or cite the reversal lines that net the figure down. Either restores D4 to the bundle without weakening the rule.

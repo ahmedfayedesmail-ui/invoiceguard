@@ -24,15 +24,19 @@ function settlementRows(book, refs) {
  *  cited rows add up to. */
 function reversalsFor(book, rows) {
   const first = rows.find((r) => r.line?.ok && r.line.tabular);
-  if (!first) return 0;
+  if (!first) return { count: 0, minor: null };
   const h = first.line.header ?? [];
   const itemIdx = h.findIndex((x) => x === 'order-item-code');
   const typeIdx = h.findIndex((x) => x === 'transaction-type');
-  if (itemIdx < 0 || typeIdx < 0) return 0;
+  const amtIdx = h.findIndex((x) => x === 'amount');
+  if (itemIdx < 0 || typeIdx < 0) return { count: 0, minor: null };
   const items = new Set(rows.filter((r) => r.line?.ok && r.line.tabular).map((r) => r.line.cells[itemIdx]).filter(Boolean));
-  if (!items.size) return 0;
-  let n = 0;
-  const files = [...new Set(rows.map((r) => (r.ref.source === 'settlement' ? r.ref.file : -1)).filter((x) => x >= 0))];
+  if (!items.size) return { count: 0, minor: null };
+  let n = 0; let sum = 0; let readable = amtIdx >= 0;
+  // Reversal lines can sit in a file the finding does not cite, so scan every settlement file held.
+  const files = book
+    ? book.entries.filter((e) => e.source === 'settlement').map((e) => e.index)
+    : [...new Set(rows.map((r) => (r.ref.source === 'settlement' ? r.ref.file : -1)).filter((x) => x >= 0))];
   for (const f of files) {
     const src = book?.resolve('settlement', f);
     if (!src) continue;
@@ -40,10 +44,13 @@ function reversalsFor(book, rows) {
       if (i === 0) return;
       const cells = raw.split('\t');
       if (!/refund|reversal/i.test(cells[typeIdx] ?? '')) return;
-      if (items.has(cells[itemIdx])) n++;
+      if (!items.has(cells[itemIdx])) return;
+      n++;
+      const amt = amtIdx >= 0 ? numOrNull(cells[amtIdx]) : null;
+      if (amt == null) readable = false; else sum += amt;
     });
   }
-  return n;
+  return { count: n, minor: readable ? Math.round(sum * 100) : null };
 }
 
 export function reproduceFinding(finding, { book, refs } = {}) {
@@ -87,8 +94,14 @@ export function reproduceFinding(finding, { book, refs } = {}) {
         if (Math.abs(implied - baseline) <= 5e-5) return result('inputs_rounded', money, rec, { note: `The figure follows from the cited rows with the earlier level at ${implied}, which is ${baseline} rounded to the precision the finding states.` });
       }
       const rev = reversalsFor(book, rows);
-      if (finding.grossMoney != null && Math.abs(rec - finding.grossMoney) <= TOL) return result('needs_uncited_rows', money, rec, { missing: [`${rev} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}, and the finding states ${finding.grossMoney.toFixed(2)} before fee reversals. The reversal lines are not cited.` });
-      if (rev) return result('needs_uncited_rows', money, rec, { missing: [`${rev} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}; the difference is explained by ${rev} refund/reversal line(s) on the same order items, which the finding does not cite.` });
+      if (finding.grossMoney != null && Math.abs(rec - finding.grossMoney) <= TOL) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}, and the finding states ${finding.grossMoney.toFixed(2)} before fee reversals. The reversal lines are not cited.` });
+      // A reversal explains a gap only when the reversal lines add up to it. A gap no reversal covers
+      // is a mismatch, and a mismatch on a claimable finding is fatal (safety S-12).
+      if (rev.count) {
+        const gapMinor = Math.round((rec - money) * 100);
+        if (rev.minor != null && Math.abs(gapMinor - rev.minor) <= 1) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}; the difference of ${(gapMinor / 100).toFixed(2)} is exactly the ${rev.count} refund/reversal line(s) on the same order items, which the finding does not cite.` });
+        return result('mismatch', money, rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${money.toFixed(2)}. The ${rev.count} reversal line(s) on the same order items add to ${rev.minor == null ? 'an unreadable figure' : (rev.minor / 100).toFixed(2)}, which does not account for the gap.` });
+      }
       return result('mismatch', money, rec, { note: `The cited rows add up to ${rec.toFixed(2)} but the finding states ${money.toFixed(2)}, and nothing in the file explains the gap.` });
     }
     case 'D5': {
