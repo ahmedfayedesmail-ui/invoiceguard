@@ -2,7 +2,7 @@
 // a claim type, a checklist) exist if and only if that list says yes. A blank or unknown marketplace answers no.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VERIFIED_ROUTE_STORES, routeVerified } from '../../src/report/routes.js';
+import { VERIFIED_ROUTES, VERIFIED_ROUTE_STORES, routeVerified, hasVerifiedRoute, routeFor } from '../../src/report/routes.js';
 import { nextStep } from '../../src/report/next-step.js';
 import { claimChecklist } from '../../src/report/claim-checklist.js';
 
@@ -30,3 +30,15 @@ for (const m of MARKETS) {
     }
   });
 }
+
+test('every registry entry carries its provenance: a url on an Amazon domain, a quoted sentence, a check date', () => {
+  for (const [store, e] of Object.entries(VERIFIED_ROUTES)) {
+    assert.equal(e.store, store); assert.equal(e.verified, true);
+    assert.match(e.url, /^https:\/\/[a-z.-]*amazon\.[a-z.]+\//, `${store}: url`);
+    assert.ok(e.quote && e.quote.length > 20, `${store}: quote`);
+    assert.match(e.checkedOn, /^\d{4}-\d{2}-\d{2}$/, `${store}: checkedOn`);
+    assert.ok(e.path && Array.isArray(e.asksFor), `${store}: path and asksFor`);
+  }
+  assert.deepEqual([...VERIFIED_ROUTE_STORES], Object.keys(VERIFIED_ROUTES), 'the store list is derived from the object');
+  assert.equal(hasVerifiedRoute('NL'), false); assert.equal(routeFor('NL'), null); assert.equal(routeFor(' us ').store, 'US');
+});
