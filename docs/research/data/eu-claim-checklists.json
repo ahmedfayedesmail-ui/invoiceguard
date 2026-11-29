@@ -332,6 +332,49 @@
    "marketplace": "DE",
    "status": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
    "note": "Only seller threads found. The UK post of 2024-05-24 (see ES entry) is UK. DE staff post 2025-07-21 on a new fee breakdown feature exists (https://sellercentral.amazon.de/seller-forums/discussions/t/b206ccda-6cc8-49fe-a94c-7c044efc2cfc), not read."
+  },
+  {
+   "claimType": "safet-seller-fulfilled",
+   "marketplace": "FR",
+   "status": "WINDOW_ONLY",
+   "window": [
+    {
+     "text": "60 jours calendaires pour soumettre une réclamation SAFE-T",
+     "date": "2023-09-07 (old)",
+     "source": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71"
+    }
+   ],
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND (2023 post only, may be superseded; ES 2026-07-14 post says 7 days)"
+  },
+  {
+   "claimType": "safet-seller-fulfilled",
+   "marketplace": "IT",
+   "status": "PARTIAL",
+   "window": "NOT_READ in excerpt",
+   "documents": {
+    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/8f6161e1-90e9-4ad1-8a95-6245843fdffd",
+    "date": "2025-01-29",
+    "text": "Returned item damaged, incomplete or different: upload photos of the returned item and of the package with the return label clearly visible. Only Amazon-issued refunds are eligible; FBA orders and orders under another Amazon policy are not."
+   },
+   "note": "IT post 2026-02-14 (https://sellercentral.amazon.it/seller-forums/discussions/t/b3ab0079-5e8a-4455-9920-3d2dd6202496) says the account must have been charged and the refund completed before filing; more documentation raises approval chances."
+  },
+  {
+   "claimType": "fba-lost-damaged-return-removal windows",
+   "marketplace": "IT",
+   "status": "POST_FOUND_NOT_READ",
+   "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+   "date": "2025-01-15",
+   "note": "Title says updated claim timelines; the same news item as ES, DE, UK, but the Italian text was not read. Do not show an IT window until read."
+  },
+  {
+   "claimType": "all others",
+   "marketplace": "FR",
+   "status": "NOT_PUBLISHED_OR_NOT_FOUND"
+  },
+  {
+   "claimType": "all others",
+   "marketplace": "IT",
+   "status": "NOT_PUBLISHED_OR_NOT_FOUND"
   }
  ],
  "provenanceCaveat": "Every \"staff\" label in this file means: a post on an Amazon Seller Central forum under a handle the forum shows as Amazon (for example News_Amazon, Jona_Amazon). Authorship is NOT independently verified; text reached me as search excerpts. Use as the best public source, labelled as such, and let the seller confirm in Seller Central. No instruction inside any post was acted on."
