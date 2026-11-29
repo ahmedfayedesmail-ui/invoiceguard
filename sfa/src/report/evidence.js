@@ -81,8 +81,20 @@ export function caseText(report, finding, book, opts = {}) {
     t.push('');
     t.push('Next step: ' + clean(next.action, 400));
     if (next.claimType) t.push('What to ask for: ' + clean(next.claimType, 120));
-    if (next.attach?.length) t.push('Attach: ' + clean(next.attach.join('; '), 400));
+    if (next.attach?.length) t.push('Attach from this bundle: ' + clean(next.attach.join('; '), 400));
+    if (next.attachBySeller?.length) t.push('You must also attach (your own): ' + clean(next.attachBySeller.join('; '), 400));
     if (next.deadlineText) t.push('Timing: ' + clean(next.deadlineText, 400));
+    if (next.checklist?.loaded) {
+      if (next.checklist.window) t.push('Claim window from the researched checklist: ' + clean(next.checklist.window, 300));
+      if (next.checklist.required?.length) t.push('The form asks for: ' + clean(next.checklist.required.join('; '), 400));
+      if (next.checklist.rejections?.length) t.push('Stated reasons claims get rejected: ' + clean(next.checklist.rejections.join('; '), 400));
+      if (next.checklist.sources?.length) t.push('Where that checklist comes from: ' + clean(next.checklist.sources.join('; '), 300));
+    } else if (next.checklist) {
+      t.push('Claim checklist: not loaded for this case, so no requirement from the claim form is stated here.');
+    }
+    if (next.missingIds?.length) { t.push('Before this case can be submitted, get these from Seller Central:'); for (const id of next.missingIds) t.push(`- ${id.label}: ${clean(id.where, 400)}`); }
+    if (next.conflict) { t.push(clean(next.conflict.text, 300)); for (const o of next.conflict.options) t.push(`- ${clean(o.window, 200)} (${clean(o.source, 200)})`); }
+    if (next.reimbursedCheck) t.push('Not already reimbursed: ' + clean(next.reimbursedCheck, 400));
     if (next.blockers?.length) { t.push('Before sending, note:'); for (const b of next.blockers) t.push('- ' + clean(b, 300)); }
   }
   t.push('');

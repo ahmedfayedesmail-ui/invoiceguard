@@ -2,6 +2,8 @@
 // `claimStateOf` is the one temporary bridge for reports produced before src/gate exists (Wave 1);
 // it is deleted when the gate lands. A report that declares schemaVersion >= 2 must carry
 // claimState itself, and is never guessed at.
+import { missingClaimIds, attachFor, windowConflict } from './claim-checklist.js';
+
 export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unreliable_file', 'unverified_file', 'listing_only'];
 export const STATE_TEXT = {
   claimable: 'arithmetic on rows of a file that is complete and adds up',
@@ -38,6 +40,13 @@ export function reasonCodesOf(finding) {
   if (f.unreliable) out.push({ code: 'FILE_MISMATCH', text: 'A file these rows come from does not add up to its own total.' });
   if (f.unverified) out.push({ code: 'NO_SUMMARY', text: 'A file these rows come from has no readable summary total.' });
   if (f.confidence === 'limited') out.push({ code: 'LOW_CONFIDENCE', text: 'Few rows support this pattern.' });
+  const state = claimStateOf(f);
+  if (state === 'claimable' || state === 'needs_review') {
+    const missing = missingClaimIds(f);
+    if (missing.length) out.push({ code: 'HELD_CLAIM_ID_MISSING', text: `The claim form needs the ${missing.map((m) => m.label).join(', ')}, which a settlement file does not contain. The case says where to get each one.` });
+    if (attachFor(f).length) out.push({ code: 'HELD_CLAIM_ATTACH', text: 'This case needs something you must supply yourself, listed under what to attach. The bundle is your own data; it does not show that Amazon made a mistake.' });
+    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'Two claim windows disagree for this case. Both are shown with their sources; this tool does not choose between them.' });
+  }
   return out;
 }
 export const reasonText = (reasons) => (reasons ?? []).map((r) => `${r.code}: ${r.text}`).join(' | ');

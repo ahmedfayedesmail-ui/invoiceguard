@@ -9,6 +9,7 @@ export { deriveTotals, resolveTotals, totalsForExport } from './totals.js';
 export { reproduceFinding } from './reproduce.js';
 export { preflight, ExportIntegrityError } from './integrity.js';
 export { nextStep } from './next-step.js';
+export { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, CLAIM_IDS } from './claim-checklist.js';
 export { findingsCsv } from './findings-csv.js';
 export { nextStepsCsv } from './next-steps-csv.js';
 export { reportMarkdown } from './report-md.js';

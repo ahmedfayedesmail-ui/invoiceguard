@@ -1,7 +1,15 @@
 // Export text primitives (workstream D). Text that came from the seller's files is data:
 // it is cleaned and never interpreted, and it never reaches a spreadsheet as a live formula.
-const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/g;
-const NUMERIC = /^[+-]?\d+(?:[.,]\d+)?$/;
+// Control characters and every invisible or directional code point that can hide a formula or
+// break a row: C0/C1 controls, line/paragraph separators, soft hyphen, combining grapheme joiner,
+// Arabic letter mark, Mongolian vowel separator, zero-width set, word joiners, bidi isolates,
+// Hangul filler and the variation selector. Stripped before anything else is decided.
+import { parseAmount } from '../parse.js';
+
+const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u0085\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\u3164\ufeff\ufe0f]/g;
+// A cell is a number when it has the shape the settlement parser accepts (parse.js parseAmount):
+// a decimal comma or dot, thousands groups, parentheses for negative, a trailing minus.
+const NUM_CHARS = /^[0-9\s\u00a0.,'\u2019()+-]+$/;
 
 export const clean = (s, max = 200) => String(s ?? '').replace(CTRL, '').replace(/[\r\n\t]+/g, ' ').slice(0, max);
 
@@ -15,10 +23,24 @@ export const clean = (s, max = 200) => String(s ?? '').replace(CTRL, '').replace
 export function csvCell(v) {
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
   const raw = String(v ?? '');
-  if (NUMERIC.test(raw.trim())) return raw.trim();
+  const quoted = (t) => (/[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t);
+  // A number keeps the bytes the file gave us, so the evidence matches the source line. A value
+  // that contains a comma is always quoted, or a decimal comma would split the row into two cells.
+  if (looksLikeAmount(raw)) return quoted(raw.trim());
   let s = clean(v, 1000);
-  if (/^[=+\-@]/.test(s) || /^[\s]*[=+\-@]/.test(s)) s = "'" + s;
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  // clean() has already removed every invisible character, so an invisibly prefixed formula is
+  // caught here rather than reaching a spreadsheet as a live one.
+  if (/^[\s]*[=+\-@]/.test(s)) s = "'" + s;
+  return quoted(s);
+}
+
+/** True for the amount shapes parseAmount accepts, in either decimal convention. */
+export function looksLikeAmount(raw) {
+  const t = String(raw ?? '').trim();
+  if (!t || !NUM_CHARS.test(t) || !/\d/.test(t)) return false;
+  const a = parseAmount(t, 'dot');
+  const b = parseAmount(t, 'comma');
+  return (a != null && Number.isFinite(a)) || (b != null && Number.isFinite(b));
 }
 export const csvRow = (cells) => cells.map(csvCell).join(',');
 export const csvBlock = (rows) => rows.map(csvRow).join('\n');

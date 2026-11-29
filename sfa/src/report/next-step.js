@@ -3,6 +3,7 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf } from './state.js';
+import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -69,6 +70,8 @@ export function nextStep(finding, ctx = {}) {
   for (const name of ctx.fileNames ?? []) if (!attach.some((a) => a.includes(name))) attach.push(name);
   if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
+  // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
+  for (const item of attachFor(finding)) if (!attach.includes(item)) attach.push(item);
 
   const d = finding.deadline;
   let deadline = null;
@@ -89,6 +92,14 @@ export function nextStep(finding, ctx = {}) {
   for (const r of reasons) blockers.push(`${r.code}: ${r.text}`);
   if (finding.windowNote) blockers.push(finding.windowNote);
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
+  // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
+  // where to get it, rather than hand over a case that cannot be submitted.
+  const missingIds = missingClaimIds(finding);
+  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: the form needs the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
+  const checklist = claimChecklist(finding, { claimType: map?.claimType, checklists: ctx.checklists });
+  if (!checklist.loaded) blockers.push('HELD_CLAIM_CHECKLIST_MISSING: the researched claim checklist was not loaded, so no requirement from the claim form is stated for this case.');
+  const conflict = windowConflict(finding);
+  if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
 
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
@@ -113,6 +124,11 @@ export function nextStep(finding, ctx = {}) {
     paste,
     state,
     stateText: STATE_TEXT[state] ?? '',
+    checklist,
+    missingIds,
+    conflict,
+    attachBySeller: attachFor(finding),
+    reimbursedCheck: reimbursedCheck(),
     basis: [`rule ${finding.rule ?? 'unknown'}`, `claim state ${state}`, finding.deadline?.basis ? 'claim window entered by the seller' : 'no claim window in the data'],
   };
 }
