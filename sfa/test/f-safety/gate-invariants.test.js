@@ -82,7 +82,9 @@ for (const [label, files] of Object.entries(FULL)) {
     const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })).concat(gg.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: gg.feePreview }] : []));
     const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
     const csv = get('findings.csv'), md = get('report.md'), json = get('report.json');
-    report.findings.forEach((f, i) => { const ct = get(`case-text-${i + 1}.txt`);
+    const { idToken } = await import('../../src/report/text.js'); const { csvRows } = await import('./helpers.js');
+    const rows = csvRows(csv).slice(1); // the bundle ranks findings its own way: find each finding's rank from findings.csv, never from array order
+    report.findings.forEach((f) => { const row = rows.find((r) => r[1] === idToken(f.id, Number(r[0]))); assert.ok(row, f.id + ': not in findings.csv'); const ct = get(`case-text-${Number(row[0])}.txt`);
       for (const r of f.reasons) { for (const [where, text] of [['findings.csv', csv], ['case text', ct], ['report.json', json]]) assert.ok(text.includes(r.code), `${f.id}: reason ${r.code} missing from ${where}`);
         // report.md is prose for the seller: the code or the gate's own text must be there, and the finding's state name must be
         assert.ok(md.includes(r.code) || md.includes(r.text) || md.includes(f.claimState), `${f.id}: reason ${r.code} is not conveyed in report.md`); } });
@@ -92,8 +94,10 @@ for (const [label, files] of Object.entries(FULL)) {
     for (const f of report.findings) { assert.ok(Array.isArray(f.reasons), f.id + ': no reasons array');
       if (f.claimState !== 'claimable') assert.ok(f.reasons.length > 0, `${f.id} is ${f.claimState} and the seller is told nothing`);
       for (const r of f.reasons) { assert.ok(CLOSED.has(r.code), 'code outside the closed set: ' + r.code); assert.ok(typeof r.text === 'string' && r.text.length > 20, r.code + ' has no text'); seen.add(r.code); }
-      if (f.claimState === 'claimable') { assert.equal(f.submitState === 'ready' || f.submitState === 'blocked', true, f.id); if (f.submitState === 'blocked') assert.ok(f.submitBlockers.length > 0, f.id + ': blocked with no blocker'); }
-      else assert.equal(f.submitState, 'blocked', f.id + ': a non-claimable finding is not blocked'); }
+      // One spelling of claimability: a boolean that always agrees with claimState, and no second field that could disagree with it.
+      assert.equal(typeof f.claimable, 'boolean', f.id + ': claimable is not a boolean'); assert.equal(f.claimable, f.claimState === 'claimable', f.id + ': claimable and claimState disagree');
+      assert.ok(!('submitState' in f) && !('submitBlockers' in f), f.id + ': a second spelling of claimability is back');
+      if (f.claimable) assert.ok(Number.isFinite(f.money) && f.money > 0, f.id + ': claimable without a positive amount'); else assert.ok(!(typeof f.money === 'number' && f.money > 0 && f.claimState === 'estimate_only'), f.id + ': an estimate carries money'); }
     assert.ok(seen.size >= 1);
   });
 }

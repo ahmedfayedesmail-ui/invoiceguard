@@ -1,7 +1,8 @@
 // S1: nothing in the shipped web source can reach the network, store data, or run telemetry. Static scan plus CSP checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { read, shippedFiles, stripJsComments } from './helpers.js';
+import { existsSync } from 'node:fs';
+import { read, shippedFiles, stripJsComments, ROOT } from './helpers.js';
 
 // Every network or persistence primitive a page can use. A match in shipped code fails the test.
 export const FORBIDDEN = [
@@ -17,7 +18,23 @@ export const FORBIDDEN = [
 ];
 // Citation strings: these data files carry source URLs as plain text for the methodology page. They are never fetched.
 // The allow-list is by exact path and lifts ONLY the 'remote URL in code' rule; fetch, XHR, beacon, WebSocket, imports and every other rule still apply to these files. A new file with a URL fails until it is added here on purpose.
-export const URL_TEXT_ALLOWED = new Set(['src/data/report-schemas.js', 'src/ingest/value-sets.js', 'src/report/claim-data.js', 'src/report/claim-checklist.js']);
+// ONE PLACE for every exception to the "no URL in shipping code" rule (S1.2). Adding a data file with source URLs means adding a row here, on purpose, with a reason.
+// kind 'data-only': the file is nothing but `export const NAME = <JSON literal>;` (proved by S1.1e, which fails if any code appears). Use this for every new data file.
+// kind 'citation-text': older files exempted by path only; code is not excluded in them, only the URL-text rule lifts. Upgrade to data-only when the file allows it.
+// kind 'exact-literal': one token in one file (S1.1f proves nothing else in that file, or in any other file, is exempt).
+// Every kind lifts ONLY 'remote URL in code'. fetch, XHR, beacon, WebSocket, imports and every other rule still apply.
+export const URL_EXEMPTIONS = [
+  { path: 'src/report/eu-data.js', kind: 'data-only', reason: 'citations for EU rule data (forum posts, help pages), never requested', proof: 'S1.1e' },
+  { path: 'src/data/claim-windows-data.js', kind: 'data-only', reason: 'claim-window rules with their source citations (GENERATED, one export const); read in full by F on feat/sfa-v2-deadlines @1aba3c6', proof: 'S1.1e' },
+  { path: 'src/data/fee-calendar-data.js', kind: 'data-only', reason: 'fee-change calendar with source citations (GENERATED, one export const); read in full by F on feat/sfa-v2-deadlines @1aba3c6', proof: 'S1.1e' },
+  { path: 'src/report/claim-form.js', kind: 'citation-text', reason: 'US/ES/DE claim-form pack: source URLs as plain strings. Read in full by F (9:41): only `export const` strings, arrays and objects, one alias (EU_FORM_RULES = FORM_RULES), no call, import or request; the one "fetch" in it is a comment word. Not JSON (single-quoted JS strings), so it cannot be data-only; every other S1.2 rule still applies and passes.', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/data/report-schemas.js', kind: 'citation-text', reason: 'schema source notes for the methodology page', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/ingest/value-sets.js', kind: 'citation-text', reason: 'value-set source notes', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/report/claim-data.js', kind: 'citation-text', reason: 'claim source citations', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/report/claim-checklist.js', kind: 'citation-text', reason: 'checklist source citations', proof: 'S1.2 (every other rule still applies)' },
+  { path: 'src/runtime/client.js', kind: 'exact-literal', literal: "'http://page.invalid/'", reason: 'default base to resolve the worker URL in the guard that refuses cross-origin; .invalid cannot resolve (RFC 2606); never requested', proof: 'S1.1f' },
+];
+export const URL_TEXT_ALLOWED = new Set(URL_EXEMPTIONS.filter((e) => e.kind !== 'exact-literal').map((e) => e.path));
 // THE DOWNLOAD RULE (shared with workstream E, exact): the only permitted assignment to href is  a.href = <blobUrl>  where
 //   (1) a was created in the same file by  a = document.createElement('a')  and also gets  a.download = ...  (or setAttribute('download', ...)), and
 //   (2) <blobUrl> is  URL.createObjectURL(...)  written inline, or an identifier that the same file initialises with  URL.createObjectURL(...).
@@ -78,7 +95,11 @@ export function postMessageHits(name, src) {
   }
   return hits;
 }
-export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => k !== 'postMessage' && !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(postMessageHits(name, src).map((h) => `${name}: ${h}`), hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
+// VOID IF: client.js ever uses this base for an actual request, rather than only to resolve the worker URL inside a guard that refuses cross-origin. Then this exemption is wrong and S1.1f must fail.
+// One exact, reviewed literal: the default BASE for resolving the worker URL in the same-origin guard (never requested; .invalid cannot resolve, RFC 2606). Only that exact token, only in that file.
+export const EXACT_URL_LITERAL = Object.fromEntries(URL_EXEMPTIONS.filter((e) => e.kind === 'exact-literal').map((e) => [e.path, e.literal]));
+export const scan = (name, src0) => { const lit = EXACT_URL_LITERAL[name]; const src = lit ? src0.split(lit).join("'LITERAL'") : src0; return scan0(name, src); };
+const scan0 = (name, src) => FORBIDDEN.filter(([k, re]) => k !== 'postMessage' && !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(postMessageHits(name, src).map((h) => `${name}: ${h}`), hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
 
 test('S1.1 scanner self-check: each forbidden primitive is detected in a sample (so the scan cannot silently go blind)', () => {
   const samples = { fetch: "fetch('x')", XMLHttpRequest: 'new XMLHttpRequest()', sendBeacon: 'navigator.sendBeacon(u)', WebSocket: "new WebSocket('wss://x')", EventSource: 'new EventSource(u)', Worker: "new Worker('w.js')", importScripts: 'importScripts(u)', 'dynamic import': "import('x')", 'remote import': "import x from 'https://cdn/x.js'", eval: 'eval(s)', localStorage: 'localStorage.x', indexedDB: 'indexedDB.open(1)', cookie: 'document.cookie', 'window.open': "window.open('u')", 'location write': "location.href = 'u'", innerHTML: 'e.innerHTML = s', 'telemetry names': 'gtag("x")', 'remote URL in code': "const u = 'https://x.invalid'", serviceWorker: 'navigator.serviceWorker.register', postMessage: 'w.postMessage(1)' };
@@ -157,4 +178,53 @@ test('S1.4 CSP on both pages: default-src none, connect-src none, no remote orig
   }
   assert.deepEqual(CSP('web/index.html')['script-src'], ["'self'"]);
   assert.equal(CSP('web/methodology.html')['script-src'], undefined, 'methodology page runs no script');
+});
+
+test('S1.1e every URL-allow-listed file is data only: each statement is `export const NAME = <JSON literal>;` (so a URL in it can be a citation and never code)', () => {
+  for (const rel of URL_EXEMPTIONS.filter((e) => e.kind === 'data-only').map((e) => e.path)) { if (!existsSync(ROOT + rel)) continue; const src = read(rel).replace(/^\/\/[^\n]*\n/gm, '');
+    assert.equal(src.split(/^export const /m)[0].trim(), '', rel + ': code before the first export'); const parts = src.split(/^export const /m).slice(1); assert.ok(parts.length >= 1, rel);
+    for (const p of parts) { const m = p.match(/^([A-Z_0-9]+) = ([\s\S]*?);\s*$/); assert.ok(m, rel + ': a statement is not export const NAME = literal;'); assert.doesNotThrow(() => JSON.parse(m[2]), rel + ': ' + m[1] + ' is not a JSON literal'); } }
+});
+
+test('S1.1f the exact-literal exemption in src/runtime/client.js covers only that token: any other URL, or the same host with a different path, still fails', () => {
+  const ok = "const b = 'http://page.invalid/';";
+  assert.deepEqual(scan('src/runtime/client.js', ok).filter((x) => /remote URL/.test(x)), []);
+  for (const bad of ["const b = 'http://page.invalid/x';", "const b = 'https://page.invalid/';", "const b = 'http://example.test/';", ok + " const c = 'https://evil.test/';"]) assert.ok(scan('src/runtime/client.js', bad).some((x) => /remote URL/.test(x)), bad);
+  assert.ok(scan('src/other.js', ok).some((x) => /remote URL/.test(x)), 'the exemption must not apply to other files');
+});
+
+test('S1.1g the exemption registry is complete: every path in it is unique and has a reason and a proof, and no file outside it is exempt', () => {
+  const paths = URL_EXEMPTIONS.map((e) => e.path); assert.equal(new Set(paths).size, paths.length, 'duplicate row');
+  for (const e of URL_EXEMPTIONS) { assert.ok(e.reason && e.proof && ['data-only', 'citation-text', 'exact-literal'].includes(e.kind), e.path); }
+  assert.deepEqual([...URL_TEXT_ALLOWED].sort(), URL_EXEMPTIONS.filter((e) => e.kind !== 'exact-literal').map((e) => e.path).sort());
+});
+
+// S1.1h: allow-list by FIELD NAME and structure, not by URL pattern. In a data-only file a URL may sit only in a citation field (source, sources, sourceUrls) or inside a prose field (policy, route, closedStatus, note, reportFields) where it is part of a sentence.
+// A URL under any other key, a bare URL in a prose field, and any key named like something a program would open or fetch (url, href, src, uri, link, endpoint, action, api*, fetch*, download*, ping, poster) all fail.
+// What would make this wrong: a program that reads a citation field and opens it. S1.2 bans every network primitive in shipped code, so there is no such reader today; this test plus S1.2 together are the distinction between "a string in a field nobody fetches" and "a string something might fetch".
+export const CITATION_KEYS = new Set(['source', 'sources', 'sourceUrls']);
+export const PROSE_KEYS = new Set(['policy', 'route', 'closedStatus', 'note', 'reportFields']);
+const FETCHABLE_KEY = /^(url|urls|href|src|srcset|uri|link|links|endpoint|endpoints|action|api\w*|fetch\w*|download\w*|ping|poster)$/i;
+const URL_IN_TEXT = /\b(?:https?:\/\/|www\.)\S+/i;
+export function urlFieldProblems(value, where = '') {
+  const out = [];
+  (function walk(o, key, path) {
+    if (typeof o === 'string') {
+      if (!URL_IN_TEXT.test(o)) return;
+      if (CITATION_KEYS.has(key)) return;
+      if (PROSE_KEYS.has(key)) { if (/^\s*(?:https?:\/\/|www\.)\S+\s*$/i.test(o)) out.push(`${where}${path}: a bare URL in prose field "${key}"`); return; }
+      out.push(`${where}${path}: URL under field "${key}"`);
+    } else if (Array.isArray(o)) o.forEach((x, i) => walk(x, key, `${path}[${i}]`));
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (FETCHABLE_KEY.test(k)) out.push(`${where}${path}.${k}: a key named like something to fetch or open`); walk(v, k, `${path}.${k}`); }
+  })(value, '(root)', '');
+  return out;
+}
+test('S1.1h in every data-only file a URL sits only in a citation field or inside a prose sentence, and no key is named like an endpoint', () => {
+  for (const rel of URL_EXEMPTIONS.filter((e) => e.kind === 'data-only').map((e) => e.path)) { if (!existsSync(ROOT + rel)) continue;
+    const src = read(rel).replace(/^\/\/[^\n]*\n/gm, '');
+    for (const part of src.split(/^export const /m).slice(1)) { const m = part.match(/^([A-Z_0-9]+) = ([\s\S]*?);\s*$/); assert.ok(m, rel); assert.deepEqual(urlFieldProblems(JSON.parse(m[2]), rel + ' ' + m[1]), []); } }
+});
+test('S1.1i the field rule can see what it guards: a URL under an endpoint-like or unknown field, a bare URL in prose, and an endpoint-named key all fail; citations and sentences pass', () => {
+  assert.deepEqual(urlFieldProblems({ source: 'https://a.test/x', sources: ['https://a.test/y'], sourceUrls: ['https://a.test/z'], note: 'See https://a.test/n for the rule.' }), []);
+  for (const bad of [{ endpoint: 'https://a.test/x' }, { url: 'https://a.test/x' }, { href: 'x' }, { data: { link: 'https://a.test/x' } }, { title: 'https://a.test/x' }, { note: 'https://a.test/x' }, { items: [{ api: 1 }] }, { rate: 'www.a.test' }]) assert.ok(urlFieldProblems(bad).length > 0, JSON.stringify(bad));
 });
