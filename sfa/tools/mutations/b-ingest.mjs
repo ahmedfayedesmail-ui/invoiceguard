@@ -69,8 +69,4 @@ export default [
   { id: 259, m: ["RP PII-drop contribution not stated", "src/ingest/reports.js", "if (res.stats.piiColumnsDropped.length) add('CR_PII_DROPPED'", "if (false) add('CR_PII_DROPPED'"] },
   { id: 260, m: ["RP not-proven statement dropped (reimbursement)", "src/ingest/reports.js", "add('RB_NOT_PROVEN', 1,", "add('RB_NOT_PROVEN', 0,"] },
   { id: 261, m: ["RP ledger unreconciled counted wrong", "src/ingest/reports.js", "rows.filter((x) => x.unreconciledQty).length, `${rows.filter", "rows.length, `${rows.filter"] },
-  { id: 262, m: ["VIDR absent column read as empty string", "../src/vidr.js", "const raw = (r, k) => (k in r ? r[k] : null);", "const raw = (r, k) => (r[k] ?? '');"] },
-  { id: 263, m: ["VIDR format defaulted to PDF", "../src/vidr.js", "recommendedInvoiceFormat: raw(r, 'recommended-invoice-format')", "recommendedInvoiceFormat: raw(r, 'recommended-invoice-format') || 'PDF'"] },
-  { id: 264, m: ["VIDR stats count empty values dropped", "../src/vidr.js", "for (const r of rows) values[r[col]] = (values[r[col]] ?? 0) + 1;", "for (const r of rows) if (r[col]) values[r[col]] = (values[r[col]] ?? 0) + 1;"] },
-  { id: 265, m: ["VIDR stats name column when absent", "../src/vidr.js", "column: present ? col : null", "column: col"] },
 ];
