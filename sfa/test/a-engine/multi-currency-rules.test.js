@@ -21,6 +21,7 @@ test('D6: the same SKU surcharged in two currencies gives one finding per curren
   assert.equal(d6.length, 2, JSON.stringify(r.health.rulesNotRun) + JSON.stringify(d6.map((f) => f.id)));
   assert.deepEqual(d6.map((f) => f.currency).sort(), ['EUR', 'GBP']);
   const [a, b] = d6; assert.equal(a.money, b.money); assert.equal(a.orders, 5); assert.notEqual(a.id, b.id);
+  for (const f of d6) { assert.equal(f.basisRows.length, 5); assert.equal(f.basisRowsTotal, 5); assert.ok(f.basisRows.every((x) => typeof x.line === 'number' && typeof x.file === 'number' && x.amount < 0)); }
 });
 test('D8: identical lines in two currencies are counted per currency, never together', () => {
   const mk = (cur, m, sid, n0) => { const o = order(n0, 5, 'DUP', 3.0, 1); return tsv([...o, o[1]], { sid, cur, mk: m }); };
