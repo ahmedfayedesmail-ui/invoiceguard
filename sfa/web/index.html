@@ -61,7 +61,7 @@ details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-hei
 .plan{list-style:none;padding:0;margin:0}.plan li{display:grid;grid-template-columns:2rem 1fr;gap:var(--s2);padding:var(--s2) 0;border-top:1px solid #e3e8ee}.plan li:first-child{border-top:0}.plan .ic{font-weight:700}.plan .yes .ic{color:var(--ok)}.plan .no .ic{color:var(--mut)}.plan .why{font-size:var(--t-sm);color:var(--mut)}
 .runbar{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin:var(--s4) 0}
 /* results */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:var(--s3);margin:var(--s3) 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:var(--s3);margin:var(--s3) 0}
 .tile{border:2px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);background:#fff}.tile .n{font-size:var(--t-sm);font-weight:700}.tile .big{font-size:var(--t-xl);font-weight:700;margin:var(--s1) 0;overflow-wrap:anywhere}.tile p{font-size:var(--t-sm);color:var(--mut);margin:0}
 .t-confirmed{border-color:var(--ok);border-left-width:8px}.t-needs_review{border-color:var(--dec);border-left-width:8px;border-style:solid}.t-estimate{border-color:#b36b00;border-style:dashed;border-left:8px solid #b36b00}.t-listing{border-color:#5b6b7d;border-style:dotted;border-left:8px solid #5b6b7d}.t-held{border-color:var(--bad);border-left-width:8px;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fdf3f2 10px,#fdf3f2 20px)}
 .money{font-weight:700;font-size:var(--t-xl)}.money.estimate::before{content:"about ";font-weight:500;font-size:var(--t-md)}.money.held{text-decoration:line-through;color:#5a2a26}
@@ -79,7 +79,7 @@ details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-hei
 .err{color:var(--bad)}
 .prog ol{list-style:none;padding:0}.prog li{padding:var(--s1) 0;color:var(--mut)}.prog li[aria-current=step]{color:var(--ink);font-weight:700}.prog li.done{color:var(--ok)}
 progress{width:100%;height:14px}
-.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:var(--s3)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:var(--s3)}
 footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}footer .in{padding-top:var(--s4);padding-bottom:var(--s5)}
 @media(max-width:720px){
   h1{font-size:var(--t-xl)}h2{font-size:var(--t-lg)}.steps,.slots,.grid{grid-template-columns:1fr}
@@ -89,6 +89,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* large text: nothing may be wider than the screen */body{overflow-wrap:anywhere}.tiles>*,.slots>*,.grid>*,.dl>*,.steps>*,.card,.tile,.file,.drop,.slot,.controls>*{min-width:0;max-width:100%}h1,h2,h3,h4,li,p,a,span,label,summary,.badge,.big,.n,td,th{overflow-wrap:anywhere}.badge{max-width:100%}input,select,button,textarea{max-width:100%}
 @media(forced-colors:active){.card,.tile,.file,.drop{border:2px solid CanvasText}.badge{border:1px solid CanvasText}button{border:2px solid ButtonText}}
 </style></head><body>
 <a class="skip" href="#main">Skip to the main content</a>

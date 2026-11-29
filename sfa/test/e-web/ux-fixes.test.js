@@ -78,3 +78,13 @@ test('UX-2 zero findings (live): the one sentence comes first, no tile, no alarm
     assert.ok(!/check that the SKUs/i.test(await page.$eval('#dq-clean', (e) => e.textContent).catch(() => '')), 'no grey SKU warning in the clean line');
   });
 });
+
+// ---- 3. large text must not scroll sideways -----------------------------------------------------------------------------------
+const overflow = (page) => page.evaluate(() => { const vw = document.documentElement.clientWidth; const bad = []; for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > vw + 1 && !e.closest('[hidden]') ) bad.push(`pos=${getComputedStyle(e).position} ${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.tagName === 'A' ? '[' + e.textContent.slice(0, 20) + ']' : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} right=${Math.round(r.right)}`); } return { scrollWidth: document.documentElement.scrollWidth, vw, bad: bad.slice(0, 8) }; });
+for (const [width, rootPx] of [[360, 32], [180, 32], [360, 16]]) test(`UX-3 no sideways scroll at ${width}px wide with a ${rootPx}px root font (landing, then results from a live run)`, { timeout: 120000, skip }, async () => {
+  await withPage({ width, rootPx }, async (page, { add, run }) => {
+    let o = await overflow(page); assert.ok(o.scrollWidth <= o.vw, 'landing: ' + JSON.stringify(o));
+    await add('rt.txt', redTeam()); o = await overflow(page); assert.ok(o.scrollWidth <= o.vw, 'files added: ' + JSON.stringify(o));
+    await run(); o = await overflow(page); assert.ok(o.scrollWidth <= o.vw, 'results: ' + JSON.stringify(o));
+  });
+});
