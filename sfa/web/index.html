@@ -29,9 +29,9 @@ header.top{background:#fff;border-bottom:1px solid var(--line)}header .in{displa
 .tile.t-blockedc{border:2px solid var(--bad);background:var(--bad-bg)}.b-warn{background:var(--warn-bg);color:var(--warn);border-color:#e6c477}.b-ok{background:var(--ok-bg);color:var(--ok);border-color:#9fd2b5}.b-bad{background:var(--bad-bg);color:var(--bad);border-color:#e6a8a3}.b-rev{background:var(--rev-bg);color:var(--rev);border-color:#b9c6d4}.b-dec{background:var(--dec-bg);color:var(--dec);border-color:#cbb9e6}
 code{background:#eaeef3;padding:1px 5px;border-radius:4px;font-size:.9em}
 button,.btn{font:inherit;min-height:44px;padding:var(--s2) var(--s4);border-radius:var(--r);border:2px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-button.alt,.btn.alt{background:#fff;color:var(--pri)}button.sm{min-height:36px;padding:2px var(--s3);font-size:var(--t-sm)}
+button.alt,.btn.alt{background:#fff;color:var(--pri)}button.sm{min-height:44px;padding:2px var(--s3);font-size:var(--t-sm)}
 button[aria-disabled=true]{background:#e2e7ee;border-color:#e2e7ee;color:#3d4a58;cursor:not-allowed}
-button.link{background:none;border:0;color:var(--pri);text-decoration:underline;min-height:36px;padding:0 var(--s1);font-weight:500}
+button.link{background:none;border:0;color:var(--pri);text-decoration:underline;min-height:44px;padding:0 var(--s1);font-weight:500}
 /* hero */
 .hero{padding:var(--s6) 0 var(--s3)}.hero-h{font-size:clamp(1.5rem,5vw,2.125rem);line-height:1.15;margin-top:0}.hero .lead{font-size:var(--t-lg);max-width:44rem}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);list-style:none;padding:0;margin:var(--s4) 0;counter-reset:s}
@@ -49,7 +49,7 @@ button.link{background:none;border:0;color:var(--pri);text-decoration:underline;
 .file{border:1px solid var(--line);border-left-width:6px;border-radius:var(--r);padding:var(--s3);margin:var(--s2) 0;background:#fff}.file.ok{border-left-color:var(--ok)}.file.warn{border-left-color:#b36b00}.file.bad{border-left-color:var(--bad)}.file.busy{border-left-color:var(--pri)}
 .file .nm{font-weight:600;overflow-wrap:anywhere}.file .meta{font-size:var(--t-sm);color:var(--mut)}.file ul{font-size:var(--t-sm);margin:var(--s1) 0}
 .file .row{display:flex;gap:var(--s3);justify-content:space-between;align-items:flex-start}
-details.how{margin-top:var(--s3)}details.how summary{cursor:pointer;color:var(--pri);font-weight:600;min-height:36px;display:flex;align-items:center}
+details.how{margin-top:var(--s3)}details.how summary{cursor:pointer;color:var(--pri);font-weight:600;min-height:44px;display:flex;align-items:center}
 /* inputs */
 label{display:block;font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 input[type=text],input[type=number],input[type=date]{font:inherit;min-height:44px;padding:var(--s2) var(--s3);border:1px solid #6b7a8a;border-radius:8px;width:100%;color:var(--ink);background:#fff}
@@ -61,7 +61,7 @@ details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-hei
 .plan{list-style:none;padding:0;margin:0}.plan li{display:grid;grid-template-columns:2rem 1fr;gap:var(--s2);padding:var(--s2) 0;border-top:1px solid #e3e8ee}.plan li:first-child{border-top:0}.plan .ic{font-weight:700}.plan .yes .ic{color:var(--ok)}.plan .no .ic{color:var(--mut)}.plan .why{font-size:var(--t-sm);color:var(--mut)}
 .runbar{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin:var(--s4) 0}
 /* results */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:var(--s3);margin:var(--s3) 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:var(--s3);margin:var(--s3) 0}
 .tile{border:2px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);background:#fff}.tile .n{font-size:var(--t-sm);font-weight:700}.tile .big{font-size:var(--t-xl);font-weight:700;margin:var(--s1) 0;overflow-wrap:anywhere}.tile p{font-size:var(--t-sm);color:var(--mut);margin:0}
 .t-confirmed{border-color:var(--ok);border-left-width:8px}.t-needs_review{border-color:var(--dec);border-left-width:8px;border-style:solid}.t-estimate{border-color:#b36b00;border-style:dashed;border-left:8px solid #b36b00}.t-listing{border-color:#5b6b7d;border-style:dotted;border-left:8px solid #5b6b7d}.t-held{border-color:var(--bad);border-left-width:8px;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fdf3f2 10px,#fdf3f2 20px)}
 .money{font-weight:700;font-size:var(--t-xl)}.money.estimate::before{content:"about ";font-weight:500;font-size:var(--t-md)}.money.held{text-decoration:line-through;color:#5a2a26}
@@ -79,7 +79,7 @@ details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-hei
 .err{color:var(--bad)}
 .prog ol{list-style:none;padding:0}.prog li{padding:var(--s1) 0;color:var(--mut)}.prog li[aria-current=step]{color:var(--ink);font-weight:700}.prog li.done{color:var(--ok)}
 progress{width:100%;height:14px}
-.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:var(--s3)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:var(--s3)}
 footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}footer .in{padding-top:var(--s4);padding-bottom:var(--s5)}
 @media(max-width:720px){
   h1{font-size:var(--t-xl)}h2{font-size:var(--t-lg)}.steps,.slots,.grid{grid-template-columns:1fr}
@@ -89,6 +89,9 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* tap targets: 44 px */summary,select,.skip,footer a{min-height:44px;box-sizing:border-box}select{padding:var(--s2) var(--s3);font:inherit}.skip,footer a{display:inline-flex;align-items:center}
+a[download],.dl a,a[href='methodology.html']{display:inline-flex;align-items:center;min-height:44px}
+/* large text: nothing may be wider than the screen */body{overflow-wrap:anywhere}.tiles>*,.slots>*,.grid>*,.dl>*,.steps>*,.card,.tile,.file,.drop,.slot,.controls>*{min-width:0;max-width:100%}h1,h2,h3,h4,li,p,a,span,label,summary,.badge,.big,.n,td,th{overflow-wrap:anywhere}.badge{max-width:100%}input,select,button,textarea{max-width:100%}
 @media(forced-colors:active){.card,.tile,.file,.drop{border:2px solid CanvasText}.badge{border:1px solid CanvasText}button{border:2px solid ButtonText}}
 </style></head><body>
 <a class="skip" href="#main">Skip to the main content</a>
@@ -155,8 +158,9 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 
 <section aria-labelledby="h-plan"><h2 id="h-plan">3. What will be checked</h2>
 <div class="card"><ul class="plan" id="plan" aria-live="polite"></ul></div>
-<div class="runbar"><button type="button" id="run" aria-disabled="true" aria-describedby="run-hint">Check my fees</button><span id="run-hint" class="small mut">Add a settlement report to begin.</span></div>
+
 </section>
+<div class="runbar"><button type="button" id="run" aria-disabled="true" aria-describedby="run-hint">Check my fees</button><span id="run-hint" class="small mut">Add a settlement report to begin.</span></div>
 
 <section id="results" aria-label="Results"><div id="out" tabindex="-1"></div></section>
 <p class="small mut">Results are evidence from your own file for your own case. They do not show that Amazon made an error and do not promise any refund.</p>

@@ -22,11 +22,13 @@ for (const withWindow of [false, true]) test(`empty filing buckets say only that
     await (await page.$('#settle')).uploadFile(p); await page.waitForSelector('#list-settle li'); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 30000 });
     if (withWindow) await page.evaluate(() => { const set = (id, v) => { const e = document.querySelector(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }; set('#w-days', '3650'); set('#w-asof', '2026-10-20'); set('#w-src', 'Amazon notice'); });
     await page.click('#run'); await page.waitForSelector('#results-title', { timeout: 60000 });
+    // Empty groups are collapsed into one neutral line and never drawn as tiles; a drawn tile always has findings.
     const tiles = await page.$$eval('#filing-tiles .tile', (t) => t.map((x) => ({ label: x.getAttribute('aria-label'), text: x.querySelector('p').textContent })));
-    assert.equal(tiles.length, 4);
-    const empty = tiles.filter((t) => /^No findings/.test(t.text));
-    assert.ok(empty.length >= 1, 'this fixture must leave at least one bucket empty: ' + JSON.stringify(tiles));
-    for (const t of empty) assert.equal(t.text, 'No findings in this group.', 'an empty bucket carries no status claim: ' + JSON.stringify(t));
-    for (const t of tiles) if (t.label === 'Past your window' && !/^\d+ finding/.test(t.text)) assert.ok(!/window you entered|has passed|An amount in your file/.test(t.text), 'empty Past your window asserts nothing: ' + t.text);
+    for (const t of tiles) assert.match(t.text, /^\d+ finding/, 'a drawn tile has findings: ' + JSON.stringify(t));
+    const line = await page.$eval('#filing-empty', (e) => e.textContent).catch(() => null);
+    assert.ok(tiles.length + (line ? line.split(',').length : 0) >= 1 && (tiles.length < 4), 'this fixture must leave at least one group empty: ' + JSON.stringify({ tiles, line }));
+    assert.match(line, /^No findings in: [^.]+\.$/, 'the empty groups are named, nothing more: ' + line);
+    assert.ok(!/window you entered|has passed|An amount in your file/.test(line), 'an empty Past your window asserts nothing: ' + line);
+    assert.equal(tiles.length + line.slice('No findings in: '.length).split(', ').length, 4, 'every group is a tile or is named in the line');
   } finally { await browser.close(); server.close(); }
 });
