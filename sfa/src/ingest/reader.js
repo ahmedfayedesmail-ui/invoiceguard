@@ -6,7 +6,7 @@
 //  - A quoted field may contain the delimiter and line breaks. Records with a line break inside a quoted field are counted (quotedMultiline) and keep the physical start line.
 //  - Physical line numbers (1-based) are kept for every record, including blank ones. Nothing is renumbered.
 // Line ends: one or more CR followed by LF is ONE line end (so a file already using CRLF that was converted again, giving CR CR LF, still has one
-// physical line per LF, which is what a spreadsheet shows). A lone CR (not followed by LF) is a line end too. Runs with more than one CR are counted.
+// physical line per LF, which is what a spreadsheet shows). A lone CR (not followed by LF) is a line end too. UNVERIFIED: how Excel itself treats CR CR LF is not known to us; we chose the reading that gives one physical line per LF. Runs with more than one CR are counted.
 function eolLen(text, i, n) { const c = text.charCodeAt(i); if (c === 10) return 1; if (c !== 13) return 0; let j = i; while (j < n && text.charCodeAt(j) === 13) j++; return j < n && text.charCodeAt(j) === 10 ? j - i + 1 : 1; }
 
 /**

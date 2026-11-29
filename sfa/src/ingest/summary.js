@@ -40,7 +40,11 @@ export function describeFeePreview(r) {
   if (!r.ok) { add('REFUSED_' + r.error, 1, 'The Fee Preview file was not read. ' + r.message, 'held'); return out; }
   add('LINES_NOT_READ_SHIFTED', r.longLine, `${r.longLine} Fee Preview line(s) had more columns than the header and were not read (first lines: ${r.shiftedLines.slice(0, 5).join(', ')}).`, 'ignored');
   add('LINES_NOT_READ_NO_SKU', r.badRows, `${r.badRows} Fee Preview line(s) had no SKU and were not read.`, 'ignored');
-  add('VALUES_UNREADABLE', r.unreadableNumbers, `${r.unreadableNumbers} price or fee value(s) in the Fee Preview could not be read as numbers and were left empty.`, 'degraded');
+  for (const [col, n] of Object.entries(r.stats?.unreadable ?? {})) add('VALUES_UNREADABLE_' + col.toUpperCase().replace(/-/g, '_'), n, `${n} value(s) in the Fee Preview column ${col} could not be read as numbers and were left empty.`, 'degraded');
+  add('UNKNOWN_UNITS', r.stats?.unknownUnitRows, `${r.stats?.unknownUnitRows} Fee Preview line(s) use a dimension or weight unit this tool does not recognise. Their measurements are not used.`, 'degraded');
+  add('AMBIGUOUS_SKUS', r.stats?.ambiguousKeys, `${r.stats?.ambiguousKeys} SKU(s) appear in the Fee Preview more than once with different values. They are held and no line is picked.`, 'degraded');
+  add('DUPLICATES_COLLAPSED', r.stats?.collapsedDuplicates, `${r.stats?.collapsedDuplicates} exact duplicate Fee Preview line(s) were counted once.`, 'ignored');
   add('COLUMNS_IGNORED', r.unknownColumns.length, `Fee Preview columns this tool does not use were ignored: ${r.unknownColumns.slice(0, 8).join(', ')}.`, 'info');
+  add('ODD_LINE_ENDINGS', r.stats?.oddLineEnd, `${r.stats?.oddLineEnd} line end(s) had more than one carriage return before the line feed and were read as one line end.`, 'info');
   return out;
 }
