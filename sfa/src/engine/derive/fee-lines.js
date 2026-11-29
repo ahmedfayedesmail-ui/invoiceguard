@@ -11,7 +11,7 @@ export function deriveFeeLines(c) {
   if (curs.length > 1) health.notes.push('More than one currency in the files (' + curs.join(', ') + '). Each rule runs per currency; amounts are never added across currencies.');
   const mkts = [...new Set(all.map((x) => x.marketplace).filter(Boolean))];
   // sibling quantity for fee rows lacking their own
-  const itemQty = new Map(); for (const x of all) if (x.desc === 'Principal' && x.qty && x.orderId) itemQty.set(x.orderId + '|' + x.orderItemCode + '|' + x.currency, x.qty);
+  const itemQty = new Map(); for (const x of all) if (classifyPair(x.amountType, x.desc) === 'item_price' && x.desc === 'Principal' && x.qty && x.orderId) itemQty.set(x.orderId + '|' + x.orderItemCode + '|' + x.currency, x.qty);
   let noQty = 0, noSku = 0;
   const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
   const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');

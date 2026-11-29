@@ -6,8 +6,8 @@ export function runD5(c) {
   const health = { rulesRun: [], rulesNotRun: [], dataQuality: [], notes: [] }, findings = [], explained = [], unchecked = [];
   const items = new Map();
   for (const x of all) { if (!x.sku || !x.orderId || x.t == null) continue; const key = x.orderId + '|' + x.orderItemCode + '|' + x.sku + '|' + x.currency; let it = items.get(key); if (!it) { it = { sku: x.sku, cur: x.currency, mkt: x.marketplace ?? '', price: 0, comm: 0, qty: null, rows: [], t: x.t, day: x.day, order: x.orderId }; items.set(key, it); }
-    if (x.desc === 'Principal' && x.amount > 0 && !/refund/i.test(x.type)) { it.price += x.amount; if (x.qty) it.qty = x.qty; it.rows.push(x); }
-    if (x.desc === 'Commission' && x.amount < 0 && !/refund/i.test(x.type)) { it.comm += -x.amount; it.rows.push(x); it.t = Math.min(it.t, x.t); } }
+    if (x.cls === 'item_price' && x.desc === 'Principal' && x.amount > 0 && !/refund/i.test(x.type)) { it.price += x.amount; if (x.qty) it.qty = x.qty; it.rows.push(x); }
+    if (x.cls === 'referral_fee' && x.desc === 'Commission' && x.amount < 0 && !/refund/i.test(x.type)) { it.comm += -x.amount; it.rows.push(x); it.t = Math.min(it.t, x.t); } }
   const rs = new Map(); for (const it of items.values()) { if (it.price <= 0 || it.comm <= 0 || !it.qty) continue; const k = it.sku + '\u0000' + it.cur + '\u0000' + it.mkt; /* a rate history is one SKU in one marketplace and currency */ if (!rs.has(k)) rs.set(k, []); rs.get(k).push({ ...it, rate: it.comm / it.price * 100, unitPrice: it.price / it.qty }); }
   health.rulesRun.push('D5');
   for (const [k, arr] of rs) {
