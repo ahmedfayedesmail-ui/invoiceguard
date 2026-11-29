@@ -40,3 +40,23 @@ test('settlement period: one day of slack (the period is published in US Pacific
 test('settlement period: an unreadable period date means no check, nothing counted, nothing held', () => {
   const t = file({ endRaw: 'soon', day: () => '2026-09-03' }); const r = parseSettlement(t); assert.equal(r.stats.rowsOutsidePeriod, 0); assert.equal(r.stats.periodUnreadableSettlements, 1);
 });
+
+// QA boundary tests. Dates: settlement 2026-07-01 .. 2026-07-31, one day of slack on each side.
+const dayAt = (late) => (i) => (i === 7 ? late : `2026-07-${String(3 + i * 3).padStart(2, '0')}`);
+const outside = (o) => parseSettlement(file(o)).stats.rowsOutsidePeriod;
+test('(a) 2 days past the end is outside, 1 day past is inside', () => { assert.equal(outside({ day: dayAt('2026-08-02') }), 2); assert.equal(outside({ day: dayAt('2026-08-01') }), 0); assert.equal(d1(file({ day: dayAt('2026-08-02') })).claimState, 'needs_review'); });
+test('(b) before the start: 1 day before is inside, 2 days before is outside', () => {
+  const early = (d) => (i) => (i === 0 ? d : `2026-07-${String(3 + i * 3).padStart(2, '0')}`);
+  assert.equal(outside({ day: early('2026-06-30') }), 0); assert.equal(outside({ day: early('2026-06-29') }), 2);
+});
+test('(c) a settlement whose summary lines state conflicting periods gets no check', () => {
+  const t = file({ day: () => '2026-09-03' }).split('\n'); const second = t[1].split('\t'); second[H.indexOf('settlement-end-date')] = '2026-07-20 08:00:00 UTC'; t.splice(2, 0, second.join('\t'));
+  const r = parseSettlement(t.join('\n')); assert.equal(r.stats.rowsOutsidePeriod, 0); assert.equal(r.stats.periodUnreadableSettlements, 1);
+});
+test('(d) fulfillment-id case: AFN and afn are the same channel, so no hold', () => {
+  assert.equal(d1(file({ fulf: (i) => (i < 4 ? 'AFN' : 'afn') })).claimState, 'claimable');
+  assert.equal(d1(file({ fulf: (i) => (i < 4 ? 'AFN' : 'Amazon') })).claimState, 'needs_review');
+});
+test('US-style period dates (7/1/2026, 07/31/2026 ... PDT) are unreadable: no period check, counted', () => {
+  const r = parseSettlement(file({ startRaw: '7/1/2026', endRaw: '07/31/2026 23:59:59 PDT', day: () => '2026-09-03' })); assert.equal(r.stats.rowsOutsidePeriod, 0); assert.equal(r.stats.periodUnreadableSettlements, 1);
+});

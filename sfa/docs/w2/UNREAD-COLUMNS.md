@@ -11,4 +11,8 @@ Evidence is synthetic files plus public third-party descriptions (unverified). N
 | promotion-id | No. Promotion lines are amount lines already read; D5 uses Principal and Commission. | Not read. |
 | adjustment-id, merchant-order-id | Hypothesis only: link order-less held lines (unlinked reversals). No public source says a fee line and its reversal share either id, so any link would be a guess. | Not read, no change. Needs a real-file source to justify linking. |
 
+Codes. Holds (the D1 step becomes needs_review): CHANNEL_CHANGE and OUTSIDE_PERIOD, both from src/ingest/series-holds.js. Info counts, not holds: FULFILLMENT_ID_UNREADABLE, SETTLEMENT_PERIOD_UNREADABLE. Disclosure with a hold behind it: POSTED_OUTSIDE_SETTLEMENT_PERIOD. Channel values are compared case-insensitively (AFN and afn are one channel).
+
+US-style period dates ("7/1/2026", "07/31/2026 23:59:59 PDT") are unreadable by the date parser, so files that use them get NO period check (counted as SETTLEMENT_PERIOD_UNREADABLE), and no protection from the out-of-period hold.
+
 Limits: the hold is in D1 only. D4, D5 and D9 are not changed. The same rows can feed them, so a channel change or an out-of-period date could still sit behind those findings without a hold. The 3 "A cap" tests in test/a-engine/orderless-overlap.test.js now return needs_review in their control case, because their generator dates lines in 2025 and later against a 2026-07 settlement period. That is a fixture problem, not a logic fault, and it belongs to engine A's test.
