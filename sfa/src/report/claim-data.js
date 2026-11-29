@@ -1,10 +1,21 @@
-// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit 8e3c2e7).
+// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit 126c442).
 // The JSON is the research artifact; this module is the copy the exports use so the browser bundle
 // needs no JSON loader. test/d-report/d-claim-data.test.js asserts the two stay identical.
-// Regenerated for R's row split (id and appliesOnlyIfAbsent on requiredProducedBy entries).
 export const CLAIM_CHECKLISTS_ACCESSED_ON = "2026-11-29";
 export const CLAIM_CHECKLISTS_NOTE = "Observed from public Amazon help pages (via search excerpts, because Seller Central help pages need JavaScript) and Amazon staff forum posts. Where sources conflict the window is not an active value.";
 export const ROW_DEPENDENCY_NOTE = "Optional per-row fields on requiredProducedBy entries: id (string, unique in the checklist) and appliesOnlyIfAbsent (the id of another row). A row with appliesOnlyIfAbsent is not required, and shows no missing status, while that other row is present; if that other row is absent, this row is required. Rows without these fields are unchanged. Currently used only by us-referral-fee-overcharge.";
+export const AMAZON_DECIDES_NOTE = "Subset of each rejection array. Sources are the claim sources. Marketplace: US only, see claim-applicability.md.";
+export const WINDOW_STATUS_VALUES = [
+  "agreed",
+  "single_source",
+  "conflict",
+  "unassessed",
+  "no_window"
+];
+export const WINDOW_STATUS_SETTLED = [
+  "agreed",
+  "single_source"
+];
 export const PRODUCED_BY_VOCABULARY = {
   "rows": "in the settlement rows; present if the finding cites those rows",
   "rows_partial": "part is in the rows; the note says which part is not",
@@ -38,12 +49,36 @@ export const CLAIM_CHECKLISTS = [
       "Previous case ID if a remeasure was already done (staff forum reply)"
     ],
     "rejection": [
-      "Request is outside 90 days of the charge",
-      "Seller account exceeded the monthly remeasurement request limit (limit value not published)",
-      "No available units for the listing in the fulfillment center",
-      "Already remeasured twice in the past 60 days",
-      "Second claim for the same fee charge",
-      "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions"
+      {
+        "text": "Request is outside 90 days of the charge",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Seller account exceeded the monthly remeasurement request limit (limit value not published)",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "No available units for the listing in the fulfillment center",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Already remeasured twice in the past 60 days",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Second claim for the same fee charge",
+        "tag": "duplicate_fee_claim",
+        "amazonDecides": false
+      },
+      {
+        "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
+        "tag": null,
+        "amazonDecides": true
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/help/hub/reference/external/GL7U4JFSDXUTQAJ?locale=en-US",
@@ -127,15 +162,51 @@ export const CLAIM_CHECKLISTS = [
       "Invoices proving ownership"
     ],
     "rejection": [
-      "Account not in normal status (blocked, terminated, fraud) at filing, review or appeal",
-      "Item defective or damaged by a customer",
-      "Item pending disposal or disposed at your request",
-      "Shipment canceled or deleted",
-      "Item not registered in FBA when lost",
-      "ASIN restricted, prohibited or suppressed (staff posts)",
-      "Filed too early or already reimbursed automatically",
-      "Carrier damage before reaching the fulfillment center",
-      "Many premature or insufficiently researched requests in a short time (policy warns of delayed support or action)"
+      {
+        "text": "Account not in normal status (blocked, terminated, fraud) at filing, review or appeal",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Item defective or damaged by a customer",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Item pending disposal or disposed at your request",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Shipment canceled or deleted",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Item not registered in FBA when lost",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "ASIN restricted, prohibited or suppressed (staff posts)",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Filed too early or already reimbursed automatically",
+        "tag": "already_reimbursed",
+        "amazonDecides": false
+      },
+      {
+        "text": "Carrier damage before reaching the fulfillment center",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Many premature or insufficiently researched requests in a short time (policy warns of delayed support or action)",
+        "tag": null,
+        "amazonDecides": false
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/help/hub/reference/external/200213130?locale=en-US",
@@ -235,11 +306,31 @@ export const CLAIM_CHECKLISTS = [
       "Be ready to give additional item details when the tool asks"
     ],
     "rejection": [
-      "Refund issued by the seller directly",
-      "Item came back within 60 days and was sellable (returned to inventory, no reimbursement)",
-      "Item returned unsellable because of customer damage, defect, recall or policy violation",
-      "Refunded items that cannot be returned, unless Amazon is responsible",
-      "Filed before 60 days"
+      {
+        "text": "Refund issued by the seller directly",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Item came back within 60 days and was sellable (returned to inventory, no reimbursement)",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Item returned unsellable because of customer damage, defect, recall or policy violation",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Refunded items that cannot be returned, unless Amazon is responsible",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Filed before 60 days",
+        "tag": null,
+        "amazonDecides": false
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/help/hub/reference/external/G9N934L7Y4SFWPJ4?locale=en-US",
@@ -332,10 +423,26 @@ export const CLAIM_CHECKLISTS = [
       "Verify against the Selling on Amazon fee schedule first (the policy says to)"
     ],
     "rejection": [
-      "Dispute contrary to the fee category guidelines in effect at the time of the transaction",
-      "Insufficient documentation (declined and closed)",
-      "Second claim for the same fee charge",
-      "A pattern of invalid claims can cause further claims to be refused"
+      {
+        "text": "Dispute contrary to the fee category guidelines in effect at the time of the transaction",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Insufficient documentation (declined and closed)",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Second claim for the same fee charge",
+        "tag": "duplicate_fee_claim",
+        "amazonDecides": false
+      },
+      {
+        "text": "A pattern of invalid claims can cause further claims to be refused",
+        "tag": null,
+        "amazonDecides": false
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/help/hub/reference/external/GRRJCFXD6474GRLY?locale=en-US",
@@ -346,7 +453,7 @@ export const CLAIM_CHECKLISTS = [
     "unverified": [
       "Whether the category guidelines document is machine-readable per SKU (not read)"
     ],
-    "windowStatus": "no_window_stated",
+    "windowStatus": "no_window",
     "requiredProducedBy": [
       {
         "producedBy": "seller_report",
@@ -417,12 +524,36 @@ export const CLAIM_CHECKLISTS = [
       "PDF or JPEG invoices (staff-style post)"
     ],
     "rejection": [
-      "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
-      "Claim window expired",
-      "Shipment canceled or deleted",
-      "Seller did not ship the exact items and quantities in the shipping plan",
-      "Filed before reconciliation finishes",
-      "Seller-reported denial text: 'we didn't receive all expected quantities' (seller post, not Amazon)"
+      {
+        "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Claim window expired",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Shipment canceled or deleted",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Seller did not ship the exact items and quantities in the shipping plan",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Filed before reconciliation finishes",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Seller-reported denial text: 'we didn't receive all expected quantities' (seller post, not Amazon)",
+        "tag": null,
+        "amazonDecides": false
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/help/hub/reference/external/201214140?locale=en-US",
@@ -494,9 +625,21 @@ export const CLAIM_CHECKLISTS = [
       "Signature/delivery proof (seller forum threads, not Amazon)"
     ],
     "rejection": [
-      "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
-      "Filed too early for a lost-in-transit claim (2024 rule)",
-      "Filed outside the window"
+      {
+        "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Filed too early for a lost-in-transit claim (2024 rule)",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Filed outside the window",
+        "tag": null,
+        "amazonDecides": false
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/seller-forums/discussions/t/0e07abc1-9026-4540-a005-153d9e78bf04",
@@ -563,15 +706,51 @@ export const CLAIM_CHECKLISTS = [
       "Invoice from the sale (UK post)"
     ],
     "rejection": [
-      "Issue is carrier-related, insufficient proof, or invalid evidence submitted repeatedly (staff tips post)",
-      "No reply within 7 days",
-      "Refund issued by the seller, or return refused",
-      "Order lost or damaged in return transit",
-      "FBA orders, chargebacks, A-to-z claims, recalled products",
-      "Returnless refund enabled by the seller's settings",
-      "Refund not yet debited, or filed outside the window",
-      "A second appeal or an appeal after the 7-day window (UK post)",
-      "Claim for a non-eligible program"
+      {
+        "text": "Issue is carrier-related, insufficient proof, or invalid evidence submitted repeatedly (staff tips post)",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "No reply within 7 days",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Refund issued by the seller, or return refused",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Order lost or damaged in return transit",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "FBA orders, chargebacks, A-to-z claims, recalled products",
+        "tag": null,
+        "amazonDecides": true
+      },
+      {
+        "text": "Returnless refund enabled by the seller's settings",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Refund not yet debited, or filed outside the window",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "A second appeal or an appeal after the 7-day window (UK post)",
+        "tag": null,
+        "amazonDecides": false
+      },
+      {
+        "text": "Claim for a non-eligible program",
+        "tag": null,
+        "amazonDecides": true
+      }
     ],
     "sources": [
       "https://sellercentral.amazon.com/help/hub/reference/external/G202188810?locale=en-US",

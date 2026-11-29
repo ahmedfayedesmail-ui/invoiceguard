@@ -114,7 +114,7 @@ export function nextStep(finding, ctx = {}) {
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
   const conflict = windowConflict(finding, { checklist });
-  if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
+  if (conflict?.holds) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
 
   // The claim window the researched page states, counted from the earliest charge in the finding: that is the deadline that runs out first.
   const sw = statedWindow(finding, { checklist, asOf: ctx.asOf });

@@ -40,7 +40,8 @@ export function claimHoldsOf(finding) {
     // report's weight and dimensions). No identifier is ever asked for: no D1 to D9 finding needs the seller to obtain an ID.
     const reports = missingReports(f, { marketplace: f.marketplace });
     if (reports.length) out.push({ code: 'HELD_CLAIM_REPORT_MISSING', text: `You cannot file this yet: the claim needs ${reports.map((r) => r.replace(/\.$/, '').replace(/^The /, 'the ')).join('; ')}, and this report does not contain it.` });
-    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' });
+    const wc = windowConflict(f);
+    if (wc?.holds) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: wc.status === 'conflict' ? 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' : 'This case cannot be dated: we have not assessed the claim window for this claim type, so we state no deadline. That is not a sign that there is none.' });
   }
   return out;
 }

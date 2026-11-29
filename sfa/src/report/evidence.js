@@ -136,7 +136,7 @@ export function caseText(report, finding, book, opts = {}) {
       if (next.checklist.required?.length) v.push('The form asks for: ' + clean(next.checklist.required.join('; '), 600));
       if (next.checklist.recommended?.length) v.push('Also worth attaching: ' + clean(next.checklist.recommended.join('; '), 400));
       if (next.checklist.checkYourself?.length) v.push('Check these yourself before you raise this. A settlement file cannot show them, and this report does not say the product is eligible: ' + clean(next.checklist.checkYourself.join('; '), 600) + '.');
-      if (next.checklist.rejections?.length) v.push('Stated reasons claims get rejected: ' + clean(next.checklist.rejections.join('; '), 600));
+      if (next.checklist.rejections?.length) v.push('Stated reasons claims get rejected: ' + clean(next.checklist.rejections.map((r) => r.text).join('; '), 600));
       if (next.checklist.sources?.length) v.push('Where that comes from: ' + clean(next.checklist.sources.join('; '), 400));
       if (next.checklist.confidence) v.push('How sure the research is: ' + clean(next.checklist.confidence, 300));
       if (next.checklist.unverified?.length) v.push('Not verified by the research: ' + clean(next.checklist.unverified.join('; '), 300));
@@ -158,7 +158,7 @@ export function caseText(report, finding, book, opts = {}) {
         v.push(`The charge posted on ${clean(w.chargeDate ?? 'a date this case does not carry', 20)}. Days remaining need a reference date, so none is calculated here; confirm the window in Seller Central.`);
       }
     }
-    if (next.duplicateWarning) v.push('Amazon states a claim like this is declined: ' + clean(next.duplicateWarning, 300));
+    if (next.duplicateWarning) v.push('Amazon states a claim like this is declined: ' + clean(next.duplicateWarning.text, 300));
     if (next.blockers?.length) { v.push('Before sending, note:'); for (const b of next.blockers) v.push('- ' + clean(b, 300)); }
   }
   t.push('');

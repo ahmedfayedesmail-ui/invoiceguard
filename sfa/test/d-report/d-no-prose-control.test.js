@@ -39,14 +39,10 @@ const SHAPE = [
 const DEBT = [
   ["state.js", "===:listing only", "Branches on the engine's confidence label 'listing only'. Needs a stable code or boolean from the engine (owner: A)."],
   ["blindspots.js", "/(\\d+) without an order or SKU/", "The engine's D7 title is read for a count. Needs a number field from the engine."],
-  ["claim-checklist.js", "/^conflict/i", "R's window text decides a conflict. Replace with R's windowConflict boolean."],
-  ["claim-checklist.js", "/second claim for the same fee charge|already been reimbursed|already reimbursed/i", "R's rejection wording picks the duplicate-claim warning. Replace with R's rejection tag."],
   ["comparison.js", "/refund|reversal/i", "File text classifies a row as a reversal. Goes when the engine's reversalRows are consumed."],
   ["comparison.js", "/^FBA/", "File text classifies a row as fee basis. Goes when the engine's reversalRows are consumed."],
   ["text.js", "/^(\\d+ line\\(s\\) \"[^\"]*\")(?: \\(([^()\"]*)\\))?( total -?[\\d.,]+ [A-Z]{3}(?:, \\d+ without an order or SKU)?)$/", "Locates the D7 type inside the engine's title. Goes when the engine composes the title from amountType (S-24)."],
   ["text.js", "/^line\\(s\\)$/", "Same as above."],
-  ["windows.js", "/posted-date/", "R's anchor text decides whether an anchor is in the settlement. Replace with R's anchorInSettlement boolean."],
-  ["windows.js", "/not in a settlement/", "Same as above."],
 ];
 // Data files carry the researched text itself and no logic.
 const SKIP = new Set(['eu-data.js', 'claim-data.js']);

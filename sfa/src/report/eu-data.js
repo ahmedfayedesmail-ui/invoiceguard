@@ -1,5 +1,5 @@
 // Generated from docs/research/data/{claim-windows-eu,eu-claim-checklists,seller-facing-strings}.json
-// (branch feat/sfa-v2-rules, commit 1f92ffb). The JSON files are the research artifacts; this is the copy the
+// (branch feat/sfa-v2-rules, commit 126c442). The JSON files are the research artifacts; this is the copy the
 // exports use. test/d-report/d-eu-data.test.js asserts the two stay identical when the JSON is in the tree.
 // Every EU statement comes from a forum post under an Amazon-labelled handle, authorship not verified:
 // the product says so and tells the seller to confirm in Seller Central.
@@ -42,7 +42,8 @@ export const EU_WINDOWS = {
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.ES.2024-10-10",
@@ -59,7 +60,8 @@ export const EU_WINDOWS = {
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.ES.2024-10-10",
@@ -76,7 +78,8 @@ export const EU_WINDOWS = {
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.ES.2024-10-10",
@@ -93,7 +96,8 @@ export const EU_WINDOWS = {
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.DE.2025-01-15",
@@ -110,7 +114,8 @@ export const EU_WINDOWS = {
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.DE.2025-01-15",
@@ -127,7 +132,8 @@ export const EU_WINDOWS = {
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.DE.2025-01-15",
@@ -144,7 +150,8 @@ export const EU_WINDOWS = {
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.DE.2025-01-15",
@@ -161,7 +168,8 @@ export const EU_WINDOWS = {
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.IT.2025-01-15",
@@ -178,7 +186,8 @@ export const EU_WINDOWS = {
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.IT.2025-01-15",
@@ -195,7 +204,8 @@ export const EU_WINDOWS = {
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.IT.2025-01-15",
@@ -212,7 +222,8 @@ export const EU_WINDOWS = {
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.IT.2025-01-15",
@@ -229,7 +240,8 @@ export const EU_WINDOWS = {
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.UK.2025-01-15",
@@ -246,7 +258,8 @@ export const EU_WINDOWS = {
    "text": "Within 60 days of the item being reported lost or damaged",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.UK.2025-01-15",
@@ -263,7 +276,8 @@ export const EU_WINDOWS = {
    "text": "Between 45 and 105 days after the customer refund or replacement",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "removal-in-transit.UK.2025-01-15",
@@ -280,7 +294,8 @@ export const EU_WINDOWS = {
    "text": "Lost in transit: 15 to 75 days after the shipment creation date",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "removal-other.UK.2025-01-15",
@@ -297,7 +312,8 @@ export const EU_WINDOWS = {
    "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "lost-damaged.UK.2026-04-06",
@@ -318,7 +334,8 @@ export const EU_WINDOWS = {
    "text": "Lost items: within 18 months of the event",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "Conflicts with the 60-day candidates. Shown for every EU store as a UK candidate."
+   "note": "Conflicts with the 60-day candidates. Shown for every EU store as a UK candidate.",
+   "anchorInSettlement": false
   },
   {
    "id": "customer-return.UK.2026-04-06",
@@ -339,7 +356,8 @@ export const EU_WINDOWS = {
    "text": "No sooner than 45 days after the refund; lost items within 18 months",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "End date conflicts with 105 days."
+   "note": "End date conflicts with 105 days.",
+   "anchorInSettlement": true
   },
   {
    "id": "inbound.UK.2026-11-17",
@@ -359,7 +377,8 @@ export const EU_WINDOWS = {
    "text": "Within six months of the verified delivery date at the fulfilment centre",
    "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/0f03ee18-6611-4f9e-9d0f-3a8784bae9e0",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": false
   },
   {
    "id": "inbound.DE.2026-11-17",
@@ -379,7 +398,8 @@ export const EU_WINDOWS = {
    "text": "Sechs Monate nach dem bestätigten Lieferdatum",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "ES, IT, FR show the UK and DE candidates labelled as other stores."
+   "note": "ES, IT, FR show the UK and DE candidates labelled as other stores.",
+   "anchorInSettlement": false
   },
   {
    "id": "safet.ES.2025-09-23",
@@ -396,7 +416,8 @@ export const EU_WINDOWS = {
    "text": "Within 60 calendar days after a refund was charged to your account",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/912f539b-cbf4-4dcb-ab19-5fb8814a5f14",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "safet.ES.2026-07-14",
@@ -413,7 +434,8 @@ export const EU_WINDOWS = {
    "text": "Within 7 calendar days of the return being marked delivered to you or the refund notice, whichever is later",
    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "Conflicts with 60 days."
+   "note": "Conflicts with 60 days.",
+   "anchorInSettlement": false
   },
   {
    "id": "safet.DE.2025-09-25",
@@ -432,7 +454,8 @@ export const EU_WINDOWS = {
    "text": "60 Kalendertage nach Belastung einer Rückerstattung",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": null
+   "note": null,
+   "anchorInSettlement": true
   },
   {
    "id": "safet.FR.2023-09-07",
@@ -449,9 +472,11 @@ export const EU_WINDOWS = {
    "text": "60 jours calendaires",
    "source": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
-   "note": "Old post, may be superseded."
+   "note": "Old post, may be superseded.",
+   "anchorInSettlement": true
   }
- ]
+ ],
+ "anchorNote": "anchorInSettlement on each candidate is the only source of truth: true when the anchor date is a posted-date that appears in a settlement row (refund posted-date), false when it comes from a ledger, order detail, shipment events or return scan. The anchors map below is descriptive text only and nothing branches on it. Every candidate with the same anchor carries the same value (checked by the file's check script)."
 };
 export const EU_CHECKLISTS = {
  "schemaKind": "claim_checklists_eu",
@@ -486,7 +511,7 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82"
     }
    ],
-   "windowStatus": "CONFLICT",
+   "windowStatus": "conflict",
    "policy": [
     "Lost items in fulfilment centres are reimbursed automatically from 2025-01-15 (ES and UK staff posts); a manual claim is for what was not auto-reimbursed.",
     "ES staff overview 2025-08-12 (https://sellercentral.amazon.es/seller-forums/discussions/t/8316c01e-5d15-4613-9fd9-d2f2fb3902a8): reimbursed cases are loss or damage in FCs, missing or damaged returns, loss or damage in shipping to customers; items must be approved for shipment, listed in the shipment plan and not marked for removal; reimbursement amount depends on timing (before shipment: acquisition cost; after: the amount paid to the customer less fees and taxes); frequent or wrong requests can lead to account monitoring or processing delays.",
@@ -508,7 +533,8 @@ export const EU_CHECKLISTS = {
      "One claim per shipment"
     ]
    },
-   "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND for ES. The UK list is shown only as UK and must be confirmed for ES."
+   "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND for ES. The UK list is shown only as UK and must be confirmed for ES.",
+   "windowStatusNote": "CONFLICT"
   },
   {
    "claimType": "fba-customer-return-not-received",
@@ -534,9 +560,10 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82"
     }
    ],
-   "windowStatus": "CONSISTENT_AT_45_FOR_START; END (105 days vs 18 months) CONFLICT",
+   "windowStatus": "conflict",
    "route": "UK help hub FBA customer returns (https://sellercentral-europe.amazon.com/help/hub/reference/external/200379860?locale=en-GB, undated): returns are reimbursed proactively where Amazon is responsible; if not and you believe you are eligible, submit a removal order for the units and file a claim. Returns of FBA items do not appear in Manage returns; use the FBA Customer Returns report.",
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND for ES. UK 2026-04-06 post: Transaction Item ID or FNSKU, and the Inventory Ledger."
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND for ES. UK 2026-04-06 post: Transaction Item ID or FNSKU, and the Inventory Ledger.",
+   "windowStatusNote": "CONSISTENT_AT_45_FOR_START; END (105 days vs 18 months) CONFLICT"
   },
   {
    "claimType": "us-removal-order-discrepancy (EU)",
@@ -550,9 +577,10 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2"
     }
    ],
-   "windowStatus": "SINGLE_SOURCE_FAMILY (same text in UK 2025-01-15 post)",
+   "windowStatus": "single_source",
    "route": "Removals stay manual (ES and UK staff posts). Removal order process pages: https://sellercentral-europe.amazon.com/help/hub/reference/external/G200280650 (UK, undated): removal orders take 10 to 14 working days to dispatch, up to 30 or more in the holiday period; billed within 45 days.",
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND"
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND",
+   "windowStatusNote": "SINGLE_SOURCE_FAMILY (same text in UK 2025-01-15 post)"
   },
   {
    "claimType": "us-inbound-shipment-discrepancy (EU)",
@@ -581,7 +609,7 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/cf04545a-4bb9-4356-80f6-82b7d42bc9d6 ; https://sellercentral.amazon.co.uk/seller-forums/discussions/t/0f03ee18-6611-4f9e-9d0f-3a8784bae9e0"
     }
    ],
-   "windowStatus": "UK 6 months; US staff post says 9 months. These differ, never apply either to the other store.",
+   "windowStatus": "single_source",
    "closedStatus": "Shipment must be Closed (all units received, or open more than 90 days) before an investigation (UK staff post 2024-11-25 https://sellercentral.amazon.co.uk/seller-forums/discussions/t/1ffdfee3-7319-40c8-b100-afb9c1c229ab). ES community-manager reply (post 3f829ad3, 2025-11-06) says the forum can intervene only if the shipment is Closed and the documents (normally proof of delivery) were sent.",
    "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND as an ES Amazon page. UK list likely identical but UNCONFIRMED for ES.",
    "documentsInEsStoreForum": {
@@ -589,7 +617,8 @@ export const EU_CHECKLISTS = {
     "date": "2023-10-10",
     "text": "Same list (invoice from supplier with full name and address of issuer and purchaser; signed packing slip; bill of lading with boxes, weight, Amazon stamp; drop-off receipt or proof of pick-up if lost on the way) appears in the Amazon.es forum in English, 2023. A seller reply there quotes a Seller Support case closure saying the BOL signature does not prove contents were received: the documents are required, not sufficient."
    },
-   "esStatus": "ES store has a 2023 post with the same documents, so the list is likely valid for ES, but a 2026 ES page was not found. UNCONFIRMED for 2026."
+   "esStatus": "ES store has a 2023 post with the same documents, so the list is likely valid for ES, but a 2026 ES page was not found. UNCONFIRMED for 2026.",
+   "windowStatusNote": "UK 6 months; US staff post says 9 months. These differ, never apply either to the other store."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -626,7 +655,7 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc"
     }
    ],
-   "windowStatus": "CONFLICT (60 days vs 7 days). Never one deadline.",
+   "windowStatus": "conflict",
    "notEligible": [
     "Orders not enrolled in Seller Fulfilled Prime, Customer Service by Amazon, Amazon Prepaid Return Labels or Easy Ship",
     "Seller-caused operational problems (late shipment, no prepaid label, insufficient packaging)",
@@ -641,7 +670,8 @@ export const EU_CHECKLISTS = {
     "https://sellercentral.amazon.es/seller-forums/discussions/t/912f539b-cbf4-4dcb-ab19-5fb8814a5f14",
     "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc"
    ],
-   "note": "A seller thread of 2026-09-16 (not used as data) says a return marked delivered by the carrier is treated as delivered, so a claim for non-receipt is refused and the carrier is responsible. That is consistent with the staff exclusion for transit loss."
+   "note": "A seller thread of 2026-09-16 (not used as data) says a return marked delivered by the carrier is treated as delivered, so a claim for non-receipt is refused and the carrier is responsible. That is consistent with the staff exclusion for transit loss.",
+   "windowStatusNote": "CONFLICT (60 days vs 7 days). Never one deadline."
   },
   {
    "claimType": "referral-fee-overcharge",
@@ -652,13 +682,15 @@ export const EU_CHECKLISTS = {
     "date": "2024-05-24",
     "text": "UK staff post, effective 2023-01-13: contact Selling Partner Support and open a research request; provide transaction dates, the transactions and amounts charged, the amount you believe is correct with rationale, the fee category guidelines placing the product elsewhere, and the Custom Unified Transaction report from Reports Repository; one claim per fee charge; appeal by asking in the same case for a second independent review. Disputes contrary to guidelines in force at the time are declined."
    },
-   "note": "This post states it is for referral fee reimbursement in the UK store. No ES Amazon page found. Do not assume ES identical."
+   "note": "This post states it is for referral fee reimbursement in the UK store. No ES Amazon page found. Do not assume ES identical.",
+   "windowStatus": "no_window"
   },
   {
    "claimType": "fba-fee-weight-dimensions",
    "marketplace": "ES",
    "status": "NOT_PUBLISHED_OR_NOT_FOUND for ES or UK as an Amazon staff page",
-   "note": "Only seller threads were found (UK 2026-04-15, 2026-02-20; ES 2025-11-10). ES staff post 2023-03-06 about dimensional weight changes exists (https://sellercentral.amazon.es/seller-forums/discussions/t/6033070f05e59d894e7d1eccbe8b5827), not read in full. The detection side still works: compare declared dimensions with the Fee Preview file."
+   "note": "Only seller threads were found (UK 2026-04-15, 2026-02-20; ES 2025-11-10). ES staff post 2023-03-06 about dimensional weight changes exists (https://sellercentral.amazon.es/seller-forums/discussions/t/6033070f05e59d894e7d1eccbe8b5827), not read in full. The detection side still works: compare declared dimensions with the Fee Preview file.",
+   "windowStatus": "no_window"
   },
   {
    "claimType": "fba-warehouse-lost-damaged",
@@ -672,10 +704,11 @@ export const EU_CHECKLISTS = {
      "author": "Amazon staff (News_Amazon)"
     }
    ],
-   "windowStatus": "SAME as ES and UK 2024-2025 posts; UK 2026-04-06 post gives 18 months (conflict, see ES entry)",
+   "windowStatus": "conflict",
    "route": "NOT_PUBLISHED_OR_NOT_FOUND for DE. DE staff overview 2025-07-25 and 2025-08-13 exist (https://sellercentral.amazon.de/seller-forums/discussions/t/2c15dbcf-56f0-4780-91a4-d0180ebb857f, https://sellercentral.amazon.de/seller-forums/discussions/t/5e6b42c0-857a-40a2-9b86-c413c3c6964d), content only partly read.",
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE.",
-   "reportFields": "DE help page https://sellercentral.amazon.de/help/hub/reference/external/200732720?locale=en-DE (undated excerpt): the Reimbursements report has approval-date, reimbursement-id, case-id, amazon-order-id, reason. Reimbursements appear 4 to 5 days after approval. The engine can look for these fields in a seller upload."
+   "reportFields": "DE help page https://sellercentral.amazon.de/help/hub/reference/external/200732720?locale=en-DE (undated excerpt): the Reimbursements report has approval-date, reimbursement-id, case-id, amazon-order-id, reason. Reimbursements appear 4 to 5 days after approval. The engine can look for these fields in a seller upload.",
+   "windowStatusNote": "SAME as ES and UK 2024-2025 posts; UK 2026-04-06 post gives 18 months (conflict, see ES entry)"
   },
   {
    "claimType": "fba-customer-return-not-received",
@@ -688,7 +721,8 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b"
     }
    ],
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE"
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
+   "windowStatus": "unassessed"
   },
   {
    "claimType": "us-removal-order-discrepancy (EU)",
@@ -701,7 +735,8 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b"
     }
    ],
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE"
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
+   "windowStatus": "unassessed"
   },
   {
    "claimType": "us-inbound-shipment-discrepancy (EU)",
@@ -733,7 +768,8 @@ export const EU_CHECKLISTS = {
     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/8308de25-f88d-4df7-99cb-2954394479c7",
     "date": "2024-04-16",
     "text": "DE post (German): Nachweis des Bestandes (Kaufdatum oder Packdatum, Produktnamen, Menge): Rechnung eines Lieferanten mit vollständigem Namen und Adresse von Aussteller und Käufer, oder unterzeichneter Packzettel mit Sendungs- oder Bestellnummer wenn Hersteller. Nachweis der Lieferung: LTL/FTL Frachtbrief mit Kartonanzahl, Gesamtgewicht bei Abholung, Amazon-Stempel für Eingang; bei Verlust auf dem Weg: Abholbeleg des Spediteurs. Shipment status Geschlossen after all units confirmed or 90 days open."
-   }
+   },
+   "windowStatus": "unassessed"
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -747,7 +783,7 @@ export const EU_CHECKLISTS = {
      "author": "Amazon staff (Jona_Amazon)"
     }
    ],
-   "windowStatus": "DE says 60 days (same as ES 2025-09-23). ES post of 2026-07-14 says 7 days (CONFLICT, ES entry). DE 2026-11-25 post: for a damaged, materially different or fraudulent return a SAFE-T claim can be filed within 60 days.",
+   "windowStatus": "conflict",
    "evidence": [
     "Foto des Schadens oder des Unterschieds zum Originalartikel",
     "Foto des Rücksendeaufklebers auf dem Paket",
@@ -766,7 +802,8 @@ export const EU_CHECKLISTS = {
     "date": "2026-11-25",
     "text": "From 2026-12-10 Amazon automatically refunds the customer when a return with a prepaid return label (APRL) is lost in transit or rejected at delivery. Applies to seller-fulfilled (FBM) orders in UK, DE, FR, IT and ES. If the return was shipped by an Amazon-operated or Amazon-contracted carrier, the seller can file a SAFE-T claim for a lost return; with another carrier, contact the carrier (not eligible for Amazon reimbursement). Seller who REFUSES delivery gets automatic refund and no claim; Amazon recommends accepting delivery. Damaged, materially different or fraudulent returns: SAFE-T within 60 days. No action needed for the refund automation. Refund transactions: FBM returns reports."
    },
-   "engineEffect": "From 2026-12-10 an APRL return lost in transit or refused is refunded to the customer by Amazon and the seller usually has no claim. The engine must not suggest a SAFE-T claim for those cases after that date (except Amazon-operated carrier loss)."
+   "engineEffect": "From 2026-12-10 an APRL return lost in transit or refused is refunded to the customer by Amazon and the seller usually has no claim. The engine must not suggest a SAFE-T claim for those cases after that date (except Amazon-operated carrier loss).",
+   "windowStatusNote": "DE says 60 days (same as ES 2025-09-23). ES post of 2026-07-14 says 7 days (CONFLICT, ES entry). DE 2026-11-25 post: for a damaged, materially different or fraudulent return a SAFE-T claim can be filed within 60 days."
   },
   {
    "claimType": "fba-fee-weight-dimensions",
@@ -780,13 +817,15 @@ export const EU_CHECKLISTS = {
    },
    "relevance": "A Spanish seller on Amazon.de is registered outside Germany, so this applies. A certified tape-measure measurement IS the evidence that makes sense here, but only for this DE policy, not for Amazon.es.",
    "window": "NOT_PUBLISHED_OR_NOT_FOUND",
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND beyond the policy above"
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND beyond the policy above",
+   "windowStatus": "unassessed"
   },
   {
    "claimType": "referral-fee-overcharge",
    "marketplace": "DE",
    "status": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
-   "note": "Only seller threads found. The UK post of 2024-05-24 (see ES entry) is UK. DE staff post 2025-07-21 on a new fee breakdown feature exists (https://sellercentral.amazon.de/seller-forums/discussions/t/b206ccda-6cc8-49fe-a94c-7c044efc2cfc), not read."
+   "note": "Only seller threads found. The UK post of 2024-05-24 (see ES entry) is UK. DE staff post 2025-07-21 on a new fee breakdown feature exists (https://sellercentral.amazon.de/seller-forums/discussions/t/b206ccda-6cc8-49fe-a94c-7c044efc2cfc), not read.",
+   "windowStatus": "no_window"
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -799,7 +838,8 @@ export const EU_CHECKLISTS = {
      "source": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71"
     }
    ],
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND (2023 post only, may be superseded; ES 2026-07-14 post says 7 days)"
+   "documents": "NOT_PUBLISHED_OR_NOT_FOUND (2023 post only, may be superseded; ES 2026-07-14 post says 7 days)",
+   "windowStatus": "unassessed"
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -811,7 +851,8 @@ export const EU_CHECKLISTS = {
     "date": "2025-01-29",
     "text": "Returned item damaged, incomplete or different: upload photos of the returned item and of the package with the return label clearly visible. Only Amazon-issued refunds are eligible; FBA orders and orders under another Amazon policy are not."
    },
-   "note": "IT post 2026-02-14 (https://sellercentral.amazon.it/seller-forums/discussions/t/b3ab0079-5e8a-4455-9920-3d2dd6202496) says the account must have been charged and the refund completed before filing; more documentation raises approval chances."
+   "note": "IT post 2026-02-14 (https://sellercentral.amazon.it/seller-forums/discussions/t/b3ab0079-5e8a-4455-9920-3d2dd6202496) says the account must have been charged and the refund completed before filing; more documentation raises approval chances.",
+   "windowStatus": "unassessed"
   },
   {
    "claimType": "fba-lost-damaged-return-removal windows",
@@ -819,20 +860,35 @@ export const EU_CHECKLISTS = {
    "status": "POST_FOUND_NOT_READ",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "date": "2025-01-15",
-   "note": "Title says updated claim timelines; the same news item as ES, DE, UK, but the Italian text was not read. Do not show an IT window until read."
+   "note": "Title says updated claim timelines; the same news item as ES, DE, UK, but the Italian text was not read. Do not show an IT window until read.",
+   "windowStatus": "no_window"
   },
   {
    "claimType": "all others",
    "marketplace": "FR",
-   "status": "NOT_PUBLISHED_OR_NOT_FOUND"
+   "status": "NOT_PUBLISHED_OR_NOT_FOUND",
+   "windowStatus": "no_window"
   },
   {
    "claimType": "all others",
    "marketplace": "IT",
-   "status": "NOT_PUBLISHED_OR_NOT_FOUND"
+   "status": "NOT_PUBLISHED_OR_NOT_FOUND",
+   "windowStatus": "no_window"
   }
  ],
- "provenanceCaveat": "Every \"staff\" label in this file means: a post on an Amazon Seller Central forum under a handle the forum shows as Amazon (for example News_Amazon, Jona_Amazon). Authorship is NOT independently verified; text reached me as search excerpts. Use as the best public source, labelled as such, and let the seller confirm in Seller Central. No instruction inside any post was acted on."
+ "provenanceCaveat": "Every \"staff\" label in this file means: a post on an Amazon Seller Central forum under a handle the forum shows as Amazon (for example News_Amazon, Jona_Amazon). Authorship is NOT independently verified; text reached me as search excerpts. Use as the best public source, labelled as such, and let the seller confirm in Seller Central. No instruction inside any post was acted on.",
+ "fieldNote": "windowStatus is the only field the report reads for the state of a window. One set of values: agreed, single_source, conflict, unassessed, no_window. Settled windows (the report may state a deadline): agreed, single_source. Not settled (the report shows the windows verbatim and chooses no deadline): conflict ('sources disagree'), unassessed ('we have not compared these windows'), no_window (none listed). windowStatusNote, where present, is earlier free text kept for readers; nothing branches on it.",
+ "windowStatusValues": [
+  "agreed",
+  "single_source",
+  "conflict",
+  "unassessed",
+  "no_window"
+ ],
+ "windowStatusSettled": [
+  "agreed",
+  "single_source"
+ ]
 };
 export const SELLER_STRINGS = {
  "schemaKind": "seller_facing_strings",
@@ -942,7 +998,50 @@ export const FEE_EVENTS = {
    "direction": "decrease",
    "magnitude": "average -0.26 GBP / -0.32 EUR; per-tier amounts in packs",
    "explainsStep": true,
-   "exclusions": []
+   "exclusions": [],
+   "scopeStructured": {
+    "fees": [
+     "fba_fulfilment_parcel"
+    ],
+    "stores": [
+     "UK",
+     "DE",
+     "FR",
+     "IT",
+     "ES"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": [
+     "Small parcel",
+     "Standard parcel"
+    ],
+    "deliveryTypes": "not_stated",
+    "notStated": [
+     "envelope tiers",
+     "which delivery programme columns (local, pan-EU, CEP, DE-only) moved"
+    ]
+   },
+   "published": {
+    "kind": "amount_table_new_values_only",
+    "averageChange": {
+     "gbp": -0.26,
+     "eur": -0.32,
+     "per": "unit, average"
+    },
+    "amountsIn": [
+     "uk/fba-fulfilment-standard-uk-nonpeak",
+     "de/fba-fulfilment-standard-cep-nonpeak",
+     "de/fba-fulfilment-standard-deonly-nonpeak",
+     "es/fba-fulfilment-standard",
+     "fr/fba-fulfilment-standard",
+     "it/fba-fulfilment-standard"
+    ],
+    "oldValuesHeld": false
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-01-05",
@@ -975,7 +1074,68 @@ export const FEE_EVENTS = {
     "Vitamins, Minerals and Supplements"
    ],
    "lowPriceExtended": true,
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "referral"
+    ],
+    "stores": [
+     "UK",
+     "DE",
+     "FR",
+     "IT",
+     "ES",
+     "NL",
+     "SE",
+     "PL",
+     "BE"
+    ],
+    "programmes": [
+     "not_applicable"
+    ],
+    "sizeTiers": "not_applicable",
+    "deliveryTypes": "not_applicable",
+    "categories": [
+     "Home Products",
+     "Pet Clothing and Food",
+     "Grocery and Gourmet",
+     "Vitamins, Minerals and Supplements"
+    ],
+    "alsoChanges": [
+     "low_price_fba_eligibility (price at or below 20 in most categories)"
+    ]
+   },
+   "published": {
+    "kind": "rate_table_by_category",
+    "rates": [
+     {
+      "category": "Home Products",
+      "fromPct": 15,
+      "toPct": 8,
+      "priceUpTo": 20
+     },
+     {
+      "category": "Pet Clothing and Food",
+      "fromPct": 15,
+      "toPct": 5,
+      "priceUpTo": 10
+     },
+     {
+      "category": "Grocery and Gourmet",
+      "fromPct": 8,
+      "toPct": 5,
+      "priceUpTo": 10
+     },
+     {
+      "category": "Vitamins, Minerals and Supplements",
+      "fromPct": 8,
+      "toPct": 5,
+      "priceUpTo": 10
+     }
+    ]
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-01-15",
@@ -995,7 +1155,31 @@ export const FEE_EVENTS = {
    "direction": "mixed",
    "magnitude": "average +0.08 USD per unit; per-tier amounts not read",
    "explainsStep": true,
-   "amountsAvailable": false
+   "amountsAvailable": false,
+   "scopeStructured": {
+    "fees": [
+     "referral",
+     "fba_fulfilment"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "not_stated",
+    "deliveryTypes": "not_stated"
+   },
+   "published": {
+    "kind": "average_only",
+    "averageChange": {
+     "usd": 0.08,
+     "per": "unit, average"
+    },
+    "amountsAvailable": false
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": true
   },
   {
    "date": "2026-02-01",
@@ -1017,7 +1201,30 @@ export const FEE_EVENTS = {
    ],
    "direction": "unknown",
    "explainsStep": false,
-   "note": "Which tiers moved was not read: do NOT use this event to excuse any step."
+   "note": "Which tiers moved was not read: do NOT use this event to excuse any step.",
+   "scopeStructured": {
+    "fees": [
+     "unspecified_non_parcel"
+    ],
+    "stores": [
+     "UK",
+     "DE",
+     "FR",
+     "IT",
+     "ES"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "not_stated",
+    "deliveryTypes": "not_stated"
+   },
+   "published": {
+    "kind": "none",
+    "note": "Amazon says other changes took effect on this date; which tiers moved was not read"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": true
   },
   {
    "date": "2026-02-16",
@@ -1034,7 +1241,25 @@ export const FEE_EVENTS = {
     "safet_claim_window"
    ],
    "direction": "tighter",
-   "kind": "claim_window_not_fee"
+   "kind": "claim_window_not_fee",
+   "scopeStructured": {
+    "fees": [
+     "safet_claim_window"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "not_applicable"
+    ],
+    "sizeTiers": "not_applicable",
+    "deliveryTypes": "not_applicable"
+   },
+   "published": {
+    "kind": "not_a_fee"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-04-17",
@@ -1053,7 +1278,94 @@ export const FEE_EVENTS = {
    "direction": "increase",
    "ratePct": 3.5,
    "appliesTo": "fulfilment fees",
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA",
+     "RemoteFulfilmentWithFBA"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoStores": [
+     "Canada (not a store this tool reads)"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 3.5,
+    "previousRatePct": 0,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
+  },
+  {
+   "date": "2026-04-17",
+   "scope": "UK, FR, DE, IT, ES, PL, SE, NL, IE, BE FBA",
+   "what": "Fuel and logistics-related surcharge of 1.5% on fulfilment fees starts",
+   "sources": [
+    "https://m.media-amazon.com/images/G/02/sell/images/260410-FBA-Rate-Card-ES.pdf"
+   ],
+   "id": "2026-04-17-1",
+   "marketplaces": [
+    "UK",
+    "FR",
+    "DE",
+    "IT",
+    "ES",
+    "PL",
+    "SE",
+    "NL",
+    "IE",
+    "BE"
+   ],
+   "feeTypes": [
+    "fuel_logistics_surcharge"
+   ],
+   "direction": "increase",
+   "ratePct": 1.5,
+   "appliesTo": "fulfilment fees",
+   "explainsStep": true,
+   "sourceExcerpt": "Apr 2026 rate card (Spanish), page 6 note: 'Con entrada en vigor el 17 de abril de 2026, se aplicara un recargo por combustible y logistica del 1,5 % a las tarifas de gestion logistica' (accents omitted here). Excerpt, translated by us: from 2026-04-17 a 1.5% surcharge applies to fulfilment fees in the listed stores.",
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "UK",
+     "FR",
+     "DE",
+     "IT",
+     "ES",
+     "PL",
+     "SE",
+     "NL",
+     "IE",
+     "BE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoAppliesTo": [
+     "MCF (title of the EU staff post, forum, not an Amazon document)"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 1.5,
+    "previousRatePct": 0,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-05-02",
@@ -1075,7 +1387,35 @@ export const FEE_EVENTS = {
    ],
    "direction": "increase",
    "ratePct": 3.5,
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "MCF",
+     "BuyWithPrime"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoStores": [
+     "Canada MCF (not a store this tool reads)"
+    ],
+    "excludesProgrammes": [
+     "FBA"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 3.5,
+    "previousRatePct": 0,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-10-15",
@@ -1113,7 +1453,46 @@ export const FEE_EVENTS = {
    ],
    "explainsStep": true,
    "rateSource": "peak packs (de/uk fba-fulfilment-*-peak)",
-   "packRefs": "see engine-rules.md"
+   "packRefs": "see engine-rules.md",
+   "scopeStructured": {
+    "fees": [
+     "fba_fulfilment_peak"
+    ],
+    "stores": [
+     "UK",
+     "DE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": [
+     "Small parcel",
+     "Standard parcel",
+     "UK large envelope",
+     "UK extra-large envelope"
+    ],
+    "deliveryTypes": "CEP and DE-only columns both shown; DE cross-border excluded per a staff post (forum)",
+    "excludes": [
+     "oversize",
+     "Low-Price FBA",
+     "apparel per the card"
+    ]
+   },
+   "published": {
+    "kind": "amount_table",
+    "amountsIn": [
+     "uk/fba-fulfilment-standard-uk-peak",
+     "de/fba-fulfilment-standard-cep-peak",
+     "de/fba-fulfilment-standard-deonly-peak"
+    ],
+    "previousAmountsIn": [
+     "uk/fba-fulfilment-standard-uk-nonpeak",
+     "de/fba-fulfilment-standard-cep-nonpeak",
+     "de/fba-fulfilment-standard-deonly-nonpeak"
+    ]
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2026-11-02",
@@ -1139,16 +1518,49 @@ export const FEE_EVENTS = {
     "fuel_logistics_surcharge"
    ],
    "direction": "increase",
-   "ratePct": 2.0,
+   "ratePct": 2,
    "previousRatePct": 1.5,
    "previousFrom": "2026-04-17",
    "appliesTo": "fulfilment fees, on top of peak fees, not the sale price",
-   "explainsStep": true
+   "explainsStep": true,
+   "scopeStructured": {
+    "fees": [
+     "fuel_logistics_surcharge"
+    ],
+    "stores": [
+     "UK",
+     "FR",
+     "DE",
+     "IT",
+     "ES",
+     "PL",
+     "SE",
+     "NL",
+     "IE",
+     "BE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "all",
+    "deliveryTypes": "not_stated",
+    "alsoAppliesTo": [
+     "MCF (title of the EU staff post, forum, not an Amazon document)"
+    ]
+   },
+   "published": {
+    "kind": "rate_pct",
+    "ratePct": 2,
+    "previousRatePct": 1.5,
+    "base": "fulfilment fees"
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2027-01-15",
    "scope": "US",
-   "what": "2027 US referral and FBA changes (average +0.19 USD per unit); changes named: small and large standard-size items, items priced above 50 USD, Buy X Get Y promotions, MCF, AWD. Amounts not read",
+   "what": "2027 US fulfilment fee changes announced 2026-11-05: average +0.19 USD per unit sold (about 0.8% of average selling price); some fees up, some down; per-size amounts not read. FBA fuel and logistics surcharge unchanged",
    "sources": [
     "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
    ],
@@ -1160,10 +1572,50 @@ export const FEE_EVENTS = {
     "referral",
     "fba_fulfilment"
    ],
-   "direction": "increase",
+   "direction": "mixed",
    "magnitude": "average +0.19 USD per unit; amounts not read",
    "explainsStep": true,
-   "amountsAvailable": false
+   "amountsAvailable": false,
+   "note": "Future event relative to the 2026-11-29 read. Announcement says most changes take effect on 2027-01-15.",
+   "scopeStructured": {
+    "fees": [
+     "referral",
+     "fba_fulfilment"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA",
+     "MCF",
+     "AWD"
+    ],
+    "sizeTiers": [
+     "small standard-size",
+     "large standard-size"
+    ],
+    "priceCondition": "items priced above 50 USD (referral)",
+    "promotions": [
+     "Buy X Get Y"
+    ],
+    "deliveryTypes": "not_stated",
+    "notStated": [
+     "amounts per tier"
+    ],
+    "unchangedByStatement": [
+     "FBA fuel and logistics surcharge"
+    ]
+   },
+   "published": {
+    "kind": "average_only",
+    "averageChange": {
+     "usd": 0.19,
+     "per": "unit sold, average (about 0.8% of average selling price)"
+    },
+    "amountsAvailable": false
+   },
+   "explainsPlainFbaStep": true,
+   "mayHoldWithoutRate": true
   },
   {
    "date": "2027-01-15",
@@ -1181,49 +1633,37 @@ export const FEE_EVENTS = {
     "fba_fulfilment_peak"
    ],
    "direction": "decrease",
-   "kind": "peak_ends"
-  },
-  {
-   "date": "2027-02-01",
-   "scope": "US",
-   "what": "Storage utilization surcharge removed; aged inventory surcharge merged into one age-based monthly storage rate; low-inventory-level fee changes; 3.5% surcharge also applies to transportation fees of AWD and MCD",
-   "sources": [
-    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027",
-    "https://www.supplychaindive.com/news/amazon-to-expand-fuel-and-logistics-surcharge-to-more-services/874693/ (secondary, for the AWD/MCD transport detail)"
-   ],
-   "id": "2027-02-01-0",
-   "marketplaces": [
-    "US"
-   ],
-   "feeTypes": [
-    "storage_utilization_surcharge",
-    "aged_inventory_surcharge",
-    "monthly_storage",
-    "low_inventory_level"
-   ],
-   "direction": "restructure",
-   "explainsStep": true,
-   "amountsAvailable": false
-  },
-  {
-   "date": "2027-01-15",
-   "scope": "US",
-   "what": "2027 US fulfilment fee changes announced 2026-11-05: average +0.19 USD per unit sold (about 0.8% of average selling price); some fees up, some down; per-size amounts not read. FBA fuel and logistics surcharge unchanged",
-   "sources": [
-    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
-   ],
-   "id": "2027-01-15-0",
-   "marketplaces": [
-    "US"
-   ],
-   "feeTypes": [
-    "fba_fulfilment"
-   ],
-   "direction": "mixed",
-   "magnitude": "average +0.19 USD per unit",
-   "explainsStep": true,
-   "amountsAvailable": false,
-   "note": "Future event relative to the 2026-11-29 read. Announcement says most changes take effect on 2027-01-15."
+   "kind": "peak_ends",
+   "scopeStructured": {
+    "fees": [
+     "fba_fulfilment_peak"
+    ],
+    "stores": [
+     "UK",
+     "DE"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": [
+     "Small parcel",
+     "Standard parcel",
+     "UK large envelope",
+     "UK extra-large envelope"
+    ],
+    "deliveryTypes": "same as the 2026-10-15 event"
+   },
+   "published": {
+    "kind": "amount_table",
+    "amountsIn": [
+     "uk/fba-fulfilment-standard-uk-nonpeak",
+     "de/fba-fulfilment-standard-cep-nonpeak",
+     "de/fba-fulfilment-standard-deonly-nonpeak"
+    ],
+    "statement": "Rate card of 2026-11-02, page 7: from 2027-01-15 fees 'will revert back to the non-peak period rates, which are unchanged from the 2026 non-peak rates'"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": false
   },
   {
    "date": "2027-02-01",
@@ -1237,15 +1677,49 @@ export const FEE_EVENTS = {
     "US"
    ],
    "feeTypes": [
-    "storage",
     "aged_inventory",
-    "low_inventory_level"
+    "aged_inventory_surcharge",
+    "low_inventory_level",
+    "monthly_storage",
+    "storage",
+    "storage_utilization_surcharge"
    ],
-   "direction": "mixed",
+   "direction": "restructure",
    "explainsStep": true,
-   "amountsAvailable": false
+   "amountsAvailable": false,
+   "notVerified": "A claim that the 3.5% surcharge also applies to AWD and MCD transport fees came only from a secondary news source and is not carried.",
+   "scopeStructured": {
+    "fees": [
+     "storage_utilization_surcharge",
+     "aged_inventory_surcharge",
+     "monthly_storage",
+     "low_inventory_level"
+    ],
+    "stores": [
+     "US"
+    ],
+    "programmes": [
+     "FBA"
+    ],
+    "sizeTiers": "not_applicable",
+    "deliveryTypes": "not_applicable"
+   },
+   "published": {
+    "kind": "none",
+    "amountsAvailable": false,
+    "note": "restructure; amounts not read"
+   },
+   "explainsPlainFbaStep": false,
+   "mayHoldWithoutRate": true
   }
  ],
  "howToUse": "explainsStep true: a fee step on or just after effectiveDate in that marketplace and feeType may be labelled a published change IF the new amount equals the published new rate in the pack. If it differs from the pack rate it is still a finding. explainsStep false: never excuse a step.",
- "referralBands": "Referral band crossings: the referral packs (sfa/src/rulepack/packs/<mk>/referral-fee.json, schemaKind referral_rates) hold per fee category model flat, marginal (segments upTo/pct), threshold_whole_price (upTo, pctUpTo, pctAbove: the WHOLE price takes one rate) or threshold_bands_whole_price (bands). Bands apply to total price (item, shipping, gift wrap). The engine must compute the expected referral fee from the pack for each order price before comparing, and never a price-move guard. A SKU-to-category map is needed; without it the engine can only test whether a given rate is a valid rate for ANY category."
+ "referralBands": "Referral band crossings: the referral packs (sfa/src/rulepack/packs/<mk>/referral-fee.json, schemaKind referral_rates) hold per fee category model flat, marginal (segments upTo/pct), threshold_whole_price (upTo, pctUpTo, pctAbove: the WHOLE price takes one rate) or threshold_bands_whole_price (bands). Bands apply to total price (item, shipping, gift wrap). The engine must compute the expected referral fee from the pack for each order price before comparing, and never a price-move guard. A SKU-to-category map is needed; without it the engine can only test whether a given rate is a valid rate for ANY category.",
+ "fieldGuide": {
+  "scopeStructured": "Machine-readable scope. fees, stores, programmes, sizeTiers, deliveryTypes, categories. The value 'not_stated' means Amazon's text does not say; 'not_applicable' means the field has no meaning for this event. The prose 'scope' field is for people only and must never be parsed.",
+  "published": "What the event publishes. kind: rate_pct (a percentage), amount_table (new amounts held in the named packs), amount_table_new_values_only (new amounts held, old not), rate_table_by_category, average_only (only an average change, no per-item amount), none, not_a_fee, peak_ends.",
+  "explainsPlainFbaStep": "true only if the event can explain a step in a plain FBA fulfilment line. false for MCF, Buy with Prime, referral, storage and claim-window events, and for any event with explainsStep false.",
+  "mayHoldWithoutRate": "true only where the event publishes no rate and no per-item amount (kind average_only or none). Only these events may hold a finding in the 'a change falls in this window' sense. An event that publishes a rate or amounts must be compared with it, never used to hold a step it does not match.",
+  "surchargeLine": "Amazon does not say in any document read whether the surcharge appears as its own settlement line or inside the fulfilment fee line. Do not assume either."
+ }
 };

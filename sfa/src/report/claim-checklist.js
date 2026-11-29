@@ -8,7 +8,7 @@
 // override it with opts.checklists. When no checklist matches, the case says so instead of inventing a
 // requirement.
 import { clean } from './text.js';
-import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
+import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON, WINDOW_STATUS_VALUES, WINDOW_STATUS_SETTLED } from './claim-data.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
 import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
@@ -40,8 +40,22 @@ export const PACK_MARKETS = {
 
 const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reimbursements for the same order, shipment or SKU in the same period. If Amazon already reimbursed it, say so in the case instead of claiming twice.';
 
-/** The researched window text says CONFLICT when Amazon's own sources disagree. */
-export const windowConflicts = (checklist) => /^conflict/i.test(String(checklist?.window ?? '').trim());
+/**
+ * R's `windowStatus` is the one owner of whether a window is settled (agreed or single_source). Nothing here reads the window
+ * text. A status that is missing or not in R's list is treated as unassessed: never as safe.
+ */
+export const windowStatusOf = (checklist) => (WINDOW_STATUS_VALUES.includes(checklist?.windowStatus) ? checklist.windowStatus : 'unassessed');
+export const windowSettled = (checklist) => WINDOW_STATUS_SETTLED.includes(windowStatusOf(checklist));
+/** Sources disagree: the windows are shown side by side and none is a deadline. */
+export const windowConflicts = (checklist) => windowStatusOf(checklist) === 'conflict';
+/** No stated deadline and the claim is held: sources disagree, or nobody has assessed the window. */
+export const windowHolds = (checklist) => ['conflict', 'unassessed'].includes(windowStatusOf(checklist));
+const TAGS = ['duplicate_fee_claim', 'already_reimbursed'];
+const rejectionEntry = (x) => ({
+  text: clean(typeof x === 'string' ? x : x?.text ?? '', 300),
+  tag: TAGS.includes(x?.tag) ? x.tag : null,
+  amazonDecides: x?.amazonDecides === true,
+});
 
 export const marketOf = (f, opts = {}) => {
   const m = opts.marketplace ?? f?.marketplace ?? null;
@@ -108,7 +122,7 @@ export function claimChecklist(finding, opts = {}) {
   const hit = found.pack;
   if (!hit) {
     return {
-      loaded: false, id: null, title: '', route: '', window: '', windowConflict: false,
+      loaded: false, id: null, title: '', route: '', window: '', windowStatus: null,
       checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
@@ -124,14 +138,14 @@ export function claimChecklist(finding, opts = {}) {
     conditional: CONDITIONAL[f.rule] ?? '',
     route: clean(hit.claimType, 1600),
     window: clean(hit.window, 700),
-    windowConflict: windowConflicts(hit),
+    windowStatus: windowStatusOf(hit),
     marketplace: found.market,
     required: (hit.required ?? []).map((x) => clean(x, 300)),
     recommended: (hit.recommended ?? []).map((x) => clean(x, 300)),
     requiredProducedBy: hit.requiredProducedBy ?? [],
     recommendedProducedBy: hit.recommendedProducedBy ?? [],
     amazonDecides: (hit.amazonDecides ?? []).map((x) => (typeof x === 'string' ? { text: clean(x, 300), source: '' } : { text: clean(x?.text ?? x?.condition ?? '', 300), source: clean(x?.source ?? '', 300) })),
-    rejections: (hit.rejection ?? hit.rejections ?? hit.statedRejectionReasons ?? []).map((x) => clean(x, 300)),
+    rejections: (hit.rejection ?? []).map(rejectionEntry),
     sources: (hit.sources ?? []).map((x) => clean(x, 300)),
     confidence: clean(hit.confidence ?? '', 300),
     unverified: (hit.unverified ?? []).map((x) => clean(x, 300)),
@@ -170,7 +184,8 @@ export function windowConflict(finding, opts = {}) {
   const f = finding ?? {};
   const checklist = opts.checklist ?? claimChecklist(f, opts);
   const options = [];
-  if (checklist.loaded && checklist.windowConflict) options.push({ window: checklist.window, source: (checklist.sources ?? []).join('; ') || 'the researched checklist' });
+  const status = checklist.loaded ? checklist.windowStatus : null;
+  if (checklist.loaded && !windowSettled(checklist)) options.push({ window: checklist.window, source: (checklist.sources ?? []).join('; ') || 'the researched checklist' });
   const c = f.deadline?.conflict;
   if (c) {
     const a = c.a ?? c.first ?? {};
@@ -179,10 +194,14 @@ export function windowConflict(finding, opts = {}) {
     if (b.window || b.source) options.push({ window: clean(b.window ?? '', 300), source: clean(b.source ?? '', 300) });
   }
   if (!options.length) return null;
-  return {
-    text: 'The sources disagree about the window for this claim type. Every statement is shown with its source; this tool does not choose between them and does not turn any of them into a deadline.',
-    options,
-  };
+  const own = !!c && !(checklist.loaded && !windowSettled(checklist));
+  const kind = own || status === 'conflict' ? 'conflict' : status;
+  const text = {
+    conflict: 'The sources disagree about the window for this claim type. Every statement is shown with its source; this tool does not choose between them and does not turn any of them into a deadline.',
+    unassessed: 'We have not assessed the claim window for this claim type, so we state no deadline. That is not a sign that there is none or that time is not short. The text we hold is shown with its source. Confirm the window in Seller Central.',
+    no_window: 'We have no window for this claim type. That is a gap in what we found, not a statement that no deadline applies. The text we hold is shown with its source. Confirm the window in Seller Central.',
+  }[kind];
+  return { status: kind, holds: kind !== 'no_window', text, options };
 }
 
 /**
@@ -208,7 +227,7 @@ const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 export function statedWindow(finding, opts = {}) {
   const f = finding ?? {};
   const checklist = opts.checklist ?? claimChecklist(f, opts);
-  if (!checklist.loaded || checklist.windowConflict) return null;
+  if (!checklist.loaded || !windowSettled(checklist)) return null;
   const w = STATED_WINDOWS[checklist.id];
   if (!w) return null;
   const out = {
@@ -239,5 +258,7 @@ export function statedWindow(finding, opts = {}) {
 /** The researched rejection reason a duplicate-charge case is about to run into, verbatim. */
 export function duplicateClaimWarning(checklist) {
   if (!checklist?.loaded) return null;
-  return (checklist.rejections ?? []).find((r) => /second claim for the same fee charge|already been reimbursed|already reimbursed/i.test(r)) ?? null;
+  // R tags the entries; a duplicate-fee-charge entry is preferred over an already-reimbursed one. The sentence is only printed.
+  for (const tag of TAGS) { const hit = (checklist.rejections ?? []).find((r) => r?.tag === tag); if (hit) return hit; }
+  return null;
 }

@@ -119,7 +119,7 @@ export function submissionChecklist(finding, opts = {}) {
     marketplace: checklist.marketplace ?? null,
     sources: checklist.sources ?? [],
     window: checklist.window,
-    windowConflict: checklist.windowConflict,
+    windowStatus: checklist.windowStatus ?? null,
     rejections: checklist.rejections ?? [],
     checkYourself: checklist.checkYourself ?? [],
     requirements,

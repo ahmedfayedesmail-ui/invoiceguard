@@ -8,7 +8,7 @@
 //
 // Each entry: { code, severity: 'high'|'medium'|'low', what, why, whatWouldUnlockIt }.
 import { clean, dataText, idToken } from './text.js';
-import { claimChecklist } from './claim-checklist.js';
+import { claimChecklist, windowStatusOf, windowSettled } from './claim-checklist.js';
 
 const SEV_ORDER = { high: 0, medium: 1, low: 2 };
 const text = (s, n = 400) => dataText(s, n);
@@ -108,11 +108,11 @@ export function blindSpotsOf(report, opts = {}) {
         const spread = new Set((w.windows ?? []).map((x) => `${x.maxDays}|${x.maxMonths}`));
         if (spread.size > 1 && !euGaps.has(`${mk}|${[...spread].sort().join(',')}`)) euGaps.set(`${mk}|${[...spread].sort().join(',')}`, spot(`CLAIM_WINDOW_UNVERIFIED:${mk}:${f?.rule}`, 'medium', `The sources found for Amazon.${mk.toLowerCase()} give different claim windows for rule ${f?.rule}. Every candidate is shown with its source and no deadline is chosen.`, 'The windows come from forum posts that disagree.', 'Confirm the window in Seller Central.'));
       }
-    } else if (c.windowConflict && !conflicts.has(c.id)) conflicts.set(c.id, c);
+    } else if (!windowSettled(c) && !conflicts.has(c.id)) conflicts.set(c.id, c);
   }
   [...noClaim.values()].forEach((v, vi) => { const isTok = !!v.market && TOKEN.test(String(v.market)); const mkTok = v.market ? tok(String(v.market), `marketplace ${vi + 1}`) : null; out.push(spot('CLAIM_STEPS_NOT_RESEARCHED', 'medium', `Claim steps are not researched for ${v.market ? (isTok ? `marketplace ${mkTok}` : mkTok) : 'a marketplace this audit could not identify'}${v.rules.size ? ` (rules ${[...v.rules].sort().join(', ')})` : ''}: no document list is shown.`, v.note, 'Read the claim form for your marketplace in Seller Central before sending.', mkTok ?? 'marketplace not identified')); });
   for (const g of euGaps.values()) out.push(g);
-  for (const c of conflicts.values()) out.push(spot(`CLAIM_WINDOW_UNVERIFIED:${c.id}`, 'medium', `The claim window for "${c.title}" is not settled: Amazon sources disagree.`, 'Every statement is shown with its source; none is turned into a deadline.', 'Confirm the window in Seller Central.'));
+  for (const c of conflicts.values()) out.push(spot(`CLAIM_WINDOW_UNVERIFIED:${c.id}`, 'medium', { conflict: `The claim window for "${c.title}" is not settled: Amazon sources disagree.`, unassessed: `The claim window for "${c.title}" has not been assessed, so no deadline is stated. That does not mean there is none.`, no_window: `We have no claim window for "${c.title}". That is a gap in what we found, not a statement that none applies.` }[windowStatusOf(c)], 'Every statement is shown with its source; none is turned into a deadline.', 'Confirm the window in Seller Central.'));
 
   const seen = new Set(); const key = (b) => `${b.code}|${b.ref ?? ''}`;
   return out

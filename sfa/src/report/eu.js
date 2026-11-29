@@ -4,7 +4,7 @@
 // Central; a rule resting on one post carries the single-source flag. Nothing is worded "Amazon says".
 import { EU_CHECKLISTS, SELLER_STRINGS, FEE_EVENTS } from './eu-data.js';
 import { clean } from './text.js';
-import { windowCandidates, windowVerdict, windowBlock, fillString, anchorInSettlement } from './windows.js';
+import { windowCandidates, windowVerdict, windowBlock, fillString } from './windows.js';
 import { aprlNotice } from './aprl.js';
 
 export const EU_STORES = ['ES', 'DE', 'IT', 'FR', 'UK'];
