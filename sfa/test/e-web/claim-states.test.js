@@ -51,11 +51,11 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     assert.match(o.both.lines[0], /nothing holds 3\.00 EUR\. Held until something is added: 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);
     assert.match(o.withTotal.lines[0], /5\.40 EUR is the amount the gate lets you ask Amazon about, of which 2\.40 EUR is held, until: .*3\.00 EUR has nothing holding it/);
     assert.match(o.noCur.lines.join(' '), /EUR: no total is shown.*not a zero/);
-    assert.equal(o.dq.partial.state, 'problems'); assert.equal(o.dq.partial.partial, true); assert.match(o.dq.partial.notes[0], /mine-b\.txt was not checked\. The file looks like it was saved in a different text encoding/); assert.match(o.dq.partial.runNotes[1], /null characters/);
+    assert.equal(o.dq.partial.state, 'problems'); assert.equal(o.dq.partial.partial, true); assert.match(o.dq.partial.notes[0], /^mine-b\.txt could not be read\. See file 2\.$/, 'the engine ingest message is dropped, only our fixed sentence is printed'); assert.ok(!/encoding|null characters/.test(o.dq.partial.notes[0] + o.dq.partial.runNotes[1]), 'no engine message text reaches the page'); assert.match(o.dq.partial.runNotes[1], /could not be read\. See file 2\./);
     assert.equal(o.dq.clean.state, 'clean'); assert.equal(o.dq.unsaid.state, 'unsaid', 'absent dataQuality is never read as clean'); assert.equal(o.dq.text.state, 'problems');
     assert.equal(o.enc.guessed.state, 'problems'); assert.match(o.enc.guessed.notes[0], /mine-a\.txt was read as utf-16le \(detected from the bytes, not stated by the file\)/); assert.equal(o.enc.guessed.notes.length, 1, 'a declared encoding says nothing');
     assert.equal(o.enc.unknown.state, 'clean'); assert.equal(o.enc.unknown.encodingUnknown, true); assert.equal(o.enc.unknown.notes.length, 0, 'a null encoding is not claimed as fine or as a problem here');
-    assert.equal(o.enc.partial.partial, true); assert.match(o.enc.partial.notes[0], /mine-b\.txt was not checked/);
+    assert.equal(o.enc.partial.partial, true); assert.match(o.enc.partial.notes[0], /mine-b\.txt could not be read\. See file 2\./);
     assert.ok(o.ing.has && o.ing.text.includes(o.ing.sentence), 'the parser sentence is shown word for word'); assert.match(o.ing.text, /mine-a\.txt/); assert.equal(o.ing.none, null, 'no ingestSummary means no invented notes');
     assert.equal(o.noClaim.ready, null); assert.equal(o.noClaim.review, '20.40 EUR'); assert.match(o.noClaim.lines[0] ?? 'nothing blocked', /nothing is held|nothing is blocked|nothing blocked/);
     assert.equal(o.onlyEst.est, '15.00 EUR'); assert.equal(o.onlyEst.ready, null); assert.equal(o.onlyEst.review, null);

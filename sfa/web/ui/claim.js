@@ -1,6 +1,7 @@
 // Submission checklist, submit badge, blocked-money lines and "what this audit did not check".
 // Everything here is read from the report and from src/report. This file adds no money and decides no status.
 import { plural } from './plural.js';
+import { proseToken } from './token.js';
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
@@ -92,13 +93,13 @@ export function dataQualityView(report, names = [], localWarnings = []) {
   const health = Array.isArray(report?.health?.rejected) ? report.health.rejected : [];
   const notRead = Array.isArray(report?.filesNotRead) ? report.filesNotRead : [];
   const rejected = [...health, ...notRead.filter((n) => !health.some((h) => h?.file === n?.file)).map((n) => ({ file: n.file, error: n.error, message: typeof n.error === 'string' ? n.error : '' }))];
-  const runNotes = {}; for (const r of rejected) if (Number.isInteger(r?.file)) runNotes[r.file] = clean(r.message || r.error || 'could not be checked', 400);
-  const rej = rejected.map((r) => `${label(r?.file)} was not checked. ${clean(r?.message || r?.error || '', 400)}`.trim());
+  const runNotes = {}; for (const r of rejected) if (Number.isInteger(r?.file)) runNotes[r.file] = `could not be read. See file ${r.file + 1}.`;
+  const rej = rejected.map((r) => (Number.isInteger(r?.file) ? `${label(r.file)} could not be read. See file ${r.file + 1}.` : 'A file could not be read.'));
   // encodings: one per audited file. null encoding/guessed means "we do not know how it was read", never "fine". Only a guessed encoding is reported.
   const encs = Array.isArray(report?.encodings) ? report.encodings : [];
   const guessed = [];
-  for (const e of encs) { if (e && e.guessed === true && typeof e.encoding === 'string') { const m = `${label(e.file)} was read as ${clean(e.encoding, 30)} (detected from the bytes, not stated by the file). The file was read, but check that the SKUs and descriptions look right.`; guessed.push(m); if (Number.isInteger(e.file)) runNotes[e.file] = [runNotes[e.file], m].filter(Boolean).join(' '); }
-    for (const i of e?.issues ?? []) if (i?.message && Number.isInteger(e.file)) guessed.push(`${label(e.file)}: ${clean(i.message, 300)}`); }
+  for (const e of encs) { if (e && e.guessed === true && typeof e.encoding === 'string') { const m = `${label(e.file)} was read as ${proseToken(e.encoding, 'encoding', 0)} (detected from the bytes, not stated by the file). The file was read, but check that the SKUs and descriptions look right.`; guessed.push(m); if (Number.isInteger(e.file)) runNotes[e.file] = [runNotes[e.file], m].filter(Boolean).join(' '); }
+    if ((e?.issues ?? []).some((i) => i?.message) && Number.isInteger(e.file)) guessed.push(`${label(e.file)} could not be read cleanly. See file ${e.file + 1}.`); }
   const dq = Array.isArray(report?.dataQuality) ? report.dataQuality : [];
   const notes = [...rej, ...guessed, ...dq, ...localWarnings.filter((w) => !dq.includes(w))];
   const state = notes.length ? 'problems' : report?.dataQuality === undefined ? 'unsaid' : 'clean';

@@ -11,7 +11,7 @@ const NO_REASON = 'No reason was given, so treat it as not checked.';
 const USED = new Set(['selected']), NOT_USED = new Set(['valid_not_used', 'out_of_period', 'held', 'not_selected']);
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const range = (p) => (p.validFrom || p.validTo ? ` Valid ${p.validFrom ? 'from ' + proseToken(p.validFrom, 'date', 0) : ''}${p.validTo ? ' to ' + proseToken(p.validTo, 'date', 1) : ''}.` : '');
-const packLi = (p) => el('li', { 'data-disposition': clean(p.disposition, 30) }, el('b', {}, (typeof p.label === 'string' && p.label ? String(p.label) : proseToken(p.id, 'fee table', 0)) + ': '), p.reason ? clean(p.reason, 300) + ' ' : (USED.has(p.disposition) ? '' : NO_REASON + ' '), range(p).trim(), Array.isArray(p.usedBy) && p.usedBy.length ? ` Used by ${p.usedBy.map((x) => clean(x, 20)).join(', ')}.` : '');
+const packLi = (p) => el('li', { 'data-disposition': clean(p.disposition, 30) }, el('b', {}, (typeof p.label === 'string' && p.label ? String(p.label) : proseToken(p.id, 'fee table', 0)) + ': '), p.reason ? clean(p.reason, 300) + ' ' : (USED.has(p.disposition) ? '' : NO_REASON + ' '), range(p).trim(), Array.isArray(p.usedBy) && p.usedBy.length ? ` Used by ${p.usedBy.map((x, i) => proseToken(x, 'rule', i)).join(', ')}.` : '');
 const rules = (pr) => (Array.isArray(pr) ? pr.filter((r) => r && r.id !== undefined).map((r) => [String(r.id), r]) : isObj(pr) ? Object.entries(pr).filter(([, r]) => isObj(r)) : null);
 const group = (title, L) => (L.length ? el('section', {}, el('h4', {}, `${title} (${L.length})`), el('ul', { class: 'small' }, L)) : null);
 
