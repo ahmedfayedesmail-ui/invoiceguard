@@ -3,7 +3,7 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
-import { dataText, skuText } from './text.js';
+import { dataText, skuText, titleText } from './text.js';
 import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
@@ -110,7 +110,7 @@ export function nextStep(finding, ctx = {}) {
   const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
 
   const paste = [
-    `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${dataText(finding.title, 200)}.`,
+    `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200)}.`,
     figure,
     map ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
     map ? `Attached: ${map.needs}.` : '',

@@ -66,7 +66,7 @@ export function mdText(s, max = 400) {
     .replace(MD_SPECIAL, mdEscape);
 }
 
-const URL_LIKE = /\b(?:https?:\/\/|www\.)\S+/gi;
+const URL_LIKE = /\b(?:(?:https?|ftp|file|javascript|vbscript|data|blob|mailto|tel|sms):|www\.)\S*/gi;
 const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 const MD_LINK = /!?\[[^\]]*\]\([^)]*\)/g;
 
@@ -81,7 +81,6 @@ export function dataText(s, max = 60) {
     .replace(MD_LINK, ' ')
     .replace(URL_LIKE, ' ')
     .replace(EMAIL_LIKE, ' ')
-    .replace(/\b(?:javascript|vbscript|data):[^\s]*/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (!t) return '';
@@ -94,4 +93,17 @@ export function skuText(s, rank) {
   if (!t) return '';
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `[SKU with unusual characters, see evidence-${rank}.csv]`;
   return t;
+}
+
+/**
+ * The finding title for text a person will read or paste. The engine builds a title that contains the
+ * seller's SKU word for word, so the title is the way a crafted SKU would get past skuText(): the SKU
+ * is replaced by what skuText() would print for it, then the title is cleaned like any other file data.
+ * (F's patch S-11, feat/sfa-v2-security.)
+ */
+export function titleText(finding, rank, max = 300) {
+  let t = String(finding?.title ?? '');
+  const sku = finding?.sku == null ? '' : String(finding.sku);
+  if (sku) t = t.split(sku).join(skuText(sku, rank));
+  return dataText(t, max);
 }
