@@ -78,7 +78,7 @@ test('P3: tier order is validated, a pack currency different from the files is h
   const unreachable = { ...PACK, tiers: [PACK.tiers[1], { ...PACK.tiers[0] }] }; assert.match(validatePack(unreachable, '2026-10-30', MK).reason, /never be chosen/);
   assert.equal(validatePack(PACK, '2026-10-30', MK).ok, true);
   const g = generate({ seed: 11, refundRate: 0, faults: [{ kind: 'dim_inflate', sku: 'SYN-SKU-002', factor: 2 }] });
-  const usd = run(g, { declared: g.declared, rulePack: { ...PACK, currency: 'USD' } }); assert.ok(!usd.findings.some((f) => f.rule === 'D9')); assert.ok(usd.health.rulesNotRun.some((n) => n.rules.includes('D9') && /USD/.test(n.reason)));
+  const usd = run(g, { declared: g.declared, rulePack: { ...PACK, currency: 'USD' } }); assert.ok(!usd.findings.some((f) => f.rule === 'D9')); assert.ok(usd.health.rulesNotRun.some((n) => n.rules.includes('D9') && /different currency/.test(n.reason)));
   const cheaperLarge = { ...PACK, tiers: [{ ...PACK.tiers[0], fee: 4 }, { ...PACK.tiers[1], fee: 3.5 }, PACK.tiers[2]] };
   const neg = run(g, { declared: g.declared, rulePack: cheaperLarge }); assert.ok(!neg.findings.some((f) => f.rule === 'D9' && (f.extraMoney ?? 0) <= 0), 'no zero or negative estimate shown');
 });

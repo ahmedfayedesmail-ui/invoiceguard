@@ -84,5 +84,5 @@ export function applyGate(c) {
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
     put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, heldNoCurrency: { count: noCurrency }, note: 'Money to claim is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
+  return { totalsByCurrency, totals: { byCurrency, heldNoCurrency: { count: noCurrency }, note: 'This figure is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in it. Nothing here is added together across those groups or across currencies.' } };
 }

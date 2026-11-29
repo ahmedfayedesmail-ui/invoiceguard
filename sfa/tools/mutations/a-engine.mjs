@@ -86,5 +86,10 @@ export default [
   { id: 163, m: ['figures with an invalid currency are no longer counted as held', 'src/gate/apply.js', 'noCurrency++; continue; }', 'continue; }'] },
   { id: 164, m: ['D1 loses the no-SKU limit', 'src/engine/derive/coverage.js', "'Fee lines with no SKU are not followed over time.", "'Fee lines are followed over time."] },
   { id: 165, m: ['two claimable findings may cite the same line (gate overlap guard off)', 'src/gate/apply.js', 'if (clash !== undefined) {', 'if (false) {'] },
+  { id: 166, m: ['a held-pack reason echoes the seller tier name', 'src/rulepack.js', "return { ok: false, reason: `Tier ${tiers.length + 1} has a fee that is not a number of zero or more. It is held.` };", "return { ok: false, reason: `Tier \"${String(t.name).slice(0, 40)}\" has a fee that is not a number of zero or more. It is held.` };"] },
+  { id: 167, m: ['a held-pack reason echoes the seller marketplace pattern', 'src/rulepack.js', "'The rule pack is for a different marketplace than the files. It is held.'", "`The rule pack is for a different marketplace (${String(pack.marketplacePattern).slice(0, 60)}). It is held.`"] },
+  { id: 168, m: ['D3 title embeds the SKU without plainToken', 'src/engine/rules/d3-dimensions.js', "title: `${plainToken(sku, 'One SKU')}: Amazon's", "title: `${sku}: Amazon's"] },
+  { id: 169, m: ['unchecked D1 reason embeds the fee description without plainToken', 'src/engine/derive/steps.js', "of ${plainToken(desc, 'one fee type')}. At least", "of ${desc}. At least"] },
+  { id: 170, m: ['derive-stage holds are ignored by the gate', 'src/gate/apply.js', 'if (f.holds?.length) {', 'if (false) {'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
