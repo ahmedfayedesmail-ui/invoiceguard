@@ -471,16 +471,5 @@
    "anchorInSettlement": true
   }
  ],
- "anchorInSettlement": {
-  "date_reported_lost_or_damaged": false,
-  "date_customer_refunded_or_replaced": true,
-  "refund_charged_date": true,
-  "removal_shipment_creation_date": false,
-  "removal_delivered_back_date": false,
-  "verified_delivery_date_at_fulfilment_centre": false,
-  "later_of_return_delivered_or_refund_notice": false,
-  "event_date": false,
-  "refund_date": true
- },
- "anchorNote": "anchorInSettlement: true when the anchor date is a posted-date that appears in a settlement row (refund posted-date). False when it comes from a ledger, order detail, shipment events or return scan, which a settlement does not carry. Same value on the top-level map and on each candidate. Consumers read the boolean, never the anchors text."
+ "anchorNote": "anchorInSettlement on each candidate is the only source of truth: true when the anchor date is a posted-date that appears in a settlement row (refund posted-date), false when it comes from a ledger, order detail, shipment events or return scan. The anchors map below is descriptive text only and nothing branches on it. Every candidate with the same anchor carries the same value (checked by the file's check script)."
 }
