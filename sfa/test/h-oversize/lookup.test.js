@@ -95,7 +95,7 @@ test('H9 tier boundaries are inclusive and use unit weight, with sides sorted fi
   assert.equal(tierOf([101, 60, 60], 23.01), 'Heavy oversize');
   assert.equal(tierOf([102, 60, 60], 10), 'Standard oversize large');
   assert.equal(tierOf([120, 60, 60], 23), 'Standard oversize large');
-  assert.equal(tierOf([121, 60, 60], 23), 'Bulky oversize');
+  assert.equal(tierOf([121, 60, 60], 23), 'Bulky oversize'); // held on girth (H12) but the row is still reported
   assert.equal(tierOf([120, 61, 60], 10), 'Bulky oversize');
   assert.equal(tierOf([175, 60, 60], 23), 'Bulky oversize');
   assert.equal(tierOf([175, 60, 60], 23.01), 'Heavy oversize');
@@ -116,12 +116,28 @@ test('H11 a tier cut inside the stated measurement uncertainty is not decided', 
   assert.equal(L({ store: 'FR', sidesCm: [101, 60, 60], unitWeightKg: 15, unitWeightUncertaintyKg: 0, ...base }).tier, 'Standard oversize light', 'default is no tolerance (E4)');
   assert.equal(L({ store: 'FR', sidesCm: [101, 60, 60], unitWeightKg: 12, unitWeightUncertaintyKg: 0.05, ...base }).tier, 'Standard oversize light');
 });
-test('H12 girth: inside the card Bulky box it is not special; outside it, with an undefined girth over 360, it is refused', () => {
-  assert.equal(tierOf([170, 60, 60], 10), 'Bulky oversize');
-  const r = L({ store: 'FR', sidesCm: [170, 100, 100], unitWeightKg: 10, ...base });
-  assert.deepEqual(codes(r), ['GIRTH_DEFINITION_NOT_IN_DATA']); assert.equal(r.fee, null);
+test('H12 girth over 360 (longest + 2 x (median + shortest)) holds a Bulky or Heavy item with both readings, inside or outside the derived 175x60x60 box', () => {
+  // R's worked case: UK 150x60x60, 20 kg. Girth 150 + 240 = 390. Dimensional weight 108 kg.
+  // Bulky: 10.20 + 0.24 x 108 = 36.12 per started kg, 10.20 + 0.24 x 107.24 = 35.9376 -> 35.94 pro rata. Special oversize by unit weight 20 kg: 16.22.
+  const r = L({ store: 'UK', sidesCm: [150, 60, 60], unitWeightKg: 20, ...base });
+  assert.equal(r.status, 'held_conflict'); assert.equal(r.fee, null);
+  assert.equal(r.reasons[0].code, 'GIRTH_CONTRADICTION'); assert.equal(r.reasons[0].detail, 'girth 390 cm');
+  assert.equal(r.tier, 'Bulky oversize'); assert.equal(r.alternativeTier, 'Special oversize'); assert.equal(r.shippingWeightKg, '108');
+  const m = r.readings.map((x) => x.minor);
+  for (const v of [3612, 3594, 1622]) assert.ok(m.includes(v), String(v));
+  assert.equal(r.range.min.minor, 1622); assert.equal(r.range.max.minor, 3612);
+  assert.ok(r.readings.some((x) => /Special oversize by unit weight/.test(x.label)) && r.readings.some((x) => /Bulky oversize by shipping weight/.test(x.label)));
+  // at exactly 360 (Standard oversize large, 120x60x60) there is no contradiction; at 361 there is
+  assert.notEqual(L({ store: 'FR', sidesCm: [120, 60, 60], unitWeightKg: 10, ...base }).reasons[0]?.code, 'GIRTH_CONTRADICTION');
+  assert.equal(L({ store: 'FR', sidesCm: [121, 60, 60], unitWeightKg: 10, ...base }).reasons[0].code, 'GIRTH_CONTRADICTION');
+  // Heavy oversize (23 to 31.5 kg) with girth over 360 is held too; Special by weight or longest side is not (those alternatives need no girth)
+  assert.equal(L({ store: 'FR', sidesCm: [150, 60, 60], unitWeightKg: 25, ...base }).reasons[0].code, 'GIRTH_CONTRADICTION');
+  assert.equal(L({ store: 'FR', sidesCm: [150, 60, 60], unitWeightKg: 35, ...base }).tier, 'Special oversize');
+  assert.equal(L({ store: 'FR', sidesCm: [180, 60, 60], unitWeightKg: 10, ...base }).tier, 'Special oversize');
+  // one reading missing means no half answer: CEP has no Special oversize cell
+  const cep = L({ store: 'DE', program: 'CEP', sidesCm: [150, 60, 60], unitWeightKg: 20, ...base });
+  assert.equal(cep.status, 'not_auditable'); assert.deepEqual(cep.reasons.map((x) => x.code), ['GIRTH_CONTRADICTION', 'CELL_NOT_ON_CARD']); assert.deepEqual(cep.readings, []);
 });
-
 // ---------- fees: base only (no rounding question)
 test('H13 at or below 0.76 kg shipping weight the fee is the base fee, computed, for every store and column', () => {
   const sides = [46, 5, 5], w = 0.2; // Small oversize by box; dimensional weight 1150 / 5000 = 0.23 kg

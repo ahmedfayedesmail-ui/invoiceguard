@@ -51,12 +51,12 @@ test('F5 UK Heavy oversize: base covers up to 31.5 kg shipping weight; the tier 
   assert.equal(big.status, 'held_conflict'); assert.equal(big.range.max.minor, 1430); assert.ok(minors(big).includes(1425) && minors(big).includes(1426));
 });
 test('F6 dimensional weight above the tier limit is refused', () => {
-  const r = L({ store: 'FR', sidesCm: [175, 100, 100], unitWeightKg: 10, ...nsel });
-  assert.ok(['DIM_WEIGHT_ABOVE_TIER_LIMIT', 'GIRTH_DEFINITION_NOT_IN_DATA'].includes(codes(r)[0])); assert.equal(r.fee, null);
-  const r2 = L({ store: 'FR', sidesCm: [175, 60, 60], unitWeightKg: 10, ...nsel }); // 630000/5000 = 126, the Bulky limit, still inside
-  assert.equal(r2.tier, 'Bulky oversize'); assert.equal(r2.shippingWeightKg, '126'); assert.notEqual(r2.status, 'not_auditable');
+  const r2 = L({ store: 'FR', sidesCm: [175, 60, 60], unitWeightKg: 10, ...nsel }); // 630000/5000 = 126, still inside; girth 415 so held with both readings
+  assert.equal(r2.tier, 'Bulky oversize'); assert.equal(r2.shippingWeightKg, '126'); assert.equal(r2.status, 'held_conflict'); assert.equal(r2.reasons[0].code, 'GIRTH_CONTRADICTION');
   const r3 = L({ store: 'FR', sidesCm: [175, 60, 61], unitWeightKg: 10, ...nsel }); // 640500/5000 = 128.1 > 126
-  assert.deepEqual(codes(r3), ['DIM_WEIGHT_ABOVE_TIER_LIMIT']);
+  assert.deepEqual(r3.reasons.map((x) => x.code), ['GIRTH_CONTRADICTION', 'DIM_WEIGHT_ABOVE_TIER_LIMIT']); assert.equal(r3.fee, null);
+  const r4 = L({ store: 'FR', sidesCm: [100, 60, 60], unitWeightKg: 10, ...nsel }); // 360000/5000... 100x60x60 = 72 kg, Light limit 72.72
+  assert.equal(r4.tier, 'Standard oversize light'); assert.notEqual(r4.status, 'not_auditable');
 });
 test('F7 DE-only: the 0.26 EUR question is never resolved, so no computed fee; CEP has no such question', () => {
   const r = L({ store: 'DE', program: 'DE_only', sidesCm: [46, 5, 5], unitWeightKg: 0.2, ...nsel });

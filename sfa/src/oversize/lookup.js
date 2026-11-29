@@ -66,7 +66,7 @@ const REASON_TEXT = {
   CATEGORY_UNKNOWN: 'Whether the item is in a selected category is not known. Amazon assigns it per item and the lookup never guesses it.',
   SELECTED_CATEGORY_TOO_LARGE: 'A selected-category item above the Large Parcel 2 box or 11.9 kg has no table in the verified data.',
   NOT_OVERSIZE_STANDARD_PARCEL: 'The item fits a parcel tier and is not a selected category, so the standard fulfilment pack applies, not this lookup.',
-  GIRTH_DEFINITION_NOT_IN_DATA: 'The item could be Special oversize by girth (over 360 cm) but the verified data does not define girth, so the tier cannot be chosen.',
+  GIRTH_CONTRADICTION: 'The card\'s Bulky or Heavy oversize row and its Special oversize girth test (girth over 360 cm, girth = longest + 2 x (median + shortest)) cannot both hold for this item. Both fees are shown, neither is picked.',
   TIER_AMBIGUOUS_WITHIN_UNCERTAINTY: 'The unit weight is within the stated measurement uncertainty of a tier cut, and the tier changes across it.',
   DIM_WEIGHT_ABOVE_TIER_LIMIT: 'The dimensional weight is above the highest dimensional weight the card states for this tier.',
   CELL_NOT_ON_CARD: 'The card has no value for this store and tier (for example CEP has no Special oversize column).',
@@ -142,13 +142,6 @@ function dimReadings(sides) {
 function oversizeTier(n, w) {
   const SO = P6.specialOversize;
   if (lt(num(SO.unitWeightOverKg), w) || lt(num(SO.longestSideOverCm), n.sides[0])) return 'Special oversize';
-  const large0 = tierByName('Standard oversize large');
-  const inBulkyBox = fitsBox(n.sides, [SO.longestSideOverCm, large0.boxCm[1], large0.boxCm[2]]);
-  if (!inBulkyBox) { // see supplement.girth: the card does not define girth
-    const lim = num(SO.orGirthOverCm);
-    const sum = add(n.sides[0], add(n.sides[1], n.sides[2])), per = mul(R(2n), add(n.sides[1], n.sides[2]));
-    if (lt(lim, sum) || lt(lim, per)) return 'GIRTH';
-  }
   const small = tierByName('Small oversize'), light = tierByName('Standard oversize light'), heavy = tierByName('Standard oversize heavy'), large = tierByName('Standard oversize large'), bulky = tierByName('Bulky oversize'), heavyO = tierByName('Heavy oversize');
   if (lt(num(heavyO.unitWeightOverKg), w)) return heavyO.tier;
   if (fitsBox(n.sides, small.boxCm) && le(w, num(small.unitWeightMaxKg))) return small.tier;
@@ -181,12 +174,13 @@ function withDeOnly(n, readings, reasons) {
   return readings.flatMap((r) => [{ label: r.label + ', DE_only column as printed', value: r.value }, { label: r.label + ', DE_only column plus 0.26 EUR non-CEP surcharge', value: add(r.value, s) }]);
 }
 
-function oversizeFee(n) {
+const girthOf = (n) => add(n.sides[0], mul(R(2n), add(n.sides[1], n.sides[2])));
+function oversizeFee(n, forced = null) {
   const col = n.store === 'UK' ? 'UK' : n.store === 'DE' ? (n.program === 'CEP' ? 'CEP' : 'DE_only') : n.store;
   const stepOf = (w) => oversizeTier(n, w);
-  let tierName = stepOf(n.w);
-  if (tierName === 'GIRTH') return refuse(['GIRTH_DEFINITION_NOT_IN_DATA'], { store: n.store, inputs: inputsEcho(n) });
-  if (n.unc.n > 0n) {
+  let tierName = forced ?? stepOf(n.w);
+  if (!forced && tierName !== 'Special oversize' && lt(num(P6.specialOversize.orGirthOverCm), girthOf(n))) return girthContradiction(n, tierName);
+  if (!forced && n.unc.n > 0n) {
     const lo = sub(n.w, n.unc), hi = add(n.w, n.unc);
     const tl = lt(ZERO, lo) ? stepOf(lo) : stepOf(n.w), th = stepOf(hi);
     if (tl !== tierName || th !== tierName) return refuse(['TIER_AMBIGUOUS_WITHIN_UNCERTAINTY'], { store: n.store, inputs: inputsEcho(n), tier: null });
@@ -235,6 +229,20 @@ function oversizeFee(n) {
   rs = withDeOnly(n, rs, reasons);
   const shipping = swList.length === 1 ? { shippingWeightKg: dec(swList[0].sw) } : { shippingWeightKg: null, shippingWeightKgReadings: swList.map((x) => dec(x.sw)) };
   return finish(n, {}, rs, reasons, tierName, TABLE(tblPages), shipping);
+}
+
+// Ruling R1 (2026-11-29): girth over 360 cm and a Bulky or Heavy tier cannot both hold. Show both fees, pick neither.
+function girthContradiction(n, tierName) {
+  const g = girthOf(n);
+  const a = oversizeFee(n, tierName), b = oversizeFee(n, 'Special oversize');
+  const base = { store: n.store, inputs: inputsEcho(n), tier: tierName, alternativeTier: 'Special oversize', table: TABLE([6, 7]), excludes: SUPP.excludedAddOns };
+  const rs = [...a.readings.map((r) => ({ ...r, label: `as ${tierName} by shipping weight: ${r.label}` })), ...b.readings.map((r) => ({ ...r, label: `as Special oversize by unit weight: ${r.label}` }))];
+  const sub = [...a.reasons, ...b.reasons].filter((r) => r.code !== 'GIRTH_CONTRADICTION');
+  const head = reason('GIRTH_CONTRADICTION', `girth ${dec(g)} cm`);
+  if (!a.readings.length || !b.readings.length) return { ...base, status: 'not_auditable', fee: null, range: null, readings: [], reasons: [head, ...[a, b].filter((x) => !x.readings.length).flatMap((x) => x.reasons)] };
+  const cents = rs.map((r) => BigInt(r.minor)).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)), cur = CUR[n.store];
+  const seen = new Set(); const reasons = [head, ...sub.filter((r) => !seen.has(r.code) && seen.add(r.code))];
+  return { ...base, status: 'held_conflict', fee: null, range: { currency: cur, min: money(cents[0], cur), max: money(cents.at(-1), cur) }, readings: rs, reasons, shippingWeightKg: a.shippingWeightKg ?? null, ...(a.shippingWeightKgReadings ? { shippingWeightKgReadings: a.shippingWeightKgReadings } : {}), shippingWeightBasis: 'Bulky or Heavy reading: greater of unit and dimensional weight; Special oversize reading: unit weight' };
 }
 
 function selectedFee(n) {
