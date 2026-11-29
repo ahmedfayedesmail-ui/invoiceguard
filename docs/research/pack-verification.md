@@ -63,7 +63,7 @@ Method for the Rate Card Europe PDF (33 pages, https://m.media-amazon.com/images
 
 1. No transcription error in any EU fee, tier limit, storage rate, surcharge band or referral percentage.
 2. EU fuel surcharge: the 1.5% rate started 2026-04-17 (Amazon Seller Forums, 2026-04-02). The packs said "start date unknown". Fixed in the five fuel packs.
-3. Peak fee scope: Amazon says it applies to UK and Germany only, to small and standard parcels (and UK large and extra-large envelopes), and not to oversize or Low-Price. France, Italy and Spain have no peak fee. The peak packs now carry that scope.
+3. Peak fee scope: Rate Card Europe (effective 2026-11-02, page 7, read 2026-11-29) shows peak columns for the UK and Germany, for small and standard parcels (and UK large and extra-large envelopes), and not for oversize or Low-Price. It shows no peak column for France, Italy or Spain; that is an absence on one card, not a statement by Amazon. The peak packs carry the scope the card shows.
 4. EU aged inventory: the card prints 331-365 and 365-455, so day 365 is ambiguous. The pack's split (day 365 in the lower band) is an interpretation.
 5. US aged inventory: all eight age bands are now sourced (Amazon staff forum post); the top two bands are confirmed by a second source.
 6. US referral: the Seller Central help table lists "Amazon Explore" (30 percent, 2.00 minimum); sell.amazon.com/pricing does not. Not shipped.
