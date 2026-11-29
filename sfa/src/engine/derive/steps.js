@@ -9,7 +9,7 @@ export function deriveSteps(c) {
   const steps = []; const lastSegOf = new Map();
   for (const [k, arr] of series) {
     const [sku, desc, cur, mkt] = k.split('\u0000');
-    if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, reason: `Only ${pl(arr.length, 'usable line', 'usable lines')} of ${plainToken(desc, 'one fee type')}. At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
+    if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, whatWouldUnlockIt: 'Upload settlement files that cover more of the period.', reason: `Only ${pl(arr.length, 'usable line', 'usable lines')} of ${plainToken(desc, 'one fee type')}. At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
     // Robust segmentation: a level is the median of its rows; a new level needs minRun rows near it inside the next 2*minRun rows and none near the old level.
     const segs = []; let seg = [arr[0]]; let rm = new RunMedian(); rm.add(arr[0].unit); let level = arr[0].unit;
     let i = 1;

@@ -6,15 +6,15 @@ export function runD4(c) {
   const health = { rulesRun: [], rulesNotRun: [], dataQuality: [], notes: [] }, findings = [], explained = [], unchecked = [];
   if (preview) {
     health.rulesRun.push('D4');
-    if (!preview.columnsPresent.includes('expected-fulfillment-fee-per-unit') && !preview.columnsPresent.includes('expected-domestic-fulfilment-fee-per-unit')) health.rulesNotRun.push({ rules: ['D4'], reason: 'The Fee Preview file has no expected fulfilment fee column.' });
+    if (!preview.columnsPresent.includes('expected-fulfillment-fee-per-unit') && !preview.columnsPresent.includes('expected-domestic-fulfilment-fee-per-unit')) health.rulesNotRun.push({ rules: ['D4'], whatWouldUnlockIt: 'Use a Fee Preview file that has the expected fulfilment fee column.', reason: 'The Fee Preview file has no expected fulfilment fee column.' });
     else for (const [k, arr] of series) {
       const [sku, desc, cur, mkt] = k.split('\u0000'); if (!/perunit/i.test(desc.replace(/[^a-z]/gi, ''))) continue;
-      const pr = prevBy.get(sku); if (ambigPrev.has(sku)) { unchecked.push({ rule: 'D4', sku, reason: 'This SKU is listed in the Fee Preview more than once with different marketplace or figures, so it is held.' }); continue; }
-      if (!pr || pr.expectedFee == null) { unchecked.push({ rule: 'D4', sku, reason: 'This SKU is not in the Fee Preview file or has no expected fee.' }); continue; }
-      if (!sameStore(pr.store, mkt)) { unchecked.push({ rule: 'D4', sku, reason: `The Fee Preview row for this SKU is for ${plainToken(pr.store, 'another marketplace')}, but these settlement lines are for ${plainToken(mkt, 'this marketplace')}, so they are not compared. A Fee Preview figure from one marketplace is never used for another.` }); continue; }
-      if (pr.currency && pr.currency !== cur) { unchecked.push({ rule: 'D4', sku, reason: `Currency differs (settlement ${cur}, Fee Preview ${pr.currency}).` }); continue; }
+      const pr = prevBy.get(sku); if (ambigPrev.has(sku)) { unchecked.push({ rule: 'D4', sku, whatWouldUnlockIt: 'Remove repeated rows of this SKU from the Fee Preview file so each marketplace has one row.', reason: 'This SKU is listed in the Fee Preview more than once with different marketplace or figures, so it is held.' }); continue; }
+      if (!pr || pr.expectedFee == null) { unchecked.push({ rule: 'D4', sku, whatWouldUnlockIt: 'Upload a Fee Preview file that includes this SKU with an expected fee.', reason: 'This SKU is not in the Fee Preview file or has no expected fee.' }); continue; }
+      if (!sameStore(pr.store, mkt)) { unchecked.push({ rule: 'D4', sku, whatWouldUnlockIt: 'Use a Fee Preview row for the same marketplace as these settlement lines.', reason: `The Fee Preview row for this SKU is for ${plainToken(pr.store, 'another marketplace')}, but these settlement lines are for ${plainToken(mkt, 'this marketplace')}, so they are not compared. A Fee Preview figure from one marketplace is never used for another.` }); continue; }
+      if (pr.currency && pr.currency !== cur) { unchecked.push({ rule: 'D4', sku, whatWouldUnlockIt: 'Use a Fee Preview file in the same currency as the settlement.', reason: `Currency differs (settlement ${cur}, Fee Preview ${pr.currency}).` }); continue; }
       const lastSeg = (lastSegOf.get(k)?.rows) ?? [];
-      if (lastSeg.length < p.minRun) { unchecked.push({ rule: 'D4', sku, reason: 'The latest fee level has fewer than ' + p.minRun + ' lines.' }); continue; }
+      if (lastSeg.length < p.minRun) { unchecked.push({ rule: 'D4', sku, whatWouldUnlockIt: 'Upload settlement files that cover more of the period.', reason: 'The latest fee level has fewer than ' + p.minRun + ' lines.' }); continue; }
       const lvl = lastSegOf.get(k).level; const gap = lvl - pr.expectedFee;
       if (gap >= Math.max(p.previewTolAbs, pr.expectedFee * p.previewTolPct / 100)) {
         const money = lastSeg.reduce((a, x) => a + netExcess(x, pr.expectedFee), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
