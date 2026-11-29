@@ -45,7 +45,7 @@ No hole found that sends data off the device.
 
 ## 4. Verification by test (this branch)
 
-Location: `test/f-safety/`. Count: 34 tests, 26 pass, 7 are `todo` (documented open holes that run and fail today, and flip when fixed), 1 more is the same todo set. Mutation checks done by hand: removing `connect-src 'none'`, injecting a `fetch` into `web/app.js`, and removing formula neutralisation each make a test fail.
+Location: `test/f-safety/`. Count: 34 tests, 27 pass, 7 are `todo` (documented open holes that run and fail today, and flip to passing when fixed). Mutation checks done by hand: removing `connect-src 'none'`, injecting a `fetch` into `web/app.js`, and removing formula neutralisation each make a test fail.
 
 | Test | What it proves |
 |---|---|
