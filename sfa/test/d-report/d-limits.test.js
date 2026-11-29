@@ -24,7 +24,7 @@ test('size and weight limits: stated with a check, for the rules that use them o
     const ct = dec(ents, `case-text-${f.rank}.txt`);
     for (const l of LIMITS) assert.ok(ct.includes(l.text), `case text ${f.rank} lacks ${l.id}`);
   }
-  for (const f of json.findings.filter((x) => !['D3', 'D9'].includes(x.rule))) assert.equal(f.limits.length, 0, `${f.rule} carries size limits`);
+  for (const f of json.findings.filter((x) => !['D3', 'D9', 'D7'].includes(x.rule))) assert.equal(f.limits.length, 0, `${f.rule} carries size limits`); // D7 carries its own unmatched-fee-type text (d-unmatched-fee-type)
 });
 
 test('tolerance sentences take their numbers from report.params, never from this code', async () => {

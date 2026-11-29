@@ -6,8 +6,10 @@
 //     that means something.
 //  2. Marketplace. Each finding carries the marketplace its rows came from, so the claim checklist is
 //     chosen for that marketplace and never borrowed from another.
-// Both are idempotent, and neither changes a number, a claim state or a submit state.
+// Both are idempotent, and neither changes a number, a claim state.
 import { marketplaceOf } from './marketplace.js';
+import { reasonCodesOf, claimStateOf } from './state.js';
+import { claimChecklist } from './claim-checklist.js';
 
 const cur = (f) => String(f?.currency ?? '').toUpperCase();
 
@@ -23,8 +25,23 @@ export function rankInCurrency(ordered) {
   return ordered.map((f) => { const k = cur(f); const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); return n; });
 }
 
+/**
+ * The filing axis (state.js) is set here, once, from what this report knows. Nothing the engine sent under the old submit names
+ * or under these names is kept, so there is one spelling and one source.
+ */
+export function withFilingAxis(f) {
+  const { submitState: _s, submitBlockers: _b, filingState: _fs, filingBlockers: _fb, ...rest } = f;
+  if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
+  const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
+  if (held.length) return { ...rest, filingState: 'held', filingBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
+  const routeStated = claimChecklist(rest, { marketplace: rest.marketplace }).loaded;
+  return { ...rest, filingState: routeStated ? 'ready' : 'no_route_stated', filingBlockers: [] };
+}
+
 export function exportView(report, book) {
   if (!report || !Array.isArray(report.findings)) return report;
-  const findings = orderByCurrency(report.findings).map((f) => (f.marketplace || !book ? f : { ...f, marketplace: marketplaceOf(f, book) ?? undefined }));
+  const findings = orderByCurrency(report.findings)
+    .map((f) => (f.marketplace || !book ? f : { ...f, marketplace: marketplaceOf(f, book) ?? undefined }))
+    .map(withFilingAxis);
   return { ...report, findings };
 }

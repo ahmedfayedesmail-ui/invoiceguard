@@ -14,6 +14,12 @@ export const LIMITS = [
   { id: 'derivedBulkyBox', rules: ['D3', 'D9'], text: 'This audit does not classify items as bulky or oversize and makes no bulky-box or girth check. Any size class it shows is read from your files, not worked out by this tool.', check: 'Check the size class Seller Central shows for this item.' },
 ];
 
+// The fee type of a line was not in the dictionary: the line is not a D1 fee step, so its money surfaces as unclassified lines (D7). A seller
+// would read that as their own mistake unless the text says it is this tool's gap, shows the amount and count, and says how to find the rows.
+export const UNMATCHED = [
+  { id: 'unmatchedFeeType', rules: ['D7'], text: 'These lines carry a fee description this tool could not match to a known fee type. The gap is in this tool, not in anything you did. We do not reproduce text from your file here. The amount and the line count are shown above, and the lines are listed by order and SKU where a line has them, so you can find them in your report. They are counted in what was read.', check: 'Open your settlement report, find those orders and SKUs, and read the fee description on each line yourself.' },
+];
+
 // Tolerances: the numbers are read from the engine's own report.params (previewTolPct, previewTolAbs,
 // surchargeTolAbs), never retyped here. With no params the sentence says a tolerance exists and gives no number.
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -23,6 +29,6 @@ const TOLERANCES = [
 ];
 export function limitsFor(rule, params) {
   const r = String(rule ?? '');
-  return [...LIMITS.filter((l) => l.rules.includes(r)), ...TOLERANCES.filter((t) => t.rules.includes(r)).map((t) => ({ id: t.id, rules: t.rules, ...t.make(params) }))];
+  return [...LIMITS.filter((l) => l.rules.includes(r)), ...UNMATCHED.filter((l) => l.rules.includes(r)), ...TOLERANCES.filter((t) => t.rules.includes(r)).map((t) => ({ id: t.id, rules: t.rules, ...t.make(params) }))];
 }
 export const limitLine = (l) => `${l.text} ${l.check}`;

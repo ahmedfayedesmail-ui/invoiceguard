@@ -20,8 +20,8 @@ const finding = (over = {}) => ({
 test('every researched requirement is classified, cited, and never promises acceptance', () => {
   const sub = submissionChecklist(finding(), { rank: 2 });
   assert.equal(sub.loaded, true);
-  assert.equal(sub.packId, 'us-fba-fee-weight-dimensions');
-  assert.ok(sub.requirements.length >= 5, 'required and recommended requirements are both carried');
+  assert.equal(sub.packId, 'us-fba-weight-dimensions-page', 'D3 on US uses what the live page says, not the forum-sourced pack');
+  assert.ok(sub.requirements.length >= 2, 'the page-level steps are carried');
   assert.ok(sub.requirements.every((r) => r.source.startsWith('https://')), 'each requirement cites its source');
   assert.ok(sub.requirements.every((r) => [STATUS.PRESENT, STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(r.status)));
     assert.ok(sub.counts.missing >= 1, 'and it is honest about what it does not');
@@ -108,16 +108,18 @@ test('seller_action is its own status and advice has no row at all', () => {
   assert.equal(ref.requirements.filter((r) => r.kind === 'required').length, pack.required.length - advice);
 });
 
-test('a Spanish seller gets one honest row, not a US document list', () => {
+test('a Spanish seller gets the remeasure route and one honest row about what to attach, not a US document list', () => {
   const f = finding({ rule: 'D3', marketplace: 'ES' });
   const sub = submissionChecklist(f, { rank: 1 });
-  assert.equal(sub.loaded, false);
+  assert.equal(sub.packId, 'es-dimensions-certification-policy');
   assert.deepEqual(sub.requirements, []);
   const csv = submissionCsv(f, { rank: 1 });
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, 2);
-  assert.match(lines[1], /no researched checklist covers this case yet/);
-  assert.ok(!/tape|scale|FNSKU/i.test(csv));
+  assert.match(lines[1], /what to attach is not stated here/);
+  assert.ok(!/tape|scale|FNSKU|90 days/i.test(csv));
+  const d4 = submissionCsv(finding({ rule: 'D4', marketplace: 'ES' }), { rank: 1 });
+  assert.match(d4, /no researched checklist covers this case yet/);
 });
 
 test('a rule the research does not cover produces a checklist that says so, not an invented one', () => {
@@ -139,7 +141,7 @@ test('the bundle carries a submission CSV per finding, and its header is stable'
 test('every required requirement of all seven researched packs produces a row, with a status and an action', () => {
   let required = 0; let recommended = 0;
   for (const pack of CLAIM_CHECKLISTS) {
-    const sub = submissionChecklist(finding({ rule: 'D3', checklistId: pack.id }), { rank: 1 });
+    const sub = submissionChecklist(finding({ rule: 'D2', checklistId: pack.id }), { rank: 1 }); // D2 is not a form rule: the shipped data pack itself is read
     assert.equal(sub.loaded, true, `pack ${pack.id} did not load`);
     assert.equal(sub.packId, pack.id);
     const rows = sub.requirements;
