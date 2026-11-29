@@ -23,7 +23,7 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 300)); await page.click('#run');
     await page.waitForSelector('#out .card .money', { timeout: 20000 });
     const text = await page.$eval('#out', (e) => e.textContent);
-    assert.match(text, /What this does not prove/); assert.match(text, /Formula:/); assert.ok(text.includes('<img src=x') || /SKU with unusual characters/.test(text), 'hostile text shown as inert text or replaced by the unusual-characters placeholder'); // v2 (integration): the report layer replaces a SKU with characters Amazon does not allow by a placeholder (S-11), so the literal is no longer required
+    assert.match(text, /What this does not prove/); assert.match(text, /Formula:/); assert.equal(await page.$('#out img'), null, 'the hostile SKU became a live element'); assert.ok(text.includes('<img src=x') || !/onerror|<img/i.test(text), 'hostile text is shown as inert text or is absent from the page (the page now prints a neutral token such as "SKU 1")'); // v2 (integration): the report layer replaces a SKU with characters Amazon does not allow by a placeholder (S-11), so the literal is no longer required
     assert.equal(await page.evaluate(() => window.__pwned), undefined, 'no script from data ran');
     assert.equal(await page.$('#out img'), null);
     assert.ok(!/\bproof\b|guarantee|you are owed/i.test(text.replace(/What this does not prove:[^\n]*/g, '')));
