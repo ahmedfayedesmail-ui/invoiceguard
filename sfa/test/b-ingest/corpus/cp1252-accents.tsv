@@ -1,0 +1,5 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+10000003	01.10.2024 00:00:00 UTC	15.10.2024 00:00:00 UTC	17.10.2024	14,49	EUR																		
+10000003					EUR	Order	1				Amazon.fr	ItemPrice	Principal	19,99		09.10.2024	09.10.2024 14:28:39 UTC				CAFÉ-ñandú	1	
+10000003					EUR	Order	1				Amazon.fr	ItemFees	Commission	-3,00		09.10.2024	09.10.2024 14:28:39 UTC				CAFÉ-ñandú	1	
+10000003					EUR	Order	1				Amazon.fr	ItemFees	FBAPerUnitFulfillmentFee	-2,50		09.10.2024	09.10.2024 14:28:39 UTC				ÀÉÎÕÜ-5	1	

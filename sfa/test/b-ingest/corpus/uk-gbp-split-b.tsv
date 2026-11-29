@@ -1,0 +1,4 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+10000011					GBP	Order	1				Amazon.co.uk	ItemPrice	Principal	35.00		2024-10-09	2024-10-09 14:28:39 UTC				UK-BBB-2	1	
+10000011					GBP	Order	1				Amazon.co.uk	ItemFees	Commission	-5.25		2024-10-09	2024-10-09 14:28:39 UTC				UK-BBB-2	1	
+10000011					GBP	other-transaction	171-9				Amazon.co.uk	ItemFees	NewUKSurchargeFee	-0.41		2024-10-09	2024-10-09 14:28:39 UTC				UK-BBB-2	1	
