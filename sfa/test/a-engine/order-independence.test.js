@@ -16,3 +16,15 @@ test('every golden case: files reversed or rotated give identical finding ids, f
   }
   assert.ok(multi >= 5, 'enough multi-file cases to mean something');
 });
+
+test('D8 is exercised by the golden cases, and a line repeated across two files is counted once upstream so it makes no cross-file D8', async () => {
+  const withD8 = cases().filter((c) => runAudit(c.input ?? { settlements: c.texts }).findings.some((f) => f.rule === 'D8'));
+  assert.ok(withD8.length >= 3, 'D8 must appear in the golden cases the order test covers');
+  assert.ok(withD8.some((c) => (c.input ?? { settlements: c.texts }).settlements.length >= 2), 'at least one D8 case has several files');
+  const { tsv, order } = await import('./redteam/gen.mjs');
+  const a = tsv([...order(1, 4, 'S1', 3), ...order(2, 5, 'S1', 3)], { sid: '9001' });
+  const b = tsv([...order(1, 4, 'S1', 3)], { sid: '9002' });
+  const fwd = runAudit({ settlements: [a, b] }), rev = runAudit({ settlements: [b, a] });
+  assert.equal(fwd.findings.filter((f) => f.rule === 'D8').length, 0);
+  assert.deepEqual(strip(rev), strip(fwd));
+});
