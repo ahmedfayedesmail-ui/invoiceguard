@@ -1,40 +1,43 @@
-// The scanner behind the claims-policy sweeps (docs/product/what-we-claim.md, list in
-// docs/product/forbidden-claims.json). Shared so the report half and the page half cannot drift into
-// two different readings of the same list.
+// The scanner behind the claims-policy sweeps (docs/product/what-we-claim.md; list in
+// docs/product/forbidden-claims.json, schema version 2). Shared so the report half and the page half cannot
+// drift into two readings of the same list.
 //
-// A substring list fires on honest text as well as on claims, so the exemptions below are narrow,
-// named and reasoned. Each one is evidence that the LIST needs a scope, not that the output is fine.
+// Version 2 moved the judgement to the sentence and gave rules requireInSentence and exceptInSentence, which
+// is what makes "no deadline is known" honest text rather than the claim V5 refuses. There are no local
+// exemptions here any more: if a rule needs a scope, the scope belongs in the list, where its owner can see
+// it and the fixtures can test it.
+//
+// One divergence from the reference checker at docs/product/check-claims.mjs, and it is reported rather than
+// copied: the list names the field `marketplaces` and the reference reads `r.appliesToMarketplaces`, so V5's
+// marketplace scope never applies in the reference. This reads the field the list actually carries.
 
-// The report owner's deliberate negations: "a total of zero means 'not computed', not 'nothing is wrong'".
-// They are the most honest sentences in the product and must survive the sweep.
-const NEGATIONS = [/not\s+['"`]nothing is wrong['"`]/gi, /does not show that nothing is wrong/gi];
+export const sentences = (text) => String(text ?? '').split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 
-const ALLOW = {
-  // V5 allows its words in a sentence that also says the deadline is unconfirmed. "No deadline is known
-  // from this data ... this tool does not know the real Amazon window" is the sentence the policy asks for.
-  V5: /(not (known|confirmed)|unknown|unconfirmed|does not know|we have not confirmed|no deadline)/i,
-  // V4's strings are about Amazon's rates; MANIFEST.txt says the evidence files are "unchanged since this
-  // MANIFEST.txt was written", which is about hashes. V4 needs a scope like V5's note.
-  V4: /unchanged since this MANIFEST\.txt was written/i,
-};
+const has = (s, arr) => (arr ?? []).some((x) => s.includes(String(x).toLowerCase()));
 
-const strip = (text) => NEGATIONS.reduce((acc, n) => acc.replace(n, ' '), text);
-
-/** Every forbidden string in one text, for the rules that apply to a marketplace. */
-export function hitsIn(text, rules, marketplaces = []) {
-  const body = strip(String(text ?? '')).toLowerCase();
-  const sentences = body.split(/(?<=[.!?])\s+|\n+/);
-  const hits = [];
-  for (const rule of rules) {
-    if (rule.match === 'regex_applies_to_marketplaces' && !rule.marketplaces.some((m) => marketplaces.includes(m))) continue;
-    for (const s of rule.strings ?? []) {
-      const needle = String(s).toLowerCase();
-      const found = sentences.some((sentence) => sentence.includes(needle) && !(ALLOW[rule.id]?.test(sentence) ?? false));
-      if (found) hits.push(`${rule.id} "${s}"`);
+/** Every forbidden sentence in one text, with the rule that flags it. */
+export function check(text, { rules, marketplace } = {}) {
+  const out = [];
+  for (const sentence of sentences(text)) {
+    const s = sentence.toLowerCase();
+    for (const r of rules ?? []) {
+      const scope = r.marketplaces ?? r.appliesToMarketplaces;
+      if (scope && marketplace && !scope.includes(marketplace)) continue;
+      if (!has(s, r.strings)) continue;
+      if (r.requireInSentence && !has(s, r.requireInSentence)) continue;
+      if (r.exceptInSentence && has(s, r.exceptInSentence)) continue;
+      out.push({ rule: r.id, sentence });
     }
   }
-  return hits;
+  return out;
 }
 
+/** The rule ids that fire in one text, as `V1 "the sentence"` strings, for an assertion message. */
+export const hitsIn = (text, rules, marketplaces = []) => {
+  const markets = marketplaces.length ? marketplaces : [undefined];
+  return markets.flatMap((marketplace) => check(text, { rules, marketplace }).map((h) => `${h.rule} "${h.sentence.slice(0, 160)}"`));
+};
+
 export const claimsList = () => new URL('../../../docs/product/forbidden-claims.json', import.meta.url);
+export const claimsFixtures = () => new URL('../../../docs/product/forbidden-claims.fixtures.json', import.meta.url);
 export const listMissing = (url) => `waits for the rules branch to land docs/product/forbidden-claims.json (feat/sfa-v2-rules); the list is the assertion and this tree does not carry it (${url.pathname})`;

@@ -50,9 +50,8 @@ test('the report half of the seller-visible surface carries no forbidden claim',
   assert.deepEqual(broken.map(([n, , why]) => `${n}: ${why}`), [], 'every seller-visible writer renders');
 
   // The scanner must be able to fail, or this test proves nothing. Plant a forbidden string and require it.
-  const planted = hitsIn('Your fees are correct and everything checks out.', rules);
-  assert.ok(planted.some((h) => h.startsWith('V1')), 'the scanner catches a planted V1 claim');
-  assert.ok(planted.length >= 2, 'and more than one of them');
+  const planted = hitsIn('Your fees are correct. Everything checks out.', rules);
+  assert.equal(planted.filter((h) => h.startsWith('V1')).length, 2, 'the scanner catches both planted V1 sentences');
 
   const marketplaces = [...new Set((rendered.find(([n]) => n === 'report.json')?.[1] ? JSON.parse(rendered.find(([n]) => n === 'report.json')[1]).findings ?? [] : []).map((f) => String(f.marketplace ?? '').toUpperCase()))];
   const total = rendered.reduce((n, [, t]) => n + t.length, 0);
