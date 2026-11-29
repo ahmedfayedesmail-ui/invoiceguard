@@ -1,4 +1,5 @@
-// Source files and row references (ARCHITECTURE-V2 2.9). The report never renumbers lines:
+
+import { nounFor } from './text.js';// Source files and row references (ARCHITECTURE-V2 2.9). The report never renumbers lines:
 // `line` is the 1-based physical line in the file as the seller downloaded it.
 const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
@@ -127,5 +128,5 @@ export function baselineLabel(finding, book) {
   if (!raw.length) return '';
   const total = Number.isInteger(finding.baselineRefsTotal) ? finding.baselineRefsTotal : raw.length;
   const list = raw.map((r) => normaliseRef({ source: 'settlement', ...r }, book)).map((r) => `${neutralFileName(r.source, r.file, r.fileName)}:${r.line}`).join(', ');
-  return `${total} line(s)${finding.baselineRefsTruncated || total > raw.length ? `, first ${raw.length} listed` : ''}; ${list}`;
+  return `${total} ${nounFor(total, 'line')}${finding.baselineRefsTruncated || total > raw.length ? `, first ${raw.length} listed` : ''}; ${list}`;
 }

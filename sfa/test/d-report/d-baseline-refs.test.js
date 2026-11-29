@@ -16,15 +16,15 @@ test('baselineRefs render apart from refs, with their own count, and refs stay a
   const report = { ...base.report, findings: base.report.findings.map((f, k) => (k === i ? withB : f)) };
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources: base.sources })).zip);
   const md = dec(ents, 'report.md');
-  assert.match(md, /Earlier level .{1,2}baseline.{1,2} read from: 5 line.{1,3}s.{1,3}, first 2 listed; settlement-1\.txt:\d+/);
+  assert.match(md, /Earlier level .{1,2}baseline.{1,2} read from: 5 lines, first 2 listed; settlement-1\.txt:\d+/);
   const ct = dec(ents, `case-text-${i + 1}.txt`);
-  assert.match(ct, /Earlier level .{1,2}baseline.{1,2} read from: 5 line.{1,3}s.{1,3}, first 2 listed/);
+  assert.match(ct, /Earlier level .{1,2}baseline.{1,2} read from: 5 lines, first 2 listed/);
   const json = JSON.parse(dec(ents, 'report.json'));
   const jf = json.findings.find((f) => f.id === d1.id);
   assert.equal(jf.refs.length, d1.refs.length, 'baseline rows were merged into refs');
   assert.equal(jf.baselineRefs.length, 2);
   // the "Rows" line still counts only the rows carrying the difference
-  assert.ok(md.includes(`- Rows: ${d1.refsTotal ?? d1.refs.length} line(s)`), 'the Rows line changed');
+  assert.ok(md.includes(`- Rows: ${d1.refsTotal ?? d1.refs.length} ${(d1.refsTotal ?? d1.refs.length) === 1 ? 'line' : 'lines'}`), 'the Rows line changed');
 });
 test('a baseline from a bad file leaves the finding unreliable_file and nothing claimable', async () => {
   const base = fixture({});

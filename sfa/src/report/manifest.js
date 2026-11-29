@@ -3,14 +3,14 @@
 // matched back to the exact bytes it came from.
 import { TOOL } from './version.js';
 import { neutralFileName } from './sources.js';
-import { clean } from './text.js';
+import { clean, nounFor } from './text.js';
 
 export function manifestText({ generatedAt, report, files, inputs, integrity, totals }) {
   const L = [];
   L.push(`${TOOL.name} ${TOOL.version} - evidence bundle`);
   L.push(`format: ${TOOL.format}`);
   L.push(`generatedAt: ${generatedAt}`);
-  L.push(`report: schemaVersion ${report?.schemaVersion ?? 2}, ok ${report?.ok !== false}, ${(report?.findings ?? []).length} finding(s)`);
+  L.push(`report: schemaVersion ${report?.schemaVersion ?? 2}, ok ${report?.ok !== false}, ${(report?.findings ?? []).length} ${nounFor((report?.findings ?? []).length, 'finding')}`);
   L.push(`currencies: ${Object.keys(totals?.byCurrency ?? {}).join(', ') || 'none'}`);
   L.push('');
   L.push('FILES IN THIS BUNDLE (SHA-256 of the exact bytes stored in the zip)');

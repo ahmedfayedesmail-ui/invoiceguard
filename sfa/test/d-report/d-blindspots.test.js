@@ -104,7 +104,7 @@ test('a marketplace that is not a plain token gets a positional label by structu
 test('rows without an order or SKU are counted from the engine integer, not read out of the title', () => {
   const d7 = (n, title) => ({ id: 'D7:x', rule: 'D7', title, linesWithoutOrderOrSku: n, money: 1, currency: 'EUR' });
   const spots = (fs) => blindSpotsOf({ findings: fs }, {}).filter((b) => b.code === 'ROWS_WITHOUT_SKU');
-  assert.match(spots([d7(3, 'no count in this sentence'), d7(2, 'x')])[0].what, /^5 row\(s\)/);
+  assert.match(spots([d7(3, 'no count in this sentence'), d7(2, 'x')])[0].what, /^5 rows have/);
   assert.equal(spots([d7(0, '9 without an order or SKU')]).length, 0, 'the title sentence is not read');
   assert.equal(spots([d7('4', 'x'), d7(-1, 'x'), d7(1.5, 'x')]).length, 0, 'only a whole positive number counts');
 });

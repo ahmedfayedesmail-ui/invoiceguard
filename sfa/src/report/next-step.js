@@ -3,7 +3,7 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
-import { dataText, skuText, titleText } from './text.js';
+import { dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { EU_STORES } from './eu.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
@@ -100,7 +100,7 @@ export function nextStep(finding, ctx = {}) {
     deadline = { date: d.date, daysLeft: d.daysLeft ?? null, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
     deadlineText = d.windowPassed
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
-      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
+      : `Aim to send this by ${d.date} (${d.daysLeft} ${nounFor(d.daysLeft, 'day')} left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
   } else {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
@@ -119,7 +119,7 @@ export function nextStep(finding, ctx = {}) {
   // The claim window the researched page states, counted from the earliest charge in the finding: that is the deadline that runs out first.
   const sw = statedWindow(finding, { checklist, asOf: ctx.asOf });
   if (sw?.chargeDate && sw.latestDate) {
-    const left = sw.daysLeft == null ? ' Days left need a reference date, so none is counted here.' : sw.passed ? ` As of ${sw.asOf} that date has passed by ${Math.abs(sw.daysLeft)} day(s).` : ` As of ${sw.asOf}, ${sw.daysLeft} day(s) remain.`;
+    const left = sw.daysLeft == null ? ' Days left need a reference date, so none is counted here.' : sw.passed ? ` As of ${sw.asOf} that date has passed by ${Math.abs(sw.daysLeft)} ${nounFor(Math.abs(sw.daysLeft), 'day')}.` : ` As of ${sw.asOf}, ${sw.daysLeft} ${nounFor(sw.daysLeft, 'day')} remain.`;
     deadlineText = `Amazon's page for this claim gives ${sw.text}. The earliest charge in this finding posted on ${sw.chargeDate}, so the earliest deadline is ${sw.latestDate}; later charges in the finding run out later, not on the same day.${left} Confirm the window in Seller Central. ${deadlineText}`;
   }
 

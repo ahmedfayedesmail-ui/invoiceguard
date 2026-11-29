@@ -72,3 +72,21 @@ test('when every claimable amount is blocked, the headline says none of it can b
   assert.match(line, /none of it can be filed yet: it is held until HELD_CLAIM_ATTACH/);
   assert.ok(!/- EUR: [^\n]*you can ask Amazon about/.test(md), 'an all-blocked currency still says you can ask Amazon about');
 });
+
+import { reportMarkdown } from '../../src/report/index.js';
+const _ev = exportView;
+test('routeStatus is on every finding, comes from the same checklist call as the filing state, and cannot disagree with it', () => {
+  const mk = (o) => ({ id: 'x', rule: 'D1', kind: 'sku_fee_step', title: 't', money: 5, currency: 'EUR', claimState: 'claimable', claimable: true, refs: [], refsTotal: 0, assumptions: [], marketplace: 'US', checklistId: 'us-fba-fee-weight-dimensions', ...o });
+  const out = _ev({ ok: true, findings: [mk({}), mk({ id: 'es', marketplace: 'ES' }), mk({ id: 'nr', rule: 'D2', checklistId: null }), mk({ id: 'lo', money: null, claimState: 'listing_only', claimable: false, marketplace: 'US', rule: 'D7', checklistId: null }), mk({ id: 'bogus', routeStatus: 'loaded', rule: 'ZZ', checklistId: null })] }).findings;
+  const by = Object.fromEntries(out.map((f) => [f.id, f.routeStatus]));
+  assert.deepEqual(by, { x: 'loaded', es: 'unstated', nr: 'not_found', lo: 'unstated', bogus: 'not_found' }, 'a routeStatus sent in is replaced, never passed through');
+  for (const f of out) { assert.ok(['loaded', 'not_found', 'unstated'].includes(f.routeStatus)); if (f.filingState === 'ready') assert.equal(f.routeStatus, 'loaded'); if (f.filingState === 'no_route_stated') assert.notEqual(f.routeStatus, 'loaded'); }
+});
+
+import { nounFor as _nf } from '../../src/report/text.js';
+test('counts are real plurals in composed text: one finding, two findings, no "(s)"', () => {
+  assert.equal(_nf(1, 'finding'), 'finding'); assert.equal(_nf(2, 'finding'), 'findings'); assert.equal(_nf(0, 'row'), 'rows');
+  const md = (n) => reportMarkdown({ ok: true, findings: Array.from({ length: n }, (_, i) => ({ id: `d${i}`, rule: 'D1', kind: 'sku_fee_step', title: 't', money: 5, currency: 'EUR', claimState: 'claimable', claimable: true, refs: [], refsTotal: 0, assumptions: [], marketplace: 'US' })), claimable: { money: 5 * n, minor: 500 * n, count: n }, totalsByCurrency: { EUR: 5 * n } }, {});
+  assert.ok(!/\(s\)/.test(md(1)) && !/\(s\)/.test(md(3)), 'no "(s)" in report.md');
+  assert.match(md(1), /\b1 finding\b/); assert.ok(!/\b1 findings\b/.test(md(1)));
+});

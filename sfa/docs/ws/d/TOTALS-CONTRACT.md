@@ -11,6 +11,8 @@ Per currency, `byCurrency.<CUR>.filing` in D's exports (report.json `totals`), o
 - `heldBy`: `{ <HELD_ code>: { money, minor, count } }`. Absent when nothing is held.
 - `readyDeadlineUnconfirmed`: `{ count }`, how many of the `ready` findings are in a store with no confirmed deadline. Absent when 0.
 
+`routeStatus` (finding field, findings.csv `route_status`): `loaded` | `not_found` | `unstated`, set in `view.js` with the filing axis from the same checklist call; the page prints it and does not infer it. `unstated` means we do not say (an unverified store, an unknown marketplace, or no money figure); `not_found` means the marketplace is known and no route was found.
+
 Per finding (export view, report.json `findings[]`, findings.csv `filing_state` / `filing_blockers`):
 
 - `filingState`: `ready` (a claim route is stated, nothing held, window not passed), `held` (route stated, a named HELD_ reason is open), `no_route_stated` (claimable money, no documented way to claim it found), `past_window` (the window the seller entered has passed), `not_claimable` (the engine did not mark it claimable).

@@ -56,7 +56,7 @@ test('rows the reader left out: the engine says partial, the report prints per f
   const ents = readZip((await buildBundle(r, { generatedAt: GEN_AT, sources: base.sources })).zip);
   const d = (n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
   const md = d('report.md');
-  assert.match(md, /PARTIAL RUN: Some rows in a file that was read could not be read.*3 row.{1,4}s.{1,4} with an amount that could not be read, 1 row.{1,4}s.{1,4} with a date that could be read two ways/);
+  assert.match(md, /PARTIAL RUN: Some rows in a file that was read could not be read.*3 rows with an amount that could not be read, 1 row with a date that could be read two ways/);
   assert.doesNotMatch(md, /was not read, so it is in none|were not read/, 'a file that was read is called unread');
   assert.ok(md.indexOf('PARTIAL RUN') < md.indexOf('## What was read'), 'the statement sits above the figures');
   assert.match(d('findings.csv'), /PARTIAL RUN/);

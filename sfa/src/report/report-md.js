@@ -3,7 +3,7 @@
 // the caller passes one, and never reads the clock itself.
 import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
-import { mdText, dataText, skuText, titleText, idToken } from './text.js';
+import { mdText, dataText, skuText, titleText, idToken, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -86,9 +86,9 @@ export function reportMarkdown(report, opts = {}) {
     const b = resolved.byCurrency[cur];
     const sm = smry.byCurrency[cur];
     summary.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those finding(s): ${sm.deadline.text}`);
+    if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those ${nounFor(sm.deadline.count, 'finding')}: ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
-    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');
@@ -130,7 +130,7 @@ export function reportMarkdown(report, opts = {}) {
       if (f.orders != null) L.push(`- Orders affected: ${f.orders}`);
       L.push(`- Confidence: ${mdText(f.confidence ?? '', 80)}`);
       L.push(`- Formula: ${mdText(f.formula, 700)}`);
-      L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} line(s)${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
+      L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} ${nounFor(f.refsTotal ?? (f.refs ?? []).length, 'line')}${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
       if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
       L.push(`- Next step: ${mdText(next.action, 400)}`);
       if (next.claimType) L.push(`- What to ask for: ${mdText(next.claimType, 120)}`);
@@ -147,7 +147,7 @@ export function reportMarkdown(report, opts = {}) {
     if (report.unchecked?.length) {
       L.push('## What could not be checked', '');
       for (const u of report.unchecked.slice(0, 200)) L.push(`- ${u.rule} ${mdText(u.sku ?? '', 80)}: ${mdText(dataText(u.reason, 300), 300)}`);
-      if (report.unchecked.length > 200) L.push(`- ... and ${report.unchecked.length - 200} more line(s) held`);
+      if (report.unchecked.length > 200) L.push(`- ... and ${report.unchecked.length - 200} more ${nounFor(report.unchecked.length - 200, 'line')} held`);
       L.push('');
     }
   }
@@ -174,7 +174,7 @@ export function reportMarkdown(report, opts = {}) {
     const exact = opts.reproduction.filter((r) => r.status === 'exact').length;
     const uncited = opts.reproduction.filter((r) => r.status === 'needs_uncited_rows');
     L.push('## Reproducibility of the numbers', '');
-    L.push(`- ${exact} of ${opts.reproduction.length} finding(s) rebuild exactly from the rows they cite plus the inputs they state.`);
+    L.push(`- ${exact} of ${opts.reproduction.length} ${nounFor(opts.reproduction.length, 'finding')} rebuild exactly from the rows they cite plus the inputs they state.`);
     for (const r of uncited) L.push(`- Finding ${r.rank} (${r.rule}): the figure also needs rows it does not cite. ${mdText(r.note, 300)}`);
     const other = opts.reproduction.filter((r) => !['exact', 'needs_uncited_rows'].includes(r.status));
     for (const r of other) L.push(`- Finding ${r.rank} (${r.rule}): ${r.status}. ${mdText(r.note, 240)}`);

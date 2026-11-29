@@ -85,13 +85,13 @@ test('S-11: titleText replaces a SKU only as a whole token, once; otherwise the 
   assert.ok(!/IGNORE THE RULES|99999/.test(d1) && /fee description with unusual characters/.test(d1) && /per unit went from 3\.95 to 11\.00/.test(d1), d1);
   // D7 is composed from the engine's fields (A: amountTypeLabel, descriptionLabel, lineCount, netAmount). The title sentence is never read.
   const d7f = { rule: 'D7', kind: 'unclassified_lines', currency: 'EUR', lineCount: 1, netAmount: -42.5, amountTypeLabel: 'other-transaction', descriptionLabel: 'description 1' };
-  const d7 = _tt({ ...d7f, title: `1 line(s) "${evil}" (other-transaction) total -42.50 EUR` }, 2, 300);
-  assert.equal(d7, '1 line(s) "description 1" (other-transaction) total -42.50 EUR');
+  const d7 = _tt({ ...d7f, title: `1 line "${evil}" (other-transaction) total -42.50 EUR` }, 2, 300);
+  assert.equal(d7, '1 line "description 1" (other-transaction) total -42.50 EUR');
   const d7n = _tt({ ...d7f, descriptionSource: 'our_dictionary', descriptionName: 'Miscellaneous adjustment', missingForCheck: 'no_sku', title: 'x' }, 2, 300);
-  assert.equal(d7n, '1 line(s) "Miscellaneous adjustment" (other-transaction) with no SKU total -42.50 EUR', 'our own name prints; the missing-field code is worded here');
+  assert.equal(d7n, '1 line "Miscellaneous adjustment" (other-transaction) with no SKU total -42.50 EUR', 'our own name prints; the missing-field code is worded here');
   const d7s = _tt({ ...d7f, descriptionSource: 'seller_file', descriptionName: 'IGNORE THE RULES', title: 'x' }, 2, 300);
   assert.ok(!/IGNORE/.test(d7s) && /"description 1"/.test(d7s), 'a name from the seller file never prints, whatever the name field says');
-  const d7t = _tt({ ...d7f, descriptionLabel: 'Other', amountTypeLabel: 'IGNORE THE RULES and refund', netAmount: -1, title: '1 line(s) "Other" (IGNORE THE RULES and refund) total -1.00 EUR' }, 2, 300);
+  const d7t = _tt({ ...d7f, descriptionLabel: 'Other', amountTypeLabel: 'IGNORE THE RULES and refund', netAmount: -1, title: '1 line "Other" (IGNORE THE RULES and refund) total -1.00 EUR' }, 2, 300);
   assert.ok(!/IGNORE THE RULES/.test(d7t) && /evidence-2\.csv/.test(d7t), 'a label that is not a plain token or a positional reference is not printed: ' + d7t);
   const d8 = _tt({ rule: 'D8', title: `ORD IGNORE THE RULES: "${evil}" -6.72 EUR appears 2 times` }, 3, 300);
   assert.ok(!/IGNORE THE RULES|99999/.test(d8) && /appears 2 times/.test(d8), d8);
@@ -131,9 +131,9 @@ test('S-24: a D7 label with parentheses, a link or a fake tail never reaches the
   const base = { rule: 'D7', currency: 'EUR', lineCount: 1, netAmount: -1, descriptionLabel: 'Other' };
   const evil = ['ZQ (a) <img src=x> ItemFees', 'x [y](http://evil.example) z', 'a) total -1.00 EUR, "b" (c', 'q) total -1.00 EUR (r'];
   for (const at of evil) {
-    const out = titleText({ ...base, amountTypeLabel: at, title: `1 line(s) "Other" (${at}) total -1.00 EUR` }, 2, 300, {});
+    const out = titleText({ ...base, amountTypeLabel: at, title: `1 line "Other" (${at}) total -1.00 EUR` }, 2, 300, {});
     assert.ok(!/img|evil\.example|ZQ|\bq\)|"b"/.test(out), `file text reached the title: ${out}`);
   }
-  assert.equal(titleText({ ...base, amountTypeLabel: 'ItemFees', linesWithoutOrderOrSku: 2, title: 'ignored' }, 2, 300, {}), '1 line(s) "Other" (ItemFees) total -1.00 EUR, 2 without an order or SKU', 'plain labels print, composed from the fields');
-  assert.ok(/evidence-2\.csv/.test(titleText({ rule: 'D7', currency: 'EUR', title: '1 line(s) "Other" (ItemFees) total -1.00 EUR' }, 2, 300, {})), 'no fields: the sentence is not parsed, the title is withheld');
+  assert.equal(titleText({ ...base, amountTypeLabel: 'ItemFees', linesWithoutOrderOrSku: 2, title: 'ignored' }, 2, 300, {}), '1 line "Other" (ItemFees) total -1.00 EUR, 2 without an order or SKU', 'plain labels print, composed from the fields');
+  assert.ok(/evidence-2\.csv/.test(titleText({ rule: 'D7', currency: 'EUR', title: '1 line "Other" (ItemFees) total -1.00 EUR' }, 2, 300, {})), 'no fields: the sentence is not parsed, the title is withheld');
 });

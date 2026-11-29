@@ -122,7 +122,7 @@ export function claimChecklist(finding, opts = {}) {
   const hit = found.pack;
   if (!hit) {
     return {
-      loaded: false, id: null, title: '', route: '', window: '', windowStatus: null, windowReason: '',
+      loaded: false, routeStatus: found.eu || !found.market || typeof f.money !== 'number' ? 'unstated' : 'not_found', id: null, title: '', route: '', window: '', windowStatus: null, windowReason: '',
       checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
@@ -132,6 +132,7 @@ export function claimChecklist(finding, opts = {}) {
   }
   return {
     loaded: true,
+    routeStatus: 'loaded',
     id: clean(hit.id, 80),
     // A fee step, a dimension difference or a size-tier estimate is not by itself a measurement claim: no claim type is printed for these rules.
     title: CONDITIONAL[f.rule] ? '' : clean(hit.title, 200),

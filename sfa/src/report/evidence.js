@@ -4,7 +4,7 @@
 // than one file gets one block per source, separated by one blank line, each with its own header.
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { windowReasonLine } from './claim-checklist.js';
-import { clean, csvRow, dataText, skuText, titleText } from './text.js';
+import { clean, csvRow, dataText, skuText, titleText, nounFor } from './text.js';
 import { calendarLine } from './calendar-line.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
@@ -113,11 +113,11 @@ export function caseText(report, finding, book, opts = {}) {
   t.push(`How it is calculated: ${clean(finding.formula, 600)}`);
   const shown = refs.length;
   const total = finding.refsTotal ?? shown;
-  t.push(`Rows: ${total} line(s) of my files${shown < total ? ` (the first ${shown} are listed in evidence-${rank}.csv)` : ` (listed in evidence-${rank}.csv)`}.`);
+  t.push(`Rows: ${total} ${nounFor(total, 'line')} of my files${shown < total ? ` (the first ${shown} are listed in evidence-${rank}.csv)` : ` (listed in evidence-${rank}.csv)`}.`);
   const cmp = comparisonRows(finding, book, refs);
   if (finding.baselineRefs?.length) t.push(`Earlier level (baseline) read from: ${clean(baselineLabel(finding, book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
   if (cmp.rows.length) {
-    const parts = Object.entries(cmp.counts).map(([k, n]) => `${n} ${k} row(s)`);
+    const parts = Object.entries(cmp.counts).map(([k, n]) => `${n} ${k} ${nounFor(k, 'row')}`);
     t.push(`Comparison rows also in evidence-${rank}.csv (column evidence_role): ${parts.join(', ')}. Rows marked baseline are the earlier level this difference is measured against.`);
   }
   for (const g of cmp.gaps) t.push('Rows missing from this evidence: ' + clean(g, 300));
@@ -152,9 +152,9 @@ export function caseText(report, finding, book, opts = {}) {
       v.push(`Amazon's stated window: ${clean(w.text, 300)}${w.source ? ` (source ${clean(w.source, 200)}, accessed ${clean(w.accessedOn, 40)})` : ''}.`);
       if (w.daysLeft != null) {
         const tail = w.passed
-          ? `that window has passed by ${Math.abs(w.daysLeft)} day(s)`
-          : `${w.daysLeft} day(s) remain (latest ${w.latestDate})`;
-        v.push(`Calculated from Amazon's stated window, not a deadline Amazon confirmed: the charge posted on ${clean(w.chargeDate, 20)}, ${w.ageDays} day(s) before ${clean(w.asOf, 20)}, and ${tail}${w.earliestDate ? `; not before ${w.earliestDate}` : ''}. Confirm in Seller Central before relying on this date.`);
+          ? `that window has passed by ${Math.abs(w.daysLeft)} ${nounFor(Math.abs(w.daysLeft), 'day')}`
+          : `${w.daysLeft} ${nounFor(w.daysLeft, 'day')} remain (latest ${w.latestDate})`;
+        v.push(`Calculated from Amazon's stated window, not a deadline Amazon confirmed: the charge posted on ${clean(w.chargeDate, 20)}, ${w.ageDays} ${nounFor(w.ageDays, 'day')} before ${clean(w.asOf, 20)}, and ${tail}${w.earliestDate ? `; not before ${w.earliestDate}` : ''}. Confirm in Seller Central before relying on this date.`);
       } else {
         v.push(`The charge posted on ${clean(w.chargeDate ?? 'a date this case does not carry', 20)}. Days remaining need a reference date, so none is calculated here; confirm the window in Seller Central.`);
       }

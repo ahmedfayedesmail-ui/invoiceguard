@@ -3,7 +3,7 @@
 // every total (report.md, each TOTAL row of findings.csv, the case text), never once at the top. It names
 // the files read and the files not read by their NEUTRAL names (settlement-N.ext); the parser's own message
 // goes through the sanitiser. `partial` is read from the engine and never derived here.
-import { clean } from './text.js';
+import { clean, nounFor } from './text.js';
 import { neutralFileName } from './sources.js';
 
 const idxOf = (v) => (Number.isInteger(v) ? v : Number.isInteger(Number(v?.file)) ? Number(v.file) : Number.isInteger(Number(v)) && v !== '' && v !== null ? Number(v) : null);
@@ -52,7 +52,7 @@ export function partialInfo(report, book) {
   if (!base.partial) return base;
   const un = unreadableRows(report, book);
   if (!un.length) return base;
-  const rows = un.map((u) => `${u.file}: ${u.parts.map((p) => `${p.count} row(s) ${p.why}`).join(', ')}`).join('; ');
+  const rows = un.map((u) => `${u.file}: ${u.parts.map((p) => `${p.count} ${nounFor(p.count, 'row')} ${p.why}`).join(', ')}`).join('; ');
   const sentence = `Some rows in a file that was read could not be read, and they are in no check and no total (${rows}). The figures here cover the rows that were read only, so money may be understated.`;
   // A file that was not read at all has its own sentence. When only rows were left out, no file is described as unread.
   return { ...base, unreadable: un, sentence: base.notRead.length ? `${base.sentence} ${sentence}` : `PARTIAL RUN: ${sentence}` };
