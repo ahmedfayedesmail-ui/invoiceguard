@@ -1,5 +1,5 @@
 // gate/apply: claim-window deadlines, file-reliability downgrades, sort, totals. Moved verbatim from v1 engine.js (step 1, no behavior change).
-import { r2 } from '../engine/shared.js';
+import { r2, pl, vb } from '../engine/shared.js';
 import { toMinor, fromMinor } from '../contracts/currency.js';
 import { CLAIM_STATES } from '../contracts/errors.js';
 export { CLAIM_STATES }; // the one list: src/contracts/errors.js (Integration owns it). The gate keeps no copy.
@@ -19,6 +19,8 @@ const BASE_REASON = {
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
 };
 
+/** Every reason code the gate can put on a finding. One list: a code that is not here cannot be emitted (decide() throws). Consumers derive their sets from this. */
+export const GATE_REASON_CODES = Object.freeze(Object.fromEntries(['ADVISORY_COST', 'ESTIMATE_ONLY', 'HELD_CONFIDENCE_UNSPECIFIED', 'HELD_CURRENCY_UNKNOWN', 'HELD_LOW_BASELINE', 'HELD_PACK_DERIVED', 'HELD_REFERRAL_CATEGORY', 'HELD_UNLINKED_REVERSAL', 'LISTING_ONLY', 'NEEDS_REVIEW', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE', 'ZERO_AMOUNT'].map((c) => [c, c])));
 /** Stable codes for the confidence label. The report branches on the code; the label is presentation. */
 export const CONFIDENCE_CODES = { 'listing only': 'listing_only', 'estimate-based': 'estimate_based', 'pattern': 'pattern', 'verify baseline first': 'verify_baseline', 'consistent': 'consistent', 'limited': 'limited', 'depends on your numbers': 'own_numbers', 'depends on your inputs': 'own_inputs', 'depends on your numbers and the rule pack': 'own_numbers_and_pack' };
 /** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
@@ -41,7 +43,7 @@ function decide(f) {
   if (f.confidenceCode === 'unspecified' && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_CONFIDENCE_UNSPECIFIED', text: 'This finding carries no recognised confidence label, so it is held for review and not counted as claimable.' }); }
   // Money derived from a rate pack of ours is never claimable: the packs are not proven complete against Amazon's own schedule. Whatever a rule proposes, the gate holds it.
   if (f.packId && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_PACK_DERIVED', text: 'This figure comes from a rate table of ours, not from your own files, so it is shown for review and is not counted as claimable.' }); }
-  if (f.unlinkedReversals && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_UNLINKED_REVERSAL', text: `${f.unlinkedReversals.count} positive fulfilment fee line(s) (${f.unlinkedReversals.amount.toFixed(2)} in total) have no order-id, so they cannot be linked to the charge they reverse. If they reverse part of this amount, the figure is too high. They were not netted. Check them before claiming.` }); }
+  if (f.unlinkedReversals && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_UNLINKED_REVERSAL', text: `${pl(f.unlinkedReversals.count, 'positive fulfilment fee line', 'positive fulfilment fee lines')} (${f.unlinkedReversals.amount.toFixed(2)} in total) ${vb(f.unlinkedReversals.count, 'has', 'have')} no order-id, so ${vb(f.unlinkedReversals.count, 'it cannot', 'they cannot')} be linked to the charge ${vb(f.unlinkedReversals.count, 'it reverses', 'they reverse')}. If ${vb(f.unlinkedReversals.count, 'it reverses', 'they reverse')} part of this amount, the figure is too high. ${vb(f.unlinkedReversals.count, 'It was', 'They were')} not netted. Check them before claiming.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
   // Signed direction on every finding. netAmount: negative = an amount charged to the seller, positive = a credit to the seller. D7 and D8 send their own (signed sum of the lines).
@@ -51,6 +53,7 @@ function decide(f) {
   delete f.proposal;
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
   if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
+  for (const r of reasons) if (!GATE_REASON_CODES[r.code]) throw new Error('gate emitted a reason code that is not in GATE_REASON_CODES: ' + String(r.code).slice(0, 40));
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
 }
 

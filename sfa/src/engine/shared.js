@@ -51,3 +51,8 @@ export const sameStore = (a, b) => { const x = storeDomain(a), y = storeDomain(b
 /** A file-controlled value printed in prose is a plain token ([A-Za-z0-9._:-], at most 64) printed as-is, or it is not printed and a positional reference stands in. No sanitise-and-truncate. */
 export const plainToken = (v, ref) => (typeof v === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(v) ? v : ref);
 export const plainList = (arr, noun) => arr.map((v, i) => plainToken(v, `${noun} ${i + 1}`));
+
+/** Count with a correct plural: pl(1, 'line', 'lines') is "1 line". Seller-facing text never uses "(s)". */
+export const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** Verb agreement for the same count. */
+export const vb = (n, one, many) => (n === 1 ? one : many);

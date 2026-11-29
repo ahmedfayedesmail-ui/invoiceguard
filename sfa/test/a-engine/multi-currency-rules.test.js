@@ -69,7 +69,7 @@ const lose = (pick) => { const L = run([...rep(3, 6), ...rep(3.5, 8)], 'NS', 0, 
 const listed = (r, re) => r.findings.find((f) => f.rule === 'D7' && re.test(f.title));
 test('a fee line with no SKU is listed with its amount and count, not claimable, and the note carries the amount', () => {
   const r = lose((x) => ({ ...x, sku: '' })); const f = listed(r, /with no SKU/);
-  assert.ok(f); assert.equal(f.netAmount, -3); assert.match(f.title, /^1 line\(s\)/); assert.equal(f.claimState, 'listing_only'); assert.equal(f.listingKind, 'known_line_not_checkable');
+  assert.ok(f); assert.equal(f.netAmount, -3); assert.match(f.title, /^1 line /); assert.equal(f.claimState, 'listing_only'); assert.equal(f.listingKind, 'known_line_not_checkable');
   assert.ok(r.blindSpots.some((t) => /no SKU.*-3\.00 EUR.*listed with their amount/.test(t)));
 });
 test('a fee line with no quantity anywhere is listed with its amount', () => {

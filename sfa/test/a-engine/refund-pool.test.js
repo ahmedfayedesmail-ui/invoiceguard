@@ -31,7 +31,7 @@ test('classifyPair: an FBA-prefixed line that is not one of the four fulfilment 
   const L = run([...rep(3, 6), ...rep(3.5, 8)], 'CP1', 0, 1, 1, { desc: 'FBAStorageFeeSurprise' });
   const r = runAudit({ settlements: [tsv(L)] });
   assert.equal(d1(r).length, 0, 'a storage-style FBA line must not become a per-unit fulfilment fee step');
-  assert.ok(r.health.blindSpots.some((t) => /14 fee line\(s\) with 1 amount description/.test(t)), 'it is named as not checked, without the raw file text');
+  assert.ok(r.health.blindSpots.some((t) => /14 fee lines with 1 amount description/.test(t)), 'it is named as not checked, without the raw file text');
   assert.ok(!JSON.stringify(r.health.blindSpots).includes('Surprise'));
 });
 test('classifyPair: the observed fulfilment strings still classify, case-insensitively', () => {
@@ -54,7 +54,7 @@ test('an unrecognised fee description never vanishes: D7 lists its lines with co
   const r = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'HOS', 0, 1, 1, { desc: 'Totally Unknown Fee Name' }))] });
   assert.equal(d1(r).length, 0);
   const f = r.findings.find((x) => x.rule === 'D7'); assert.ok(f, 'D7 lists the lines');
-  assert.match(f.title, /^14 line\(s\)/); assert.equal(f.netAmount, -46); assert.equal(f.claimState, 'listing_only'); assert.equal(f.money, null);
+  assert.match(f.title, /^14 lines /); assert.equal(f.netAmount, -46); assert.equal(f.claimState, 'listing_only'); assert.equal(f.money, null);
   assert.equal(r.totals.byCurrency.EUR?.claimable, undefined);
   assert.ok(!/you (did|made|should)|your fault|wrong|mistake/i.test(JSON.stringify([f.title, f.formula, f.reasons])));
 });

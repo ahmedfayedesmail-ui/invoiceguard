@@ -1,5 +1,6 @@
 // derive/fee-lines: currencies, marketplaces, FBA fee charge rows with quantity and reversal pool, per SKU+description series, rename notes.
 import { classifyPair, classifyPairDetailed, HELD_UNKNOWN_VALUE } from '../../ingest/dictionary.js';
+import { pl, vb } from '../shared.js';
 // The engine classifies by exact observed (amount-type, amount-description) pairs from src/ingest/dictionary.js (case-insensitive). Anything else is 'unclassified' (listed by D7), never guessed by a prefix.
 const classify = (amountType, desc) => { const c = classifyPair(amountType, desc); return c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };
 
@@ -34,12 +35,12 @@ export function deriveFeeLines(c) {
     fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used, refRows: used > 0 ? reversalRowsOf.get(rkey(x)) : null, refundRowsAll: refundRowsOf.get([x.orderId, x.orderItemCode, x.currency].join('|')) ?? null });
   }
   { const unk = all.filter((x) => x.cls === 'unclassified' && /fee/i.test(String(x.amountType)) && charge(x)); const kinds = new Set(unk.map((x) => x.desc));
-    if (unk.length) { const t = `${unk.length} fee line(s) with ${kinds.size} amount description(s) that are not in the list of values we have seen were not checked by any fee rule (${amt(unk)}). The list is ours and incomplete, so they are kept as unclassified.`; health.notes.push(t); health.blindSpots.push(t); } }
-  if (noSku) { const t = `${noSku} FBA fee line(s) have no SKU, so no per-SKU fee check ran on them (${amt(all.filter((x) => x.skipWhy === 'no_sku'))}). They are listed with their amount under unclassified lines (D7). If a fee level changed on those lines, it is not seen.`; health.notes.push(t); health.blindSpots.push(t); }
-  { const nd = all.filter((x) => x.skipWhy === 'no_date').length; if (nd) { const t = `${nd} FBA fee line(s) have no usable date, so they were left out of the step checks (${amt(all.filter((x) => x.skipWhy === 'no_date'))}). They are listed with their amount under unclassified lines (D7).`; health.notes.push(t); health.blindSpots.push(t); } }
-  if (noQty) { const t = `${noQty} FBA fee line(s) had no quantity on the line or on a matching item line and were left out of per-unit checks (${amt(all.filter((x) => x.skipWhy === 'no_quantity'))}). They are listed with their amount under unclassified lines (D7).`; health.notes.push(t); health.blindSpots.push(t); }
+    if (unk.length) { const t = `${pl(unk.length, 'fee line', 'fee lines')} with ${pl(kinds.size, 'amount description', 'amount descriptions')} that ${vb(kinds.size, 'is', 'are')} not in the list of values we have seen ${vb(unk.length, 'was', 'were')} not checked by any fee rule (${amt(unk)}). The list is ours and incomplete, so ${vb(unk.length, 'it is', 'they are')} kept as unclassified.`; health.notes.push(t); health.blindSpots.push(t); } }
+  if (noSku) { const t = `${pl(noSku, 'FBA fee line', 'FBA fee lines')} ${vb(noSku, 'has', 'have')} no SKU, so no per-SKU fee check ran on ${vb(noSku, 'it', 'them')} (${amt(all.filter((x) => x.skipWhy === 'no_sku'))}). ${vb(noSku, 'It is', 'They are')} listed with their amount under unclassified lines (D7). If a fee level changed on ${vb(noSku, 'that line', 'those lines')}, it is not seen.`; health.notes.push(t); health.blindSpots.push(t); }
+  { const nd = all.filter((x) => x.skipWhy === 'no_date').length; if (nd) { const t = `${pl(nd, 'FBA fee line', 'FBA fee lines')} ${vb(nd, 'has', 'have')} no usable date, so ${vb(nd, 'it was', 'they were')} left out of the step checks (${amt(all.filter((x) => x.skipWhy === 'no_date'))}). ${vb(nd, 'It is', 'They are')} listed with their amount under unclassified lines (D7).`; health.notes.push(t); health.blindSpots.push(t); } }
+  if (noQty) { const t = `${pl(noQty, 'FBA fee line', 'FBA fee lines')} had no quantity on the line or on a matching item line and ${vb(noQty, 'was', 'were')} left out of per-unit checks (${amt(all.filter((x) => x.skipWhy === 'no_quantity'))}). ${vb(noQty, 'It is', 'They are')} listed with their amount under unclassified lines (D7).`; health.notes.push(t); health.blindSpots.push(t); }
   const undated = all.filter((x) => x.cls === 'fba_fee' && charge(x) && x.sku && x.t == null).length;
-  if (undated) health.notes.push(`${undated} FBA fee line(s) had no readable posting date and were excluded from time-based checks.`);
+  if (undated) health.notes.push(`${pl(undated, 'FBA fee line', 'FBA fee lines')} had no readable posting date and ${vb(undated, 'was', 'were')} excluded from time-based checks.`);
 
   const series = new Map();
   for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + (x.currency ?? '') + '\u0000' + (x.marketplace ?? ''); /* marketplace is part of the series: fees differ legitimately per marketplace */ if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
