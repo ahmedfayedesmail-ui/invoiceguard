@@ -37,7 +37,43 @@
     "Monthly remeasurement request limit value",
     "EU/UK window and path for fee weight/dimension claims (not read from a primary page)"
    ],
-   "windowStatus": "agreed"
+   "windowStatus": "agreed",
+   "requiredProducedBy": [
+    {
+     "producedBy": "fee_preview",
+     "bundleFields": [
+      "longest-side",
+      "median-side",
+      "shortest-side",
+      "item-package-weight",
+      "product-size-tier"
+     ],
+     "note": "Present only when a Fee Preview file is in the bundle and has the SKU row (longest-side, median-side, shortest-side, item-package-weight). Otherwise the seller downloads the Monthly Storage Fees or Fee Preview report."
+    },
+    {
+     "producedBy": "rows_partial",
+     "bundleFields": [
+      "posted-date",
+      "amount-description",
+      "amount",
+      "sku"
+     ],
+     "note": "Date, fee type, amount and SKU are in the settlement row. ASIN and FNSKU are NOT in a settlement file; they come from the Fee Preview file if uploaded."
+    },
+    {
+     "producedBy": "seller_statement"
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "seller_document",
+     "note": "Photos and measurements are the seller's own. Shipment IDs and FNSKUs are not in a settlement."
+    },
+    {
+     "producedBy": "seller_record",
+     "note": "Previous case ID."
+    }
+   ]
   },
   {
    "id": "us-fba-warehouse-lost-damaged",
@@ -80,7 +116,41 @@
    ],
    "windowStatus": "conflict",
    "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
-   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)"
+   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)",
+   "requiredProducedBy": [
+    {
+     "producedBy": "seller_report",
+     "note": "Inventory Ledger report. Not in a settlement file."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "Event date and fulfillment center come from the Inventory Ledger. A settlement has only the reimbursement posted date, and only if one was paid."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "Inventory Ledger disposition."
+    },
+    {
+     "producedBy": "rows_check",
+     "bundleFields": [
+      "transaction-type",
+      "amount-description",
+      "sku",
+      "posted-date"
+     ],
+     "note": "The engine can look for reimbursement rows (WAREHOUSE_LOST, WAREHOUSE_DAMAGE, and similar) for the SKU and order in the bundle. Present only if it searched a period that covers the loss; otherwise the seller checks the Reimbursements report."
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "seller_document",
+     "note": "Sourcing cost page value; the seller enters it."
+    },
+    {
+     "producedBy": "seller_document",
+     "note": "Invoices proving ownership."
+    }
+   ]
   },
   {
    "id": "us-fba-customer-return-not-received",
@@ -115,7 +185,39 @@
    "unverified": [
     "UK/EU: 45 days (staff post 2026-04-06) conflicts with 60 days"
    ],
-   "windowStatus": "agreed"
+   "windowStatus": "agreed",
+   "requiredProducedBy": [
+    {
+     "producedBy": "rows",
+     "bundleFields": [
+      "order-id"
+     ],
+     "note": "order-id in the refund row."
+    },
+    {
+     "producedBy": "rows_check",
+     "bundleFields": [
+      "order-id",
+      "transaction-type",
+      "amount-description"
+     ],
+     "note": "Reimbursement rows for the same order in the bundle; otherwise the seller checks the Reimbursements report."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "FBA customer returns report."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "Manage FBA Returns report."
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "seller_statement",
+     "note": "Additional item details asked for by the tool."
+    }
+   ]
   },
   {
    "id": "us-referral-fee-overcharge",
@@ -149,7 +251,48 @@
    "unverified": [
     "Whether the category guidelines document is machine-readable per SKU (not read)"
    ],
-   "windowStatus": "no_window_stated"
+   "windowStatus": "no_window_stated",
+   "requiredProducedBy": [
+    {
+     "producedBy": "seller_report",
+     "note": "Custom Unified Transaction report from the Reports Repository. A settlement file is a different report; do not mark this present because the rows hold the same amounts."
+    },
+    {
+     "producedBy": "seller_document",
+     "note": "The fee category guidelines entry, or the seller's rationale. The engine has no category per SKU."
+    },
+    {
+     "producedBy": "rows_computed",
+     "bundleFields": [
+      "amount",
+      "posted-date"
+     ],
+     "note": "The expected referral fee is computed by the engine from the referral pack for the transaction date. The rationale about category stays with the seller. Present only when the finding carries an expected amount."
+    },
+    {
+     "producedBy": "rows",
+     "bundleFields": [
+      "order-id",
+      "sku",
+      "amount-description",
+      "amount"
+     ],
+     "note": "Transactions and referral amounts charged."
+    },
+    {
+     "producedBy": "rows",
+     "bundleFields": [
+      "posted-date"
+     ],
+     "note": "Transaction date."
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "advice",
+     "note": "A step, not a document: check the fee schedule first."
+    }
+   ]
   },
   {
    "id": "us-inbound-shipment-discrepancy",
@@ -187,7 +330,32 @@
    "unverified": [
     "Window length from a primary help page"
    ],
-   "windowStatus": "single_source"
+   "windowStatus": "single_source",
+   "requiredProducedBy": [
+    {
+     "producedBy": "seller_report",
+     "note": "The inbound shipment ID (FBA...) from Send to Amazon or Shipping Queue. The settlement shipment-id column is a customer shipment and is NOT this."
+    },
+    {
+     "producedBy": "seller_document",
+     "note": "Supplier invoice, receipt or signed packing slip."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "Discrepancy figures from the shipment Contents tab."
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "seller_document"
+    },
+    {
+     "producedBy": "seller_document"
+    },
+    {
+     "producedBy": "seller_document"
+    }
+   ]
   },
   {
    "id": "us-removal-order-discrepancy",
@@ -222,7 +390,33 @@
    ],
    "windowStatus": "conflict",
    "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
-   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)"
+   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)",
+   "requiredProducedBy": [
+    {
+     "producedBy": "seller_report",
+     "note": "Removal Order ID from the removal order detail report. Whether settlement order-id carries it on removal fee lines has not been verified, so it is not treated as present."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "Removal shipment ID or tracking."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "ASIN/FNSKU from the removal order detail report."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "Quantities requested, shipped, received."
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "seller_document"
+    },
+    {
+     "producedBy": "seller_document"
+    }
+   ]
   },
   {
    "id": "us-safet-seller-fulfilled",
@@ -266,7 +460,56 @@
    ],
    "windowStatus": "conflict",
    "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
-   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)"
+   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)",
+   "requiredProducedBy": [
+    {
+     "producedBy": "rows",
+     "bundleFields": [
+      "order-id"
+     ],
+     "note": "Any ONE of order ID, RMA ID or tracking ID is enough, so the settlement order-id satisfies it."
+    },
+    {
+     "producedBy": "seller_statement"
+    },
+    {
+     "producedBy": "seller_statement"
+    },
+    {
+     "producedBy": "seller_document"
+    },
+    {
+     "producedBy": "seller_document"
+    },
+    {
+     "producedBy": "seller_action",
+     "note": "Ongoing: reply within 7 days of the investigator question. Not a document."
+    }
+   ],
+   "recommendedProducedBy": [
+    {
+     "producedBy": "seller_document"
+    },
+    {
+     "producedBy": "seller_document"
+    }
+   ]
   }
- ]
+ ],
+ "producedByVocabulary": {
+  "rows": "in the settlement rows; present if the finding cites those rows",
+  "rows_partial": "part is in the rows; the note says which part is not",
+  "rows_computed": "the engine computes it from a pack; present only if the finding carries the computed value",
+  "rows_check": "the engine can check it from the bundle; present only if it ran the check over a period that covers the case",
+  "fee_preview": "in the Fee Preview file if that file was uploaded and has the SKU",
+  "engine_date": "a date comparison the engine can do from posted dates",
+  "seller_report": "a named Seller Central report the seller must download: missing",
+  "seller_document": "a file or photo only the seller has: missing",
+  "seller_statement": "words the seller must write: missing",
+  "seller_record": "something only the seller knows or holds (case history, own refund): missing",
+  "seller_action": "an ongoing action, not a document: action_required",
+  "advice": "a step, not a requirement: no status",
+  "amazon_record": "Amazon's own record or decision; no seller file produces it: cannot_supply"
+ },
+ "producedByNote": "producedBy is per required or recommended item, same order as the arrays. Rejection conditions are not classified here: they are eligibility facts, not documents."
 }
