@@ -7,9 +7,9 @@
 // exemptions here any more: if a rule needs a scope, the scope belongs in the list, where its owner can see
 // it and the fixtures can test it.
 //
-// One divergence from the reference checker at docs/product/check-claims.mjs, and it is reported rather than
-// copied: the list names the field `marketplaces` and the reference reads `r.appliesToMarketplaces`, so V5's
-// marketplace scope never applies in the reference. This reads the field the list actually carries.
+// The marketplace scope is read from the field the list carries, `marketplaces`. (An earlier reference
+// checker read `appliesToMarketplaces`, which silently disabled V5's scope; the list's owner fixed it, and
+// this scanner never copied the defect.)
 
 export const sentences = (text) => String(text ?? '').split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 
@@ -21,7 +21,7 @@ export function check(text, { rules, marketplace } = {}) {
   for (const sentence of sentences(text)) {
     const s = sentence.toLowerCase();
     for (const r of rules ?? []) {
-      const scope = r.marketplaces ?? r.appliesToMarketplaces;
+      const scope = r.marketplaces;
       if (scope && marketplace && !scope.includes(marketplace)) continue;
       if (!has(s, r.strings)) continue;
       if (r.requireInSentence && !has(s, r.requireInSentence)) continue;
