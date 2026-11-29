@@ -110,7 +110,7 @@ export function blindSpotsOf(report, opts = {}) {
       }
     } else if (c.windowConflict && !conflicts.has(c.id)) conflicts.set(c.id, c);
   }
-  [...noClaim.values()].forEach((v, vi) => { const mkTok = v.market ? tok(String(v.market), `marketplace ${vi + 1}`) : null; out.push(spot('CLAIM_STEPS_NOT_RESEARCHED', 'medium', `Claim steps are not researched for ${v.market ? (mkTok.startsWith('marketplace ') ? mkTok : `marketplace ${mkTok}`) : 'a marketplace this audit could not identify'}${v.rules.size ? ` (rules ${[...v.rules].sort().join(', ')})` : ''}: no document list is shown.`, v.note, 'Read the claim form for your marketplace in Seller Central before sending.', mkTok ?? 'marketplace not identified')); });
+  [...noClaim.values()].forEach((v, vi) => { const isTok = !!v.market && TOKEN.test(String(v.market)); const mkTok = v.market ? tok(String(v.market), `marketplace ${vi + 1}`) : null; out.push(spot('CLAIM_STEPS_NOT_RESEARCHED', 'medium', `Claim steps are not researched for ${v.market ? (isTok ? `marketplace ${mkTok}` : mkTok) : 'a marketplace this audit could not identify'}${v.rules.size ? ` (rules ${[...v.rules].sort().join(', ')})` : ''}: no document list is shown.`, v.note, 'Read the claim form for your marketplace in Seller Central before sending.', mkTok ?? 'marketplace not identified')); });
   for (const g of euGaps.values()) out.push(g);
   for (const c of conflicts.values()) out.push(spot(`CLAIM_WINDOW_UNVERIFIED:${c.id}`, 'medium', `The claim window for "${c.title}" is not settled: Amazon sources disagree.`, 'Every statement is shown with its source; none is turned into a deadline.', 'Confirm the window in Seller Central.'));
 

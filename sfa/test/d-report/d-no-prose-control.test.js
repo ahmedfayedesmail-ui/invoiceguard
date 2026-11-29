@@ -37,9 +37,7 @@ const SHAPE = [
   ["windows.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "shape check on an ISO date"],
 ];
 const DEBT = [
-  ["blindspots.js", "startsWith:marketplace ", "Tells whether our own tok() helper returned its positional fallback by reading the fallback's wording. Mine: return a boolean instead."],
   ["state.js", "===:listing only", "Branches on the engine's confidence label 'listing only'. Needs a stable code or boolean from the engine (owner: A)."],
-  ["submission.js", "startsWith:The engine's", "Reads our own prefill sentence to set `prefilled`. Mine: carry a boolean instead."],
   ["blindspots.js", "/(\\d+) without an order or SKU/", "The engine's D7 title is read for a count. Needs a number field from the engine."],
   ["claim-checklist.js", "/^conflict/i", "R's window text decides a conflict. Replace with R's windowConflict boolean."],
   ["claim-checklist.js", "/second claim for the same fee charge|already been reimbursed|already reimbursed/i", "R's rejection wording picks the duplicate-claim warning. Replace with R's rejection tag."],

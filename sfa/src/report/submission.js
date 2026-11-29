@@ -49,10 +49,11 @@ export function classifyRequirement(entry, finding = {}, ctx = {}) {
     case 'rows_computed': {
       // The engine's number is a starting figure. What goes to Amazon is the seller's own statement of
       // the amount they believe is correct and why, so this is never `present`.
-      const prefill = (typeof finding.money === 'number' && (finding.baselineRatePct != null || finding.baselinePerUnit != null) && rowsAreWhole)
+      const hasPrefill = typeof finding.money === 'number' && (finding.baselineRatePct != null || finding.baselinePerUnit != null) && rowsAreWhole;
+      const prefill = hasPrefill
         ? `The engine's expected amount is a starting figure for you to confirm or correct${note ? `: ${note}` : ''}.`
         : `The engine has no expected amount for this finding${rowsAreWhole ? '' : ` (${rowsGap})`}.`;
-      return { status: STATUS.ACTION_REQUIRED, detail: prefill, action: `Confirm or correct the amount, and write the one-sentence reason yourself: ${shown}`, prefilled: prefill.startsWith("The engine's") };
+      return { status: STATUS.ACTION_REQUIRED, detail: prefill, action: `Confirm or correct the amount, and write the one-sentence reason yourself: ${shown}`, prefilled: hasPrefill };
     }
     case 'seller_action':
       return { status: STATUS.ACTION_REQUIRED, detail: note || 'an ongoing action, not a document', action: note || 'Do this yourself after the case is open.' };
