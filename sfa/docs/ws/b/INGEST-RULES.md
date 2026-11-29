@@ -18,7 +18,7 @@ Code: `src/ingest/` (decode, reader, dates, numbers, settlement, feepreview, dec
 - Accepted: ISO (date, T or space time, Z/UTC/offset), `dd.mm.yyyy [hh:mm[:ss]] [UTC]`, `dd/mm/yyyy` and `mm/dd/yyyy` with the same suffixes. Offsets are converted to UTC.
 - Slash dates where both parts are 12 or less and differ are AMBIGUOUS: not guessed, counted `ambiguousDate`. Years outside 2000-2100 are bad.
 - posted-date-time unreadable: posted-date is used as a DAY and the row has `datePrecision:'day'`. Counted `badDateTime` and `dayPrecisionRows`, with a note. Nothing readable: `datePrecision:'none'`, counted `badDate`. Never silent.
-- Date formats for the settlement report are not published by Amazon. The EU dotted-UTC form is grade B (one third party).
+- We found no date format for the settlement report on the pages we read (whether Amazon states one elsewhere is unknown). The EU dotted-UTC form is grade B (one third party).
 
 ## Numbers (numbers.js)
 Amazon prints amounts in the marketplace locale: Spain and Germany use a DECIMAL COMMA with a DOT thousands separator ("95,00", "1.234,56"); the UK and US use a decimal dot ("95.00", "1,234.56"). The convention is settled PER FILE, never guessed:

@@ -14,7 +14,7 @@ VERIFIED
 - The V1-to-V2 mapping table: price type / fee type name -> amount-type; price type value / fee type value -> amount-description; amount columns -> amount; transaction-type -> transaction-type or amount-description. "Disjointed amounts may be consolidated."
 - Settlement reports cannot be requested or scheduled by the seller through the API; Amazon schedules them.
 
-NOT PUBLISHED BY AMAZON (verified absence on the pages above)
+NOT FOUND on the pages above (the Seller Central help pages could not be read, so whether Amazon states these elsewhere is UNKNOWN; this is an absence in what we read, not a verified absence)
 - The set of values of amount-type, amount-description and transaction-type.
 - Whether fee rows carry quantity-purchased.
 - The date format per marketplace.
