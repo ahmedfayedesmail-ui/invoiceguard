@@ -38,6 +38,9 @@ export function preflight(report, book, opts = {}) {
     if (f.claimState == null && v2) { issues.push(issue('fatal', 'CLAIM_STATE_MISSING', `${where} has no claimState although the report is schemaVersion ${report.schemaVersion}.`)); state = 'needs_review'; }
     else { state = claimStateOf(f); if (!isClaimState(state)) issues.push(issue('fatal', 'CLAIM_STATE_UNKNOWN', `${where} has claim state "${state}", which is not one of ${CLAIM_STATES.join(', ')}.`)); }
 
+    // The gate's state and the finding's own flags must agree: a finding whose file does not add up
+    // is never claimable, whatever the state field says.
+    if (state === 'claimable' && (f.unreliable === true || f.unverified === true)) issues.push(issue('fatal', 'CLAIM_STATE_CONTRADICTS_FLAGS', `${where} is stated as claimable but the finding is marked ${f.unreliable ? 'unreliable (its file does not add up)' : 'unverified (completeness was not checked)'}.`, { findingId: f.id }));
     const hasMoney = typeof f.money === 'number' && Number.isFinite(f.money);
     const hasExtra = typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney);
     if (state === 'estimate_only' && hasMoney) issues.push(issue('fatal', 'ESTIMATE_IN_CLAIMABLE', `${where} is an estimate but carries a charge figure in the money field. An estimate must never sit in a claimable column.`, { findingId: f.id }));
@@ -57,6 +60,8 @@ export function preflight(report, book, opts = {}) {
       const rep = reproduceFinding(f, { book, refs });
       reproduction.push({ rank, id: f.id, rule: f.rule, state, ...rep });
       if (rep.status === 'mismatch' && (state === 'claimable' || state === 'needs_review')) issues.push(issue('fatal', 'MONEY_NOT_REPRODUCIBLE', `${where}: ${rep.note}`, { findingId: f.id }));
+      // A figure built on a row whose amount cannot be read is not a figure: it is never claimable.
+      if (rep.status === 'unreadable' && (state === 'claimable' || state === 'needs_review')) issues.push(issue('fatal', 'MONEY_UNREADABLE', `${where}: ${rep.note}`, { findingId: f.id }));
       if (rep.status === 'needs_uncited_rows') issues.push(issue('warn', 'MONEY_NEEDS_UNCITED_ROWS', `${where}: ${rep.note}`, { findingId: f.id }));
     }
   });

@@ -1,0 +1,45 @@
+// Workstream D: the safety regressions S-13, S-14, S-15.
+// S-12 (a reversal explaining a gap it does not add up to) is NOT fixed here: it needs the engine to
+// state grossMoney on D4 the way it already does on D1, otherwise a correct refusal blocks every
+// bundle built from the synthetic fixture. It is tracked in docs/ws/d/REQUESTS.md.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, GEN_AT } from './d-helpers.js';
+import {
+  SourceBook, preflight, manifestText, refsOf, claimStateOf, resolveTotals, TOOL,
+} from '../../src/report/index.js';
+
+const { g, report, sources, book } = fixture();
+
+test('S-13: a claimable figure built on a row with an unreadable amount is refused', () => {
+  const f = report.findings.find((x) => x.rule === 'D1' && x.claimable === true) ?? report.findings.find((x) => x.rule === 'D1');
+  const ref = refsOf(f, book)[0];
+  const lines = g.files[0].split('\n');
+  const head = lines[0].split('\t');
+  const amtCol = head.indexOf('amount');
+  const cells = lines[ref.line - 1].split('\t');
+  cells[amtCol] = '';
+  lines[ref.line - 1] = cells.join('\t');
+  const brokenBook = new SourceBook([{ source: 'settlement', fileName: 'settlement-1.txt', text: lines.join('\n') }]);
+  const tampered = { ...report, findings: report.findings.map((x) => (x.id === f.id ? { ...x, claimState: 'claimable', claimable: true, money: 415.95, currency: 'EUR' } : x)) };
+  const pre = preflight(tampered, brokenBook);
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'MONEY_UNREADABLE'), pre.issues.map((i) => i.code).join(','));
+});
+
+test('S-15: a claimState that contradicts the finding own flags is refused', () => {
+  const f = report.findings[0];
+  const tampered = { ...report, findings: report.findings.map((x) => (x.id === f.id ? { ...x, claimState: 'claimable', claimable: true, unreliable: true } : x)) };
+  const pre = preflight(tampered, book);
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'CLAIM_STATE_CONTRADICTS_FLAGS'));
+  assert.equal(claimStateOf({ ...f, claimState: 'claimable' }), 'claimable', 'the report still reads the gate field');
+});
+
+test('S-14: a line break in an uploaded file name cannot forge a MANIFEST line', () => {
+  const inputs = [{ source: 'settlement', fileName: 'acme.txt\n  0000  fake  forged-line', bytes: 10, lines: 3, sha256: 'a'.repeat(64) }];
+  const text = manifestText({ generatedAt: GEN_AT, report, files: [], inputs, integrity: { ok: true }, totals: resolveTotals(report) });
+  const forged = text.split('\n').filter((l) => l.startsWith('  0000') || /^\s+0{4}\s/.test(l));
+  assert.equal(forged.length, 0, 'the name is cleaned, so it cannot start a new line');
+  assert.ok(text.includes('acme.txt'), 'the readable part of the name is kept');
+});
