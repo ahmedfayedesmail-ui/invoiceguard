@@ -2,7 +2,7 @@
 // a claim type, a checklist) exist if and only if that list says yes. A blank or unknown marketplace answers no.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VERIFIED_ROUTES, VERIFIED_ROUTE_STORES, routeVerified, hasVerifiedRoute, routeFor } from '../../src/report/routes.js';
+import { UNVERIFIED_ROUTE_NOTES, VERIFIED_ROUTES, VERIFIED_ROUTE_STORES, routeVerified, hasVerifiedRoute, routeFor } from '../../src/report/routes.js';
 import { nextStep } from '../../src/report/next-step.js';
 import { claimChecklist } from '../../src/report/claim-checklist.js';
 
@@ -41,4 +41,8 @@ test('every registry entry carries its provenance: a url on an Amazon domain, a 
   }
   assert.deepEqual([...VERIFIED_ROUTE_STORES], Object.keys(VERIFIED_ROUTES), 'the store list is derived from the object');
   assert.equal(hasVerifiedRoute('NL'), false); assert.equal(routeFor('NL'), null); assert.equal(routeFor(' us ').store, 'US');
+});
+
+test('the notes on unverified stores never make a store verified', () => {
+  for (const s of Object.keys(UNVERIFIED_ROUTE_NOTES)) { assert.equal(hasVerifiedRoute(s), false, s); assert.ok(!VERIFIED_ROUTE_STORES.includes(s), s); assert.notEqual(UNVERIFIED_ROUTE_NOTES[s].status, 'verified'); }
 });

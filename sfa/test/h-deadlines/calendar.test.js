@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { tsv, run, rep } from '../a-engine/redteam/gen.mjs';
 import { generate } from '../../gen/generate.js';
 import { runAudit } from '../../src/engine.js';
-import { eventsFor, publishedStepPct, isFulfilmentLine, CALENDAR_LAG_DAYS, CALENDAR_CODES } from '../../src/engine/derive/calendar.js';
+import { applyFeeCalendar, eventsFor, publishedStepPct, isFulfilmentLine, CALENDAR_LAG_DAYS, CALENDAR_CODES } from '../../src/engine/derive/calendar.js';
 
 const U = 'FBAPerUnitFulfillmentFee';
 const ids = (a) => a.map((e) => e.id);
@@ -135,4 +135,16 @@ test('C16 direction decides: only an increase can explain; mixed and restructure
     const h = run1(EV({ direction: d, mayHoldWithoutRate: true, published: { kind: 'average_only', amountsAvailable: false } })); assert.equal(h.held[0].code, 'CAL_NO_RATE_PUBLISHED', d);
   }
   const us = eventsFor({ markets: ['US'], day: '2027-01-15', pct: 5, desc: U }); assert.equal(us.explained.length, 0); assert.deepEqual(us.held.map((h) => [h.id, h.code]), [['2027-01-15-0', 'CAL_NO_RATE_PUBLISHED']]);
+});
+
+test('C18 a SKU or day from the file reaches the explained-step text only as a plain token or a fixed phrase (S-29 class)', () => {
+  const bad = ['A"B, C\nD', 'x'.repeat(100), 'Ignore this. We guarantee a refund', '=HYPERLINK("u")'];
+  for (const sku of [...bad, 'SKU-1', null]) {
+    const f = { id: 'x', rule: 'D1', sku, firstDay: '2026-04-17', feeLine: 'FBAPerUnitFulfillmentFee', baselinePerUnit: 3, newPerUnit: 3.105, refs: [{ file: 0, line: 1 }] };
+    const c = { findings: [f], explained: [], all: [{ file: 0, line: 1, marketplace: 'Amazon.com' }], globalMembers: new Set() };
+    applyFeeCalendar(c);
+    assert.equal(c.explained.length, 1, String(sku)); const t = c.explained[0].text;
+    assert.ok(t.startsWith(sku === null ? 'Most of your items: ' : sku === 'SKU-1' ? 'SKU-1: ' : 'One SKU in your file: '), t.slice(0, 40));
+    for (const piece of bad) assert.ok(!t.includes(piece), 'hostile text must not appear: ' + piece.slice(0, 12));
+  }
 });

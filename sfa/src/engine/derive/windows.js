@@ -144,8 +144,8 @@ export function applyClaimWindows(c) {
     {
       if (sw && f.window.status === 'not_researched' && f.firstDay && isDay(f.firstDay)) {
         const age = diffDays(sw.asOf, f.firstDay), end = addDays(f.firstDay, sw.days);
-        f.deadline = { date: end, windowPassed: sw.days - age < 0, sellerEntered: true, basis: `${sw.days} days from the first posted date, a window you entered (source you gave: ${sw.source}). This tool has no researched window for this kind of finding and does not know Amazon's real window.` };
-        if (age > sw.days) f.windowNote = `The first cited row posted on ${f.firstDay}. That is before the start of the window you entered, counted back from ${sw.asOf} (source you gave: ${sw.source}). Part of this may fall outside it.`;
+        f.deadline = { date: end, windowPassed: sw.days - age < 0, sellerEntered: true, sourceNote: sw.source, basis: `${sw.days} days from the first posted date, a window you entered. This tool has no researched window for this kind of finding and does not know Amazon's real window.` };
+        if (age > sw.days) f.windowNote = `The first cited row posted on ${f.firstDay}. That is before the start of the window you entered, counted back from ${sw.asOf}. Part of this may fall outside it.`;
       }
     }
   }
