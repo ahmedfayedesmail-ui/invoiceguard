@@ -28,7 +28,7 @@ test('filing summary and route agreement (live engine run, real report layer): o
     const page = await browser.newPage(); page.__base = `http://127.0.0.1:${server.address().port}`;
     await run(page, mkdtempSync(tmpdir() + '/sfa-fil-'));
     const sm = await page.$eval('#summary', (e) => e.textContent);
-    for (const w of ['Has a stated claim route', 'Held', 'No claim route stated', 'Past your window']) assert.ok(sm.includes(w), w);
+    for (const w of ['Has a stated claim route', 'Route held', 'No claim route stated', 'Past your window']) assert.ok(sm.includes(w), w);
     assert.ok(sm.includes('These four are the same money, grouped by what you can do about it. Nothing is counted twice. None of it means Amazon owes you money.'));
     assert.ok(!/\bready\b/i.test(sm) && !/claimable/i.test(sm), 'no ready or claimable word in the In short card: ' + sm);
     assert.ok(!/worth (chasing|pursuing)/i.test(sm));
@@ -38,7 +38,7 @@ test('filing summary and route agreement (live engine run, real report layer): o
     // every finding: the badge and the route label agree, because both come from the report
     const cards = await page.$$eval('article.finding', (a) => a.map((c) => ({ filing: c.querySelector('[data-filing]')?.getAttribute('data-filing') ?? null, badge: c.querySelector('[data-filing]')?.textContent ?? null, route: c.querySelector('.route-label')?.getAttribute('data-route') ?? null, routeText: c.querySelector('.route-label')?.textContent ?? null })));
     assert.ok(cards.length >= 2);
-    const LABEL = { ready: 'Has a stated claim route', held: 'Held', no_route_stated: 'No claim route stated', past_window: 'Past your window' };
+    const LABEL = { ready: 'Has a stated claim route', held: 'Route held', no_route_stated: 'No claim route stated', past_window: 'Past your window' };
     for (const c of cards) {
       if (c.filing) assert.equal(c.badge, LABEL[c.filing]);
       if (c.filing === 'ready' || c.filing === 'held') assert.equal(c.route, 'loaded', 'a route label beside a finding with no loaded route: ' + JSON.stringify(c));

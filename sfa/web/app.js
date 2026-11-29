@@ -221,7 +221,7 @@ function show(report, settlements, meta = {}) {
   SUM = null; try { SUM = summaryOf(report, { book: BOOK, totals: TOTALS ?? undefined, generatedAt: GEN }); } catch { /* no filing view: the page says nothing about filing */ }
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
   const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${plural(report.findings.length, 'finding')} in ${plural(settlements.length, 'file')}` : 'No findings'); out.append(title); { const dq0 = dataQualityView(report, rnames()); if (dq0.partial) out.append(el('div', { class: 'card t-held', id: 'partial-note', role: 'alert' }, el('p', {}, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.'))); }
-  { const sm = summaryEl(SUM, TOTALS?.heldNoCurrency); if (sm) out.append(sm); }
+  { const sm = summaryEl(SUM, TOTALS?.heldNoCurrency, S.tiers.held.count); if (sm) out.append(sm); }
   // readout: groups kept apart, engine totals only
   const specs = [];
   for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {

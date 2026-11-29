@@ -10,7 +10,7 @@ export const TIERS = {
   needs_review: { rank: 1, label: 'Needs your decision', meaning: 'The amount is arithmetic on your own rows, but one condition needs a person to decide before using it. Counted separately. Never added to confirmed amounts.' },
   estimate: { rank: 2, label: 'Estimate', meaning: 'The amount depends on a number that is not a charge in your file (a Fee Preview estimate, a rate you typed, or a rule pack you loaded). Never added to confirmed amounts.' },
   listing: { rank: 3, label: 'Suspicion to review', meaning: 'A pattern or a list of lines worth a look. No amount is claimed. A person has to decide whether it is a problem.' },
-  held: { rank: 4, label: 'Held: do not use yet', meaning: 'The file these rows come from does not add up to its own stated total, or its completeness could not be checked. Shown for information only. Not counted anywhere.' },
+  held: { rank: 4, label: 'File problem: do not use yet', meaning: 'The file these rows come from does not add up to its own stated total, or its completeness could not be checked. Shown for information only. Not counted anywhere.' },
 };
 const STATE_TIER = { claimable: 'confirmed', needs_review: 'needs_review', estimate_only: 'estimate', listing_only: 'listing', unreliable_file: 'held', unverified_file: 'held' };
 /** Group of a finding. Reads the gate's claimState. If the engine has not delivered claimState yet (v1 report), a labelled fallback reads the v1 flags. Never decides from the amount. */
