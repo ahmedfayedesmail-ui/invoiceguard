@@ -98,6 +98,11 @@ const SHAPE = [
   ["state.js", "===:needs_review", "a claim state code the gate sets (a value)"],
   ["state.js", "===:not_stated", "a netDirection code the gate sets (a value)"],
   ["text.js", "===:our_dictionary", "the engine's descriptionSource code (a value)"],
+  ["citation.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "shape check on an ISO date"],
+  ["citation.js", "/^https:\\/\\/[A-Za-z0-9.-]{1,120}(?:\\/[A-Za-z0-9._~\\/-]{0,200})?$/", "shape check on an address from the finding's own pack citation"],
+  ["citation.js", "===:ours", "the engine's periodEndSource code (a value)"],
+  ["citation.js", "===:amazon_stated", "the engine's periodEndSource code (a value)"],
+  ["bundle.js", "===:loaded", "routeStatus code set by view.js (a value)"],
   ["state.js", "===:limited", "the engine's confidence code (a value)"],
   ["state.js", "===:unspecified", "the engine's confidence code (a value)"],
   ["state.js", "===:zero", "a netDirection code the gate sets (a value)"],
@@ -123,7 +128,6 @@ const SHAPE = [
   ["windows.js", "===:too_early", "a window verdict code this module sets (a value)"],
 ];
 const DEBT = [
-  ["comparison.js", "/refund|reversal/i", "File text classifies a row as a reversal. Goes when the engine's reversalRows are consumed."],
   ["comparison.js", "/^FBA/", "File text classifies a row as fee basis. Goes when the engine's reversalRows are consumed."],
 ];
 // Data files carry the researched text itself and no logic.

@@ -8,6 +8,7 @@
 // declares. When a row the money depends on cannot be found, `gaps` says so and `complete` is false,
 // and the submission checklist must not call the evidence complete.
 import { lineAt, numOrNull, neutralFileName } from './sources.js';
+import { nounFor } from './text.js';
 
 export const ROLE = {
   CITED: 'cited',
@@ -136,19 +137,18 @@ export function comparisonRows(finding, book, refs = []) {
     }
   }
 
-  // Refunds and reversals on the cited order items are netted off by the engine.
+  // Refunds and fee reversals on the cited order items: the engine states the rows (refundRows, reversalRows) and their totals.
+  // No transaction type is read here. A list the engine capped is said to be capped, with the total, never shown as if it were whole.
   if (rule === 'D1' || rule === 'D4') {
-    const items = new Set();
-    for (const r of refs) { const l = lineAt(book, r); if (!l.ok || !l.tabular) continue; const i = l.header.indexOf('order-item-code'); if (i >= 0 && l.cells[i]) items.add(l.cells[i]); }
-    if (items.size) {
-      for (const src of book.entries.filter((e) => e.source === 'settlement')) {
-        const t = table(src); const [iT, iI] = [t.ix('transaction-type'), t.ix('order-item-code')];
-        if (iT < 0 || iI < 0) continue;
-        for (let i = 1; i < src.lines.length; i++) {
-          const c = src.lines[i].split('\t');
-          if (/refund|reversal/i.test(cellOf(c, iT)) && items.has(cellOf(c, iI))) add(src, i + 1, ROLE.REVERSAL);
-        }
+    const stated = [['refund', finding.refundRows, finding.refundRowsTotal], ['fee reversal', finding.reversalRows, finding.reversalRowsTotal]];
+    for (const [what, list, total] of stated) {
+      const rows = Array.isArray(list) ? list : [];
+      for (const q of rows) {
+        const src = book.resolve('settlement', q.file);
+        if (src && Number.isInteger(q.line)) add(src, q.line, ROLE.REVERSAL);
       }
+      const all = Number.isInteger(total) ? total : rows.length;
+      if (all > rows.length) gap(`there are ${all} ${what} ${nounFor(all, 'row')} on the cited order items; only the first ${rows.length} ${rows.length === 1 ? 'is' : 'are'} listed`);
     }
   }
 

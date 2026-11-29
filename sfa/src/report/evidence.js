@@ -5,6 +5,7 @@
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { windowReasonLine } from './claim-checklist.js';
 import { clean, csvRow, dataText, skuText, titleText, nounFor } from './text.js';
+import { packCitationLines } from './citation.js';
 import { calendarLine } from './calendar-line.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
@@ -109,6 +110,7 @@ export function caseText(report, finding, book, opts = {}) {
   else t.push('Money figure: none calculated for this finding.');
   const refl = referralStatement(finding, finding.marketplace);
   if (refl) v.push(`Referral category: ${refl}`);
+  for (const l of packCitationLines(finding)) v.push(l);
   for (const l of limitsFor(finding.rule, report?.params)) v.push(`Limit: ${limitLine(l)}`);
   t.push(`How it is calculated: ${clean(finding.formula, 600)}`);
   const shown = refs.length;

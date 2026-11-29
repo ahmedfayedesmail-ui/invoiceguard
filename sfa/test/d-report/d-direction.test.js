@@ -36,3 +36,22 @@ test('confidence is read from the engine code: an unknown or missing code reads 
   assert.ok(reasonCodesOf(f({ money: null, netAmount: undefined, confidence: 'something else', confidenceCode: 'listing_only' })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
   assert.ok(!reasonCodesOf(f({ money: null, netAmount: undefined, confidence: 'listing only', confidenceCode: 'pattern', claimState: 'needs_review' })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
 });
+
+import { packCitationLines as _pcl } from '../../src/report/citation.js';
+import { reportMarkdown as _rm, caseText as _ct } from '../../src/report/index.js';
+test('a pack citation is read from the finding: our boundary says ours, Amazon\'s date says Amazon\'s, a missing citation is normal', () => {
+  const cite = (o) => ({ packId: 'p', sourceUrls: ['https://example.test/rate-card.pdf'], publishedOn: '2026-10-14', accessedOn: '2026-11-29', validFrom: '2026-01-01', validTo: null, periodEndDate: '2027-01-14', periodEndSource: 'ours', ...o });
+  const ours = _pcl({ packCitation: cite({}) }).join('\n');
+  assert.match(ours, /our own boundary/); assert.doesNotMatch(ours, /Amazon states that/);
+  assert.match(ours, /https:\/\/example\.test\/rate-card\.pdf \(published 2026-10-14, read 2026-11-29\)/);
+  const theirs = _pcl({ packCitation: cite({ periodEndSource: 'amazon_stated' }) }).join('\n');
+  assert.match(theirs, /Amazon states that the peak period ends 2027-01-14/); assert.doesNotMatch(theirs, /our own boundary/);
+  const unknown = _pcl({ packCitation: cite({ periodEndSource: 'something' }) }).join('\n');
+  assert.match(unknown, /do not know whose date/); assert.doesNotMatch(unknown, /Amazon states|our own boundary/);
+  assert.deepEqual(_pcl({}), []); assert.deepEqual(_pcl({ packCitation: null }), []);
+  const bad = _pcl({ packCitation: cite({ sourceUrls: ['javascript:alert(1)', 'http://x.invalid', 'https://ok.test/a b'], periodEndDate: 'soon' }) }).join('\n');
+  assert.ok(!/javascript|x\.invalid|ok\.test|soon/.test(bad), 'only https addresses and real dates print');
+  const d9 = { id: 'D9:x', rule: 'D9', kind: 'tier_crossing', title: 't', currency: 'EUR', extraMoney: 3, claimState: 'estimate_only', claimable: false, refs: [], refsTotal: 0, assumptions: [], marketplace: 'UK', confidence: 'depends on your numbers', confidenceCode: 'own_numbers', formula: 'f', doesNotProve: 'x', packCitation: cite({}) };
+  assert.match(_rm({ ok: true, findings: [d9] }, {}), /our own boundary/);
+  assert.match(_ct({ ok: true, findings: [d9] }, d9, null, { rank: 1 }), /our own boundary/);
+});

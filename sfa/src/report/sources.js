@@ -1,6 +1,6 @@
-
-import { nounFor } from './text.js';// Source files and row references (ARCHITECTURE-V2 2.9). The report never renumbers lines:
+// Source files and row references (ARCHITECTURE-V2 2.9). The report never renumbers lines:
 // `line` is the 1-based physical line in the file as the seller downloaded it.
+import { nounFor } from './text.js';
 const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
 export class SourceBook {
