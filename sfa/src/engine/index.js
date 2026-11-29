@@ -1,6 +1,6 @@
 // Engine orchestration. Rules run in one fixed order; each rule returns its own findings, explained, unchecked and health lines,
 // merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
-import { DEFAULTS, NOT_PROVE, RunMedian } from './shared.js';
+import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2 } from './shared.js';
 import { DICTIONARY_SOURCE } from '../dictionary.js';
 import { loadFiles } from './derive/load.js';
 import { deriveFeeLines } from './derive/fee-lines.js';
@@ -58,6 +58,11 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   { // Finding ids must be unique. Two series of one SKU in different marketplaces or currencies can otherwise produce the same id; the id then names the currency and marketplace.
     const seen = new Map(); for (const f of findings) seen.set(f.id, (seen.get(f.id) ?? 0) + 1);
     const used = new Set(); for (const f of findings) { if (seen.get(f.id) > 1) { const base = `${f.id}:${f.currency ?? ''}:${f.marketplace ?? ''}`; let id = base, n = 2; while (used.has(id)) id = `${base}:${n++}`; f.id = id; } used.add(f.id); } }
+  for (const f of findings) { // see unlinkedReversals in derive/fee-lines.js: a positive fee line we could not link might reduce this figure
+    if (f.rule !== 'D1' && f.rule !== 'D4') continue;
+    const u = (c.unlinkedReversals ?? []).filter((x) => x.cur === (f.currency ?? '') && (!x.mkt || !f.marketplace || sameStore(x.mkt, f.marketplace)) && (!x.sku || x.sku === f.sku));
+    if (u.length) f.unlinkedReversals = { count: u.length, amount: r2(u.reduce((s, x) => s + x.amount, 0)), refs: u.slice(0, 10).map((x) => ({ file: x.file, line: x.line, amount: x.amount })) };
+  }
   const { totalsByCurrency, totals } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
   const coverage = buildCoverage(c, findings, (f) => f.claimState); health.coverage = { ...health.coverage, ...coverage };

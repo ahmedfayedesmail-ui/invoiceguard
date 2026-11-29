@@ -74,3 +74,11 @@ test('D7 has two reasons: a description outside our list (our gap) and a known l
   assert.ok(known, 'the known-but-unaudited line is listed'); assert.equal(known.listingKind, 'known_not_audited'); assert.match(known.reasons[0].text, /line type we know\. No check in this version covers it/);
   for (const f of [unk, known]) assert.ok(!/you (did|made|should)|your fault|wrong|mistake/i.test(f.reasons[0].text));
 });
+
+test('a positive FBA fee line with NO order-id cannot be linked: the finding keeps its figure, is held for review with HELD_UNLINKED_REVERSAL, and cites the unlinked line', () => {
+  const L = run(fees, 'RP5', 0, 1); const cr = order(10, 11, 'RP5', -0.5, 1).filter((x) => x['amount-description'] === 'FBAPerUnitFulfillmentFee').map((x) => ({ ...x, 'transaction-type': 'Refund', 'order-id': '' }));
+  const f = d1(runAudit({ settlements: [tsv([...L, ...cr])] }))[0];
+  assert.equal(f.money, 4); assert.equal(f.claimState, 'needs_review'); assert.ok(f.reasons.some((x) => x.code === 'HELD_UNLINKED_REVERSAL'));
+  assert.equal(f.unlinkedReversals.count, 1); assert.equal(f.unlinkedReversals.amount, 0.5);
+  const clean = d1(runAudit({ settlements: [tsv(L)] }))[0]; assert.equal(clean.claimState, 'claimable'); assert.equal(clean.unlinkedReversals, undefined);
+});

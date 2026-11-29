@@ -66,4 +66,5 @@ export default [
   { id: 142, m: ['D7 id takes the first row of the file order again (B3)', 'src/engine/rules/d7-unclassified.js', "id: `D7:${d || '(blank)'}:${u.rows.map((x) => x.day).filter(Boolean).sort()[0] ?? ''}`", "id: `D7:${d || '(blank)'}:${u.rows[0].day ?? ''}`"] },
   { id: 143, m: ['a finding with no currency stays claimable (gate)', 'src/gate/apply.js', "if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null)", "if (f.money != null || f.extraMoney != null)"] },
   { id: 144, m: ['D5 reads Principal under any amount-type again', 'src/engine/rules/d5-referral-rate.js', "x.cls === 'item_price' && x.desc === 'Principal' && x.amount > 0", "x.desc === 'Principal' && x.amount > 0"] },
+  { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

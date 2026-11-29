@@ -18,6 +18,8 @@ export function deriveFeeLines(c) {
   const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
   const reversalRowsOf = new Map(); // the reversal lines behind each pool entry: file, line, amount (what a finding cites as the rows it netted off)
   for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') { refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount); if (!reversalRowsOf.has(rkey(x))) reversalRowsOf.set(rkey(x), []); reversalRowsOf.get(rkey(x)).push({ file: x.file, line: x.line, amount: x.amount }); }
+  // A positive FBA fee line with no order-id cannot be linked to the charge it reverses (on reversal rows of a V2 file the order-id can be empty). It is not netted and not ignored: it is listed here and the findings it could change are held.
+  const unlinkedReversals = []; for (const x of all) if (!x.orderId && classify(x.amountType, x.desc) === 'fba_fee' && x.amount > 0) unlinkedReversals.push({ cur: x.currency ?? '', mkt: x.marketplace ?? '', sku: x.sku ?? '', amount: x.amount, file: x.file, line: x.line });
   const fee = []; // FBA fee charge rows
   for (const x of all) {
     const cls = classify(x.amountType, x.desc); x.cls = cls; x.dictKnown = classifyPairDetailed(x.amountType, x.desc).known;
@@ -50,5 +52,5 @@ export function deriveFeeLines(c) {
     for (const list of bySku.values()) for (const A of list) for (const B of list) if (A !== B && A.last < B.first && (B.first - A.last) / 86400000 <= p.renameMaxGapDays) {
       const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.${B.unrecognised ? ' The second description is not one we recognise, so its lines are listed under unclassified lines and no fee rule ran on them.' : ''}`;
       renameNotes.set(A.sku, [...(renameNotes.get(A.sku) ?? []), t]); health.dataQuality.push(t); } }
-  return { curs, mkts, charge, fee, series, renameNotes };
+  return { curs, mkts, charge, fee, series, renameNotes, unlinkedReversals };
 }
