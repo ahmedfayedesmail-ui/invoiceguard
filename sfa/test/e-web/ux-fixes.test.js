@@ -183,3 +183,10 @@ import { TIERS } from '../../web/ui/model.js';
 test('UX-13 the Needs your decision tile says what the decision is and where it is written', () => {
   assert.match(TIERS.needs_review.meaning, /decide whether it applies to you/); assert.match(TIERS.needs_review.meaning, /Needs human review/);
 });
+
+test('UX-14 the run hint with a file loaded does not use the word "ready" (live page)', { timeout: 120000, skip }, async () => {
+  await withPage({ width: 1280 }, async (page, { add }) => {
+    await add('rt.txt', redTeam());
+    const t = await page.$eval('#run-hint', (e) => e.textContent); assert.ok(!/\bready\b/i.test(t), t); assert.match(t, /Check my fees/);
+  });
+});

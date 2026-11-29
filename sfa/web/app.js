@@ -77,7 +77,7 @@ function renderPlan() {
   const ready = state.settlements.length > 0; const btn = $('#run');
   btn.setAttribute('aria-disabled', ready ? 'false' : 'true'); btn.textContent = ready ? `Check my fees (${state.settlements.length} settlement file${state.settlements.length > 1 ? 's' : ''})` : 'Check my fees';
   const held = state.infos.filter((i) => i.sum !== 'ok').length; const totalBytes = state.infos.reduce((a, i) => a + (i.bytes ?? 0), 0);
-  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${plural(held, 'file')} will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Ready to check your files.') : 'Add a settlement report to begin.';
+  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${plural(held, 'file')} will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Your files are loaded. Press Check my fees.') : 'Add a settlement report to begin.';
 }
 function afterChange() { renderSlots(); renderPlan(); }
 document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { invalidateRun(); clearResults(); renderPlan(); }));
