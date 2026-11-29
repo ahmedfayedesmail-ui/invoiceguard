@@ -4,7 +4,7 @@
 // Runs through runJob, the same path the Worker uses, on whatever tree it is run in. Prints one JSON line (a measurement, not a pass).
 import os from 'node:os';
 import { runJob } from '../../src/runtime/worker-core.js';
-import { BUDGET } from '../../src/runtime/budget.js';
+import { BUDGET, preflight as preflightFn } from '../../src/runtime/budget.js';
 import { synth } from './synth.js';
 import { countLines } from '../../src/runtime/budget.js';
 const LIM = BUDGET.maxTotalBytes, name = process.argv[2];
@@ -16,6 +16,15 @@ if (name === 'at') { files = [fit(LIM * 0.998)]; label = 'one clean file just un
 else if (name === 'split-at') { files = [fit(LIM * 0.499), fit(LIM * 0.499)]; label = 'two files, together just under the limit'; }
 else if (name === 'over') { files = [pad(fit(LIM * 0.99), LIM + 1)]; label = 'one file 1 byte over'; }
 else if (name === 'split-over') { files = [pad(fit(LIM * 0.5), LIM / 2 + 1), pad(fit(LIM * 0.5), LIM / 2 + 1)]; label = 'two files, each under the limit, together over'; }
+else if (name === 'exact') { files = [pad(fit(LIM * 0.99), LIM)]; label = 'one file of exactly 60,000,000 bytes (must complete)'; }
+else if (name === 'exact-plus1') { files = [pad(fit(LIM * 0.99), LIM + 1)]; label = 'one file of exactly 60,000,001 bytes (must be refused)'; }
+else if (name === 'engine-boundary') { // page and engine refusal at the same byte? Cheap probe: blank text of N bytes, only the size gate matters.
+  const { runAudit } = await import('../../src/index.js'); const probe = (n) => { const r = runAudit({ settlements: [' '.repeat(n)] }); return { ok: r.ok, code: r.health?.rejected?.[0]?.error ?? r.code ?? (typeof r.error === 'string' ? r.error : r.error?.code) ?? r.errors?.[0]?.code ?? r.errors?.[0]?.error ?? null, msg: String(r.health?.rejected?.[0]?.message ?? r.message ?? r.error?.message ?? '').slice(0, 90) }; };
+  const pre = (n) => { const r = preflightFn([{ name: 'a', bytes: Buffer.alloc(n, 32) }]); return { ok: r.ok, code: r.code ?? null }; };
+  const engine = { at: probe(LIM), over: probe(LIM + 1) }, page = { at: pre(LIM), over: pre(LIM + 1) };
+  const engineRefusesOver = engine.over.code === 'TOO_LARGE', engineRefusesAt = engine.at.code === 'TOO_LARGE';
+  console.log(JSON.stringify({ case: name, limit: LIM, page, engine, agree: engineRefusesAt === !page.at.ok && engineRefusesOver === !page.over.ok, tree: process.env.TREE ?? null })); process.exit(0);
+}
 else { console.error('unknown case'); process.exit(2); }
 const bytes = files.reduce((a, f) => a + f.length, 0), msgs = []; let lagMax = 0, last = performance.now();
 const mon = setInterval(() => { const n = performance.now(); lagMax = Math.max(lagMax, n - last - 10); last = n; }, 10);
