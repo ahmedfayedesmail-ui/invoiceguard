@@ -1,0 +1,6 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+10000006	01.10.2024 00:00:00 UTC	15.10.2024 00:00:00 UTC	17.10.2024	20,75	EUR																		
+10000006					EUR	Order	1				Amazon.de	ItemPrice	Principal	15,00		09.10.2024	09.10.2024 14:28:39 UTC				"TAB	SKU"	1	
+10000006					EUR	Order	1				Amazon.de	ItemFees	Commission	-2,25		09.10.2024	09.10.2024 14:28:39 UTC				"NEW
+LINE-SKU"	1	
+10000006					EUR	Order	1				Amazon.de	ItemPrice	Principal	8,00		09.10.2024	09.10.2024 14:28:39 UTC				PLAIN-1	1	

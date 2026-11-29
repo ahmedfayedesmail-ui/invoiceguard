@@ -39,3 +39,6 @@ Seed: the rules workstream's observed value sets (12 transaction-types, 7 amount
 - The summary first row is skipped before classification (it has no amount-type, description or amount).
 - Two values in the source file carry `?` in amountTypesSeen (`FBAFees?`, `ServiceFee?`): treated as uncertain types, accepted for those pairs only.
 - Single source: the JSON stays in the rules branch; `value-sets.js` is a build artifact. Regenerate when it changes. The engine still uses the legacy `classify()` (REQUESTS.md item 1).
+
+## Regression corpus (test/b-ingest/corpus)
+12 synthetic fixtures (ES and DE comma/dotted, cp1252, BOM, CRLF, quoted tab and newline, trailing summary row, duplicate header, zero quantity, summary mismatch, UK GBP split across two files). `build.mjs` rebuilds them and `expected.json` from the intended rows (independent of the parser). `corpus.test.js` checks row count, physical lines, line sum in cents per currency, reconcile status, unknown-value counts, refusals and encoding. Change a fixture only with a reviewed diff of `expected.json`. Not real seller data; real files can differ.
