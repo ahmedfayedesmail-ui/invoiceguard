@@ -295,7 +295,7 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
 });
 
 test('a ready figure in a store with no confirmed deadline says so in the same block; the US one does not', () => {
-  const sent = /The amount looks wrong\. We found no deadline in Amazon's published policy for your store, though one may exist\. Act promptly if you pursue it\./;
+  const sent = /The amount is in your file\. We found no deadline in Amazon's published policy for your store, though one may exist\. Act promptly if you pursue it\./;
   for (const m of ['ES', 'DE']) {
     const f = finding({ marketplace: m });
     const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
@@ -394,4 +394,10 @@ test('excerpt_unquoted: no hold, no computed date, a visible "deadline not confi
   // the other statuses never print that line
   for (const st of ['agreed', 'single_source', 'conflict', 'unassessed', 'no_window', 'banana', undefined]) assert.ok(!/Deadline not confirmed/.test(run(st).n.deadlineText), String(st));
   assert.equal(run('unassessed').n.blockers.some((b) => /HELD_CLAIM_WINDOW_CONFLICT/.test(b)), true, 'unassessed still holds');
+});
+
+test('the no-deadline sentence does not lean toward an Amazon error: it says the amount is in the file and never says it looks wrong', async () => {
+  const { READY_NO_DEADLINE } = await import('../../src/report/claim-form.js');
+  assert.ok(!/looks wrong/i.test(READY_NO_DEADLINE));
+  assert.match(READY_NO_DEADLINE, /^The amount is in your file\. We found no deadline/);
 });
