@@ -35,6 +35,45 @@ function table(src) {
   const ix = (n) => header.indexOf(n);
   return { header, ix, tabular: (src.lines[0] ?? '').includes('\t') };
 }
+// One index per source file, built once and reused by every finding: the line numbers of each SKU, and the first line with a quantity
+// for each order item. Without it each finding re-split and scanned every line of the file (findings x rows).
+const INDEX = new WeakMap();
+function indexFor(src) {
+  let e = INDEX.get(src);
+  if (!e) { e = { sku: new Map(), qty: new Map() }; INDEX.set(src, e); }
+  return e;
+}
+/** Ascending 1-based-minus-one line positions (i, as in src.lines[i]) whose cell `col` equals each value. */
+function skuLines(src, iSku) {
+  const e = indexFor(src);
+  let m = e.sku.get(iSku);
+  if (!m) {
+    m = new Map();
+    for (let i = 1; i < src.lines.length; i++) {
+      const v = src.lines[i].split('\t')[iSku] ?? '';
+      const a = m.get(v); if (a) a.push(i); else m.set(v, [i]);
+    }
+    e.sku.set(iSku, m);
+  }
+  return m;
+}
+/** The first line (ascending) of the same order item that carries a numeric quantity, or 0. */
+function qtyLine(src, t, ord, item) {
+  const e = indexFor(src);
+  let m = e.qty.get('q');
+  if (!m) {
+    m = new Map();
+    const iO = t.ix('order-id'), iI = t.ix('order-item-code'), iQ = t.ix('quantity-purchased');
+    for (let i = 1; i < src.lines.length; i++) {
+      const c = src.lines[i].split('\t');
+      if (!numOrNull(cellOf(c, iQ))) continue;
+      const k = JSON.stringify([cellOf(c, iO), cellOf(c, iI)]); // not a joined string: a cell can hold any character
+      if (!m.has(k)) m.set(k, i + 1);
+    }
+    e.qty.set('q', m);
+  }
+  return m.get(JSON.stringify([ord, item])) ?? 0;
+}
 const cellOf = (cells, i) => (i < 0 ? '' : cells[i] ?? '');
 const round = (n, d) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -70,7 +109,7 @@ export function comparisonRows(finding, book, refs = []) {
       const t = table(src); const found = [];
       const [iSku, iDesc, iDay, iAmt, iQty] = ['sku', 'amount-description', 'posted-date', 'amount', 'quantity-purchased'].map(t.ix);
       if ([iSku, iDesc, iDay, iAmt, iQty].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index, src.fileName)} lacks a column needed to find the earlier rows (sku, amount-description, posted-date, amount or quantity-purchased)`); continue; }
-      for (let i = 1; i < src.lines.length; i++) {
+      for (const i of skuLines(src, iSku).get(finding.sku) ?? []) {
         const c = src.lines[i].split('\t');
         if (cellOf(c, iSku) !== finding.sku || cellOf(c, iDesc) !== finding.feeLine) continue;
         if (!(cellOf(c, iDay) < finding.firstDay)) continue;
@@ -93,7 +132,7 @@ export function comparisonRows(finding, book, refs = []) {
       const [iSku, iDesc, iDay, iAmt, iOrd, iItem] = ['sku', 'amount-description', 'posted-date', 'amount', 'order-id', 'order-item-code'].map(t.ix);
       if ([iSku, iDesc, iDay, iAmt, iOrd].some((i) => i < 0)) { gap(`${neutralFileName(src.source, src.index, src.fileName)} lacks a column needed to find the earlier rows`); continue; }
       const groups = new Map();
-      for (let i = 1; i < src.lines.length; i++) {
+      for (const i of skuLines(src, iSku).get(finding.sku) ?? []) {
         const c = src.lines[i].split('\t');
         if (cellOf(c, iSku) !== finding.sku || !(cellOf(c, iDay) < finding.firstDay)) continue;
         const d = cellOf(c, iDesc); if (d !== 'Principal' && d !== 'Commission') continue;
@@ -115,7 +154,7 @@ export function comparisonRows(finding, book, refs = []) {
     for (const src of previews) {
       const t = table(src); const iSku = t.ix('sku');
       if (iSku < 0) continue;
-      for (let i = 1; i < src.lines.length; i++) if (src.lines[i].split('\t')[iSku] === finding.sku && add(src, i + 1, ROLE.PREVIEW)) shown++;
+      for (const i of skuLines(src, iSku).get(finding.sku) ?? []) if (add(src, i + 1, ROLE.PREVIEW)) shown++;
     }
     if (!shown && rule === 'D4') gap('the Fee Preview line this charge is compared with is not in the bundle');
   }
@@ -129,10 +168,8 @@ export function comparisonRows(finding, book, refs = []) {
       const src = book.byName(l.fileName); const t = table(src);
       const key = [t.ix('order-id'), t.ix('order-item-code')].map((i) => cellOf(l.cells, i));
       let hit = 0;
-      for (let i = 1; i < src.lines.length; i++) {
-        const c = src.lines[i].split('\t');
-        if (cellOf(c, t.ix('order-id')) === key[0] && cellOf(c, t.ix('order-item-code')) === key[1] && numOrNull(cellOf(c, t.ix('quantity-purchased')))) { add(src, i + 1, ROLE.QUANTITY); hit++; break; }
-      }
+      const q = qtyLine(src, t, key[0], key[1]);
+      if (q) { add(src, q, ROLE.QUANTITY); hit++; }
       if (!hit) gap(`${neutralFileName(src.source, src.index, src.fileName)} line ${l.line} has no quantity and no other line of that order item supplies one`);
     }
   }
