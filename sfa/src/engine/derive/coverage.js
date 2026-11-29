@@ -21,6 +21,8 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     if (row.ran && u) { row.examined = u[1](c, all); row.unit = u[0]; } else if (row.ran) { row.examined = null; row.unit = 'not counted for this rule'; }
     if (!row.ran) row.reasonNotRun = notRan.get(rule) ?? 'not run';
     row.cleanOrEmpty = row.ran && fs.length === 0 && rule === 'D5' ? 'ran, nothing flagged (the referral category is not in a settlement file, so this rule can only hold, never clear)' : row.ran && fs.length === 0 ? (row.examined > 0 ? 'checked, nothing flagged' : row.examined === 0 ? 'nothing to check' : 'ran, nothing flagged') : null;
+    // clean is the one verdict stated as data: true only when the rule ran, examined a counted number above zero, and flagged nothing. D5 can only hold, never clear, so it is never clean.
+    row.clean = !!(row.ran && rule !== 'D5' && typeof row.examined === 'number' && row.examined > 0 && fs.length === 0);
     return row;
   });
   return {

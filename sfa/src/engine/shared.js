@@ -40,3 +40,8 @@ export function refList(rows, file, max) { const all = rows.map((r) => ({ file: 
 
 /** The reversal lines a finding netted off: unique file+line, amount as written in the file. Single source for D (report/reproduce) to read, so there is one matcher. */
 export function reversalRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refRows ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push({ file: r.file, line: r.line, amount: r.amount }); } } return { reversalRows: all.slice(0, max), reversalRowsTotal: all.length, reversalRowsTruncated: all.length > max }; }
+
+/** Marketplace identity from a name: the Amazon domain inside it (for example amazon.de), or '' when none can be read. */
+export const storeDomain = (s) => (String(s ?? '').toLowerCase().match(/amazon\.[a-z]{2,3}(?:\.[a-z]{2})?/) ?? [''])[0];
+/** True unless both names read as an Amazon domain and the domains differ. A name we cannot read is never treated as a different marketplace. */
+export const sameStore = (a, b) => { const x = storeDomain(a), y = storeDomain(b); return !x || !y || x === y; };

@@ -79,3 +79,20 @@ test('a fee line with no usable date is listed with its amount', () => {
   const r = lose((x) => ({ ...x, 'posted-date': '', 'posted-date-time': '' })); const f = listed(r, /with no usable date/);
   assert.ok(f, JSON.stringify(r.blindSpots)); assert.equal(f.netAmount, -3);
 });
+
+// D3 and D9 read the same per-SKU Fee Preview row as D4. A row is for one marketplace: units from another marketplace never feed its estimate.
+import { generate } from '../../gen/generate.js';
+const PACK = { id: 'syn-pack', label: 'SYNTHETIC test pack, not Amazon values', source: 'synthetic test fixture', reviewedOn: '2026-11-01', expiresOn: '2027-01-01', currency: 'EUR', marketplacePattern: 'amazon\\.',
+  tiers: [{ name: 'SYN Small', maxLongestCm: 30, maxMedianCm: 20, maxShortestCm: 10, maxWeightKg: 0.6, fee: 2.5 }, { name: 'SYN Standard', maxLongestCm: 60, maxMedianCm: 40, maxShortestCm: 30, maxWeightKg: 2, fee: 3.5 }, { name: 'SYN Large', maxLongestCm: 120, maxMedianCm: 60, maxShortestCm: 60, maxWeightKg: 20, fee: 6 }] };
+const gen2 = () => generate({ seed: 11, refundRate: 0, faults: [{ kind: 'dim_inflate', sku: 'SYN-SKU-002', factor: 2 }] });
+const toDe = (t) => { const L = t.split('\n'); const h = L[0].split('\t'); const [mi, oi, si] = ['marketplace-name', 'order-id', 'settlement-id'].map((k) => h.indexOf(k)); return L.map((l, i) => { if (i < 1 || !l) return l; const c = l.split('\t'); if (c[mi]) c[mi] = 'Amazon.de (SYNTHETIC)'; if (oi >= 0 && c[oi]) c[oi] = 'D' + c[oi]; if (si >= 0 && c[si]) c[si] = 'D' + c[si]; return c.join('\t'); }).join('\n'); };
+test('D9: the tier estimate uses only the units of the marketplace the Fee Preview row is for', () => {
+  const g = gen2(); const one = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: PACK }).findings.find((f) => f.rule === 'D9');
+  const two = runAudit({ settlements: [...g.files, ...g.files.map(toDe)], feePreview: g.feePreview, declared: g.declared, rulePack: PACK }).findings.find((f) => f.rule === 'D9');
+  assert.ok(one && two, 'both runs produce a D9 estimate'); assert.equal(two.units, one.units, 'Amazon.de units are not added to an Amazon.es row'); assert.equal(two.extraMoney, one.extraMoney);
+  assert.match(two.marketplace, /amazon\.es/i);
+});
+test('D3: the finding names the marketplace of the Fee Preview row its figures come from', () => {
+  const g = gen2(); const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared }); const f = r.findings.find((x) => x.rule === 'D3');
+  assert.ok(f); assert.match(f.marketplace, /amazon/i); assert.match(f.formula, /Fee Preview row for Amazon/);
+});
