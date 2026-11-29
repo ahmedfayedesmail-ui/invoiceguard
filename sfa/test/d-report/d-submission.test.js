@@ -108,16 +108,18 @@ test('seller_action is its own status and advice has no row at all', () => {
   assert.equal(ref.requirements.filter((r) => r.kind === 'required').length, pack.required.length - advice);
 });
 
-test('a Spanish seller gets one honest row, not a US document list', () => {
+test('a Spanish seller gets the remeasure route and one honest row about what to attach, not a US document list', () => {
   const f = finding({ rule: 'D3', marketplace: 'ES' });
   const sub = submissionChecklist(f, { rank: 1 });
-  assert.equal(sub.loaded, false);
+  assert.equal(sub.packId, 'es-dimensions-certification-policy');
   assert.deepEqual(sub.requirements, []);
   const csv = submissionCsv(f, { rank: 1 });
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, 2);
-  assert.match(lines[1], /no researched checklist covers this case yet/);
-  assert.ok(!/tape|scale|FNSKU/i.test(csv));
+  assert.match(lines[1], /what to attach is not stated here/);
+  assert.ok(!/tape|scale|FNSKU|90 days/i.test(csv));
+  const d4 = submissionCsv(finding({ rule: 'D4', marketplace: 'ES' }), { rank: 1 });
+  assert.match(d4, /no researched checklist covers this case yet/);
 });
 
 test('a rule the research does not cover produces a checklist that says so, not an invented one', () => {

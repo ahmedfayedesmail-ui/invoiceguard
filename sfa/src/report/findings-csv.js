@@ -4,7 +4,7 @@
 import { exportView, rankInCurrency } from './view.js';
 import { clean, csvRow, idToken, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, submitStateOf, submitBlockersOf } from './state.js';
+import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, filingStateOf, filingBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
@@ -12,7 +12,7 @@ import { refsOf } from './sources.js';
 import { partialInfo } from './partial.js';
 
 export const FINDINGS_HEADER = [
-  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'submit_state', 'submit_blockers', 'state_meaning', 'reason_codes', 'currency',
+  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'filing_state', 'filing_blockers', 'state_meaning', 'reason_codes', 'currency',
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
@@ -47,8 +47,8 @@ export function findingsCsv(report, opts = {}) {
       rule: f.rule ?? '',
       kind: f.kind ?? '',
       claim_state: state,
-      submit_state: submitStateOf(f) ?? '',
-      submit_blockers: submitBlockersOf(f).map((b) => b.code).join('; '),
+      filing_state: filingStateOf(f) ?? '',
+      filing_blockers: filingBlockersOf(f).map((b) => b.code).join('; '),
       state_meaning: STATE_TEXT[state] ?? '',
       reason_codes: reasonText(reasons),
       currency: f.currency ?? '',
@@ -96,11 +96,11 @@ export function findingsCsv(report, opts = {}) {
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
-      if (bucket === 'claimable' && b.claimable.ready && b.claimable.blocked) {
-        // The seller's headline is ready only; blocked is named beside it and is not added in.
-        for (const [part, label] of [['ready', 'ready to raise with Amazon now'], ['blocked', 'blocked until a seller action; not added to ready']]) {
+      if (bucket === 'claimable' && b.claimable.ready && b.claimable.held && b.claimable.noRoute) {
+        // ready, held and no-route are three separate figures; none is added into another.
+        for (const [part, label] of [['ready', 'ready to raise with Amazon now'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready']]) {
           const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
-          r.finding_id = `TOTAL_${part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
+          r.finding_id = `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
           r[col] = formatMinor(b.claimable[part].minor, cur);
           r.title = `Total ${label} in ${cur} (${b.claimable[part].count} finding(s))${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
           r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';

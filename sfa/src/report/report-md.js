@@ -73,18 +73,23 @@ export function reportMarkdown(report, opts = {}) {
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
   for (const cur of currencies) {
     const b = resolved.byCurrency[cur];
-    const blockedCodes = Object.keys(b.claimable?.blockedBy ?? {});
-    const blockedNote = b.claimable?.blocked?.minor
-      ? `, of which ${formatMinor(b.claimable.blocked.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}`
-      : '';
-    const rd = b.claimable?.ready ?? { minor: b.claimable.minor, count: b.claimable.count }; const bl = b.claimable?.blocked ?? { minor: 0, count: 0 };
-    if (rd.count === 0 && !rd.minor && (bl.count > 0 || bl.minor)) {
-      // All the claimable money is blocked: the headline says what was found and that none of it can be submitted yet, with the blocker in the same sentence.
-      L.push(`- ${cur}: ${formatMinor(bl.minor, cur)} found in ${bl.count} finding(s), and none of it can be submitted yet: it is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}. ${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
-    } else
-    L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${bl.minor || bl.count ? `A further ${formatMinor(bl.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'} (${bl.count}). ` : ''}${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
+    const heldCodes = Object.keys(b.claimable?.heldBy ?? {});
+    const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';
+    const cl = b.claimable;
+    const rd = cl.ready ?? { minor: 0, count: 0 }; const hd = cl.held ?? { minor: 0, count: 0 }; const nr = cl.noRoute ?? cl;
+    const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
+    // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
+    const parts = [];
+    if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count})`);
+    if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
+    if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
+    if (!cl.count && !cl.minor) L.push(`- ${cur}: nothing claimable. ${notClaimed}`);
+    else if (parts.length === 1 && (rd.count || rd.minor)) L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${notClaimed}`);
+    else if (parts.length === 1 && (hd.count || hd.minor)) L.push(`- ${cur}: ${formatMinor(hd.minor, cur)} found in ${hd.count} finding(s), and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
+    else if (parts.length === 1) L.push(`- ${cur}: ${formatMinor(nr.minor, cur)} found in ${nr.count} finding(s). We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
+    else L.push(`- ${cur}: ${formatMinor(cl.minor, cur)} found in ${cl.count} finding(s). Of that: ${parts.join('; ')}. ${notClaimed}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
-    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length) L.push('- Amounts are added in whole minor units within one currency. Two currencies are never added together, and nothing is converted.', '');

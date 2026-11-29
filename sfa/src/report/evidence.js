@@ -5,7 +5,7 @@
 import { clean, csvRow, dataText, skuText, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
-import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, submitStateOf, submitBlockerCodes } from './state.js';
+import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, filingStateOf, filingBlockerCodes } from './state.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep as deriveNextStep } from './next-step.js';
 import { limitsFor, limitLine } from './limits.js';
@@ -77,12 +77,12 @@ export function caseText(report, finding, book, opts = {}) {
   t.push(`What I found: ${titleText(finding, rank, 300, KNOWN)}`);
   t.push(`Rule: ${finding.rule}${finding.kind ? ` (${finding.kind})` : ''}`);
   t.push(`Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
-  const sub = submitStateOf(finding);
-  if (sub === 'ready') t.push('Submit state: ready to submit now.');
-  else if (sub === 'blocked') {
-    const codes = submitBlockerCodes(finding);
-    t.push(`Submit state: blocked until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named blocker is cleared'}. This amount is not part of what is ready to raise with Amazon.`);
-  }
+  const fil = filingStateOf(finding);
+  if (fil === 'ready') t.push('Filing state: a claim route is stated and nothing is held, so this is ready to raise with Amazon.');
+  else if (fil === 'held') {
+    const codes = filingBlockerCodes(finding);
+    t.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what is ready to raise with Amazon.`);
+  } else if (fil === 'no_route_stated') t.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what is ready to raise with Amazon.');
   if (reasons.length) t.push(`Reason codes: ${clean(reasonText(reasons), 600)}`);
   if (finding.sku) t.push(`SKU: ${skuText(finding.sku, rank)}`);
   if (finding.firstDay) t.push(`First posted: ${finding.firstDay}`);
@@ -122,7 +122,7 @@ export function caseText(report, finding, book, opts = {}) {
     if (next.attachBySeller?.length) t.push('You must also attach (your own): ' + clean(next.attachBySeller.join('; '), 400));
     if (next.deadlineText) t.push('Timing: ' + clean(next.deadlineText, 400));
     if (next.checklist?.loaded) {
-      if (next.checklist.route) t.push('Where to open this claim (Amazon\'s own route): ' + clean(next.checklist.route, 600));
+      if (next.checklist.route) t.push('Where to open this claim (Amazon\'s own route): ' + clean(next.checklist.route, 1600));
       if (next.checklist.window) t.push('Claim window as the research found it: ' + clean(next.checklist.window, 700));
       if (next.checklist.required?.length) t.push('The form asks for: ' + clean(next.checklist.required.join('; '), 600));
       if (next.checklist.recommended?.length) t.push('Also worth attaching: ' + clean(next.checklist.recommended.join('; '), 400));

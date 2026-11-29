@@ -16,9 +16,8 @@ for (const shape of ['canonical', 'plain-numbers']) {
     for (const c of cur) {
       const b = d.byCurrency[c];
       byCurrency[c] = {
-        claimable: shape === 'canonical'
-          ? { ready: cell(b.claimable.ready, c), blocked: cell(b.claimable.blocked, c) }
-          : { ready: Number(fromMinor(b.claimable.ready.minor, c)), blocked: Number(fromMinor(b.claimable.blocked.minor, c)), total: Number(fromMinor(b.claimable.minor, c)) },
+        // The gate states one claimable figure; the split into ready, held and no-route is the report's own.
+        claimable: shape === 'canonical' ? cell(b.claimable, c) : Number(fromMinor(b.claimable.minor, c)),
         needsReview: cell(b.needsReview, c), estimate: cell(b.estimate, c),
       };
     }
@@ -26,7 +25,8 @@ for (const shape of ['canonical', 'plain-numbers']) {
     const res = resolveTotals(r);
     for (const c of cur) {
       assert.equal(res.byCurrency[c].claimable.minor, d.byCurrency[c].claimable.minor, `${c} claimable: gate shape read as ${res.byCurrency[c].claimable.minor} minor, findings say ${d.byCurrency[c].claimable.minor}`);
-      assert.equal(res.byCurrency[c].claimable.minor, res.byCurrency[c].claimable.ready.minor + res.byCurrency[c].claimable.blocked.minor);
+      const cl = res.byCurrency[c].claimable;
+      assert.equal(cl.minor, cl.ready.minor + cl.held.minor + cl.noRoute.minor, `${c}: ready + held + no-route must equal the gate's claimable figure`);
     }
     assert.deepEqual(res.mismatches, []);
     const out = totalsForExport(res);

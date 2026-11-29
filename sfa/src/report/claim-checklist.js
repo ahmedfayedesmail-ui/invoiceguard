@@ -10,7 +10,7 @@
 import { clean } from './text.js';
 import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
-import { FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
+import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
 /**
  * Which researched checklist governs an engine rule, for the marketplace it was researched in.
@@ -59,9 +59,12 @@ function findChecklist(finding, opts) {
   const id = f.checklistId ?? (f.rule === 'D5' && !String(f.category ?? '').trim() ? null : RULE_TO_CHECKLIST[f.rule]) ?? null;
   const market = marketOf(f, opts);
   if (!id && f.rule === 'D6' && market) return { pack: null, market, windowOnly: { market, lines: surchargeLines(market), flags: [] }, why: 'A fuel and logistics surcharge is a published change, not a claim type.' };
+  if (!id && f.rule === 'D5' && market && market !== 'US') return { pack: null, market, why: 'We could not find an Amazon page that describes a claim route for this in your store.' };
   if (!id) return { pack: null, market, why: `No researched claim checklist covers rule ${f.rule ?? 'unknown'} yet: this finding is not one of the claim types the research has a pack for.` };
   const pack = list.find((c) => c?.id === id) ?? null;
-  // D1 has a documented claim path in the US only. Elsewhere nothing is published for a unit fee step.
+  // ES and DE: the route is in the dimensions certification policy (claim-form.js). No US figure or list is carried over.
+  if (FORM_RULES.includes(f.rule) && EU_FORM_PACKS[market] && !opts.checklists && (!f.checklistId || f.checklistId === 'us-fba-fee-weight-dimensions')) return { pack: EU_FORM_PACKS[market], market, id: EU_FORM_PACKS[market].id };
+  // D1 has a documented claim path in the US, ES and DE only.
   if (f.rule === 'D1' && market !== 'US') return { pack: null, market, id: null, why: market ? `No claim path is documented for this finding on ${market}.` : 'The marketplace of these rows could not be told.' };
   if (!pack) return { pack: null, market, id, why: 'The researched pack for this case is not loaded.' };
   const packMarket = PACK_MARKETS[id] ?? String(pack.marketplace ?? '').slice(0, 2).toUpperCase();
@@ -69,6 +72,7 @@ function findChecklist(finding, opts) {
   if (market !== packMarket) {
     if (EU_STORES.includes(market)) {
       const eu = euLayer({ ...f, checklistId: id }, market, opts);
+      if (f.rule === 'D5') return { pack: null, market, id, windowOnly: eu, why: 'We could not find an Amazon page that describes a claim route for this in your store.' };
       return { pack: null, market, id, windowOnly: eu, why: `Claim steps for ${market} come only from what was found for that store, shown below. The researched US checklist is not shown here.` };
     }
     return { pack: null, market, id, why: `Claim steps not researched for this marketplace (${market}). The researched checklist is for ${packMarket} and is not shown here.` };
@@ -100,7 +104,7 @@ export function claimChecklist(finding, opts = {}) {
     loaded: true,
     id: clean(hit.id, 80),
     title: clean(hit.title, 200),
-    route: clean(hit.claimType, 600),
+    route: clean(hit.claimType, 1600),
     window: clean(hit.window, 700),
     windowConflict: windowConflicts(hit),
     marketplace: found.market,

@@ -3,31 +3,33 @@
 // The gate owns report.totals; when it is present this module only re-checks it and never
 // overwrites it. When it is absent (pre-gate reports) the same rule is applied to the findings
 // the gate would have read, and `source` says so in every export.
-import { claimStateOf, submitStateOf, submitBlockerCodes } from './state.js';
+import { claimStateOf, filingStateOf, filingBlockerCodes } from './state.js';
 import { toMinor, fromMinor, formatMinor } from './money.js';
 
 const BUCKET_OF = { claimable: 'claimable', needs_review: 'needsReview', estimate_only: 'estimate' };
 
 export function emptyBuckets() {
   return {
-    // ready + blocked always equal the claimable total: blocked money stays inside claimable.
-    claimable: { minor: 0, count: 0, ready: { minor: 0, count: 0 }, blocked: { minor: 0, count: 0 }, blockedBy: {} },
+    // ready + held + noRoute always equal the claimable total. Held money and money with no stated claim route stay inside claimable,
+    // never inside ready.
+    claimable: { minor: 0, count: 0, ready: { minor: 0, count: 0 }, held: { minor: 0, count: 0 }, noRoute: { minor: 0, count: 0 }, heldBy: {} },
     needsReview: { minor: 0, count: 0 },
     estimate: { minor: 0, count: 0 },
   };
 }
 
-/** Split claimable money into ready and blocked, and name the blockers (2.13). */
+/** Split claimable money into ready, held and no-route-stated, and name what holds it. A finding with no filing state is not ready: nothing says it can be filed. */
 function addClaimable(bucket, minor, finding) {
   add(bucket, minor);
-  const blocked = submitStateOf(finding) === 'blocked';
-  const side = blocked ? bucket.blocked : bucket.ready;
+  const fs = filingStateOf(finding);
+  const held = fs === 'held';
+  const side = fs === 'ready' ? bucket.ready : held ? bucket.held : bucket.noRoute;
   side.minor += minor;
   side.count += 1;
-  if (blocked) for (const code of submitBlockerCodes(finding)) {
-    bucket.blockedBy[code] ??= { minor: 0, count: 0 };
-    bucket.blockedBy[code].minor += minor;
-    bucket.blockedBy[code].count += 1;
+  if (held) for (const code of filingBlockerCodes(finding)) {
+    bucket.heldBy[code] ??= { minor: 0, count: 0 };
+    bucket.heldBy[code].minor += minor;
+    bucket.heldBy[code].count += 1;
   }
 }
 
@@ -75,22 +77,17 @@ export function resolveTotals(report) {
     const c = String(cur).toUpperCase();
     let b = emptyBuckets();
     for (const [key, name] of [['claimable', 'claimable'], ['needsReview', 'needsReview'], ['estimate', 'estimate']]) {
-      const cell = v?.[key];
-      if (!cell) continue;
-      if (name === 'claimable' && (cell.ready != null || cell.blocked != null)) {
-        // Canonical (docs/ws/d/TOTALS-CONTRACT.md): claimable {ready, blocked}, each {money, minor, count}.
-        // Plain numbers (major units) are tolerated so a gate that emits them is read, never read as zero.
-        const part = (x) => (x != null && typeof x === 'object') ? { minor: (Number.isSafeInteger(x.minor) ? x.minor : toMinor(x.money, c)) ?? 0, count: Number(x.count ?? 0) } : { minor: toMinor(x, c) ?? 0, count: 0 };
-        const r = part(cell.ready), bl = part(cell.blocked);
-        // Built as a literal and placed once below; this module never assigns the gate-owned field name.
-        byCurrency[c] = { ...b, claimable: { minor: r.minor + bl.minor, count: r.count + bl.count, ready: r, blocked: bl, blockedBy: {} } };
-        b = byCurrency[c];
-        continue;
-      }
+      let cell = v?.[key];
+      if (cell == null) continue;
+      if (typeof cell === 'number') cell = { money: cell }; // plain major units are read, never read as zero
       const minor = typeof cell.minor === 'number' && Number.isSafeInteger(cell.minor) ? cell.minor : toMinor(cell.money, c);
       b[name] = { minor: minor ?? 0, count: Number(cell.count ?? 0) };
     }
     byCurrency[c] = b;
+  }
+  // The gate states one claimable figure. How it splits into ready, held and no-route is the report's own fact, read from the findings.
+  for (const [cur, b] of Object.entries(derived.byCurrency)) {
+    if (byCurrency[cur]) byCurrency[cur].claimable = { ...byCurrency[cur].claimable, ready: b.claimable.ready, held: b.claimable.held, noRoute: b.claimable.noRoute, heldBy: b.claimable.heldBy };
   }
   for (const [cur, b] of Object.entries(derived.byCurrency)) {
     const g = byCurrency[cur] ?? emptyBuckets();
@@ -130,9 +127,9 @@ export function totalsForExport(resolved) {
     byCurrency[cur] = {};
     for (const name of ['claimable', 'needsReview', 'estimate']) byCurrency[cur][name] = { money: fromMinor(b[name].minor, cur), minor: b[name].minor, count: b[name].count };
     const cl = b.claimable;
-    if (cl.ready && cl.blocked) {
-      byCurrency[cur].claimable.ready = { money: fromMinor(cl.ready.minor, cur), minor: cl.ready.minor, count: cl.ready.count };
-      byCurrency[cur].claimable.blocked = { money: fromMinor(cl.blocked.minor, cur), minor: cl.blocked.minor, count: cl.blocked.count };
+    if (cl.ready && cl.held && cl.noRoute) {
+      for (const part of ['ready', 'held', 'noRoute']) byCurrency[cur].claimable[part] = { money: fromMinor(cl[part].minor, cur), minor: cl[part].minor, count: cl[part].count };
+      byCurrency[cur].claimable.heldBy = Object.fromEntries(Object.entries(cl.heldBy ?? {}).map(([k, v]) => [k, { money: fromMinor(v.minor, cur), minor: v.minor, count: v.count }]));
     }
     // held = needsReview: not claimed, never added into claimable.
     byCurrency[cur].held = { ...byCurrency[cur].needsReview };

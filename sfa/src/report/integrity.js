@@ -68,7 +68,7 @@ export function preflight(report, book, opts = {}) {
     }
   });
 
-  const totals = resolveTotals(exportView(report, book)); // the submit axis is the report's own, set in the export view
+  const totals = resolveTotals(exportView(report, book)); // the filing axis is the report's own, set in the export view
   for (const m of totals.mismatches) issues.push(issue('fatal', 'TOTALS_DISAGREE', m.text, { currency: m.currency }));
   for (const m of legacyTotalsMismatches(report, totals)) issues.push(issue('fatal', 'LEGACY_TOTAL_DISAGREE', m.text, { currency: m.currency }));
   if (!totals.gate) issues.push(issue('warn', 'TOTALS_DERIVED', 'The report carries no gate totals, so the totals in this bundle were built from the findings. They follow the same rule, but the gate owns totals.'));

@@ -107,21 +107,23 @@ export const claimLanguageAllowed = (finding, state) =>
   (state ?? claimStateOf(finding)) === 'claimable' && CLAIM_LANGUAGE_RULES.has(String((finding ?? {}).rule ?? ''));
 
 /**
- * The submit axis (ARCHITECTURE-V2 2.13): orthogonal to the claim state and read from the report,
- * never derived from it. `ready` means the case can be submitted; `blocked` means the arithmetic
- * holds but something named in submitBlockers must happen first. Null means the report did not say.
+ * The filing axis is this report's own fact: can the seller file this finding, from what the report knows. It is not the
+ * engine's claimability (claimState / claimable). `ready` is a claimable finding with a stated claim route and nothing held.
+ * `held` is claimable with a stated route, and something named in filingBlockers is missing. `no_route_stated` is claimable
+ * money where no documented way to claim it was found. `not_claimable` is everything the engine did not mark claimable.
+ * Null means the finding has not been through the export view.
  */
-export const SUBMIT_STATES = ['ready', 'blocked'];
-export const submitStateOf = (finding) => {
-  const v = (finding ?? {}).submitState;
+export const FILING_STATES = ['ready', 'held', 'no_route_stated', 'not_claimable'];
+export const filingStateOf = (finding) => {
+  const v = (finding ?? {}).filingState;
   return v == null ? null : String(v);
 };
-export const submitBlockersOf = (finding) => {
-  const raw = (finding ?? {}).submitBlockers;
+export const filingBlockersOf = (finding) => {
+  const raw = (finding ?? {}).filingBlockers;
   if (!Array.isArray(raw)) return [];
   return raw.map((b) => ({ code: String(b?.code ?? ''), text: String(b?.text ?? '') }));
 };
-export const submitBlockerCodes = (finding) => submitBlockersOf(finding).map((b) => b.code).filter(Boolean);
+export const filingBlockerCodes = (finding) => filingBlockersOf(finding).map((b) => b.code).filter(Boolean);
 
 /**
  * Which way the money went, in words, so a credit and a charge are never both printed as a bare positive figure.

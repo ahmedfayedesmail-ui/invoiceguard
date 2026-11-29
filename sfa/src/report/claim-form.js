@@ -44,3 +44,37 @@ export const FORM_PACK = {
 };
 
 export const NOT_STATED = 'The claim requirements for this finding are not stated here: we could not find a documented way to claim it. The money is reported as found. This is a limit on what we know, not a finding that the charge is fine.';
+
+// ---- ES and DE: R found the route in Amazon's FBA item package dimensions certification policy (a PDF; reached by R, not
+// re-read here). The help pages for these stores could not be read (an empty page to a fetch that runs no scripts, not a login
+// wall), so no deadline and no list of what to attach is stated, and no US figure is carried over. Never write that Amazon
+// states no deadline: only that we could not find one and could not read the page that would state it.
+export const EU_FORM_RULES = FORM_RULES;
+const NO_DEADLINE = 'Amazon\'s published policy for your store does not state a deadline that we could find, and we could not read Amazon\'s help pages for it from here. Confirm the deadline in Seller Central before you rely on it.';
+const POLICY_ES = 'Amazon\'s FBA item package dimensions certification policy (a PDF, effective 5 May 2026, covering the UK, FR, IT and ES stores)';
+const POLICY_DE = 'Amazon\'s German FBA item package dimensions certification policy, which applies to sellers with a registered business address in Germany';
+
+export const ES_FORM_PACK = {
+  id: 'es-dimensions-certification-policy',
+  title: 'FBA item package dimensions: appeal Amazon\'s measurement (Amazon.es)',
+  claimType: `${POLICY_ES} says you can appeal Amazon's measurement with the 'Remeasure FBA products and confirm fees' request: type 'remeasure' in the Seller Central search bar and follow the widget. We found no Amazon page that states a deadline or what to attach for a fee refund in Spain. Confirm in Seller Central.`,
+  window: NO_DEADLINE,
+  required: [], requiredProducedBy: [], recommended: [], recommendedProducedBy: [], rejection: [], checkYourself: [],
+  amazonDecides: [],
+  sources: ['Amazon\'s FBA item package dimensions certification policy (PDF, effective 5 May 2026), as found by the research; the Spanish help pages could not be read'],
+  confidence: 'The route comes from the policy document. The help pages that would state a deadline could not be read.',
+  unverified: ['A deadline and what to attach were not found.'],
+};
+
+export const DE_FORM_PACK = {
+  id: 'de-dimensions-certification-policy',
+  title: 'FBA item package dimensions: appeal Amazon\'s measurement (Amazon.de)',
+  claimType: `On amazon.de there are two published policies, and we could not confirm which one applies to your account. ${POLICY_DE} names the request 'Produkt mit Versand durch Amazon erneut messen und Gebühren bestätigen': type 'erneut messen' in the Seller Central search bar and follow the widget. ${POLICY_ES} names 'Remeasure FBA products and confirm fees' (type 'remeasure'). Neither document settles a seller registered outside Germany on amazon.de. We found no Amazon page that states what to attach for a fee refund in Germany. Confirm in Seller Central which policy applies to you.`,
+  window: NO_DEADLINE,
+  required: [], requiredProducedBy: [], recommended: [], recommendedProducedBy: [], rejection: [], checkYourself: [],
+  amazonDecides: [],
+  sources: ['Amazon\'s German FBA item package dimensions certification policy and the FBA item package dimensions certification policy covering the UK, FR, IT and ES stores, as found by the research; the German help pages could not be read'],
+  confidence: 'The route comes from the policy documents. Which one applies to an account, and any deadline, could not be confirmed.',
+  unverified: ['Which policy applies to this account, a deadline and what to attach were not found.'],
+};
+export const EU_FORM_PACKS = { ES: ES_FORM_PACK, DE: DE_FORM_PACK };
