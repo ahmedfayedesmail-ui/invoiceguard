@@ -81,6 +81,7 @@ export function dataText(s, max = 60) {
     .replace(MD_LINK, ' ')
     .replace(URL_LIKE, ' ')
     .replace(EMAIL_LIKE, ' ')
+    .replace(/\b(?:javascript|vbscript|data):[^\s]*/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (!t) return '';
