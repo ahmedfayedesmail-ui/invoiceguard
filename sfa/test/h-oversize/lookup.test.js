@@ -174,3 +174,11 @@ test('H16 the selected-category tier rule is labelled as a reading in the output
   const r = L({ store: 'ES', sidesCm: [30, 20, 5], unitWeightKg: 0.3, category: 'selected', chargeDate: '2026-11-10' });
   assert.match(r.assumptions[0], /^Tier rule is a reading, not stated by the card/); assert.match(r.assumptions[0], /54,920/);
 });
+
+test('H17 the supplement describes girth from the published definition and does not call 175x60x60 the card\'s box (R6)', () => {
+  const g = JSON.stringify(SUPP.girth);
+  assert.match(SUPP.girth.definition, /longest side \+ 2 x \(median side \+ shortest side\)/);
+  assert.doesNotMatch(g, /card's own Bulky box/); assert.match(g, /derived, not on the card/);
+  assert.equal(SUPP.girth.note, undefined);
+  assert.deepEqual(Object.keys(SUPP).filter((k) => /rate|fee/i.test(k)), []);
+});

@@ -36,7 +36,11 @@
     "source": "ruling R2, docs/research/eu-oversize-lookup-spec.md, 2026-11-29; matches validTo in packs/*/fba-fulfilment-*.json"
   },
   "girth": {
-    "note": "The verified data gives 'girth over 360 cm' for Special oversize without a definition. The card's own Bulky box (175 x 60 x 60) would have girth 415 under longest + 2 x (median + shortest), so that formula cannot be the card's. The lookup treats anything inside the Bulky box as not special by girth, and refuses an item outside it when longest + median + shortest or 2 x (median + shortest) exceeds 360.",
-    "bulkyLongestCm": "derived from specialOversize.longestSideOverCm"
+    "definition": "longest side + 2 x (median side + shortest side), i.e. longest + 2 x width + 2 x height",
+    "threshold": "Special oversize applies when unit weight is over 31.5 kg, or longest side is over 175 cm, or girth is over 360 cm (three alternatives, as on the card)",
+    "source": "Amazon UK help page 'Fulfilment by Amazon fulfilment fee changes' glossary, https://sellercentral.amazon.co.uk/help/hub/reference/external/GABBX6GZPA8MSZGW?locale=en-GB (a 2024 page); the 2026 card gives no definition",
+    "fits": "the card boxes up to Standard oversize large (120 x 60 x 60 = 360)",
+    "contradiction": "The Bulky row's 126 kg dimensional weight cap equals 175 x 60 x 60 / 5000, whose girth is 415. That box is derived, not on the card. Bulky or Heavy with girth over 360 therefore cannot hold alongside the Special oversize girth test: held as GIRTH_CONTRADICTION with both fees shown",
+    "ruling": "R1 and R6, docs/research/eu-oversize-lookup-spec.md, 2026-11-29"
   }
 }
