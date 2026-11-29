@@ -34,8 +34,6 @@ test('C3 a SKU with a newline or a fake "Claim state:" line cannot create a line
   const lines = ct.split('\n').filter((l) => /^Claim state:|^Calculated difference:/.test(l)); assert.equal(lines.length, 2, lines.join(' | '));
   assert.ok(f, 'no finding built from the hostile SKU');
 });
-  assert.equal(ct2.split('\n').filter((l) => /^Claim state:|^Calculated difference:/.test(l)).length, 2, 'newline in a SKU made a fake line');
-});
 test('C4 next-steps.csv and every evidence CSV neutralise formulas in file-derived text', () => {
   if (!HAVE) return;
   const { report, book, f } = build('=HYPERLINK("http://x.invalid","a")'); const ns = R.nextStep(f, { rank: 1, fileNames: [] });
