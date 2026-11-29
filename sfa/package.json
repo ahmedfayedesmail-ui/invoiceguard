@@ -16,7 +16,8 @@
   "test:e": "node tools/run-tests.mjs test/e-web",
   "test:f": "node tools/run-tests.mjs test/f-safety",
   "test:g": "node tools/run-tests.mjs test/g-quality",
-  "test:v1": "node --test --no-warnings test/*.test.js"
+  "test:v1": "node --test --no-warnings test/*.test.js",
+  "bench": "node tools/bench/run.mjs"
  },
  "devDependencies": {
   "puppeteer-core": "^25.19.0"

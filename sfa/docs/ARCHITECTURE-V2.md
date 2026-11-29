@@ -88,6 +88,7 @@ Pure functions of `(AuditReport, settlementTexts)`: `findingsCsv(report)`, `repo
 - `runtime/protocol.js`: messages `{type:'run', id, input}` -> `{type:'progress', id, stage, done, total}` ... -> `{type:'result', id, report}` | `{type:'error', id, message}`; `{type:'cancel', id}`. Stages: `read decode parse rules gate`.
 - `web/worker/audit.worker.js` (module worker, same origin, no blob URL) runs `src/index.js` `runAudit`. The page falls back to main-thread run if `Worker` is unavailable.
 - Web calls only `src/index.js` and `src/runtime/*`. It renders from `AuditReport`; all strings from files go through `textContent` or `clean`.
+- **Declared scale limit** (measured by C: engine is linear, about 10 us/row audit and 4 us/row parse, memory-bound at about 2.2 KB per row; 1M rows runs out of memory on a 2 GB machine): 500k rows, 100 MB per file, 100 MB aggregate per audit; main-thread fallback capped at 50k rows. Above the limit the page refuses with a plain message before reading, it never freezes. `LIMITS` in `safety/limits` carries these numbers; v1's 150 MB / 1M rows is superseded.
 - Performance budgets (checked by `tools/bench`, relative not absolute, never a flaky wall-clock assert in the test suite): 500k rows without freezing the UI thread; progress at least every 250 ms; cancel responds under 1 s.
 
 ### 2.7 Rule pack schema v2 (decided once; engine, ingest, gate and UI all consume exactly this)
