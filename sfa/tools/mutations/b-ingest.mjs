@@ -78,4 +78,6 @@ export default [
   { id: 268, m: ["missing marketplace-name not shown", "src/ingest/summary.js", "mc.includes('marketplace-name') ? 1 : 0", "0"] },
   { id: 269, m: ["no-posted-date fires on one missing", "src/ingest/summary.js", "mc.includes('posted-date') && mc.includes('posted-date-time')", "mc.includes('posted-date')"] },
   { id: 270, m: ["no-posted-date never fires", "src/ingest/summary.js", "mc.includes('posted-date') && mc.includes('posted-date-time') ? 1 : 0", "0"] },
+  { id: 271, m: ["held-value text claims Amazon does not publish the list", "src/ingest/dictionary.js", "The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. It was not", "Amazon does not publish the list, so it was kept as unclassified and was not"] },
+  { id: 272, m: ["summary text claims Amazon does not publish the list", "src/ingest/summary.js", "The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. These", "Amazon does not publish that list, so these"] },
 ];

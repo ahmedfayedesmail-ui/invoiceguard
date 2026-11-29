@@ -243,3 +243,11 @@ test('missing optional columns are named, not silent', () => {
   assert.ok(codes(['posted-date', 'posted-date-time']).includes('NO_POSTED_DATE_COLUMNS'));
   assert.ok(!codes(['posted-date']).includes('NO_POSTED_DATE_COLUMNS'));
 });
+
+test('seller-facing texts do not claim what Amazon does or does not publish; the limit is stated as ours', async () => {
+  const { HELD_UNKNOWN_VALUE_TEXT, DICTIONARY_SOURCE } = await import('../../src/ingest/dictionary.js');
+  assert.match(HELD_UNKNOWN_VALUE_TEXT, /The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed/);
+  assert.doesNotMatch(HELD_UNKNOWN_VALUE_TEXT + DICTIONARY_SOURCE, /Amazon (does not publish|publishes no)|community sources/);
+  const odd = parseSettlement(file({ ...base, 'amount-type': 'Zzz', 'amount-description': 'Qqq' }));
+  const t = describeSettlement(odd).find((x) => x.code === 'HELD_UNKNOWN_VALUE').text; assert.match(t, /ours and incomplete/); assert.doesNotMatch(t, /Amazon does not publish/);
+});

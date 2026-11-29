@@ -1,11 +1,11 @@
 // GENERATED from docs/research/data/settlement-value-sets.json on feat/sfa-v2-rules @06d61bd (rules workstream, accessed 2026-11-29). Do not edit by hand.
-// Every entry is observed:true, authoritative:false. Amazon publishes NO list of these values (docs/research/amazon-report-formats.md).
+// Every entry is observed:true, authoritative:false. We found no list of these values from Amazon (docs/research/amazon-report-formats.md); the Seller Central help pages could not be read. The values are names seen in other sellers' reports.
 // Single-source note: the JSON in the rules branch is the source; this module is a build artifact of it. Regenerate when that file changes.
 export const VALUE_SETS = {
  "schemaKind": "observed_value_sets",
  "status": "OBSERVED, NOT AUTHORITATIVE",
  "accessedOn": "2026-11-29",
- "rule": "Amazon publishes no enumeration for these columns. A value absent from this file is UNKNOWN to us, not wrong. Unknown values must be surfaced as unclassified with the held reason, and must never be treated as evidence of an Amazon error.",
+ "rule": "We have not found an enumeration of these columns (the Seller Central help pages could not be read). A value absent from this file is UNKNOWN to us, not wrong. Unknown values must be surfaced as unclassified with the held reason, and must never be treated as evidence of an Amazon error.",
  "amazonPrimary": {
   "url": "https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement",
   "says": "Names the settlement report types; gives no value lists. Flat File V1 and XML are deprecated, removal date 2026-11-11 per Amazon changelog."
