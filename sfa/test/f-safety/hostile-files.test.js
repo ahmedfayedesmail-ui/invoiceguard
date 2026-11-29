@@ -101,7 +101,7 @@ test('S3.15 [BUG S-6, low] Fee Preview parsing has the same row and field caps a
 });
 
 test('S3.16 [BUG S-6b, low] several files that are each under the per-file limit but together unbounded are refused as a set (aggregate input cap)', { todo: 'runAudit/web: add a total-size cap across all inputs (for example LIMITS.maxTotalBytes) and refuse with TOO_LARGE and a plain message' }, () => {
-  const big = 'a'.repeat(1e8); // one 100 MB string, referenced four times: 400 MB of input, each file under the 150 MB limit
+  const big = 'a'.repeat(Math.floor(LIMITS.maxBytes * 0.6)); // one string referenced four times: 2.4x the cap in total, each file under the per-file limit (test fixed 08:35: it used a fixed 100 MB that stopped being under the limit when LIMITS.maxBytes became 100e6)
   assert.ok(big.length < LIMITS.maxBytes);
   const r = runAudit({ settlements: [big, big, big, big] });
   assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE', 'got ' + r.error); plain(r.message);
