@@ -12,6 +12,6 @@ export function applyGate(c) {
   // P2-4: without a readable summary total the file's completeness is unchecked, so its findings are shown but never claimable or added to totals
   if (unverifiedFiles.length) { const uv = new Set(unverifiedFiles); for (const f of findings) { if (f.unreliable) continue; const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if (!fl.size || [...fl].some((x) => uv.has(x))) { f.unverified = true; f.claimable = false; f.confidence = 'not claimable: completeness of the file was not checked'; f.assumptions = [...(f.assumptions || []), 'The settlement file has no readable summary total, so the tool could not check that no rows are missing. Not counted in totals.']; } } }
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
-  const totalsByCurrency = {}; for (const f of findings) if (f.claimable && f.money) totalsByCurrency[f.currency] = r2((totalsByCurrency[f.currency] || 0) + f.money);
+  const totalsByCurrency = {}; const addTotal = (cur, v) => Object.defineProperty(totalsByCurrency, cur, { value: r2((Object.hasOwn(totalsByCurrency, cur) ? totalsByCurrency[cur] : 0) + v), enumerable: true, writable: true, configurable: true }); /* currency comes from file data: own-property define, never assignment (S-3) */ for (const f of findings) if (f.claimable && f.money) addTotal(f.currency, f.money);
   return { totalsByCurrency };
 }
