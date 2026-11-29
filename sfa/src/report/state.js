@@ -1,3 +1,4 @@
+import { formatMinor } from './money.js';
 // Claim states (ARCHITECTURE-V2 2.6 and 2.10). The gate owns these fields; the report reads them.
 // `claimStateOf` is the one temporary bridge for reports produced before src/gate exists (Wave 1);
 // it is deleted when the gate lands. A report that declares schemaVersion >= 2 must carry
@@ -31,7 +32,7 @@ export function claimStateOf(finding) {
 /** Closed reason-code set (2.10). Only codes the report can ground are produced; never a new code. */
 export function reasonCodesOf(finding) {
   const f = finding ?? {};
-  if (Array.isArray(f.reasons) && f.reasons.length) return f.reasons.map((r) => ({ code: String(r.code), text: String(r.text ?? '') }));
+  if (Array.isArray(f.reasons) && f.reasons.length) return f.reasons.map((r) => normaliseReason(r, f));
   const out = [];
   if (f.rule === 'D9') out.push({ code: 'NEEDS_TABLE', text: 'The amount depends on a size-tier table you loaded, not on a charge in the file.' });
   if (f.baselineWarning) out.push({ code: 'BASELINE_NEAR_ZERO', text: 'The earlier per-unit fee is near zero, so verify the earlier level before relying on the amount.' });
@@ -49,7 +50,35 @@ export function reasonCodesOf(finding) {
   }
   return out;
 }
-export const reasonText = (reasons) => (reasons ?? []).map((r) => `${r.code}: ${r.text}`).join(' | ');
+export const reasonText = (reasons) => (reasons ?? []).map(reasonLine).join(' | ');
+
+/**
+ * A reason from the gate: { code, text?, beforeMinor?, afterMinor?, currency? } (docs/ws/d/REASONS-CONTRACT.md).
+ * Nothing the gate sends is dropped. A code this report has no words for is shown with an honest generic
+ * sentence and the raw code, never silence. A reason that moved a figure carries both ends of the move, in
+ * integer minor units of the finding's currency, and both are printed.
+ */
+export const KNOWN_REASON_CODES = new Set(['NEEDS_TABLE', 'BASELINE_NEAR_ZERO', 'WINDOW_PASSED', 'NO_MONEY_BY_DESIGN', 'FILE_MISMATCH', 'NO_SUMMARY', 'LOW_CONFIDENCE', 'HELD_CLAIM_ID_MISSING', 'HELD_CLAIM_ATTACH', 'HELD_CLAIM_WINDOW_CONFLICT']);
+export const UNKNOWN_REASON_TEXT = 'The audit gave a reason this report has no wording for. Do not rely on the figure until you know what it means; the code is shown so you can ask.';
+const intOrNull = (v) => (Number.isInteger(v) ? v : (typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : null));
+export function normaliseReason(r, finding = {}) {
+  const x = r && typeof r === 'object' ? r : { code: r };
+  const code = String(x.code ?? '').trim() || 'UNSPECIFIED_REASON';
+  const given = String(x.text ?? '').trim();
+  const known = KNOWN_REASON_CODES.has(code);
+  const out = { code, text: given || (known ? '' : UNKNOWN_REASON_TEXT), known };
+  const before = intOrNull(x.beforeMinor); const after = intOrNull(x.afterMinor);
+  if (before != null || after != null) { out.beforeMinor = before; out.afterMinor = after; out.currency = String(x.currency ?? finding.currency ?? ''); }
+  return out;
+}
+export function reasonAmountText(r) {
+  if (r?.beforeMinor == null && r?.afterMinor == null) return '';
+  const cur = r.currency || '';
+  const f = (m) => `${formatMinor(m, cur)} ${cur}`.trim();
+  if (r.beforeMinor != null && r.afterMinor != null) return ` (changed the amount from ${f(r.beforeMinor)} to ${f(r.afterMinor)})`;
+  return ` (changed the amount; only ${r.beforeMinor != null ? `the amount before, ${f(r.beforeMinor)}` : `the amount after, ${f(r.afterMinor)}`}, was given: the other end is missing, so check the arithmetic)`;
+}
+export const reasonLine = (r) => `${r.code}: ${r.text}${reasonAmountText(r)}`.replace(': (', ' (');
 
 /**
  * Claim language ("Calculated difference") is only for a finding that could actually become a claim.

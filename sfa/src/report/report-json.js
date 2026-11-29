@@ -1,6 +1,7 @@
 // report.json: the audit report itself, without any raw file text, plus the export annotations a
 // reader needs to follow it (claim state, reason codes, normalised refs, next step, and how far
 // each number could be rebuilt from the rows it cites).
+import { blindSpotsOf } from './blindspots.js';
 import { exportView, rankInCurrency } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
 import { claimStateOf, reasonCodesOf } from './state.js';
@@ -44,11 +45,13 @@ export function reportJson(report, ctx = {}) {
     generatedAt: ctx.generatedAt ?? null,
     inputs: ctx.inputs ?? [],
     findings,
+    blindSpots: blindSpotsOf(report),
     totals: report?.ok === false ? refusedTotals(report) : totalsForExport(resolved),
     integrity: ctx.integrity ? { ok: ctx.integrity.ok, issues: ctx.integrity.issues } : null,
     exportNotes: [
       'Every finding is the engine finding plus claimState, reasons, normalised refs, nextStep, evidenceFile and reproducibility.',
       'Raw file text is never included. Rows are identified by file name and 1-based line number.',
+      'Finding ids, SKUs, marketplace strings and titles are raw file text kept as data so ids stay identities. Any program or page that displays this file must sanitise them on display: never as markup, a link, a spreadsheet cell or a file name.',
       'moneyMinor and extraMoneyMinor are integer minor units of that finding currency; totals are never added across currencies.',
     ],
   };

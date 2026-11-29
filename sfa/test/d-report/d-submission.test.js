@@ -47,14 +47,18 @@ test('the classifier reads producedBy and never the words of a requirement', () 
   assert.equal(cls({ producedBy: 'rows' }).status, STATUS.PRESENT);
   assert.equal(cls({ producedBy: 'rows_partial' }).status, STATUS.MISSING, 'the rest needs a Fee Preview line for the SKU');
   assert.equal(cls({ producedBy: 'rows_partial' }, rowsFinding, withPreview).status, STATUS.PRESENT);
-  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ money: 5 })).status, STATUS.MISSING, 'no engine-computed expected amount');
-  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ rule: 'D5', money: 5, baselineRatePct: 15 })).status, STATUS.PRESENT);
+  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ money: 5 })).status, STATUS.ACTION_REQUIRED, 'the seller writes the amount and reason even with no engine figure');
+  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ money: 5 })).prefilled, false);
+  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ rule: 'D5', money: 5, baselineRatePct: 15 })).status, STATUS.ACTION_REQUIRED, 'a belief and a rationale are the seller\'s: never present');
+  const pre = cls({ producedBy: 'rows_computed' }, finding({ rule: 'D5', money: 5, baselineRatePct: 15 }));
+  assert.equal(pre.prefilled, true); assert.match(pre.detail, /starting figure/); assert.match(pre.action, /one-sentence reason/);
   const check = cls({ producedBy: 'rows_check' });
   assert.equal(check.status, STATUS.PRESENT);
   assert.match(check.action, /Reimbursements/, 'present with a check action');
   assert.equal(cls({ producedBy: 'fee_preview' }).status, STATUS.MISSING);
   assert.equal(cls({ producedBy: 'fee_preview' }, rowsFinding, withPreview).status, STATUS.PRESENT);
-  for (const k of ['engine_date', 'seller_report', 'seller_document', 'seller_statement', 'seller_record']) assert.equal(cls({ producedBy: k }).status, STATUS.MISSING, k);
+  for (const k of ['engine_date', 'seller_report', 'seller_document', 'seller_record']) assert.equal(cls({ producedBy: k }).status, STATUS.MISSING, k);
+  assert.equal(cls({ producedBy: 'seller_statement' }).status, STATUS.ACTION_REQUIRED, 'words only the seller can write');
   assert.equal(cls({ producedBy: 'seller_action' }).status, STATUS.ACTION_REQUIRED);
   assert.equal(cls({ producedBy: 'advice' }), null, 'advice has no status row');
   assert.equal(cls({ producedBy: 'amazon_record' }), null, 'what Amazon decides is its own section');
@@ -98,7 +102,7 @@ test('the four misclassifications the red team found stay missing', () => {
 test('seller_action is its own status and advice has no row at all', () => {
   const sub = submissionChecklist(finding({ checklistId: 'us-safet-seller-fulfilled' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
   assert.ok(sub.requirements.some((r) => r.status === STATUS.ACTION_REQUIRED));
-  const ref = submissionChecklist(finding({ rule: 'D5' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
+  const ref = submissionChecklist(finding({ rule: 'D5', category: 'Home', marketplace: 'US' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
   const pack = CLAIM_CHECKLISTS.find((c) => c.id === 'us-referral-fee-overcharge');
   const advice = pack.requiredProducedBy.filter((p) => p.producedBy === 'advice').length;
   assert.equal(ref.requirements.filter((r) => r.kind === 'required').length, pack.required.length - advice);
@@ -165,4 +169,25 @@ test('a required requirement that is absent from the output fails the build, not
   const csv = submissionCsv(finding({ rule: 'D3', checklistId: pack.id }), { rank: 3 });
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, sub.requirements.length + 1, 'one header plus one row per requirement');
+});
+
+test('R\'s row dependency, both directions: a row that applies only if another is absent', () => {
+  const pack = (guide) => ({ id: 'x', title: 't', claimType: 'route route route route', window: 'w w w w w', sources: ['https://example.invalid/s'],
+    required: ['guideline entry', 'category belief and rationale', 'plain row'],
+    requiredProducedBy: [{ id: 'g', producedBy: guide }, { id: 'b', producedBy: 'seller_statement', appliesOnlyIfAbsent: 'g' }, { producedBy: 'seller_record' }], recommended: [], amazonDecides: [] });
+  const ev = { cited: 3, complete: true, gaps: [], previewRows: 0 };
+  const texts = (guide) => submissionChecklist(finding({ rule: 'D5', marketplace: 'US' }), { rank: 1, evidence: ev, checklist: { loaded: true, ...pack(guide), marketplace: 'US', sources: ['https://example.invalid/s'], requiredProducedBy: pack(guide).requiredProducedBy, required: pack(guide).required, recommended: [], recommendedProducedBy: [], amazonDecides: [], route: 'r', windowConflict: false, rejections: [] } }).requirements.map((r) => `${r.requirement}=${r.status}`);
+  const present = texts('rows');
+  assert.ok(present.includes('guideline entry=present'), present.join('|'));
+  assert.ok(!present.some((x) => x.startsWith('category belief')), 'the belief row must not appear while the guideline row is present: ' + present.join('|'));
+  const absent = texts('seller_record');
+  assert.ok(absent.includes('guideline entry=missing'), absent.join('|'));
+  assert.ok(absent.includes('category belief and rationale=action_required'), 'the belief row must be required when the guideline row is absent: ' + absent.join('|'));
+});
+
+test('the shipped referral pack carries the split and, with no way to prove the guideline entry, always asks for the belief', () => {
+  const sub = submissionChecklist(finding({ rule: 'D5', category: 'Home', marketplace: 'US' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
+  const rows = sub.requirements.filter((r) => /category/.test(r.requirement));
+  assert.equal(rows.length, 2, rows.map((r) => r.requirement).join('|'));
+  assert.ok(rows.every((r) => r.status !== STATUS.PRESENT));
 });

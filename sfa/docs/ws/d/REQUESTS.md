@@ -85,3 +85,19 @@ Evidence (synthetic fixture, generator seed 41, periodDays 56): finding `D4:SYN-
 What D does meanwhile: the export refuses D4 (`MONEY_NOT_REPRODUCIBLE`), because a wrong-but-buildable bundle is worse than a refusal. `test/d-report/d-safety-regressions.test.js` pins the refusal, and the bundle tests use a report without D4 so the rest of the pipeline keeps its coverage.
 
 Request: set `grossMoney` on D4 the way D1 does, or cite the reversal lines that net the figure down. Either restores D4 to the bundle without weakening the rule.
+
+## EU layer (from R's JSON)
+- EU windows, documents, strings and the surcharge schedule are read from `src/report/eu-data.js`, a generated copy of R's four JSON files (commit named in its header). `d-eu.test.js` asserts the copy equals the JSON when it is in the tree. Re-generate when R changes the files.
+- To A / Integration: the APRL gate needs the finding to carry `aprl: true`, `returnDate` (YYYY-MM-DD) and `returnOutcome` (`lost_in_transit`, `refused`, `damaged`...). Without `aprl: true` the report shows R's banner as information and suppresses nothing.
+- To A: D5 is a referral claim only when `finding.category` is known; otherwise no suggestion.
+- Window anchor: only a refund posted-date is in a settlement. The report uses `finding.firstDay` as the anchor only when every candidate for that claim type anchors on it; otherwise it says the date is unknown. The as-of date is `opts.asOf` or `finding.deadline.asOf`; no clock is read.
+
+## Classification (settled with Main)
+- `rows_computed` and `seller_statement` are shown as action_required. `rows_computed` carries `prefilled: true` when the engine has a figure: that is the whole expression of "figure we can prefill, the seller confirms". No new producedBy value.
+- The report layer never classifies by requirement wording. A wrong classification is fixed in R's packs. If R finds the referral category-belief line needs a second attribute, it is a separate flag, not a producedBy value.
+
+## Held vs blocked (three numbers: ready, blocked, held)
+- Model (Main): claimable total = ready only. Blocked (real money, needs a seller action first) and held (not claimed, analysis cannot support it) are named beside it and never added into it. All four outputs carry the same figures in integer minor units.
+- Built today: ready and blocked, from `submitState`. Held is NOT built: it must not be read from the wording of a reason code.
+- To A: emit a distinct, machine-readable field for held (for example `finding.held: true` or a `claimState` value) that the report can read without parsing text. D adds `held` to totals, report.json, findings.csv, report.md and the case text once it exists.
+- Safe title subset (approved, to be confirmed with F): a quoted description of letters, spaces and hyphens only, about 40 characters at most, no digits, no instruction word from F's list, prints as itself.
