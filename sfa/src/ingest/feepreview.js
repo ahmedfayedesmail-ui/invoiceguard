@@ -1,6 +1,7 @@
 // Fee Preview (GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA) on the quote-aware reader. Pure. Column list and sources: src/data/report-schemas.js (fba_fee_preview), docs/research/amazon-report-formats.md.
 // What this file is for: Amazon's OWN expected fee per unit, to compare with Amazon's own charge (no table of ours in between), plus ASIN, FNSKU, weight and dimensions per SKU.
 // Header cells are normalised (hyphen, underscore or space). Everything not read is counted by column. Column semantics, units and value formats are unverified (Amazon publishes names only).
+import { shown } from './plain.js';
 import { readTable } from './reader.js';
 import { parseAmount, analyzeConvention, conventionRefusal, parseLoose } from './numbers.js';
 import { matchSchemaByHeader } from '../data/report-schemas.js';
@@ -24,7 +25,7 @@ export function parseFeePreview(text, opts = {}) {
   if (header.length < 2) return { ok: false, error: 'NOT_TSV', message: 'The first line of the Fee Preview file is not tab-delimited. Use the tab-delimited Fee Preview report as downloaded, not a file re-saved from a spreadsheet.' };
   if (!header.includes('sku')) return { ok: false, error: 'MISSING_COLUMNS', message: 'The Fee Preview file has no sku column.' };
   const dup = header.filter((h, i) => h && header.indexOf(h) !== i && FEE_PREVIEW_COLUMNS.includes(h));
-  if (dup.length) return { ok: false, error: 'MISSING_COLUMNS', message: `The Fee Preview header repeats the column ${dup[0]}, so it is not clear which one holds the data. The file is not read.` };
+  if (dup.length) return { ok: false, error: 'MISSING_COLUMNS', message: `The Fee Preview header repeats the column ${shown(dup[0], 1, 'column')}, so it is not clear which one holds the data. The file is not read.` };
   const m = matchSchemaByHeader(header);
   if ((m.status === 'match' && m.ids[0] !== 'fba_fee_preview') || m.status === 'refuse' || header.includes('settlement-id')) return { ok: false, error: 'WRONG_REPORT', message: `This looks like a different Amazon report (${m.ids[0] ?? 'settlement'}), not the Fee Preview. It was not read as a Fee Preview.` };
   if (!SUBSTANTIVE.some((c) => header.includes(c))) return { ok: false, error: 'UNKNOWN_SCHEMA', message: 'The file has a sku column but none of the Fee Preview columns this tool reads (asin, fnsku, price, dimensions, weight, expected fee). It was not read, because guessing its layout could attach the wrong numbers to a SKU.' };

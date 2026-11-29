@@ -86,4 +86,6 @@ export default [
   { id: 276, m: ["no-posted-date never fires", "src/ingest/summary.js", "mc.includes('posted-date') && mc.includes('posted-date-time') ? 1 : 0", "0"] },
   { id: 277, m: ["held-value text claims Amazon does not publish the list", "src/ingest/dictionary.js", "The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. It was not", "Amazon does not publish the list, so it was kept as unclassified and was not"] },
   { id: 278, m: ["summary text claims Amazon does not publish the list", "src/ingest/summary.js", "The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. These", "Amazon does not publish that list, so these"] },
+  { id: 279, m: ["hostile pair printed raw", "src/ingest/summary.js", "(isPlain(x.amountType) && isPlain(x.desc) ? x.amountType + ' | ' + x.desc : 'pair ' + (i + 1))", "(x.amountType + ' | ' + x.desc)"] },
+  { id: 280, m: ["pair guard only checks amount-type", "src/ingest/summary.js", "isPlain(x.amountType) && isPlain(x.desc)", "isPlain(x.amountType)"] },
 ];

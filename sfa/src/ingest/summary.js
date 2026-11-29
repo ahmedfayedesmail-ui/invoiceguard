@@ -1,5 +1,6 @@
 // Plain-language account of everything ingest ignored, counted or guessed. One item per cause, each with a stable code and a count.
 // describeSettlement(parseResult) -> [{ code, count, text, severity:'held'|'ignored'|'degraded'|'info' }]. Nothing that was skipped is omitted.
+import { shown, shownList, isPlain } from './plain.js';
 const s = (n, one, many) => (n === 1 ? one : many);
 export function describeSettlement(r, fileLabel = 'The file') {
   const out = []; const add = (code, count, text, severity) => { if (count) out.push({ code, count, text, severity }); };
@@ -26,14 +27,14 @@ export function describeSettlement(r, fileLabel = 'The file') {
   add('QUOTES_UNCLOSED', (t.strayQuote || 0) + (t.unterminatedQuote || 0), `${(t.strayQuote || 0) + (t.unterminatedQuote || 0)} field(s) had a quote mark that did not close. They were read as plain text.`, 'info');
   add('ODD_LINE_ENDINGS', t.oddLineEnd, `${t.oddLineEnd} line end(s) were written with more than one carriage return before the line feed. Each was read as one line end, so row numbers match the lines a spreadsheet shows.`, 'info');
   add('QUOTED_MULTILINE', t.quotedMultiline, `${t.quotedMultiline} record(s) contain a line break inside a quoted field. Line numbers show where each record starts.`, 'info');
-  add('HELD_UNKNOWN_VALUE', t.unknownValueRows, `${t.unknownValueRows} line(s) use an amount-type and amount-description pair that is not in the list of values we have seen (${t.unknownPairKinds} kind(s), for example: ${(t.unknownPairs || []).slice(0, 3).map((x) => x.pair).join('; ')}). The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. These lines were counted in the totals. They were not treated as an error.`, 'degraded');
-  add('HELD_UNKNOWN_TRANSACTION_TYPE', t.unknownTransactionTypeRows, `${t.unknownTransactionTypeRows} line(s) have a transaction-type we have not seen before (for example: ${(t.unknownTransactionTypes || []).slice(0, 3).map((x) => x.value).join('; ')}). They were kept and not treated as an error.`, 'info');
+  add('HELD_UNKNOWN_VALUE', t.unknownValueRows, `${t.unknownValueRows} line(s) use an amount-type and amount-description pair that is not in the list of values we have seen (${t.unknownPairKinds} kind(s), for example: ${(t.unknownPairs || []).slice(0, 3).map((x, i) => (isPlain(x.amountType) && isPlain(x.desc) ? x.amountType + ' | ' + x.desc : 'pair ' + (i + 1))).join('; ')}). The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. These lines were counted in the totals. They were not treated as an error.`, 'degraded');
+  add('HELD_UNKNOWN_TRANSACTION_TYPE', t.unknownTransactionTypeRows, `${t.unknownTransactionTypeRows} line(s) have a transaction-type we have not seen before (${t.unknownTransactionTypeKinds ?? (t.unknownTransactionTypes || []).length} kind(s), for example: ${shownList((t.unknownTransactionTypes || []).map((x) => x.value), 'value', 3, '; ')}). They were kept and not treated as an error.`, 'info');
   add('LEGACY_COLUMNS_NOT_READ', (t.legacyColumnsIgnored || []).length, `This file also carried legacy-named columns (${(t.legacyColumnsIgnored || []).join(', ')}), which were not read. The file was read as a Flat File V2 report because its V2 amount columns are present.`, 'ignored');
   const mc = t.missingColumns || [];
   add('MISSING_COLUMN_SETTLEMENT_ID', mc.includes('settlement-id') ? 1 : 0, 'The file has no settlement-id column, so lines cannot be tied to a settlement.', 'degraded');
   add('MISSING_COLUMN_MARKETPLACE_NAME', mc.includes('marketplace-name') ? 1 : 0, 'The file has no marketplace-name column, so lines cannot be tied to a marketplace.', 'degraded');
   add('NO_POSTED_DATE_COLUMNS', mc.includes('posted-date') && mc.includes('posted-date-time') ? 1 : 0, 'The file has neither a posted-date nor a posted-date-time column, so no line can be placed in time.', 'degraded');
-  add('COLUMNS_IGNORED', (t.unknownColumns || []).length, `Columns this tool does not use were ignored: ${(t.unknownColumns || []).slice(0, 8).join(', ')}.`, 'info');
+  add('COLUMNS_IGNORED', (t.unknownColumns || []).length, `${(t.unknownColumns || []).length} column(s) this tool does not use were ignored: ${shownList(t.unknownColumns, 'column')}${(t.unknownColumns || []).length > 8 ? ', and more' : ''}. A name with spaces or unusual characters is shown by position only; the names are in your own file.`, 'info');
   add('SUMMARY_ROWS', t.summaryRows, `${t.summaryRows} settlement summary line(s) were used for totals and are not fee lines.`, 'info');
   add('BLANK_LINES', t.blank, `${t.blank} blank line(s) were skipped.`, 'info');
   add('DUPLICATES_COLLAPSED', t.collapsedDuplicates, `${t.collapsedDuplicates} exact duplicate line(s) were counted once.`, 'ignored');
@@ -49,7 +50,7 @@ export function describeFeePreview(r) {
   add('UNKNOWN_UNITS', r.stats?.unknownUnitRows, `${r.stats?.unknownUnitRows} Fee Preview line(s) use a dimension or weight unit this tool does not recognise. Their measurements are not used.`, 'degraded');
   add('AMBIGUOUS_SKUS', r.stats?.ambiguousKeys, `${r.stats?.ambiguousKeys} SKU(s) appear in the Fee Preview more than once with different values. They are held and no line is picked.`, 'degraded');
   add('DUPLICATES_COLLAPSED', r.stats?.collapsedDuplicates, `${r.stats?.collapsedDuplicates} exact duplicate Fee Preview line(s) were counted once.`, 'ignored');
-  add('COLUMNS_IGNORED', r.unknownColumns.length, `Fee Preview columns this tool does not use were ignored: ${r.unknownColumns.slice(0, 8).join(', ')}.`, 'info');
+  add('COLUMNS_IGNORED', r.unknownColumns.length, `${r.unknownColumns.length} Fee Preview column(s) this tool does not use were ignored: ${shownList(r.unknownColumns, 'column')}${r.unknownColumns.length > 8 ? ', and more' : ''}. A name with spaces or unusual characters is shown by position only; the names are in your own file.`, 'info');
   add('ODD_LINE_ENDINGS', r.stats?.oddLineEnd, `${r.stats?.oddLineEnd} line end(s) had more than one carriage return before the line feed and were read as one line end.`, 'info');
   return out;
 }
