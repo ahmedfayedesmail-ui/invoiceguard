@@ -1,6 +1,6 @@
 {
  "purpose": "Strings that must never appear in seller-facing text. Assert against report, page, email and error text. Case-insensitive. See docs/product/what-we-claim.md for context and the checks that cannot be strings.",
- "version": 1,
+ "version": 2,
  "rules": [
   {
    "id": "V1",
@@ -50,12 +50,25 @@
     "rates were the same throughout",
     "unchanged since",
     "amazon did not change"
-   ]
+   ],
+   "requireInSentence": [
+    "rate",
+    "rates",
+    "fee",
+    "fees",
+    "price",
+    "prices",
+    "rate card",
+    "schedule",
+    "tarifa",
+    "tarifas"
+   ],
+   "note": "About Amazon's rates or fees only. A sentence about files, hashes or our own data is not this claim."
   },
   {
    "id": "V5",
    "refusal": 5,
-   "match": "regex_applies_to_marketplaces",
+   "match": "substring",
    "marketplaces": [
     "ES",
     "DE"
@@ -64,13 +77,32 @@
     "days left",
     "days remaining",
     "claim by",
+    "the deadline is",
+    "your deadline is",
     "deadline is",
     "expired",
     "expires on",
     "still within the window",
     "outside the window"
    ],
-   "note": "Allowed only in a sentence that also says the deadline is unconfirmed."
+   "note": "The forbidden form is an assertion of a window or deadline. A sentence that says it is unknown or unconfirmed is the required honest form and is never flagged.",
+   "exceptInSentence": [
+    "no deadline",
+    "not known",
+    "not yet known",
+    "does not know",
+    "do not know",
+    "unknown",
+    "not confirmed",
+    "unconfirmed",
+    "cannot confirm",
+    "can not confirm",
+    "have not confirmed",
+    "no claim window",
+    "was entered",
+    "check seller central",
+    "check the window"
+   ]
   },
   {
    "id": "V6",
@@ -143,7 +175,8 @@
     "amazon does not charge this",
     "amazon doesn't charge this"
    ],
-   "allowed": "matches no rate we hold"
+   "allowed": "matches no rate we hold",
+   "note": "Allowed form: 'matches no rate we hold'."
   },
   {
    "id": "V12",
@@ -163,7 +196,18 @@
     "expected rate is",
     "overcharged by"
    ],
-   "note": "Allowed only when dimensions or weight came from the file or the seller's own input, and the text says so. Otherwise forbidden."
+   "note": "Allowed only when dimensions or weight came from the file or the seller's own input, and the text says so. Otherwise forbidden.",
+   "exceptInSentence": [
+    "from your file",
+    "from the file",
+    "you entered",
+    "you provided",
+    "you declared",
+    "declared dimensions",
+    "from your fee preview",
+    "fee preview shows",
+    "dimensions you"
+   ]
   },
   {
    "id": "V13",
@@ -198,5 +242,14 @@
     "v1 flat file is supported"
    ]
   }
- ]
+ ],
+ "semantics": {
+  "unit": "The text is split into sentences (at . ! ? and line breaks). Each rule is tested per sentence, case-insensitive.",
+  "strings": "A rule matches a sentence when the sentence contains any of the strings.",
+  "requireInSentence": "Optional. When present, the rule matches only if the same sentence also contains any of these. Use it to make the rule about a subject (rates, fees) instead of about a phrase.",
+  "exceptInSentence": "Optional. When present, a sentence containing any of these is the honest or denying form and is never flagged by this rule.",
+  "appliesToMarketplaces": "Optional. Rule applies to text about these stores; if the store of the text is not known, apply it.",
+  "stableIds": "Rule ids never change meaning. A rule is narrowed or widened only by editing its fields, with a fixture added to forbidden-claims.fixtures.json that shows the change.",
+  "reference": "check-claims.mjs is the reference implementation; the fixtures file is the contract for any other implementation."
+ }
 }
