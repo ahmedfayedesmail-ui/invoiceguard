@@ -10,17 +10,39 @@
 import { clean } from './text.js';
 import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
 
-/** Which researched checklist governs each engine rule. A rule the research does not cover maps to null. */
+/**
+ * Which researched checklist governs an engine rule, for the marketplace it was researched in.
+ * A rule maps to a pack only when the pack is about what the rule found. A fee step, an account-level
+ * pattern, a Fee Preview comparison, a surcharge, an unclassified line or a repeated line is NOT a
+ * "wrong weight or dimensions" claim, so those rules map to nothing and the case says no researched
+ * checklist covers it. Packs are US documents: see PACK_MARKETS.
+ */
 export const RULE_TO_CHECKLIST = {
-  D1: 'us-fba-fee-weight-dimensions',
-  D2: 'us-fba-fee-weight-dimensions',
   D3: 'us-fba-fee-weight-dimensions',
-  D4: 'us-fba-fee-weight-dimensions',
   D5: 'us-referral-fee-overcharge',
-  D6: 'us-fba-fee-weight-dimensions',
-  D7: 'us-fba-fee-weight-dimensions',
-  D8: 'us-fba-fee-weight-dimensions',
   D9: 'us-fba-fee-weight-dimensions',
+};
+
+/** The marketplace each researched pack was sourced from (R: docs/research/claim-applicability.md). */
+export const PACK_MARKETS = {
+  'us-fba-fee-weight-dimensions': 'US',
+  'us-fba-warehouse-lost-damaged': 'US',
+  'us-fba-customer-return-not-received': 'US',
+  'us-referral-fee-overcharge': 'US',
+  'us-inbound-shipment-discrepancy': 'US',
+  'us-removal-order-discrepancy': 'US',
+  'us-safet-seller-fulfilled': 'US',
+};
+
+/**
+ * Sourced EU windows for the three claim types where R found an EU source. They are a window only:
+ * the document list was NOT researched for EU and is never borrowed from the US pack. Source:
+ * docs/research/claim-applicability.md (branch feat/sfa-v2-rules @0e96447), staff forum posts.
+ */
+export const EU_WINDOW_ONLY = {
+  'us-fba-warehouse-lost-damaged': { markets: ['ES', 'DE'], window: '60 days from the loss being reported (UK and Spanish staff posts dated 2024-10-10 and 2025-01-15; may be superseded). EU lost items are reimbursed automatically from 2025-01-15, so a manual claim is only for items not auto-reimbursed.', sources: ['https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4'] },
+  'us-fba-customer-return-not-received': { markets: ['ES', 'DE'], window: '45 to 105 days after the refund or replacement. This is not the US window of 60 days to 18 months.', sources: ['https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4'] },
+  'us-removal-order-discrepancy': { markets: ['ES', 'DE'], window: 'in-transit loss: 15 to 75 days from shipment creation; other removal claims: 60 days from delivery. Removals stay manual in the EU.', sources: ['https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4'] },
 };
 
 /** Identifiers an Amazon claim form asks for that a settlement file does not contain, with the
@@ -35,35 +57,37 @@ export const CLAIM_IDS = [
   { key: 'sku', label: 'SKU / FNSKU', where: 'the sku column of the settlement row, or Seller Central > Inventory.' },
 ];
 
-/** What the seller must supply for a rule the research does not cover. Mapped rules use the
- * checklist's own required/recommended lists instead. */
-const ATTACH_BY_RULE = {
-  D1: ['a screenshot of the fee schedule or help page that shows the per-unit fee you expected, with its date'],
-  D2: ['a screenshot of the fee change notice or help page, with its date'],
-  D3: ['a photo of the item on a scale and with a tape measure, plus the invoice for the item'],
-  D4: ['the Fee Preview file you downloaded, unedited, with the date it was downloaded'],
-  D5: ['a screenshot of the fee category guidelines that place the product in the category you believe applies, with its date'],
-  D6: ['the notice or help page that states the surcharge rate and its start date'],
-  D7: [],
-  D8: [],
-  D9: ['a photo of the item on a scale and with a tape measure, and the size-tier table you used with its date'],
-};
-
 const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reimbursements for the same order, shipment or SKU in the same period. If Amazon already reimbursed it, say so in the case instead of claiming twice.';
 
 /** The researched window text says CONFLICT when Amazon's own sources disagree. */
 export const windowConflicts = (checklist) => /^conflict/i.test(String(checklist?.window ?? '').trim());
 
+const marketOf = (f, opts) => {
+  const m = opts.marketplace ?? f?.marketplace ?? null;
+  return m ? String(m).toUpperCase() : null;
+};
+
+/**
+ * (marketplace, rule) -> pack. A pack is returned only when it was researched for the finding's own
+ * marketplace. `why` says plainly why nothing is returned, so the case never shows a borrowed list.
+ */
 function findChecklist(finding, opts) {
   const f = finding ?? {};
   const data = opts.checklists ?? CLAIM_CHECKLISTS;
   const list = Array.isArray(data) ? data : Array.isArray(data?.checklists) ? data.checklists : Object.values(data ?? {});
-  const byId = RULE_TO_CHECKLIST[f.rule] ?? null;
-  if (f.checklistId) return list.find((c) => c?.id === f.checklistId) ?? null;
-  if (byId) return list.find((c) => c?.id === byId) ?? null;
-  const wanted = String(opts.claimType ?? f.claimType ?? '').trim().toLowerCase();
-  if (wanted) return list.find((c) => String(c?.claimType ?? '').toLowerCase().includes(wanted) || String(c?.title ?? '').toLowerCase() === wanted) ?? null;
-  return null;
+  const id = f.checklistId ?? RULE_TO_CHECKLIST[f.rule] ?? null;
+  const market = marketOf(f, opts);
+  if (!id) return { pack: null, market, why: `No researched claim checklist covers rule ${f.rule ?? 'unknown'} yet: this finding is not one of the claim types the research has a pack for.` };
+  const pack = list.find((c) => c?.id === id) ?? null;
+  if (!pack) return { pack: null, market, id, why: 'The researched pack for this case is not loaded.' };
+  const packMarket = PACK_MARKETS[id] ?? String(pack.marketplace ?? '').slice(0, 2).toUpperCase();
+  if (!market) return { pack: null, market, id, why: 'The marketplace of these rows could not be told, so no checklist is shown. The researched checklists are for the US only.' };
+  if (market !== packMarket) {
+    const eu = EU_WINDOW_ONLY[id];
+    if (eu && eu.markets.includes(market)) return { pack: null, market, id, windowOnly: { window: eu.window, sources: eu.sources }, why: `Claim steps for ${market} are only partly researched: a window is sourced, the document list has not been researched for this marketplace.` };
+    return { pack: null, market, id, why: `Claim steps not researched for this marketplace (${market}). The researched checklist is for ${packMarket} and is not shown here.` };
+  }
+  return { pack, market, id };
 }
 
 /**
@@ -73,12 +97,15 @@ function findChecklist(finding, opts) {
  */
 export function claimChecklist(finding, opts = {}) {
   const f = finding ?? {};
-  const hit = findChecklist(f, opts);
+  const found = findChecklist(f, opts);
+  const hit = found.pack;
   if (!hit) {
     return {
       loaded: false, id: null, title: '', route: '', window: '', windowConflict: false,
-      required: [], recommended: [], rejections: [], sources: [], confidence: '', unverified: [],
-      note: 'No researched claim checklist covers this case, so no requirement from the claim form is stated here. Read the claim form before sending.',
+      required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
+      marketplace: found.market ?? null,
+      windowOnly: found.windowOnly ? { window: clean(found.windowOnly.window, 600), sources: found.windowOnly.sources.map((x) => clean(x, 300)) } : null,
+      note: `${found.why} No requirement from the claim form is stated here. Read the claim form before sending.`,
     };
   }
   return {
@@ -88,8 +115,12 @@ export function claimChecklist(finding, opts = {}) {
     route: clean(hit.claimType, 600),
     window: clean(hit.window, 700),
     windowConflict: windowConflicts(hit),
+    marketplace: found.market,
     required: (hit.required ?? []).map((x) => clean(x, 300)),
     recommended: (hit.recommended ?? []).map((x) => clean(x, 300)),
+    requiredProducedBy: hit.requiredProducedBy ?? [],
+    recommendedProducedBy: hit.recommendedProducedBy ?? [],
+    amazonDecides: (hit.amazonDecides ?? []).map((x) => (typeof x === 'string' ? { text: clean(x, 300), source: '' } : { text: clean(x?.text ?? x?.condition ?? '', 300), source: clean(x?.source ?? '', 300) })),
     rejections: (hit.rejection ?? hit.rejections ?? hit.statedRejectionReasons ?? []).map((x) => clean(x, 300)),
     sources: (hit.sources ?? []).map((x) => clean(x, 300)),
     confidence: clean(hit.confidence ?? '', 300),
@@ -109,7 +140,7 @@ export function missingClaimIds(finding, opts = {}) {
 export function attachFor(finding, opts = {}) {
   const checklist = opts.checklist ?? claimChecklist(finding, opts);
   if (checklist.loaded) return [...checklist.required, ...checklist.recommended];
-  return (ATTACH_BY_RULE[(finding ?? {}).rule] ?? []).slice();
+  return [];
 }
 
 export const reimbursedCheck = () => REIMBURSED_CHECK;

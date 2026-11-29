@@ -1,0 +1,170 @@
+// Comparison rows (red team #10). A finding's `refs` are the rows at the new level. Money that is a
+// DIFFERENCE also depends on rows the refs do not list: the earlier level it is measured against,
+// the line that supplies a quantity, and the reversals netted off. Amazon cannot verify a step from
+// rows that show only one side of it, so the evidence includes those rows and marks each one.
+//
+// Everything here is read from the seller's own files. Nothing is computed that the finding did not
+// state: a baseline row is shown only when its own cells reproduce the earlier level the finding
+// declares. When a row the money depends on cannot be found, `gaps` says so and `complete` is false,
+// and the submission checklist must not call the evidence complete.
+import { lineAt, numOrNull } from './sources.js';
+
+export const ROLE = {
+  CITED: 'cited',
+  BASELINE: 'baseline',
+  QUANTITY: 'quantity',
+  REVERSAL: 'reversal',
+  FEE_BASIS: 'fee_basis',
+  PREVIEW: 'fee_preview_baseline',
+};
+export const ROLE_TEXT = {
+  cited: 'a row the finding is built from (the new level)',
+  baseline: 'a row at the earlier level the difference is measured against',
+  quantity: 'the row that supplies the quantity for a cited row',
+  reversal: 'a refund or reversal on the same order item that was netted off the amount',
+  fee_basis: 'an FBA fee line the surcharge percentage is applied to',
+  fee_preview_baseline: 'the Fee Preview line the charge is compared with',
+};
+
+const MAX_BASELINE = 10;
+const MAX_BASIS = 100;
+
+function table(src) {
+  const header = (src.lines[0] ?? '').split('\t').map((h) => h.trim());
+  const ix = (n) => header.indexOf(n);
+  return { header, ix, tabular: (src.lines[0] ?? '').includes('\t') };
+}
+const cellOf = (cells, i) => (i < 0 ? '' : cells[i] ?? '');
+const round = (n, d) => Math.round(n * 10 ** d) / 10 ** d;
+
+/** `rows`: [{ file, fileName, line, role }] not already cited. */
+export function comparisonRows(finding, book, refs = []) {
+  const out = { rows: [], gaps: [], complete: true, counts: {} };
+  if (!book || !finding) return out;
+  const cited = new Set(refs.map((r) => `${r.source}|${r.fileName ?? r.file}|${r.line}`));
+  const seen = new Set(cited);
+  const add = (src, line, role) => {
+    const k = `${src.source}|${src.fileName}|${line}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    out.rows.push({ source: src.source, file: src.index, fileName: src.fileName, line, role });
+    out.counts[role] = (out.counts[role] ?? 0) + 1;
+    return true;
+  };
+  const gap = (t) => { out.gaps.push(t); out.complete = false; };
+  const settlementOf = (r) => { const l = lineAt(book, r); return l.ok ? book.byName(l.fileName) : null; };
+  const citedFiles = [...new Set(refs.filter((r) => r.source === 'settlement').map((r) => settlementOf(r)).filter(Boolean))];
+  const rule = finding.rule;
+
+  if ((rule === 'D1' || rule === 'D4' || rule === 'D5' || rule === 'D6') && !citedFiles.length) {
+    gap('the cited rows could not be read, so the rows they are compared with cannot be shown');
+    return out;
+  }
+
+  if (rule === 'D1') {
+    const baseline = numOrNull(finding.baselinePerUnit);
+    if (baseline == null || !finding.firstDay || !finding.sku || !finding.feeLine) { gap('the finding does not state the earlier level, date, SKU and fee type, so its baseline rows cannot be found'); return out; }
+    let shown = 0;
+    for (const src of citedFiles) {
+      const t = table(src); const found = [];
+      const [iSku, iDesc, iDay, iAmt, iQty] = ['sku', 'amount-description', 'posted-date', 'amount', 'quantity-purchased'].map(t.ix);
+      if ([iSku, iDesc, iDay, iAmt, iQty].some((i) => i < 0)) { gap(`${src.fileName} lacks a column needed to find the earlier rows (sku, amount-description, posted-date, amount or quantity-purchased)`); continue; }
+      for (let i = 1; i < src.lines.length; i++) {
+        const c = src.lines[i].split('\t');
+        if (cellOf(c, iSku) !== finding.sku || cellOf(c, iDesc) !== finding.feeLine) continue;
+        if (!(cellOf(c, iDay) < finding.firstDay)) continue;
+        const a = numOrNull(cellOf(c, iAmt)); const q = numOrNull(cellOf(c, iQty));
+        if (a == null || !q) continue;
+        if (Math.abs(round(-a / q, 2) - round(baseline, 2)) > 0.0051) continue;
+        found.push(i + 1);
+      }
+      for (const line of found.slice(-MAX_BASELINE)) { if (add(src, line, ROLE.BASELINE)) shown++; }
+    }
+    if (!shown) gap(`no earlier row for ${finding.sku} / ${finding.feeLine} reproduces the stated earlier level of ${baseline}, so the baseline is not shown`);
+  }
+
+  if (rule === 'D5') {
+    const rate = numOrNull(finding.baselineRatePct);
+    if (rate == null || !finding.firstDay || !finding.sku) { gap('the finding does not state the earlier rate, date and SKU, so its baseline rows cannot be found'); return out; }
+    let shown = 0;
+    for (const src of citedFiles) {
+      const t = table(src);
+      const [iSku, iDesc, iDay, iAmt, iOrd, iItem] = ['sku', 'amount-description', 'posted-date', 'amount', 'order-id', 'order-item-code'].map(t.ix);
+      if ([iSku, iDesc, iDay, iAmt, iOrd].some((i) => i < 0)) { gap(`${src.fileName} lacks a column needed to find the earlier rows`); continue; }
+      const groups = new Map();
+      for (let i = 1; i < src.lines.length; i++) {
+        const c = src.lines[i].split('\t');
+        if (cellOf(c, iSku) !== finding.sku || !(cellOf(c, iDay) < finding.firstDay)) continue;
+        const d = cellOf(c, iDesc); if (d !== 'Principal' && d !== 'Commission') continue;
+        const k = `${cellOf(c, iOrd)}|${cellOf(c, iItem)}`;
+        if (!groups.has(k)) groups.set(k, { price: 0, comm: 0, lines: [] });
+        const g = groups.get(k); const a = numOrNull(cellOf(c, iAmt)); if (a == null) continue;
+        if (d === 'Principal' && a > 0) g.price += a; if (d === 'Commission' && a < 0) g.comm += -a;
+        g.lines.push(i + 1);
+      }
+      const ok = [...groups.values()].filter((g) => g.price > 0 && g.comm > 0 && Math.abs(g.comm / g.price * 100 - rate) <= 0.05);
+      for (const g of ok.slice(-MAX_BASELINE)) for (const line of g.lines) { if (add(src, line, ROLE.BASELINE)) shown++; }
+    }
+    if (!shown) gap(`no earlier order line for ${finding.sku} shows the stated earlier rate of ${rate}%, so the baseline is not shown`);
+  }
+
+  if (rule === 'D4' || rule === 'D3' || rule === 'D9') {
+    const previews = book.entries.filter((e) => e.source === 'fee_preview');
+    let shown = 0;
+    for (const src of previews) {
+      const t = table(src); const iSku = t.ix('sku');
+      if (iSku < 0) continue;
+      for (let i = 1; i < src.lines.length; i++) if (src.lines[i].split('\t')[iSku] === finding.sku && add(src, i + 1, ROLE.PREVIEW)) shown++;
+    }
+    if (!shown && rule === 'D4') gap('the Fee Preview line this charge is compared with is not in the bundle');
+  }
+
+  // Quantity: a cited fee row with no quantity of its own takes it from the line of the same order item.
+  if (rule === 'D1' || rule === 'D4') {
+    for (const r of refs) {
+      const l = lineAt(book, r); if (!l.ok || !l.tabular) continue;
+      const h = l.header; const iQ = h.indexOf('quantity-purchased');
+      if (iQ < 0 || numOrNull(l.cells[iQ])) continue;
+      const src = book.byName(l.fileName); const t = table(src);
+      const key = [t.ix('order-id'), t.ix('order-item-code')].map((i) => cellOf(l.cells, i));
+      let hit = 0;
+      for (let i = 1; i < src.lines.length; i++) {
+        const c = src.lines[i].split('\t');
+        if (cellOf(c, t.ix('order-id')) === key[0] && cellOf(c, t.ix('order-item-code')) === key[1] && numOrNull(cellOf(c, t.ix('quantity-purchased')))) { add(src, i + 1, ROLE.QUANTITY); hit++; break; }
+      }
+      if (!hit) gap(`${l.fileName} line ${l.line} has no quantity and no other line of that order item supplies one`);
+    }
+  }
+
+  // Refunds and reversals on the cited order items are netted off by the engine.
+  if (rule === 'D1' || rule === 'D4') {
+    const items = new Set();
+    for (const r of refs) { const l = lineAt(book, r); if (!l.ok || !l.tabular) continue; const i = l.header.indexOf('order-item-code'); if (i >= 0 && l.cells[i]) items.add(l.cells[i]); }
+    if (items.size) {
+      for (const src of book.entries.filter((e) => e.source === 'settlement')) {
+        const t = table(src); const [iT, iI] = [t.ix('transaction-type'), t.ix('order-item-code')];
+        if (iT < 0 || iI < 0) continue;
+        for (let i = 1; i < src.lines.length; i++) {
+          const c = src.lines[i].split('\t');
+          if (/refund|reversal/i.test(cellOf(c, iT)) && items.has(cellOf(c, iI))) add(src, i + 1, ROLE.REVERSAL);
+        }
+      }
+    }
+  }
+
+  if (rule === 'D6') {
+    const items = new Set(); const orders = new Set();
+    for (const r of refs) { const l = lineAt(book, r); if (!l.ok || !l.tabular) continue; const i = l.header.indexOf('order-item-code'); const o = l.header.indexOf('order-id'); items.add(`${l.cells[o] ?? ''}|${l.cells[i] ?? ''}`); }
+    let n = 0;
+    for (const src of citedFiles) {
+      const t = table(src); const [iD, iI, iO] = [t.ix('amount-description'), t.ix('order-item-code'), t.ix('order-id')];
+      if (iD < 0) continue;
+      for (let i = 1; i < src.lines.length && n < MAX_BASIS; i++) {
+        const c = src.lines[i].split('\t');
+        if (/^FBA/.test(cellOf(c, iD)) && items.has(`${cellOf(c, iO)}|${cellOf(c, iI)}`) && add(src, i + 1, ROLE.FEE_BASIS)) n++;
+      }
+    }
+    if (!n) gap('no FBA fee line of the cited order items was found for the surcharge base');
+  }
+  return out;
+}

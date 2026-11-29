@@ -1,6 +1,7 @@
 // report.md: the human-readable version of the same numbers, in the same order, with the claim
 // state on every finding and the next step next to it. Deterministic: it prints generatedAt when
 // the caller passes one, and never reads the clock itself.
+import { exportView } from './view.js';
 import { mdText, dataText, skuText } from './text.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -12,6 +13,7 @@ import { refsOf, refsLabel } from './sources.js';
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
 export function reportMarkdown(report, opts = {}) {
+  report = exportView(report, opts.book);
   const L = [];
   const tool = opts.tool ?? 'Settlement Fee Auditor';
   const version = opts.version ? ` ${opts.version}` : '';
@@ -61,6 +63,8 @@ export function reportMarkdown(report, opts = {}) {
     if (!findings.length) {
       L.push('No findings. That does not mean there are no errors: read what could not be checked below.', '');
     }
+    const currencies = [...new Set(findings.map((f) => String(f.currency ?? '').toUpperCase()).filter(Boolean))];
+    if (currencies.length > 1) L.push(`Findings are listed currency by currency (${currencies.join(', ')}), largest first inside each currency. Amounts in different currencies are never compared or added, so the number in a heading names the files, not a ranking across currencies.`, '');
     findings.forEach((f, i) => {
       const rank = i + 1;
       const state = claimStateOf(f);
@@ -84,7 +88,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
-      for (const line of submissionSummary(f, { rank, asOf: opts.asOf })) L.push('- ' + mdText(line, 700));
+      for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) L.push('- ' + mdText(line, 700));
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');
     });

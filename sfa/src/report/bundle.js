@@ -2,6 +2,7 @@
 // them. Deterministic given (report, sources, generatedAt): nothing here reads the clock, the
 // network or the file system. A fatal integrity problem stops the build instead of shipping a
 // package that cannot be traced.
+import { exportView } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
 import { preflight, ExportIntegrityError } from './integrity.js';
 import { findingsCsv } from './findings-csv.js';
@@ -42,6 +43,7 @@ export async function buildBundle(report, ctx = {}) {
   const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
   const pre = preflight(report, book, { generatedAt, requireGeneratedAt: true });
   if (!pre.ok) throw new ExportIntegrityError(pre.issues);
+  report = exportView(report, book);
 
   const findings = report?.findings ?? [];
   const totals = pre.totals;
@@ -60,8 +62,8 @@ export async function buildBundle(report, ctx = {}) {
     return m[1] === 'evidence' ? `The original lines finding ${m[2]} is built from (${label}), quoted cell for cell.` : `Paste-ready text for finding ${m[2]}, with its formula, rows and limits.`;
   };
 
-  push('findings.csv', findingsCsv(report, { totals, fileNames }), WHAT['findings.csv']);
-  push('next-steps.csv', nextStepsCsv(report, { fileNames }), WHAT['next-steps.csv']);
+  push('findings.csv', findingsCsv(report, { totals, fileNames, book }), WHAT['findings.csv']);
+  push('next-steps.csv', nextStepsCsv(report, { fileNames, book }), WHAT['next-steps.csv']);
   findings.forEach((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
@@ -69,7 +71,7 @@ export async function buildBundle(report, ctx = {}) {
     const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf });
     push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${f.sku}` : ''}), quoted cell for cell.`);
     push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
-    push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
+    push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf, book }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
   });
 
   const described = bundleNames(report).map((name) => ({ name, what: whatFor(name) }));
