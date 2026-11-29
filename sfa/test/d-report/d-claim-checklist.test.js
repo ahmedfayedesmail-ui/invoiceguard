@@ -47,7 +47,7 @@ test('a rule with no stated claim requirement is not held and says the requireme
 });
 
 test('the live-page statements: 90 days from the earliest charge, the three checks left to the seller, and what Amazon reimburses', () => {
-  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' });
   const n = nextStep(f, { rank: 1, asOf: '2026-10-20' });
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: n, asOf: '2026-10-20' });
   assert.match(n.deadlineText, /earliest charge in this finding posted on 2026-08-01, so the window counted from it ends on 2026-10-30; later charges in the finding run out later/);
@@ -119,7 +119,7 @@ test('a window conflict shows both figures and both sources and never picks one'
 });
 
 test('the researched checklist governs the case: route, window, what the form asks for, and why claims get rejected', () => {
-  const f = finding({ rule: 'D3' });
+  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' });
   const c = claimChecklist(f);
   assert.equal(c.loaded, true, 'the research covers a fee correction');
   assert.equal(c.id, 'us-fba-weight-dimensions-page');
@@ -161,7 +161,7 @@ test('every case carries the not-already-reimbursed pre-check', () => {
 });
 
 test('the researched window is a stated basis with its date, never a day count or a deadline we invented', () => {
-  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' });
   const w = statedWindow(f, { asOf: '2026-10-20' });
   assert.equal(w.id, 'us-fba-weight-dimensions-page');
   assert.ok(/90 days/.test(w.text));
@@ -177,7 +177,7 @@ test('the researched window is a stated basis with its date, never a day count o
 });
 
 test('with or without a reference date the case states the window and the charge date, and prints no day count', () => {
-  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' });
   const w = statedWindow(f, {});
   assert.ok(!('daysLeft' in w));
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1 });
@@ -230,7 +230,7 @@ test('a case never names the seller own file; the real name stays in the manifes
 });
 
 test('a held case never reads as claimable: every hold says the case cannot be submitted yet', () => {
-  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' });
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
   const holds = text.split('\n').filter((l) => l.includes('HELD_CLAIM_'));
   assert.ok(holds.length >= 2, 'the case carries its holds');
@@ -365,4 +365,21 @@ test('the weight and dimensions pack takes its rejection entry and window status
   assert.deepEqual(_FP.rejection, r.rejection.filter((x) => x.tag === 'duplicate_fee_claim'));
   assert.ok(_FP.rejection.length === 1, 'R tags exactly one entry for this claim');
   assert.equal(_FP.windowStatus, r.windowStatus);
+});
+
+test('D1, D3 and D9 chosen by the rule have no window of their own: no stated window, no computed date, no deadline sentence; the pack window shows only inside the conditional sentence, with how it was read', () => {
+  for (const rule of ['D1', 'D3', 'D9']) {
+    const f = finding({ rule, firstDay: '2026-08-01' });
+    const c = claimChecklist(f);
+    assert.ok(c.loaded && c.conditional, `vacuous: ${rule} has no conditional`);
+    assert.equal(c.window, '', `${rule}: the window is a field of its own`); assert.equal(c.windowReason, '');
+    assert.equal(statedWindow(f, { asOf: '2026-10-20' }), null, `${rule}: a stated window`);
+    const n = nextStep(f, { rank: 1, asOf: '2026-10-20' });
+    assert.ok(!/90|2026-10-30|Amazon's page for this claim gives/.test(n.deadlineText), `${rule}: ${n.deadlineText}`);
+    assert.equal(n.statedWindow, null);
+    assert.ok(c.conditional.includes('If that route applies, the window the research recorded for it is:'), `${rule}: window not in the conditional sentence`);
+    assert.ok(c.conditional.includes('read from a search excerpt of the Amazon help page, undated, and not confirmed by a quoted sentence'), `${rule}: how it was read`);
+  }
+  // an explicit pack (not chosen by the rule) keeps its own window
+  assert.ok(statedWindow(finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' }), {}));
 });

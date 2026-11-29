@@ -19,7 +19,7 @@ test('D1, D3 and D9 print the conditional sentence, no claim type, and no "publi
     }
     assert.ok(cl.loaded, `vacuous: ${rule} ${m} has no route`);
     assert.equal(cl.title, '', `${rule} ${m}: a claim type is printed`);
-    assert.equal(cl.conditional, CONDITIONAL[rule]);
+    assert.ok(cl.conditional.startsWith(CONDITIONAL[rule]), 'the fixed sentence leads');
     const text = reportMarkdown({ ok: true, findings: [f], totalsByCurrency: { EUR: 11 } }, {});
     assert.ok(text.includes(CONDITIONAL[rule]), `${rule} ${m}: the conditional sentence is missing from report.md`);
     assert.ok(!/Claim type: FBA|item package dimensions: appeal|0 published requirement/i.test(text), `${rule} ${m}: claim type or empty count printed`);
