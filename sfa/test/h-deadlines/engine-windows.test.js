@@ -8,13 +8,12 @@ import { applyClaimWindows, sellerWindow } from '../../src/engine/derive/windows
 const stage = (findings, all, input) => { const health = { dataQuality: [] }; applyClaimWindows({ input, health, findings, all }); return { findings, health }; };
 const row = (line, mk, day) => ({ file: 0, line, marketplace: mk, day });
 
-test('E1 a fee-error finding on Amazon.com gets the sourced 90-day deadline, counted from the newest cited row', () => {
+test('E1 a fee-error finding on Amazon.com carries the 90-day candidate but no deadline: the source is an undated search excerpt with no quote', () => {
   const f = { rule: 'D3', refs: [{ file: 0, line: 2 }, { file: 0, line: 3 }], firstDay: '2026-08-01' };
   stage([f], [row(2, 'Amazon.com', '2026-08-01'), row(3, 'Amazon.com', '2026-09-01')], { asOf: '2026-11-15' });
-  assert.equal(f.window.status, 'agreed'); assert.equal(f.window.marketplaceCode, 'US');
-  assert.equal(f.deadline.date, '2026-11-30'); assert.ok(!('daysLeft' in f.deadline), 'no day count is produced');
-  assert.match(f.deadline.basis, /GL7U4JFSDXUTQAJ/); assert.match(f.deadline.basis, /not law/);
-  assert.match(f.windowNote, /oldest cited row posted on 2026-08-01\. Its window closed on 2026-10-30/);
+  assert.equal(f.window.status, 'excerpt_unquoted'); assert.equal(f.window.marketplaceCode, 'US');
+  assert.equal(f.deadline, undefined, 'nothing is stated as a deadline'); assert.equal(f.windowNote, undefined);
+  assert.equal(f.window.candidates[0].closesOn, '2026-11-30'); assert.match(f.window.text, /no quoted sentence confirms it/);
 });
 
 test('E2 the same finding on a marketplace with no researched window gets no sourced deadline, only the one the seller typed, labelled as theirs', () => {

@@ -61,7 +61,8 @@ export const CLAIM_WINDOW_DATA = {
   {
    "claimType": "fee-weight-dimensions",
    "marketplace": "US",
-   "status": "agreed",
+   "status": "excerpt_unquoted",
+   "packStatus": "agreed",
    "packId": "us-fba-fee-itemised-weight-dimensions",
    "candidates": [
     {

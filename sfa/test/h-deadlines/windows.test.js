@@ -80,14 +80,16 @@ test('W8 candidates from another marketplace are shown, labelled, and never coun
   assert.equal(w.sourceStatus, 'single_source_may_be_superseded'); assert.match(w.text, /may be out of date/);
 });
 
-test('W9 US fee error (itemised): 90 days from the fee charge, one sourced deadline', () => {
+test('W9 US fee error (itemised): 90 days from the fee charge is read from an undated search excerpt with no quote, so it is shown as a candidate and never as one deadline', () => {
   const w = R('fee-weight-dimensions', 'US', { fee_charged: '2026-09-01' }, '2026-10-01');
-  assert.equal(w.deadline.date, '2026-11-30'); assert.ok(!('daysLeft' in w.deadline), 'no day count is produced'); assert.equal(w.deadline.windowPassed, false);
+  assert.equal(w.status, 'excerpt_unquoted'); assert.equal(w.deadline, null, 'no single deadline while no quoted sentence confirms it');
+  assert.equal(w.candidates[0].closesOn, '2026-11-30', 'the candidate is still computed and shown'); assert.equal(w.state, 'possiblyOpen');
+  assert.match(w.text, /search excerpt of an Amazon help page that has no date, and no quoted sentence confirms it/); assert.match(w.text, /not treated as settled/);
   assert.ok(w.candidates[0].sourceUrls.some((u) => u.includes('GL7U4JFSDXUTQAJ')));
   const past = R('fee-weight-dimensions', 'US', { fee_charged: '2026-09-01' }, '2026-12-01');
-  assert.equal(past.state, 'possiblyExpired'); assert.equal(past.deadline.windowPassed, true);
+  assert.equal(past.state, 'possiblyExpired'); assert.equal(past.deadline, null);
   const noAsOf = R('fee-weight-dimensions', 'US', { fee_charged: '2026-09-01' }, null);
-  assert.equal(noAsOf.state, 'undetermined'); assert.equal(noAsOf.candidates[0].closesOn, '2026-11-30'); assert.equal(noAsOf.deadline.windowPassed, null, 'unknown, not "not passed"'); assert.ok(!('daysLeft' in noAsOf.deadline));
+  assert.equal(noAsOf.state, 'undetermined'); assert.equal(noAsOf.deadline, null);
 });
 
 test('W10 UK customer return: 105 days against 18 months. Past 105 days is NOT expired while 18 months is open', () => {
