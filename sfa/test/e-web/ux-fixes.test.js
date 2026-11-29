@@ -190,3 +190,20 @@ test('UX-14 the run hint with a file loaded does not use the word "ready" (live 
     const t = await page.$eval('#run-hint', (e) => e.textContent); assert.ok(!/\bready\b/i.test(t), t); assert.match(t, /Check my fees/);
   });
 });
+
+// ---- follow-ups from the re-check ----
+test('UX-15 the "How each check works" and Methodology links are at least 44 px high at 360, 768 and 1280 (DOM measure)', { timeout: 120000, skip }, async () => {
+  for (const width of [360, 768, 1280]) await withPage({ width }, async (page) => {
+    const hs = await page.$$eval('a[href="methodology.html"]', (as) => as.map((a) => Math.round(a.getBoundingClientRect().height)));
+    assert.ok(hs.length >= 2 && hs.every((h) => h >= 44), `${width}: ${hs}`);
+  });
+});
+test('UX-16 the No claim route tile says the amount is in the file, not that the money looks wrong', async () => {
+  const { FILING_TIERS } = await import('../../web/ui/filing.js').catch(() => ({}));
+  const src = readFileSync(ROOT + 'web/ui/filing.js', 'utf8');
+  assert.ok(!/looks wrong/i.test(src)); assert.match(src, /The amount is in your file but no claim route is stated/);
+});
+test('UX-17 repeated-line counts carry thousands separators', async () => {
+  const { validateSettlement } = await import('../../web/ui/validate.js'); void validateSettlement;
+  const src = readFileSync(ROOT + 'web/ui/validate.js', 'utf8'); assert.match(src, /\$\{num\(n\)\} repeated/);
+});
