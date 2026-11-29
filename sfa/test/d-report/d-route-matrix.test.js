@@ -118,13 +118,15 @@ test('an unverified store reads "Route not checked for this store" everywhere an
   assert.ok(rows > 20, 'vacuous');
 });
 
-test('a named store the tool cannot map (Amazon.com.be, .ie, .eg, .xx) says we have not verified how to file there, never "could not tell which marketplace"; only a blank one says that', async () => {
+test('a store with a code but no verified route says we have not verified how to file on it (BE, IE); a named store the tool cannot map (.eg, .xx) says the marketplace your files name; only a blank one says "could not tell"', async () => {
   const { claimChecklist, nextStep } = await import('../../src/report/index.js');
   const f = (marketplace) => ({ id: 'x', rule: 'D3', marketplace, money: 11, currency: 'EUR', claimable: true, firstDay: '2026-08-01', refs: [], refsTotal: 0 });
-  for (const m of ['Amazon.com.be', 'Amazon.ie', 'Amazon.eg', 'Amazon.xx (SYNTHETIC)']) {
+  for (const [m, want] of [['Amazon.com.be', /on the BE marketplace/], ['Amazon.ie', /on the IE marketplace/], ['Amazon.eg', /on the marketplace your files name/], ['Amazon.com.eg', /on the marketplace your files name/], ['Amazon.xx (SYNTHETIC)', /on the marketplace your files name/]]) {
     const c = claimChecklist(f(m)); const n = nextStep(f(m), { rank: 1 });
-    for (const t of [c.note, n.checklist?.note ?? '']) { assert.ok(!/could not tell which marketplace/.test(t), `${m}: ${t}`); }
-    assert.match(c.note, /We have not verified how to file this on the marketplace your files name/, m);
+    assert.equal(c.loaded, false, `${m}: a checklist loaded`);
+    assert.deepEqual(n.attach, [], `${m}: an attach list`); assert.equal(n.paste, '', `${m}: paste text`);
+    for (const t of [c.note, n.checklist?.note ?? '']) assert.ok(!/could not tell which marketplace/.test(t), `${m}: ${t}`);
+    assert.match(c.note, /We have not verified how to file this/, m); assert.match(c.note, want, m);
     assert.ok(!c.note.includes(m.split(' ')[0]), `${m}: the raw name came through`);
   }
   assert.match(claimChecklist(f('')).note, /could not tell which marketplace/);
