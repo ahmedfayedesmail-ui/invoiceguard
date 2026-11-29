@@ -25,6 +25,62 @@ export function parseAmount(raw, conv) {
 /** Dimensions and weights never have thousands separators: a single . or , is the decimal mark, whichever the file uses. */
 export function parseLoose(raw) { const s = String(raw ?? '').trim(); if (!/^\d+(?:[.,]\d{1,6})?$/.test(s)) return null; const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : null; }
 
+/**
+ * Classifies one amount string by what it proves about the file's decimal convention.
+ * 'comma' / 'dot': only that convention can read it (decisive). 'ambiguous': both conventions read it to DIFFERENT
+ * values (a single 3-digit group, "1.234" or "1,234"). 'plain': no separator, both read it the same. 'invalid':
+ * neither convention reads it (letters, currency symbols, broken grouping). 'empty': nothing there.
+ * The normalisation (spaces and non-breaking spaces removed, sign and parentheses stripped) matches parseAmount.
+ */
+export function classifyAmountShape(raw) {
+  if (raw == null) return 'empty';
+  let s = String(raw).trim().replace(/[\s\u00a0]/g, ''); if (s === '') return 'empty';
+  if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
+  if (s.endsWith('-')) s = s.slice(0, -1);
+  if (s.startsWith('-') || s.startsWith('+')) s = s.slice(1);
+  if (!/^[\d.,']+$/.test(s) || !/\d/.test(s)) return 'invalid';
+  s = s.replace(/'/g, '');
+  const dots = s.split('.').length - 1, commas = s.split(',').length - 1;
+  if (!dots && !commas) return 'plain';
+  const grpOk = (parts) => /^\d{1,3}$/.test(parts[0]) && parts.slice(1).every((p) => /^\d{3}$/.test(p));
+  if (dots && commas) { // the rightmost separator is the decimal mark; the other must be valid thousands groups
+    const dec = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+    const di = s.lastIndexOf(dec), intPart = s.slice(0, di), frac = s.slice(di + 1);
+    if (!/^\d+$/.test(frac)) return 'invalid';
+    return grpOk(intPart.split(dec === ',' ? '.' : ',')) ? (dec === ',' ? 'comma' : 'dot') : 'invalid';
+  }
+  const sep = dots ? '.' : ',', n = dots + commas;
+  if (n > 1) { // a repeated separator can only be thousands groups, so the decimal mark is the OTHER one
+    return grpOk(s.split(sep)) ? (sep === ',' ? 'dot' : 'comma') : 'invalid';
+  }
+  const di = s.indexOf(sep), intPart = s.slice(0, di), frac = s.slice(di + 1);
+  if (!/^\d+$/.test(frac) || (intPart !== '' && !/^\d+$/.test(intPart))) return 'invalid';
+  if (frac.length === 3 && intPart.length <= 3) return 'ambiguous'; // "1.234": dot-decimal 1.234 or comma-thousands 1234
+  return sep === ',' ? 'comma' : 'dot'; // a fraction of 1-2 or 4+ digits can only be a decimal part
+}
+
+/**
+ * Analyses the number convention of a whole file from its amount strings (amounts and totals).
+ * Returns { status, convention, decisiveComma, decisiveDot, ambiguous, ambiguousExamples, invalid, invalidExamples }.
+ * status 'mixed': at least one value is decisive for EACH convention - the file is inconsistent and must be refused.
+ * status 'ambiguous': no decisive value at all and at least one ambiguous one - the convention cannot be settled, refuse.
+ * status 'consistent': convention is the settled one ('dot' when nothing settles it, which is safe: only plain values).
+ */
+export function analyzeConvention(values) {
+  let decisiveComma = 0, decisiveDot = 0, ambiguous = 0, invalid = 0;
+  let commaExample = '', dotExample = '';
+  const ambiguousExamples = [], invalidExamples = [];
+  for (const v of values) {
+    const c = classifyAmountShape(v);
+    if (c === 'comma') { decisiveComma++; if (!commaExample) commaExample = String(v).trim(); }
+    else if (c === 'dot') { decisiveDot++; if (!dotExample) dotExample = String(v).trim(); }
+    else if (c === 'ambiguous') { ambiguous++; if (ambiguousExamples.length < 3 && !ambiguousExamples.includes(String(v).trim())) ambiguousExamples.push(String(v).trim()); }
+    else if (c === 'invalid') { invalid++; if (invalidExamples.length < 3 && !invalidExamples.includes(String(v).trim())) invalidExamples.push(String(v).trim()); }
+  }
+  const status = decisiveComma > 0 && decisiveDot > 0 ? 'mixed' : (decisiveComma === 0 && decisiveDot === 0 && ambiguous > 0 ? 'ambiguous' : 'consistent');
+  return { status, convention: decisiveComma > 0 ? 'comma' : 'dot', decisiveComma, decisiveDot, ambiguous, ambiguousExamples, invalid, invalidExamples, commaExample, dotExample };
+}
+
 /** Picks the number convention of a whole file from its amount column. */
 export function detectConvention(values) {
   let comma = 0, dot = 0;

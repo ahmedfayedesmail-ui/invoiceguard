@@ -69,4 +69,7 @@ export default [
   { id: 259, m: ["RP PII-drop contribution not stated", "src/ingest/reports.js", "if (res.stats.piiColumnsDropped.length) add('CR_PII_DROPPED'", "if (false) add('CR_PII_DROPPED'"] },
   { id: 260, m: ["RP not-proven statement dropped (reimbursement)", "src/ingest/reports.js", "add('RB_NOT_PROVEN', 1,", "add('RB_NOT_PROVEN', 0,"] },
   { id: 261, m: ["RP ledger unreconciled counted wrong", "src/ingest/reports.js", "rows.filter((x) => x.unreconciledQty).length, `${rows.filter", "rows.length, `${rows.filter"] },
+  { id: 262, m: ["B mixed number formats not refused (comma and dot decimals in one file)", "src/ingest/settlement.js", "if (convAnalysis.status === 'mixed') return {", "if (false) return {"]},
+  { id: 263, m: ["B ambiguous number format not refused (only '1.234'-style values, convention guessed)", "src/ingest/settlement.js", "if (convAnalysis.status === 'ambiguous') return {", "if (false) return {"]},
+  { id: 264, m: ["B ambiguous amount shape treated as decisive ('1.234' settles the file)", "src/ingest/numbers.js", "if (frac.length === 3 && intPart.length <= 3) return 'ambiguous';", "if (false) return 'ambiguous';"]},
 ];
