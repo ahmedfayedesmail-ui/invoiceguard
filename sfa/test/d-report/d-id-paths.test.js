@@ -33,3 +33,10 @@ test('the report and the manifest say plainly that an always-wrong fee is an est
     assert.ok(/not computed/.test(t));
   }
 });
+
+test('report.json documents that its raw id text must be sanitised by whoever displays it', async () => {
+  const { report, sources } = fixture();
+  const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
+  const j = JSON.parse(new TextDecoder().decode(ents.find((e) => e.name === 'report.json').bytes));
+  assert.ok(j.exportNotes.some((n) => /raw file text/.test(n) && /sanitise them on display/.test(n)));
+});

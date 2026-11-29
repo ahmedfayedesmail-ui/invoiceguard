@@ -51,6 +51,7 @@ export function reportJson(report, ctx = {}) {
     exportNotes: [
       'Every finding is the engine finding plus claimState, reasons, normalised refs, nextStep, evidenceFile and reproducibility.',
       'Raw file text is never included. Rows are identified by file name and 1-based line number.',
+      'Finding ids, SKUs, marketplace strings and titles are raw file text kept as data so ids stay identities. Any program or page that displays this file must sanitise them on display: never as markup, a link, a spreadsheet cell or a file name.',
       'moneyMinor and extraMoneyMinor are integer minor units of that finding currency; totals are never added across currencies.',
     ],
   };
