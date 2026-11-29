@@ -13,12 +13,51 @@ export const FORBIDDEN = [
   ['file system access', /\bshowSaveFilePicker\b|\bshowOpenFilePicker\b|\bwebkitRequestFileSystem\b|\bnavigator\s*\.\s*storage\b/], ['clipboard', /\bnavigator\s*\.\s*clipboard\b/],
   ['window.open', /\bwindow\s*\.\s*open\s*\(/], ['location write', /\b(window\s*\.\s*)?location\s*(\.\s*(href|assign|replace)\s*)?(=[^=]|\()/], ['postMessage', /\bpostMessage\b/], ['BroadcastChannel', /\bBroadcastChannel\b/],
   ['document.write', /\bdocument\s*\.\s*write(ln)?\b/], ['innerHTML', /\b(inner|outer)HTML\b|\binsertAdjacentHTML\b|\bsrcdoc\b/], ['telemetry names', /\b(gtag|ga\s*\(|dataLayer|analytics|mixpanel|sentry|datadog|hotjar|posthog|amplitude|fullstory|matomo|telemetry|(plausible|clarity|segment|analytics)\s*\(|navigator\s*\.\s*connection|reportError|ReportingObserver|PerformanceReportingObserver)\b/i],
-  ['Notification/geo/media', /\bnavigator\s*\.\s*(geolocation|mediaDevices|credentials|usb|bluetooth|serial|hid)\b/], ['resource sink', /\.\s*(src|srcset|action|formAction|poster|ping)\s*=[^=]|\bsetAttribute\s*\(\s*['"`](src|srcset|href|action|formaction|poster|ping)\b|\bnew\s+(Image|Audio)\s*\(|\bcreateElement\s*\(\s*['"`](script|link|img|iframe|object|embed|form|audio|video|source|track|base)\b/i], ['remote URL in code', /['"`]\s*(https?|wss?|ftp):\/\//],
+  ['Notification/geo/media', /\bnavigator\s*\.\s*(geolocation|mediaDevices|credentials|usb|bluetooth|serial|hid)\b/], ['resource sink', /\.\s*(src|srcset|action|formAction|poster|ping)\s*=[^=]|\bsetAttribute\s*\(\s*['"`](src|srcset|href|action|formaction|poster|ping)\b|\bnew\s+(Image|Audio)\s*\(|\bcreateElement\s*\(\s*['"`](script|link|img|iframe|object|embed|form|audio|video|source|track|base)\b/i], ['script or data URL', /['"`]\s*(javascript|vbscript|data)\s*:/i], ['remote URL in code', /['"`]\s*(https?|wss?|ftp):\/\//],
 ];
 // Citation strings: these data files carry source URLs as plain text for the methodology page. They are never fetched.
 // The allow-list is by exact path and lifts ONLY the 'remote URL in code' rule; fetch, XHR, beacon, WebSocket, imports and every other rule still apply to these files. A new file with a URL fails until it is added here on purpose.
 export const URL_TEXT_ALLOWED = new Set(['src/data/report-schemas.js', 'src/ingest/value-sets.js']);
-export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`);
+// THE DOWNLOAD RULE (shared with workstream E, exact): the only permitted assignment to href is  a.href = <blobUrl>  where
+//   (1) a was created in the same file by  a = document.createElement('a')  and also gets  a.download = ...  (or setAttribute('download', ...)), and
+//   (2) <blobUrl> is  URL.createObjectURL(...)  written inline, or an identifier that the same file initialises with  URL.createObjectURL(...).
+// Everything else that assigns href or src fails: href on any other element, any other value (http:, https:, //, javascript:, data:, a string, a variable not from createObjectURL),
+// every .src / .srcset / .action / .formAction / .poster / .ping assignment (a blob: URL in an <img> src fails too), setAttribute of src/href, new Image/Audio, createElement of script/img/iframe/object/embed/form/audio/video/source/track/base/link.
+// Reading is not assignment: new URL(x).href, a.href === b, and  const h = a.href  trip nothing.
+export function hrefHits(src) {
+  const hits = [];
+  for (const m of src.matchAll(/([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*|\s*\[[^\]]*\]|\s*\([^()]*\))*)\s*\.\s*href\s*(\+?=)(?!=)\s*([^;\n]*)/g)) {
+    const [, obj, op, valRaw] = m; const val = valRaw.trim().replace(/,+$/, '');
+    const id = /^[A-Za-z_$][\w$]*$/.test(obj) ? obj : null; const esc = (x) => x.replace(/[$]/g, '\\$&');
+    const anchor = id && new RegExp('\\b' + esc(id) + "\\s*=\\s*document\\s*\\.\\s*createElement\\s*\\(\\s*['\"`]a['\"`]\\s*\\)").test(src) && (new RegExp('\\b' + esc(id) + '\\s*\\.\\s*download\\s*=(?!=)').test(src) || new RegExp('\\b' + esc(id) + "\\s*\\.\\s*setAttribute\\s*\\(\\s*['\"`]download['\"`]").test(src));
+    const blob = /^URL\s*\.\s*createObjectURL\s*\([^;]*\)$/.test(val) || (/^[A-Za-z_$][\w$]*$/.test(val) && new RegExp('\\b' + esc(val) + '\\s*=\\s*URL\\s*\\.\\s*createObjectURL\\s*\\(').test(src));
+    if (!(op === '=' && anchor && blob)) hits.push('href assignment outside the download rule: ' + m[0].slice(0, 60));
+  }
+  return hits;
+}
+
+// The same rule for the el(tag, props) helper (web/ui/dom.js sets props with a dynamic setAttribute, which the assignment scan cannot see).
+// el('a', { href: <blobUrl>, download: ... }) is allowed under the download rule; el('img'|'script'|'iframe'|..., ...) and any src/srcset/action/formaction/poster/ping prop are refused; href only on 'a' with a download prop and a createObjectURL value.
+const BAD_TAGS = /^(script|img|iframe|frame|object|embed|form|audio|video|source|track|base|link|meta|style|svg|image|use)$/i;
+export function elHits(src) {
+  const hits = [];
+  for (const m of src.matchAll(/\bel\s*\(\s*(['"`])([\w-]+)\1\s*(?:,\s*\{([^{}]*)\})?/g)) {
+    const tag = m[2]; const props = m[3] ?? '';
+    if (BAD_TAGS.test(tag)) hits.push('el() builds a forbidden element: ' + tag);
+    if (/(^|[\s,{])(src|srcset|action|formaction|formAction|poster|ping|data|xlink:href)\s*:/.test(props)) hits.push('el() sets a resource prop on ' + tag);
+    const h = props.match(/(?:^|[\s,{])href\s*:\s*([^,}]+)/);
+    if (h) {
+      const v = h[1].trim(); const blob = /^URL\s*\.\s*createObjectURL\s*\(/.test(v) || (/^[A-Za-z_$][\w$]*$/.test(v) && new RegExp('\\b' + v.replace(/[$]/g, '\\$&') + '\\s*=\\s*URL\\s*\\.\\s*createObjectURL\\s*\\(').test(src));
+      if (!(tag.toLowerCase() === 'a' && /(^|[\s,{])download\s*:/.test(props) && blob)) hits.push('el() sets href outside the download rule on ' + tag + ': ' + v.slice(0, 40));
+    }
+  }
+  if (/\bel\s*\(\s*[^'"`\s)]/.test(src.replace(/\bconst el = \(|export const el = \(|function el\s*\(/g, ''))) hits.push('el() called with a non-literal tag, so its element cannot be checked');
+  return hits;
+}
+// The one place a prop becomes an attribute by a computed name. It is allowed in exactly this file, because every el() call is checked above.
+export const DYNAMIC_ATTR_ALLOWED = new Set(['web/ui/dom.js']); // web/app.js is also allowed, only while it defines its own el() helper (the pre-E layout)
+const dynAttr = (name, src) => (/\bsetAttribute\s*\(\s*[^'"`\s]/.test(src) && !(DYNAMIC_ATTR_ALLOWED.has(name) || (name === 'web/app.js' && /\bconst el = \(/.test(src))) ? [name + ': setAttribute with a computed attribute name'] : []);
+export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
 
 test('S1.1 scanner self-check: each forbidden primitive is detected in a sample (so the scan cannot silently go blind)', () => {
   const samples = { fetch: "fetch('x')", XMLHttpRequest: 'new XMLHttpRequest()', sendBeacon: 'navigator.sendBeacon(u)', WebSocket: "new WebSocket('wss://x')", EventSource: 'new EventSource(u)', Worker: "new Worker('w.js')", importScripts: 'importScripts(u)', 'dynamic import': "import('x')", 'remote import': "import x from 'https://cdn/x.js'", eval: 'eval(s)', localStorage: 'localStorage.x', indexedDB: 'indexedDB.open(1)', cookie: 'document.cookie', 'window.open': "window.open('u')", 'location write': "location.href = 'u'", innerHTML: 'e.innerHTML = s', 'telemetry names': 'gtag("x")', 'remote URL in code': "const u = 'https://x.invalid'", serviceWorker: 'navigator.serviceWorker.register', postMessage: 'w.postMessage(1)' };
@@ -30,6 +69,27 @@ test('S1.1b the URL-text allow-list is path-specific: the same URL text fails in
   assert.deepEqual(scan('src/data/report-schemas.js', url), []); assert.deepEqual(scan('src/ingest/value-sets.js', url), []);
   assert.ok(scan('src/ingest/other.js', url).length > 0); assert.ok(scan('src/data/new-generated.js', url).length > 0); assert.ok(scan('src/data/report-schemas.js.evil.js', url).length > 0);
   for (const code of ["fetch('x')", 'new XMLHttpRequest()', 'navigator.sendBeacon(u)', "new WebSocket('wss://x')", "import('https://x/y.js')", "import x from 'https://x/y.js'", 'el.innerHTML = a', "el.src = 'https://x/p.png'"]) for (const f of URL_TEXT_ALLOWED) assert.ok(scan(f, code).length > 0, f + ' must still fail on: ' + code);
+});
+
+test('S1.1c download rule: anchor + blob + download is allowed; http, https, //, javascript, data, img src, non-anchor href, wrong value are refused; reads are not assignments', () => {
+  const okA = "const a = document.createElement('a'); const u = URL.createObjectURL(blob); a.href = u; a.download = 'x.csv'; a.click(); URL.revokeObjectURL(u);";
+  assert.deepEqual(scan('web/app.js', okA), []);
+  assert.deepEqual(scan('web/app.js', "const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t])); a.setAttribute('download', 'x.csv');"), []);
+  const bad = {
+    http: "const a = document.createElement('a'); a.download = 'x'; a.href = 'http://x.test/f';", https: "const a = document.createElement('a'); a.download = 'x'; a.href = 'https://x.test/f';",
+    protoRel: "const a = document.createElement('a'); a.download = 'x'; a.href = '//x.test/f';", js: "const a = document.createElement('a'); a.download = 'x'; a.href = 'javascript:alert(1)';",
+    data: "const a = document.createElement('a'); a.download = 'x'; a.href = 'data:text/csv,a';", dataVar: "const a = document.createElement('a'); a.download = 'x'; const d = 'data:text/csv,a'; a.href = d;",
+    noDownload: "const a = document.createElement('a'); const u = URL.createObjectURL(b); a.href = u;", notAnchor: "const l = document.createElement('link'); l.download = 'x'; const u = URL.createObjectURL(b); l.href = u;",
+    foreignAnchor: "const u = URL.createObjectURL(b); other.href = u; other.download = 'x';", varNotBlob: "const a = document.createElement('a'); a.download = 'x'; const u = getUrl(); a.href = u;",
+    imgSrc: "const i = new Image(); const u = URL.createObjectURL(b); i.src = u;", imgEl: "const i = document.getElementById('i'); i.src = URL.createObjectURL(b);", setAttr: "a.setAttribute('href', URL.createObjectURL(b));", setAttrSrc: "i.setAttribute('src', 'x');",
+    plusEq: "const a = document.createElement('a'); a.download = 'x'; a.href += 'x';", mkImg: "document.createElement('img')", mkScript: "document.createElement('script')", mkIframe: "document.createElement('iframe')",
+  };
+  Object.assign(bad, { elHttp: "const u = 'x'; el('a', { href: 'https://x.test', download: 'n' })", elData: "el('a', { href: 'data:text/csv,a', download: 'n' })", elNoDl: "const u = URL.createObjectURL(b); el('a', { href: u })", elImg: "const u = URL.createObjectURL(b); el('img', { src: u })",
+    elScript: "el('script', {})", elForeign: "el('a', { href: getUrl(), download: 'n' })", elNonLiteral: "el(tagName, {})", dynAttr: "e.setAttribute(k, v)" });
+  for (const [k, code] of Object.entries(bad)) assert.ok(scan('web/app.js', code).length > 0, k + ' was not refused: ' + code);
+  assert.deepEqual(scan('web/app.js', "const url = URL.createObjectURL(new Blob([t])); el('a', { href: url, download: name }, 'Save')"), [], 'el anchor + blob + download is allowed');
+  assert.deepEqual(scan('web/ui/dom.js', 'e.setAttribute(k, v)'), [], 'the el helper itself is the one allowed dynamic setAttribute');
+  for (const code of ["const h = new URL(x, 'http://a.test').href;", 'if (a.href === b.href) go();', 'const h = a.href;', 'f(new URL(x).href)']) assert.deepEqual(scan('web/app.js', code.replace("'http://a.test'", 'base')), [], 'a read tripped the gate: ' + code);
 });
 
 test('S1.2 no network, storage, telemetry, eval or HTML-injection primitive appears in any file the browser can load (web/, src/, gen/)', () => {
@@ -51,7 +111,7 @@ test('S1.3 HTML pages: no remote resource, no form, no iframe/object/embed, no i
     if (/<script\b[^>]*>\s*[^<\s]/i.test(h)) bad.push('inline script body');
     if (/\son[a-z]+\s*=/i.test(h)) bad.push('inline event handler');
     if (/\bping\s*=|\bsrcset\s*=|\bformaction\s*=|\bposter\s*=|<style[^>]*>[\s\S]*?(@import|url\s*\(\s*['"]?(https?:)?\/\/)/i.test(h)) bad.push('ping/srcset/formaction/poster/@import/remote url()');
-    for (const a of h.matchAll(/<a\b([^>]*)>/gi)) { const href = (a[1].match(/href\s*=\s*["']([^"']*)["']/i) || [])[1] ?? ''; if (!/^[\w.-]+\.html$/.test(href)) bad.push('anchor leaves the site or is not a local page: ' + href); }
+    for (const a of h.matchAll(/<a\b([^>]*)>/gi)) { const href = (a[1].match(/href\s*=\s*["']([^"']*)["']/i) || [])[1] ?? ''; if (!/^([\w.-]+\.html|#[\w-]+)$/.test(href)) bad.push('anchor leaves the site or is not a local page: ' + href); }
     assert.deepEqual(bad, [], f);
   }
 });
