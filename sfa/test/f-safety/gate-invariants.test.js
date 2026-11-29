@@ -69,7 +69,7 @@ const ghdr = gg.files[0].split('\n')[0].split('\t'); const gT = ghdr.indexOf('to
 const gmut = (fn) => gg.files.map((t, fi) => (fi !== 0 ? t : t.split('\n').map((l, i) => { if (i === 0 || !l) return l; const c = l.split('\t'); fn(c, i); return c.join('\t'); }).join('\n')));
 const FULL = { 'all rules': gg.files, 'file does not add up': gmut((c) => { if (c[gT]) c[gT] = String(Number(c[gT]) + 5); }), 'no summary total': gmut((c) => { c[gT] = ''; }) };
 const CLOSED = new Set(['ESTIMATE_ONLY', 'HELD_REFERRAL_CATEGORY', 'HELD_LOW_BASELINE', 'LISTING_ONLY', 'NEEDS_REVIEW', 'ZERO_AMOUNT', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE']);
-test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', { todo: WAIT4 || 'OPEN (owner A, gate): apply.js leaves money on estimate_only findings; D4 repeats the D1 figure and the bundle refuses to build (S-17)' }, () => {
+test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', () => {
   const report = runAudit(fullInput(gg.files)); // no early return: a deferral that returns early reports a PASS it did not earn
   let seen = 0;
   for (const f of report.findings) if (f.claimState === 'estimate_only') { seen++; assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`); }
