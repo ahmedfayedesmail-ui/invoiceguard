@@ -15,8 +15,11 @@ test('no US checklist and no stated deadline reach an ES or DE case', () => {
   // The check has to be able to fail, so first prove the US side does carry both.
   const us = claimChecklist(mk('US', 'D3'), {});
   assert.equal(us.loaded, true, 'the US case loads a researched checklist, so the negative below is not vacuous');
-  const usWindow = statedWindow(mk('US', 'D3'), { asOf: '2026-10-20' });
-  assert.ok(usWindow && !('daysLeft' in usWindow), 'and the US case states a window, with no day count');
+  // The window is stated only for an explicit checklist id: a rule alone no longer settles it (D1/D3/D9 ruling), so the positive probe names the pack.
+  const usWindow = statedWindow({ ...mk('US', 'D3'), checklistId: 'us-fba-fee-weight-dimensions' }, { asOf: '2026-10-20' });
+  assert.ok(usWindow, 'and the US case with an explicit checklist id states a window');
+  assert.equal(usWindow.id, 'us-fba-weight-dimensions-page'); assert.equal(usWindow.latestDate, null, 'no latest date is invented'); assert.ok(!('daysLeft' in usWindow), 'and it carries no day count');
+  assert.equal(statedWindow(mk('US', 'D3'), { asOf: '2026-10-20' }), null, 'a US D3 with no explicit checklist id states no window');
 
   for (const market of ['ES', 'DE', 'IT', 'FR', 'UK']) {
     for (const rule of ['D3', 'D5', 'D9']) {
