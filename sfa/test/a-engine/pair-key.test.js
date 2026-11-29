@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runAudit } from '../../src/engine.js';
-import { tsv, order } from './redteam/gen.mjs';
+import { tsv, order, commissionOrder } from './redteam/gen.mjs';
 
-test('D5 does not read a Principal line under the wrong amount-type as a price, or a Commission line under the wrong one as a referral fee', () => {
-  const rows = []; for (let i = 0; i < 8; i++) { const o = order(i, 4 + i, 'S1', 3); rows.push(...o.map((r) => (r['amount-description'] === 'Principal' ? { ...r, 'amount-type': 'ItemFees' } : r))); rows.push({ ...o[0], 'amount-type': 'ItemPrice', 'amount-description': 'Commission', amount: '-3.00' }); }
-  const r = runAudit({ settlements: [tsv(rows)] });
-  assert.equal(r.findings.filter((f) => f.rule === 'D5').length, 0);
+test('D5: a real rate step is found; the same rows with Principal under the wrong amount-type give no D5 (the pair is the key)', () => {
+  const rows = []; for (let i = 0; i < 14; i++) rows.push(...commissionOrder(i, 3 + i, 'S1', 20, i < 7 ? 0.08 : 0.15));
+  assert.ok(runAudit({ settlements: [tsv(rows)] }).findings.some((f) => f.rule === 'D5'), 'control: the step is found when the pair is right');
+  const wrong = rows.map((x) => (x['amount-description'] === 'Principal' ? { ...x, 'amount-type': 'ItemFees' } : x));
+  assert.ok(!runAudit({ settlements: [tsv(wrong)] }).findings.some((f) => f.rule === 'D5'));
 });
 test('FBAWeightBasedFee under ItemFees is a fulfilment fee line and is checked by D1; under another amount-type it is not', () => {
   const rep = (n, v) => Array(n).fill(v); const fees = [...rep(6, 3), ...rep(8, 4)];

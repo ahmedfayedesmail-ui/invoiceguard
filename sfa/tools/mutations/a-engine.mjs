@@ -65,4 +65,5 @@ export default [
   { id: 141, m: ['D6 id takes the first row of the file order again (B3)', 'src/engine/rules/d6-surcharge.js', "id: `D6:${sku}:${pos.map((x) => x.day).sort()[0]}`", "id: `D6:${sku}:${pos[0].day}`"] },
   { id: 142, m: ['D7 id takes the first row of the file order again (B3)', 'src/engine/rules/d7-unclassified.js', "id: `D7:${d || '(blank)'}:${u.rows.map((x) => x.day).filter(Boolean).sort()[0] ?? ''}`", "id: `D7:${d || '(blank)'}:${u.rows[0].day ?? ''}`"] },
   { id: 143, m: ['a finding with no currency stays claimable (gate)', 'src/gate/apply.js', "if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null)", "if (f.money != null || f.extraMoney != null)"] },
+  { id: 144, m: ['D5 reads Principal under any amount-type again', 'src/engine/rules/d5-referral-rate.js', "x.cls === 'item_price' && x.desc === 'Principal' && x.amount > 0", "x.desc === 'Principal' && x.amount > 0"] },
 ];
