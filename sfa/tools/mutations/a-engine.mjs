@@ -26,7 +26,7 @@ export default [
   { id: 102, m: ['S-4 dictionary hits the prototype again', 'src/dictionary.js', 'if (Object.hasOwn(KNOWN, d)) return', 'if (KNOWN[d]) return'] },
   { id: 103, m: ['credits only netted on Refund/Reversal types', 'src/engine/derive/fee-lines.js', 'x.amount > 0 && classify(x.amountType, x.desc)', 'x.amount > 0 && /refund|reversal/i.test(x.type) && classify(x.amountType, x.desc)'] },
   { id: 104, m: ['net excess not floored at the credited amount', 'src/engine/shared.js', 'Math.max(0, x.q * (x.unit - base) - x.refAmt)', 'x.q * (x.unit - base) * (1 - x.refFrac)'] },
-  { id: 105, m: ['series not keyed by marketplace', 'src/engine/derive/fee-lines.js', "+ '\\u0000' + (x.marketplace ?? '')", "+ '\\u0000' + ''"] },
+  { id: 105, m: ['series not keyed by marketplace', 'src/engine/derive/fee-lines.js', "+ '\\u0000' + (x.marketplace ?? ''); /* marketplace is part", "+ '\\u0000' + ''; /* marketplace is part"] },
   { id: 106, m: ['transient step missed again (old level must be absent from look-ahead)', 'src/engine/derive/steps.js', 'if (k < 0) return win; return k >= 2 * p.minRun - 1 ? win.slice(0, k) : [];', 'return k < 0 ? win : [];'] },
   { id: 107, m: ['no-SKU fee lines silently dropped', 'src/engine/derive/fee-lines.js', 'if (noSku) {', 'if (false) {'] },
   { id: 108, m: ['zero-net D1 listed as claimable again', 'src/engine/rules/d1-unit-fee-step.js', 'if (r2(money) <= 0) {', 'if (false) {'] },
