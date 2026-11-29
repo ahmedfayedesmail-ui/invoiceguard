@@ -88,8 +88,10 @@ export function parseSettlement(text, opts = {}) {
   if (convRefusal) return convRefusal;
   const conv = convAnalysis.convention;
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
+  // A currency must be a three-capital-letter code. Anything else is not kept (null = the existing unreadable-currency path: the money is held and counted in totals.heldNoCurrency); the raw cell is never carried forward, only counted.
+  const badCur = { row: 0, summary: 0 }; const curOf = (v, kind) => { const x = String(v ?? '').trim(); if (x === '') return null; if (/^[A-Z]{3}$/.test(x)) return I(x); badCur[kind]++; return null; };
   const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
-    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, legacyColumnsIgnored, missingColumns: missingOptional, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
+    oddLineEnd: table.counts.oddLineEnd, quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, badCurrencyRows: 0, badCurrencySummaryRows: 0, unknownColumns, legacyColumnsIgnored, missingColumns: missingOptional, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed, encodingIssueCodes: (opts.decode?.issues ?? []).map((i) => i.code) };
   const summaries = [];
   const needIx = needIxScan;
   for (let i = 1; i < end; i++) {
@@ -100,7 +102,7 @@ export function parseSettlement(text, opts = {}) {
     if (cells.length < needIx) { stats.shortLine++; continue; }
     const amountType = g(cells, 'amount-type').trim(), desc = g(cells, 'amount-description').trim(), amountRaw = g(cells, 'amount').trim();
     if (!amountType && !desc && !amountRaw) { // the settlement summary row (ids, dates, total) carries no amount line
-      stats.summaryRows++; summaries.push({ line: rec.line, file: fileIx, settlementId: I(g(cells, 'settlement-id')), totalRaw: g(cells, 'total-amount'), currency: g(cells, 'currency') }); continue; }
+      stats.summaryRows++; summaries.push({ line: rec.line, file: fileIx, settlementId: I(g(cells, 'settlement-id')), totalRaw: g(cells, 'total-amount'), currency: curOf(g(cells, 'currency'), 'summary') }); continue; }
     const amount = parseAmount(amountRaw, conv); if (amount === null) { stats.badAmount++; continue; }
     const pdt = g(cells, 'posted-date-time'), pd = g(cells, 'posted-date'); const pk = pdt + '\u0001' + pd; let pp = pcache.get(pk); if (pp === undefined) { pp = pickPosted(pdt, pd); if (pcache.size < 50000) pcache.set(pk, pp); }
     if (pp.problem === 'ambiguous') stats.ambiguousDate++;
@@ -108,9 +110,10 @@ export function parseSettlement(text, opts = {}) {
     else if (pp.problem === 'datetime_unreadable' || pp.problem === 'date_unreadable') { stats.badDate++; if (pp.problem === 'datetime_unreadable') stats.badDateTime++; }
     else if (pp.precision === 'day') stats.dayPrecisionRows++;
     const qRaw = g(cells, 'quantity-purchased').trim(); const q = /^\d+$/.test(qRaw) ? Number(qRaw) : null;
-    rows.push({ file: fileIx, fileName, source: 'settlement', line: rec.line, settlementId: I(g(cells, 'settlement-id')), type: I(g(cells, 'transaction-type').trim()), orderId: g(cells, 'order-id').trim(), orderItemCode: g(cells, 'order-item-code').trim(), shipmentId: g(cells, 'shipment-id').trim(), adjustmentItemId: g(cells, 'merchant-adjustment-item-id').trim(), sku: I(g(cells, 'sku').trim()), amountType: I(amountType), desc: I(desc), amount, qty: q && q > 0 && q < 100000 ? q : null, day: pp.day, t: pp.t, datePrecision: pp.precision, currency: I(g(cells, 'currency').trim()) || null, marketplace: I(g(cells, 'marketplace-name').trim()) });
+    rows.push({ file: fileIx, fileName, source: 'settlement', line: rec.line, settlementId: I(g(cells, 'settlement-id')), type: I(g(cells, 'transaction-type').trim()), orderId: g(cells, 'order-id').trim(), orderItemCode: g(cells, 'order-item-code').trim(), shipmentId: g(cells, 'shipment-id').trim(), adjustmentItemId: g(cells, 'merchant-adjustment-item-id').trim(), sku: I(g(cells, 'sku').trim()), amountType: I(amountType), desc: I(desc), amount, qty: q && q > 0 && q < 100000 ? q : null, day: pp.day, t: pp.t, datePrecision: pp.precision, currency: curOf(g(cells, 'currency'), 'row'), marketplace: I(g(cells, 'marketplace-name').trim()) });
     keys.push(i);
   }
+  stats.badCurrencyRows = badCur.row; stats.badCurrencySummaryRows = badCur.summary;
   stats.rowsNotRead = stats.longLine + stats.shortLine + stats.badAmount; stats.rowsWithoutDate = stats.badDate + stats.ambiguousDate;
   { let n = 0, tx = 0; const seen = new Map(); const parts = new Map(); const txSeen = new Map(); for (const r of rows) { if (!classifyPairDetailed(r.amountType, r.desc).known) { n++; const k = r.amountType + ' | ' + r.desc; seen.set(k, (seen.get(k) ?? 0) + 1); parts.set(k, [r.amountType, r.desc]); } if (r.type && !isKnownTransactionType(r.type)) { tx++; txSeen.set(r.type, (txSeen.get(r.type) ?? 0) + 1); } }
     stats.unknownValueRows = n; stats.unknownPairs = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pair, count]) => ({ pair, amountType: parts.get(pair)[0], desc: parts.get(pair)[1], count })); stats.unknownPairKinds = seen.size; stats.unknownTransactionTypeRows = tx; stats.unknownTransactionTypeKinds = txSeen.size; stats.unknownTransactionTypes = [...txSeen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([value, count]) => ({ value, count })); }

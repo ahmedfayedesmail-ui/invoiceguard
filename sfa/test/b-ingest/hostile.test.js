@@ -69,3 +69,19 @@ test('positional forms always carry a count and say where the real names are', (
   const fp = parseFeePreview('sku\tfnsku\tasin\tyour-price\tq r\nA\tB\tC\t1.00\tx\n'); assert.match(describeFeePreview(fp).find((x) => x.code === 'COLUMNS_IGNORED').text, /^1 Fee Preview column\(s\)/);
   const rp = parseInventoryLedger('msku\tevent-type\tquantity\tq r\nA\tE\t1\tx\n'); assert.match(describeReport(rp).find((x) => x.code === 'COLUMNS_IGNORED').text, /^1 column\(s\)/);
 });
+test('currency: only a three-capital-letter code is kept; anything else is null (held path), raw cell never carried, counted', () => {
+  const HS = ['settlement-id', 'total-amount', 'currency', 'transaction-type', 'order-id', 'amount-type', 'amount-description', 'amount', 'sku'];
+  const f = (...rows) => [HS.join('\t'), ...rows.map((o) => HS.map((h) => o[h] ?? '').join('\t'))].join('\n') + '\n';
+  const line = (c, id = '1') => ({ 'settlement-id': 'S1', currency: c, 'transaction-type': 'Order', 'order-id': id, 'amount-type': 'ItemPrice', 'amount-description': 'Principal', amount: '1,00', sku: 'A' });
+  const summ = (c) => ({ 'settlement-id': 'S1', 'total-amount': '2,00', currency: c });
+  for (const bad of [EVIL, 'eur', 'EURO', 'E1R', 'EU', ' ', '<b>USD</b>']) {
+    const r = parseSettlement(f(summ(bad), line(bad, '1'), line('GBP', '2')));
+    assert.equal(r.ok, true, bad); const x = r.rows.find((w) => w.orderId === '1');
+    assert.equal(x.currency, bad.trim() === '' ? null : null, bad); assert.equal(r.rows.find((w) => w.orderId === '2').currency, 'GBP');
+    assert.equal(r.summaries[0].currency, null);
+    const j = JSON.stringify([r.rows, r.summaries, r.reconcile, r.notes, describeSettlement(r)]); if (bad.trim()) assert.equal(j.includes(bad), false, 'raw currency must not appear: ' + bad);
+    if (bad.trim()) { assert.equal(r.stats.badCurrencyRows, 1, bad); assert.equal(r.stats.badCurrencySummaryRows, 1, bad); assert.match(describeSettlement(r).find((i) => i.code === 'CURRENCY_UNREADABLE').text, /^1 line\(s\) and 1 summary line\(s\) have a currency that is not a three-letter code/); }
+  }
+  const ok = parseSettlement(f(summ('EUR'), line('EUR'))); assert.equal(ok.rows[0].currency, 'EUR'); assert.equal(ok.summaries[0].currency, 'EUR'); assert.equal(ok.stats.badCurrencyRows, 0); assert.equal(describeSettlement(ok).some((i) => i.code === 'CURRENCY_UNREADABLE'), false);
+  assert.equal(parseSettlement(f(line(''))).rows[0].currency, null);
+});
