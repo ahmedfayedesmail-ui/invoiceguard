@@ -64,7 +64,7 @@ export function parseSettlement(text, opts = {}) {
   const amountsRaw = []; for (let i = 1; i < end && amountsRaw.length < 5000; i++) { const a = recs[i].cells[idx['amount']]; if (a) amountsRaw.push(a); }
   const conv = detectConvention(amountsRaw);
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
-  const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
+  const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,
     quotedFields: table.counts.quotedFields, quotedMultiline: table.counts.quotedMultiline, strayQuote: table.counts.strayQuote, unterminatedQuote: table.counts.unterminatedQuote, unknownColumns, encoding: opts.decode?.encoding ?? null, encodingGuessed: !!opts.decode?.guessed };
   const summaries = [];
   const needIx = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1;
@@ -80,13 +80,14 @@ export function parseSettlement(text, opts = {}) {
     const amount = parseAmount(amountRaw, conv); if (amount === null) { stats.badAmount++; continue; }
     const pdt = g(cells, 'posted-date-time'), pd = g(cells, 'posted-date'); const pk = pdt + '\u0001' + pd; let pp = pcache.get(pk); if (pp === undefined) { pp = pickPosted(pdt, pd); if (pcache.size < 50000) pcache.set(pk, pp); }
     if (pp.problem === 'ambiguous') stats.ambiguousDate++;
-    else if (pp.problem === 'datetime_unreadable_day_used') { stats.badDateTime++; stats.dayPrecisionRows++; }
+    else if (pp.problem === 'datetime_unreadable_day_used') { stats.badDateTime++; stats.dayPrecisionRows++; stats.dayFromBadDateTime++; }
     else if (pp.problem === 'datetime_unreadable' || pp.problem === 'date_unreadable') { stats.badDate++; if (pp.problem === 'datetime_unreadable') stats.badDateTime++; }
     else if (pp.precision === 'day') stats.dayPrecisionRows++;
     const qRaw = g(cells, 'quantity-purchased').trim(); const q = /^\d+$/.test(qRaw) ? Number(qRaw) : null;
     rows.push({ file: fileIx, fileName, source: 'settlement', line: rec.line, settlementId: I(g(cells, 'settlement-id')), type: I(g(cells, 'transaction-type').trim()), orderId: g(cells, 'order-id').trim(), orderItemCode: g(cells, 'order-item-code').trim(), shipmentId: g(cells, 'shipment-id').trim(), adjustmentItemId: g(cells, 'merchant-adjustment-item-id').trim(), sku: I(g(cells, 'sku').trim()), amountType: I(amountType), desc: I(desc), amount, qty: q && q > 0 && q < 100000 ? q : null, day: pp.day, t: pp.t, datePrecision: pp.precision, currency: I(g(cells, 'currency').trim()) || null, marketplace: I(g(cells, 'marketplace-name').trim()) });
     keys.push(i);
   }
+  stats.rowsNotRead = stats.longLine + stats.shortLine + stats.badAmount; stats.rowsWithoutDate = stats.badDate + stats.ambiguousDate;
   if (stats.longLine) notes.push(`${stats.longLine} line(s) had more columns than the header (a tab inside a field or a damaged line). They were NOT read, because every column after the extra one would be shifted. First lines: ${stats.shiftedLines.slice(0, 10).join(', ')}.`);
   if (stats.badDateTime) notes.push(`${stats.badDateTime} row(s) had a posted-date-time that could not be read. ${stats.dayPrecisionRows ? 'The posted-date (day only) was used for ' + stats.dayPrecisionRows + ' of them, so their time of day is unknown.' : ''}`.trim());
   if (stats.unterminatedQuote || stats.strayQuote) notes.push(`${stats.unterminatedQuote + stats.strayQuote} field(s) contained a quote mark that did not close properly. They were read as plain text.`);

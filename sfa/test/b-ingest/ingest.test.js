@@ -100,3 +100,56 @@ test('duplicate collapse still works without retaining lines per row', () => {
   const sum = { 'settlement-id': 'S1', 'total-amount': '10,00', currency: 'EUR' };
   const r = parseSettlement(file(sum, base, base)); assert.equal(r.ok, true); assert.equal(r.rows.every((x) => !('raw' in x) && !('cells' in x)), true);
 });
+
+import { validateDeclared, declaredMessage, DECLARED_MESSAGES, describeSettlement, describeFeePreview } from '../../src/ingest/index.js';
+const DH = 'sku,longest,median,shortest,dimUnit,weight,weightUnit';
+test('declared: valid file, provenance, tab or comma', () => {
+  const r = validateDeclared(DH + '\nA,10,5,2,cm,0.3,kg\nB,"12,5",5,2,in,8,oz\n'); assert.equal(r.ok, true);
+  assert.equal(r.rows.length, 2); assert.equal(r.rows[0].line, 2); assert.equal(r.rows[1].longest, 12.5);
+  assert.equal(validateDeclared(DH.replace(/,/g, '\t') + '\nA\t10\t5\t2\tcm\t0.3\tkg\n').ok, true);
+});
+test('declared: missing columns, empty, caps give the exact sentence', () => {
+  const m = validateDeclared('sku,longest\nA,1\n'); assert.equal(m.error, 'MISSING_COLUMNS'); assert.deepEqual(m.missing, ['median', 'shortest', 'dimUnit', 'weight', 'weightUnit']); assert.match(m.message, /missing the column\(s\): median, shortest/);
+  assert.equal(validateDeclared('  \n').message, DECLARED_MESSAGES.EMPTY);
+  assert.equal(validateDeclared(DH + '\nA,1,1,1,cm,1,kg\nB,1,1,1,cm,1,kg\n', { maxRows: 1 }).error, 'TOO_MANY_ROWS');
+  assert.equal(validateDeclared(DH + '\nA,1,1,1,cm,1,kg\n', { maxBytes: 5 }).error, 'TOO_LARGE');
+  assert.equal(parseDeclared('sku\nA\n'), null);
+});
+test('declared: bad rows are rejected and counted by reason, never corrected', () => {
+  const r = validateDeclared([DH, 'A,10,5,2,cm,0.3,kg', ',1,1,1,cm,1,kg', 'C,,5,2,cm,1,kg', 'D,x,5,2,cm,1,kg', 'E,2,5,2,cm,1,kg', 'F,10,5,2,mm,1,kg', 'G,10,5,2,cm,,kg', 'H,10,5,2,cm,0,kg', 'I,10,5,2,cm,1,stone', 'J,10,5,2,cm,1,kg,extra'].join('\n') + '\n');
+  assert.equal(r.ok, true); assert.deepEqual(r.rows.map((x) => x.sku), ['A']);
+  assert.deepEqual(r.stats.rejected, { missingSku: 1, sideMissing: 1, sideInvalid: 1, sideOrder: 1, dimUnit: 1, weightMissing: 1, weightInvalid: 1, weightUnit: 1, tooManyCells: 1, conflictingDuplicate: 0 });
+  assert.equal(r.stats.rejectedTotal, 9); assert.match(r.message, /9 line\(s\)/);
+  assert.equal(validateDeclared(DH + '\n,1,1,1,cm,1,kg\n').error, 'NO_VALID_ROWS');
+});
+test('declared: duplicate SKU identical collapses, conflicting rejects all lines of that SKU (byte-exact SKU)', () => {
+  const r = validateDeclared([DH, 'A,10,5,2,cm,1,kg', 'A,10,5,2,cm,1,kg', 'B,10,5,2,cm,1,kg', 'B,11,5,2,cm,1,kg', 'a,10,5,2,cm,1,kg'].join('\n'));
+  assert.deepEqual(r.rows.map((x) => x.sku), ['A', 'a']); assert.equal(r.stats.collapsedDuplicates, 1); assert.equal(r.stats.rejected.conflictingDuplicate, 2);
+});
+test('summary: every ignored thing has a code and a count', () => {
+  const H2 = ['settlement-id', 'amount-type', 'amount-description', 'amount', 'posted-date', 'posted-date-time', 'sku'].join('\t');
+  const L = (a, p, pt, sku) => ['S', 'ItemPrice', 'Principal', a, p, pt, sku].join('\t');
+  const text = [H2, L('1,00', '25.10.2024', 'bad', 'A'), L('zz', '25.10.2024', '', 'A'), L('1,00', '', '', 'A'), L('1,00', '03/04/2024', '', 'A') , L('1,00', '25.10.2024', '', 'A\tB'), 'S\tItemPrice'].join('\n') + '\n' + L('1,00', '25.10.2024', '', 'Z') + '\n';
+  const r = parseSettlement(text); const d = Object.fromEntries(describeSettlement(r).map((x) => [x.code, x.count]));
+  assert.equal(d.LINES_NOT_READ_SHIFTED, 1); assert.equal(d.LINES_NOT_READ_AMOUNT, 1); assert.equal(d.LINES_NOT_READ_SHORT, 1);
+  assert.equal(d.DATE_TIME_UNREADABLE_DAY_USED, 1); assert.equal(d.DATE_AMBIGUOUS, 1); assert.equal(r.stats.rowsNotRead, 3);
+  const over = describeSettlement(parseSettlement(file(base, base, base), { maxRows: 2 }));
+  assert.equal(over[0].code, 'OVER_CAP_ROWS'); assert.equal(over[0].severity, 'held');
+  assert.equal(describeSettlement(parseSettlement('settlement-id,amount-type,amount-description,amount\n')).find((x) => x.severity === 'held').code, 'REFUSED_NOT_TSV');
+  const g = describeSettlement(parseSettlement(Buffer.from('x').toString() && decodeBytes(Buffer.from(file({ ...base, sku: 'Ä' }), 'latin1')).text, { decode: decodeBytes(Buffer.from(file({ ...base, sku: 'Ä' }), 'latin1')) }));
+  assert.ok(g.some((x) => x.code === 'ENCODING_GUESSED'));
+  assert.ok(describeFeePreview(parseFeePreview('sku\tfnsku\tasin\nA\tB\tC\tD\tE\n')).some((x) => x.code === 'LINES_NOT_READ_SHIFTED'));
+});
+
+test('absurd years are bad dates; UTC offset moves the day', () => {
+  assert.equal(parseDate('01.01.1999').bad, true); assert.equal(parseDate('01.01.2101').bad, true);
+  assert.equal(parseDate('2024-10-25T23:30:00-05:00').day, '2024-10-26'); assert.equal(parseDate('2024-10-25T01:30:00+02:00').day, '2024-10-24');
+});
+const SUMH = { 'settlement-id': 'S1', 'total-amount': '10,00', currency: 'EUR' };
+test('reconciliation: ok, mismatch, duplicate collapse, cut-off last line, NUL refusal', () => {
+  const ok = parseSettlement(file(SUMH, base)); assert.equal(ok.reconcile[0].status, 'ok');
+  const bad = parseSettlement(file({ ...SUMH, 'total-amount': '99,00' }, base)); assert.equal(bad.reconcile[0].status, 'mismatch');
+  const dup = parseSettlement(file(SUMH, base, base)); assert.equal(dup.stats.collapsedDuplicates, 1); assert.equal(dup.rows.length, 1);
+  const cut = parseSettlement(file(SUMH, base).trimEnd() + '\nS1\tx'); assert.equal(cut.stats.truncated, true);
+  assert.equal(parseSettlement('s\u0000e\u0000t\u0000\n').error, 'ENCODING');
+});

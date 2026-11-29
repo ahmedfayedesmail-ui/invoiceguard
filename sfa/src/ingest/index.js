@@ -5,3 +5,5 @@ export { parseDeclared, DECLARED_COLUMNS } from './declared.js';
 export { detectReportType } from './detect.js';
 export { classifyPair, PAIRS, DICTIONARY_SOURCE as PAIR_DICTIONARY_SOURCE } from './dictionary.js';
 export { parseDate, pickPosted } from './dates.js';
+export { validateDeclared, DECLARED_LIMITS, DECLARED_MESSAGES, declaredMessage } from './declared.js';
+export { describeSettlement, describeFeePreview } from './summary.js';

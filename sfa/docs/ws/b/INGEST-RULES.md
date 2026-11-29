@@ -27,5 +27,8 @@ Code: `src/ingest/` (decode, reader, dates, numbers, settlement, feepreview, dec
 ## Detection (detect.js)
 `detectReportType(bytesOrText)` follows ARCHITECTURE-V2 2.8. Reads the first 4 KB. `delimiter` is the name (`tab`, `comma`, `semicolon`) from `splitHeader`. Types come from `matchSchemaByHeader`; a fully matched report SFA does not audit (e.g. reimbursements) is `unknown`/`none` with a message. `rulepack_json` is always `probable` (needs validation by the rulepack loader). Declared dimensions are SFA's own format (`sku, longest, median, shortest, dimUnit, weight, weightUnit`).
 
+## Reporting
+See DECLARED-FORMAT.md (last section) for `describeSettlement` and the stat codes.
+
 ## Dictionary (ingest/dictionary.js)
 Pair keyed `(amount-type, amount-description)`, exact match, no prefix rule. The amount-type spellings (ItemPrice, ItemFees, Promotion) are third-party and unverified. Unknown pairs are `unclassified`. The engine still uses the legacy `classify()`; switching it is the engine owner's change (see REQUESTS.md).
