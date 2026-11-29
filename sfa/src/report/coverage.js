@@ -69,7 +69,7 @@ export function coverageLines(report, book) {
   L.push(`- Posted dates on the rows read: ${c.dateRange ? `${c.dateRange.first} to ${c.dateRange.last}` : 'no posted date was read'}.`);
   if (c.rulesPeriod) {
     const { from, to } = c.rulesPeriod;
-    L.push(`- Period this tool holds rules for, for the packs that applied to this file: ${from ?? 'no start date stated'} to ${to ?? 'no end date stated'}.`);
+    L.push(`- This tool holds fee rules for ${from ?? 'a start date that was not stated'} to ${to ?? 'an end date that was not stated'}.`);
     if (c.dateRange && from && c.dateRange.first < from) L.push(`- Part of this file is dated before ${from}, the earliest date we hold rules for. Lines before that date have no rules to be checked against here. That is a limit of this tool, not a sign that those fees were right, and it is different from a line type we have not seen.`);
     if (c.dateRange && to && c.dateRange.last > to) L.push(`- Part of this file is dated after ${to}, the latest date we hold rules for. Lines after that date have no rules to be checked against here. That is a limit of this tool, not a sign that those fees were right.`);
   } else L.push('- This report does not state which period the tool holds rules for, so whether every date in your file had rules to be checked against is not known here.');

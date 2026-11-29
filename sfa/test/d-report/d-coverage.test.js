@@ -74,8 +74,9 @@ test('a file that starts before the rules we hold says so plainly, apart from "a
   const md = (rp) => reportMarkdown({ ...base.report, coverage: cov({ rulesPeriod: rp }) }, { book: base.book });
   const before = md({ from: '2026-11-02', to: '2027-01-14' });
   assert.match(before, /Part of this file is dated before 2026-11-02, the earliest date we hold rules for/);
-  assert.match(before, /Period this tool holds rules for, for the packs that applied to this file: 2026-11-02 to 2027-01-14/);
-  assert.match(md({ from: '2026-02-01', to: '2027-01-14' }), /Period this tool holds rules for/);
+  assert.match(before, /This tool holds fee rules for 2026-11-02 to 2027-01-14\./);
+  assert.match(md({ from: '2026-02-01', to: '2027-01-14' }), /This tool holds fee rules for 2026-02-01 to 2027-01-14\./);
   assert.ok(!/Part of this file is dated before/.test(md({ from: '2026-02-01', to: '2027-01-14' })), 'a file inside the period is told it has no rules');
+  assert.ok(!/packs that applied/.test(before), 'an internal detail reaches the seller');
   assert.match(md(undefined), /does not state which period the tool holds rules for/);
 });
