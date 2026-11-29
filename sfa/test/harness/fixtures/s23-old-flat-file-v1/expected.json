@@ -1,0 +1,10 @@
+{
+ "id": "s23-old-flat-file-v1",
+ "synthetic": true,
+ "complaint": "I downloaded the old flat file report (separate price and fee columns).",
+ "expect": {
+  "ok": false,
+  "error": "OLD_FORMAT_V1",
+  "noClaimable": true
+ }
+}

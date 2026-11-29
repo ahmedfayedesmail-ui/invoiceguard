@@ -1,0 +1,14 @@
+{
+ "id": "s28-single-spike-is-not-a-step",
+ "synthetic": true,
+ "complaint": "One order had a one-off high fee. Not a new fee level (control).",
+ "expect": {
+  "ok": true,
+  "noClaimable": true,
+  "absent": [
+   {
+    "rule": "D1"
+   }
+  ]
+ }
+}

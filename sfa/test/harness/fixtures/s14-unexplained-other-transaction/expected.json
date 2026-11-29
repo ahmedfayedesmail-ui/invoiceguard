@@ -1,0 +1,16 @@
+{
+ "id": "s14-unexplained-other-transaction",
+ "synthetic": true,
+ "complaint": "There is a 42.50 \"Miscellaneous adjustment\" line I do not recognise.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D7",
+    "claimable": false,
+    "money": 42.5
+   }
+  ],
+  "noClaimable": true
+ }
+}

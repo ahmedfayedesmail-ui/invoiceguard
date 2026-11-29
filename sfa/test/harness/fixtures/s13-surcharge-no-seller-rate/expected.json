@@ -1,0 +1,14 @@
+{
+ "id": "s13-surcharge-no-seller-rate",
+ "synthetic": true,
+ "complaint": "Same file as s12 but the seller entered no rate. The tool must not invent one.",
+ "expect": {
+  "ok": true,
+  "absent": [
+   {
+    "rule": "D6"
+   }
+  ],
+  "noClaimable": true
+ }
+}

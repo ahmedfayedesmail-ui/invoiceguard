@@ -1,0 +1,92 @@
+// Property tests: invariants that must hold for ANY generated input. SYNTHETIC data only.
+// Replay a failure with SFA_SEED=<seed> (the failing seed is in the message). Case count: SFA_PROP_RUNS (default 150).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { scenarioFor, invariants, runAudit, generate, rng, makeConfig, RUNS, BASE_SEED, splitFile, cents, isNum, NEVER_CLAIMABLE } from '../harness/lib.js';
+
+const seeds = Array.from({ length: RUNS }, (_, i) => BASE_SEED + i);
+const each = (fn) => { for (const s of seeds) { try { fn(s); } catch (e) { e.message = `[seed ${s}] ${e.message}`; throw e; } } };
+
+test('PROP-1 invariants I1-I9 hold on every random scenario (shape, no NaN, totals = sum of claimable parts, no claimable from unreliable files, refs exist for single-file findings)', () => {
+  let nonTrivial = 0;
+  each((s) => { const { input } = scenarioFor(s); const r = runAudit(input); const v = invariants(r, input); assert.deepEqual(v, [], v.slice(0, 5).join(' | ')); if (r.findings.length) nonTrivial++; });
+  assert.ok(nonTrivial >= RUNS * 0.3, `the generator must produce findings often enough for the properties to mean something (${nonTrivial}/${RUNS})`);
+});
+
+test('PROP-2 a held state never produces a claimable amount: break one file so it no longer adds up, and nothing from that file is claimable or in a total', () => {
+  let checked = 0;
+  each((s) => {
+    const { input } = scenarioFor(s); if (input.settlements.length < 2) return;
+    const R = rng(s); const k = Math.floor(R() * input.settlements.length); const { header, rest } = splitFile(input.settlements[k]);
+    const cut = rest.filter((l, i) => i === 0 || R() > 0.3); if (cut.length === rest.length) return;
+    const files = input.settlements.map((t, i) => (i === k ? [header, ...cut].join('\n') + '\n' : t)); const inp = { ...input, settlements: files };
+    const r = runAudit(inp); assert.equal(r.reliable, false, 'a file that does not add up must make the report not reliable');
+    assert.deepEqual(invariants(r, inp), []);
+    for (const f of r.findings) { const fl = new Set([...(f.refs ?? []).map((x) => x.file), ...(f.refsFiles ?? [])]); if (fl.has(k)) { assert.equal(f.claimable, false, f.id); assert.ok(f.unreliable, f.id); } }
+    checked++;
+  });
+  assert.ok(checked >= 10, `only ${checked} cases exercised the held path`);
+});
+
+test('PROP-3 a file with no readable summary total is never claimable (completeness unchecked)', () => {
+  let checked = 0;
+  each((s) => {
+    const { input } = scenarioFor(s); const files = input.settlements.map((t) => { const { header, rest } = splitFile(t); return [header, ...rest.slice(1)].join('\n') + '\n'; });
+    const inp = { ...input, settlements: files }; const r = runAudit(inp);
+    assert.equal(r.reliable, false); assert.equal(r.completenessChecked, false); assert.deepEqual(r.totalsByCurrency, {}, 'no totals without a checked file');
+    for (const f of r.findings) assert.equal(f.claimable, false, f.id);
+    if (r.findings.length) checked++;
+  });
+  assert.ok(checked >= 5);
+});
+
+test('PROP-4 rules that carry no claimable money never do, and never carry a money figure into totals (D2 D3 D7 D8 D9)', () => {
+  each((s) => { const { input } = scenarioFor(s); const r = runAudit(input); for (const f of r.findings) if (NEVER_CLAIMABLE.includes(f.rule)) { assert.equal(f.claimable, false, f.id); } });
+});
+
+test('PROP-5 a healthy file (no injected fault, no noise) yields no claimable finding at all', () => {
+  each((s) => { const o = makeConfig(s); const g = generate({ ...o, faults: [] }); const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared });
+    const c = r.findings.filter((f) => f.claimable); assert.deepEqual(c.map((f) => f.id), [], 'false claimable on a healthy file'); assert.deepEqual(r.totalsByCurrency, {}); });
+});
+
+test('PROP-6 the claimable D1 money never exceeds what the generator injected (no overstated number), and a SKU with no injected step never gets a claimable D1', () => {
+  each((s) => { const { g, input } = scenarioFor(s); const r = runAudit(input);
+    const truth = {}; for (const l of g.ledger) if (l.kind === 'fee_step') truth[l.sku] = (truth[l.sku] ?? 0) + l.money;
+    for (const f of r.findings) if (f.rule === 'D1' && f.claimable) { assert.ok(f.sku in truth, `claimable D1 for ${f.sku} but no step was injected there`); assert.ok(f.money <= truth[f.sku] * 1.01 + 0.05, `${f.id} claims ${f.money}, injected ${truth[f.sku]}`); } });
+});
+
+test('PROP-7 deterministic: the same input twice gives deep-equal output; uploading the files in another order gives the same reliability and the same totals (finding ids and first dates: open bug B3)', () => {
+  each((s) => { const { input } = scenarioFor(s); const a = runAudit(input), b = runAudit(input); assert.deepEqual(a, b);
+    if (input.settlements.length > 1) { const rev = runAudit({ ...input, settlements: [...input.settlements].reverse() }); assert.equal(rev.reliable, a.reliable); assert.deepEqual(rev.totalsByCurrency, a.totalsByCurrency, 'file order changed the totals'); } });
+});
+
+test('PROP-8 totals by currency never mix currencies: a second currency file adds its own key and leaves the first total unchanged', () => {
+  let n = 0;
+  each((s) => { if (s % 5 || n >= 6) return; const A = scenarioFor(s); const gB0 = generate({ ...A.cfg, seed: s + 7777, currency: 'GBP', faults: A.cfg.faults.filter((f) => f.kind === 'fee_step') }); const gB = { ...gB0, files: gB0.files.map((t) => t.replaceAll('SYN-SET-', 'SYN-GBP-')) };
+    const alone = runAudit(A.input); const both = runAudit({ ...A.input, settlements: [...A.input.settlements, ...gB.files] });
+    for (const f of both.findings) assert.ok(f.currency == null || ['EUR', 'GBP'].includes(f.currency));
+    assert.deepEqual(invariants(both, { ...A.input, settlements: [...A.input.settlements, ...gB.files] }), []);
+    assert.deepEqual(both.totalsByCurrency.EUR, alone.totalsByCurrency.EUR, 'EUR total changed when a GBP file was added'); n++; });
+  assert.ok(n >= 1);
+});
+
+test('PROP-9 held rule pack: any pack missing a required field, or expired, never produces a D9 finding and never throws', () => {
+  const PACK = { id: 'p', label: 'SYNTHETIC', source: 'synthetic fixture', reviewedOn: '2026-11-01', expiresOn: '2027-01-01', currency: 'EUR', marketplacePattern: 'amazon\\.es', tiers: [{ name: 'Small', maxSides: [20, 15, 5], maxWeightKg: 0.5 }] };
+  const fields = Object.keys(PACK); const R = rng(BASE_SEED);
+  each((s) => { const { input } = scenarioFor(s); const p = { ...PACK }; const f = fields[Math.floor(R() * fields.length)]; const how = Math.floor(R() * 4);
+    if (how === 0) delete p[f]; else if (how === 1) p[f] = null; else if (how === 2) p[f] = ''; else p.expiresOn = '2020-01-01';
+    const r = runAudit({ ...input, rulePack: p, asOf: '2026-11-15' }); assert.ok(!r.findings.some((x) => x.rule === 'D9'), `field ${f} how ${how}`); assert.deepEqual(invariants(r, input), []); });
+});
+
+test('PROP-10 claim-window input never crashes the engine and never yields a negative days-left', () => {
+  const R = rng(BASE_SEED + 5); const odd = [0, -1, 1, 3650, 3651, 1e9, NaN, Infinity, '30', 'abc', null, 0.5, 1e-9];
+  each((s) => { const { input } = scenarioFor(s); const w = { days: odd[Math.floor(R() * odd.length)], asOf: ['2026-12-01', 'x', '', '2026-02-30', '9999-12-31'][Math.floor(R() * 5)], source: 'synthetic test input' };
+    const r = runAudit({ ...input, claimWindow: w }); for (const f of r.findings) if (f.deadline) { assert.ok(isNum(f.deadline.daysLeft) && f.deadline.daysLeft >= 0); assert.ok(!Number.isNaN(Date.parse(f.deadline.date)), f.deadline.date); } });
+});
+
+test('PROP-11 money is exactly cents: every finding money figure has at most 2 decimals and the total equals the cent-sum of the claimable parts', () => {
+  each((s) => { const { input } = scenarioFor(s); const r = runAudit(input);
+    for (const f of r.findings) if (isNum(f.money)) assert.equal(cents(f.money) / 100, f.money, `${f.id} money ${f.money}`);
+    const sum = {}; for (const f of r.findings) if (f.claimable && f.money) sum[f.currency] = (sum[f.currency] ?? 0) + cents(f.money);
+    for (const [c, v] of Object.entries(r.totalsByCurrency)) assert.equal(cents(v), sum[c], `${c} total is not the cent-sum of its parts`); });
+});
