@@ -7,7 +7,7 @@ const A = (n, ch = 97) => Buffer.alloc(n, ch);
 
 test('countLines counts data lines in UTF-8 and UTF-16 without decoding', () => {
   assert.equal(countLines(Buffer.from('a\nb\nc\n')), 3); assert.equal(countLines(Buffer.from('a\nb\nc')), 3);
-  const u16 = Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from('a\nb\nc\n', 'utf16le')]); assert.equal(countLines(u16), 4);
+  const u16 = Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from('a\nb\nc\n', 'utf16le')]); assert.equal(countLines(u16), 3); // was 4: the old UTF-16 path counted a phantom line after the final newline; UTF-8 and UTF-16 now agree (security review S10)
   assert.equal(countLines(Buffer.alloc(0)), 0);
 });
 test('a run inside the budget passes preflight', () => { const r = preflight([{ name: 'a', bytes: Buffer.from(synth(2000, 'mixed')) }]); assert.equal(r.ok, true); assert.ok(r.rows >= 2000); });

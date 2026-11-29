@@ -11,7 +11,11 @@ export function safePattern(src, flags = 'i') {
   const s = String(src ?? ''); if (!s || s.length > 80) return null;
   if (/\\[1-9kK]|\(\?[=!<]/.test(s)) return null;
   if (/\)\s*(?:[*+]|\{)/.test(s)) return null; // a quantified group
-  if ((s.match(/[*+?]|\{\d*,?\d*\}/g) || []).length > 2) return null; // at most 2 repeats: matching stays quadratic at worst
+  // Count quantifiers on the pattern with escapes and character classes removed ([*+] is a class, \* is text). At most 2 in all. Two big ones are polynomial in the field length even when bounded: ".{0,400}.{0,400}x" cost 353 ms on one 500-char field.
+  const bare = s.replace(/\\./g, '').replace(/\[(?:\\.|[^\]])*\]/g, 'C').replace(/([*+?}])\?/g, '$1');
+  const qs = [...bare.matchAll(/\*|\+|\?|\{(\d*)(,?)(\d*)\}/g)].map((m) => (m[0] === '*' || m[0] === '+' ? Infinity : m[0] === '?' ? 1 : m[2] && !m[3] ? Infinity : Number(m[3] || m[1] || 0)));
+  // Cost proxy: the product of (repeat limit + 1), each limit capped at the 500-char field cap, must stay within one big quantifier (501). ".*.{0,8}x" costs 3.4 ms per 500-char row, 18 minutes at 330k rows.
+  if (qs.length > 2 || qs.reduce((c, u) => c * (Math.min(u, 500) + 1), 1) > 501) return null;
   try { return new RegExp(s, flags); } catch { return null; }
 }
 

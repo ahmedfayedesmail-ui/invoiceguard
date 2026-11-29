@@ -43,7 +43,8 @@ export function parseSettlement(text, opts = {}) {
     const commas = (firstLine.match(/,/g) || []).length, semis = (firstLine.match(/;/g) || []).length;
     if (commas >= 2 || semis >= 2) return { ok: false, error: 'NOT_TSV', message: 'The first line is separated by ' + (commas >= semis ? 'commas' : 'semicolons') + ', not tabs. Use the original tab-delimited Flat File V2 settlement report as downloaded. A file re-saved from a spreadsheet is not read, because splitting it would shift columns.' };
   }
-  const table = readTable(text, { delimiter: '\t' });
+  const table = readTable(text, { delimiter: '\t', maxRecords: lim.maxRows + 2 }); // a hostile file never makes the reader build more records than the cap
+  if (table.counts.capped && opts.overCap !== 'truncate') return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has more than ${lim.maxRows} data lines. The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently.` };
   const recs = table.records;
   const header = recs[0].cells.map((h) => h.trim().toLowerCase());
   if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: 'The first line is not a tab-delimited header. Use the tab-delimited Flat File V2 settlement report.' };
@@ -140,7 +141,7 @@ export function parseSettlement(text, opts = {}) {
     else reconcile.push({ settlementId: id, status: 'mismatch', expected: exp / 100, actual: b.raw / 100, diff: (b.raw - exp) / 100, line: arr[0].line });
   }
   for (const id of by.keys()) if (!sumById.has(id)) reconcile.push({ settlementId: id, status: 'no_summary' });
-  if (drop.size) { const kept = rows.filter((_, ix) => !drop.has(ix)); rows.length = 0; rows.push(...kept); }
+  if (drop.size) { const kept = rows.filter((_, ix) => !drop.has(ix)); rows.length = 0; for (const k of kept) rows.push(k); } // never spread a row-sized array into push(): above ~125k elements it overflows the stack
   stats.used = rows.length;
   if (!rows.length) return { ok: false, error: 'NO_ROWS', message: 'The file has a header but no readable fee or price lines.' };
   return { ok: true, rows, stats, summaries, reconcile, notes, missingOptional, gaps, convention: conv };
