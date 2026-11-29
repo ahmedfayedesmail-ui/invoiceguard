@@ -10,12 +10,12 @@ import { blockerSentence } from './claim.js';
 
 // The four words a seller sees. The word "ready" is not one of them. They describe what happened to the money; they are not grades.
 export const PARTS = [
-  { key: 'ready', label: 'Worth chasing', cls: 't-confirmed', meaning: 'Your file shows money that looks wrong, and a claim route is stated for it. It is worth pursuing. It is not a confirmed error, and Amazon decides.' },
+  { key: 'ready', label: 'Has a stated claim route', cls: 't-confirmed', meaning: 'Your file shows an amount you can ask Amazon about. Amazon decides.' },
   { key: 'held', label: 'Held', cls: 't-blockedc', meaning: 'We can route it, but the claim needs something your file does not carry. Fetch that first. Each finding says what.' },
   { key: 'noRoute', label: 'No route found', cls: 't-needs_review', meaning: 'The money looks wrong but we could not find a documented claim route for this rule and store. You can still ask Amazon. We cannot tell you the route.' },
-  { key: 'pastWindow', label: 'Past your window', cls: 't-held', meaning: 'Real money, but the claim window you entered has passed. It is never counted as worth chasing.' },
+  { key: 'pastWindow', label: 'Past your window', cls: 't-held', meaning: 'An amount in your file, but the claim window you entered has passed.' },
 ];
-export const STATE_LABEL = { ready: 'Worth chasing', held: 'Held', no_route_stated: 'No route found', past_window: 'Past your window' };
+export const STATE_LABEL = { ready: 'Has a stated claim route', held: 'Held', no_route_stated: 'No route found', past_window: 'Past your window' };
 const FIELD = { block: 'filing', deadlineCount: 'readyDeadlineUnconfirmed' };
 const isCell = (c) => Number.isSafeInteger(c?.minor);
 
@@ -36,7 +36,7 @@ export function partFigure(fil, key) {
 
 export function summaryEl(report) {
   const fil = filingOf(report); if (!fil) return null;
-  const tiles = PARTS.map((p) => { const g = partFigure(fil, p.key); const big = g.money ?? 'not stated';
+  const tiles = PARTS.map((p) => { const g = partFigure(fil, p.key); const big = g.money ? (p.key === 'ready' ? g.money + ' you can ask Amazon about' : g.money) : 'not stated';
     return el('div', { class: 'tile ' + p.cls, role: 'group', 'aria-label': p.label }, el('div', { class: 'n' }, p.label), el('div', { class: 'big' }, big + (g.money && g.missing ? ' (some currencies not stated)' : '')),
       el('p', {}, (g.count === null ? '' : `${g.count} finding${g.count === 1 ? '' : 's'}. `) + p.meaning)); });
   const unconf = Object.values(fil).reduce((n, f) => n + (Number.isSafeInteger(f?.[FIELD.deadlineCount]) ? f[FIELD.deadlineCount] : 0), 0);

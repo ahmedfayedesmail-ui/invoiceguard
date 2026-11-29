@@ -95,11 +95,11 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <div id="live" class="vh" role="status" aria-live="polite"></div>
 <main id="main" tabindex="-1">
 <section class="hero" aria-labelledby="promise">
-<h2 id="promise" class="hero-h">See where your Amazon fees changed, and why.</h2>
-<p class="lead">Load your own settlement report. In about a minute you get a short list of fee problems, each with the arithmetic, the exact rows in your file, and what it does not prove. You do not need a spreadsheet.</p>
-<ol class="steps"><li><b>Add your files.</b> One is required. Others unlock more checks.</li><li><b>Check.</b> The page tells you if a file has a problem before it starts.</li><li><b>Read the results.</b> Biggest problems first, with a next step for each.</li></ol>
-<div class="card" id="netcard"><div class="privacy"><span class="badge b-ok">Stays on this page</span><span>Your files are not uploaded.</span></div>
-<p class="small mut">Your files are read by this page only. The page tells your browser to refuse every network connection (Content-Security-Policy <code>connect-src 'none'</code>), and it does not use browser storage, so closing the tab discards everything. You can look at your browser's developer tools, Network tab, while you use it.</p></div>
+<h2 id="promise" class="hero-h">See where your Amazon fees changed.</h2>
+<p class="lead">Load your own settlement report. You get a short list of fee changes and flagged lines, each with the arithmetic, the exact rows in your file, and what it does not prove. You do not need a spreadsheet.</p>
+<ol class="steps"><li><b>Add your files.</b> One is required. Others unlock more checks.</li><li><b>Check.</b> The page tells you if a file has a problem before it starts.</li><li><b>Read the results.</b> Biggest fee changes and flagged lines first, with a next step for each.</li></ol>
+<div class="card" id="netcard"><div class="privacy"><span class="badge b-ok">Privacy</span><span>Your files are read by this page only and are never sent anywhere. The page's code makes no network requests, its security policy blocks them, and a test tries every route a page can use to send data and finds none. Opening the page or the methodology link loads it from where it is hosted; your files are not part of that.</span></div>
+<p class="small mut">The page does not use browser storage, so closing the tab discards everything. You can look at your browser's developer tools, Network tab, while you use it.</p></div>
 </section>
 
 <section aria-labelledby="h-files"><h2 id="h-files">1. Add your files</h2>
@@ -107,7 +107,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <div class="slots">
 <div class="card slot req" id="slot-settle"><h3 id="t-settle">Settlement report <span class="badge b-warn tag">Required</span></h3>
 <p>The Flat File V2 settlement report: a tab-delimited text file with one settlement per file. You can choose several periods at once. Choosing files again replaces the ones already loaded, so an earlier file is never checked by mistake.</p>
-<p class="unlock">Runs: fee steps (D1), referral rate steps (D5), same-day changes (D2), odd lines (D7, D8).</p>
+<p class="unlock">Runs: fee steps (D1), referral rate steps (held, never cleared), same-day changes (D2), odd lines (D7, D8).</p>
 <details class="how"><summary>Which file is this?</summary><p class="small">Amazon removed the old flat file and XML settlement reports on 2026-11-11. Those are rejected here. If you save the file from a spreadsheet, columns can change; use it exactly as downloaded.</p></details>
 <div class="drop" id="drop-settle"><input type="file" id="settle" multiple accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values" aria-labelledby="t-settle"><p class="small mut" style="margin:var(--s2) 0 0">Choose files, or drop them here.</p></div>
 <ul class="files" id="list-settle" aria-live="polite"></ul></div>
@@ -123,14 +123,14 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <ul class="files" id="list-declared" aria-live="polite"></ul></div>
 
 <div class="card slot" id="slot-rulepack"><h3 id="t-rulepack">Size-tier rule pack <span class="badge b-rev tag">Optional, advanced</span></h3>
-<p class="unlock">A JSON table you reviewed, with its source and dates. Unlocks the size-tier estimate (D9). Without it, tier changes are not checked. Nothing is built in because no table is verified.</p>
+<p class="unlock">A JSON table you reviewed, with its source and dates. Unlocks the size-tier estimate (D9). Without it, tier changes are not checked. Nothing is built in. This version uses only a table you supply.</p>
 <div class="drop" id="drop-rulepack"><input type="file" id="rulepack" accept=".json,application/json,text/plain" aria-labelledby="t-rulepack"></div>
 <ul class="files" id="list-rulepack" aria-live="polite"></ul></div>
 </div>
 <details class="card" id="limits"><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Limits for one check</summary><ul id="limits-list" class="small"></ul><p class="small mut" id="limits-note"></p></details>
 <details class="card" id="does-not" open><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">What this version does not do</summary>
 <ol class="small">
-<li>Referral fees are not checked for stores in the EU, Spain included. Amazon does not publish the EU fee categories we would need to match against, so we cannot work out referral fees there and do not try. Settlement fees, FBA fees and dimension and weight charges are checked.</li>
+<li>Referral fees are not checked for EU stores, Spain included. A settlement file does not say which category a product is in, and we have not seen an EU Fee Preview file to read it from. Settlement fees, FBA fees and dimension and weight charges are checked.</li>
 <li><span id="dn-limit"></span> Above that a file is refused, never silently cut down.</li>
 <li>A file saved as UTF-16 is measured twice in slightly different ways: once by its size on disk, once by its size after decoding. A file very close to the limit can be accepted on the page and then refused. If a file is refused for its encoding, nothing from it is used.</li>
 <li>Keyboard use and screen-reader labels have been checked by automated tests: every control is reachable in order, and every control and finding has a name. Nobody who uses a screen reader has tested the page yet, so it may still read awkwardly.</li>
@@ -141,7 +141,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 
 <section aria-labelledby="h-opt"><h2 id="h-opt">2. Checks you set yourself (optional)</h2>
 <div class="card"><details class="adv" id="adv"><summary id="h-opt-sum">Add a surcharge rate or a claim window</summary>
-<p class="small mut">These numbers are not built in because they are not verified. Enter them with where you found them. A check runs only when every box for it is filled.</p>
+<p class="small mut">These numbers are not built into this version. Enter them with where you found them. A check runs only when every box for it is filled.</p>
 <h4>Surcharge</h4>
 <div class="grid"><div><label for="s-pat">Surcharge line text (words in the line description)</label><input type="text" id="s-pat" maxlength="100"></div><div><label for="s-rate">Surcharge rate, %</label><input type="number" id="s-rate" step="0.01" min="0" max="100" inputmode="decimal"></div>
 <div><label for="s-start">Surcharge starts (date)</label><input type="date" id="s-start"></div><div><label for="s-src">Where this rate comes from (link or document name)</label><input type="text" id="s-src" maxlength="200"></div></div>

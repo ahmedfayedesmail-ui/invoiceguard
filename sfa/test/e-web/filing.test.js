@@ -34,16 +34,16 @@ for (const mode of ['with', 'without']) test(`filing summary (shape from D's con
     await page.click('#run'); await page.waitForSelector('#results-title', { timeout: 20000 }).catch(async (e) => { console.log('OUT', (await page.$eval('#out', (x) => x.textContent).catch(() => '?')).slice(0, 400)); throw e; });
     const out = await page.$eval('#out', (e) => e.textContent);
     if (mode === 'without') {
-      assert.equal(await page.$('#summary'), null, 'no filing block means no summary card at all'); assert.ok(!out.includes('Worth chasing') && !out.includes('Past your window'), 'and no filing figure is invented');
+      assert.equal(await page.$('#summary'), null, 'no filing block means no summary card at all'); assert.ok(!out.includes('Has a stated claim route') && !out.includes('Past your window'), 'and no filing figure is invented');
       return;
     }
     const nextId = await page.$eval('#results-title', (e) => e.nextElementSibling?.id); assert.equal(nextId, 'partial-note', 'a partial-run warning sits between the heading and the summary'); assert.equal(await page.$eval('#partial-note', (e) => e.nextElementSibling?.id), 'summary', 'the summary follows the warning directly');
     const sm = await page.$eval('#summary', (e) => e.textContent);
-    for (const w of ['Worth chasing', 'Held', 'No route found', 'Past your window']) assert.ok(sm.includes(w), w);
-    assert.ok(!/\bready\b/i.test(sm), 'the word ready is not in the summary: ' + sm);
+    for (const w of ['Has a stated claim route', 'Held', 'No route found', 'Past your window']) assert.ok(sm.includes(w), w);
+    assert.ok(sm.includes('you can ask Amazon about') && !/worth (chasing|pursuing)/i.test(sm)); assert.ok(!/\bready\b/i.test(sm), 'the word ready is not in the summary: ' + sm);
     assert.match(sm, /0\.00/, 'a genuine zero inside a present block prints as zero'); assert.match(sm, /12\.34/);
     const badges = await page.$$eval('[data-filing]', (e) => e.map((x) => x.getAttribute('data-filing') + ':' + x.textContent));
-    assert.ok(badges.some((b) => b === 'ready:Worth chasing') && badges.some((b) => b === 'past_window:Past your window'), badges.join('|'));
+    assert.ok(badges.some((b) => b === 'ready:Has a stated claim route') && badges.some((b) => b === 'past_window:Past your window'), badges.join('|'));
     assert.ok(!(await page.$('#claimlines')), 'the older ready/blocked lines are gone when the filing block is present');
   } finally { await browser.close(); server.close(); }
 });

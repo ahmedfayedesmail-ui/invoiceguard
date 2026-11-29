@@ -126,7 +126,7 @@ single('rulepack', 'rulepack', validateRulePack, 'packName', 'packInfo', 'rulePa
 for (const id of Object.keys(SLOTS)) { const d = $('#drop-' + id), inp = $('#' + id); d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over')); d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer?.files?.length) { try { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } catch { say('Your browser did not accept the dropped file. Use the Choose file button.'); } } }); }
 
 // ---- running (src/runtime: bytes go to a worker, progress is real, cancel is a terminate) ----
-const STAGE_TEXT = { read: 'Reading your files', decode: 'Decoding the text', parse: 'Reading every line', rules: 'Running the checks', gate: 'Applying the claim rules' };
+const STAGE_TEXT = { read: 'Reading your files', decode: 'Decoding the text', parse: 'Reading your file', rules: 'Running the checks', gate: 'Applying the claim rules' };
 const STAGE_ORDER = Object.keys(STAGE_TEXT);
 const runner = createRunner({ workerUrl: new URL('./worker/audit.worker.js', import.meta.url).href });
 function progressCard(onCancel) {
@@ -186,7 +186,7 @@ $('#run').addEventListener('click', run);
 
 // ---- results ----
 const download = (name, text, type = 'text/csv', label) => { const url = URL.createObjectURL(new Blob([text], { type })); blobUrls.push(url); return el('a', { href: url, download: name }, label ?? 'Download ' + name); };
-const tierBadge = (t) => el('span', { class: 'badge ' + { confirmed: 'b-ok', needs_review: 'b-dec', estimate: 'b-warn', listing: 'b-rev', held: 'b-bad' }[t] }, { confirmed: '✓ ', needs_review: '? ', estimate: '≈ ', listing: '• ', held: '⏸ ' }[t] + TIERS[t].label);
+const tierBadge = (t) => el('span', { class: 'badge ' + { confirmed: 'b-ok', needs_review: 'b-dec', estimate: 'b-warn', listing: 'b-rev', held: 'b-bad' }[t] }, { confirmed: '', needs_review: '? ', estimate: '≈ ', listing: '• ', held: '⏸ ' }[t] + TIERS[t].label);
 const amountEl = (f) => { const a = amountOf(f); if (!a) return el('div', { class: 'mut' }, 'No amount calculated'); const lab = { confirmed: '', needs_review: '', estimate: '', held: ' (not counted)', lines: ' (sum of listed lines, not a claim)' }[a.kind]; return el('div', {}, el('span', { class: 'money ' + a.kind }, moneyText(a.value, a.currency)), lab ? el('span', { class: 'small mut' }, lab) : null); };
 
 let BUNDLE = null, BOOK = null;
@@ -225,13 +225,13 @@ function show(report, settlements, meta = {}) {
   const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
         el('div', { class: 'tiles' }, tiles),
-    legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
+    legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Findings of this kind can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
     TOTALS && !filingActive(report) && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
     el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
   // biggest problems
   const top = order.filter((f) => ['confirmed', 'needs_review', 'estimate'].includes(tierOf(f))).slice(0, 3);
-  if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest problems first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
+  if (top.length) out.append(el('div', { class: 'card', id: 'top' }, el('h3', {}, 'Biggest fee changes and flagged lines first'), el('ul', { class: 'top3' }, top.map((f) => el('li', {}, tierBadge(tierOf(f)), el('span', { class: 't' }, clean(f.title, 200)), amountEl(f), el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Go to finding ' + num_.get(f), onclick: () => { const c = $('#f-' + num_.get(f)); c.scrollIntoView({ block: 'start' }); c.focus(); } }, 'Open'))))));
   out.append(coverageEl(report)); out.append(blindSpotsEl(report)); { const ing = ingestEl(report, rnames()); if (ing) out.append(ing); }
   // controls + list
   const list = el('div', { id: 'findings' }), count = el('p', { class: 'small mut', id: 'fcount', 'aria-live': 'polite' });
@@ -283,7 +283,7 @@ function findingCard(f, n, report, settlements) {
   const rows = el('div'); const det = el('details', {}, el('summary', {}, 'Show the rows, assumptions and downloads'), rows);
   det.addEventListener('toggle', () => { if (!det.open || rows.childNodes.length) return;
     rows.append(el('h4', {}, `Underlying rows (${f.refsTotal})`), rowsTable(f, settlements), f.assumptions?.length ? el('div', {}, el('h4', {}, 'Assumptions'), el('ul', { class: 'small' }, f.assumptions.map((a) => el('li', {}, clean(a, 300))))) : null,
-      f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). ${clean(f.deadline.basis, 300)}`) : null,
+      f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). This is the window you entered, and this tool does not know Amazon's real window. ${clean(f.deadline.basis, 300)}`) : null,
       ); });
   // downloads must exist without opening the details (stable names, same numbering as the zip)
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
@@ -295,7 +295,7 @@ function findingCard(f, n, report, settlements) {
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
     el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${confidenceText(f)}`),
     f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
-    f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}).`) : null,
+    f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). This is the window you entered, and this tool does not know Amazon's real window.`) : null,
     f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),

@@ -20,7 +20,7 @@ export const blockerSentence = (b) => BLOCKER_SENTENCE[b.code] ?? (clean(b.text,
 export function submitBadge(f) {
   const s = submitStateOf(f);
   if (s === 'blocked') return el('span', { class: 'badge b-bad' }, '⛔ Cannot be submitted yet');
-  if (s === 'ready') return el('span', { class: 'badge b-ok' }, '✓ Nothing blocks submitting');
+  if (s === 'ready') return el('span', { class: 'badge b-ok' }, 'Nothing blocks submitting. This is not an approval.');
   return el('span', { class: 'badge b-rev' }, '? Submit-readiness not stated');
 }
 export function blockerList(f) {
