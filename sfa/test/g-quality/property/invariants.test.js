@@ -90,3 +90,6 @@ test('PROP-11 money is exactly cents: every finding money figure has at most 2 d
     const sum = {}; for (const f of r.findings) if (f.claimable && f.money) sum[f.currency] = (sum[f.currency] ?? 0) + cents(f.money);
     for (const [c, v] of Object.entries(r.totalsByCurrency)) assert.equal(cents(v), sum[c], `${c} total is not the cent-sum of its parts`); });
 });
+test('B2 (fixed by A refList, verified independently by G at 7eca9c5 and by D) every finding cites rows that exist: when a finding spans several files, each ref carries the file the row is really in', () => {
+  for (const s of seeds) { const { input } = scenarioFor(s); const r = runAudit(input); const v = invariants(r, input, { open: true }).filter((x) => x.startsWith('I7')); assert.deepEqual(v, [], `[seed ${s}] ${v.slice(0, 3).join(' | ')}`); }
+});

@@ -10,9 +10,6 @@ const seeds = Array.from({ length: RUNS }, (_, i) => BASE_SEED + i);
 test('B1 no estimate enters a claimable total: D4 is labelled "estimate-based" and must not be claimable or summed', () => {
   for (const s of seeds) { const { input } = scenarioFor(s); const r = runAudit(input); const v = invariants(r, input, { open: true }).filter((x) => x.startsWith('I10')); assert.deepEqual(v, [], `[seed ${s}] ${v.slice(0, 3).join(' | ')}`); }
 });
-test('B2 every finding cites rows that exist: when a finding spans several files, each ref carries the file the row is really in', () => {
-  for (const s of seeds) { const { input } = scenarioFor(s); const r = runAudit(input); const v = invariants(r, input, { open: true }).filter((x) => x.startsWith('I7')); assert.deepEqual(v, [], `[seed ${s}] ${v.slice(0, 3).join(' | ')}`); }
-});
 test('B3 file order does not change findings: uploading the same settlements newest-first gives the same finding ids (D6 first day depends on file order today)', () => {
   let tested = 0;
   for (const s of seeds) { const { input } = scenarioFor(s); if (input.settlements.length < 2) continue; const a = runAudit(input), b = runAudit({ ...input, settlements: [...input.settlements].reverse() });
