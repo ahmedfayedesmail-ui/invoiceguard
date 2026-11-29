@@ -146,21 +146,31 @@ test('a claimable figure that its own rows do not support stops the bundle', () 
   void reproduceFinding;
 });
 
-// Characterization of a known engine defect (reported in docs/ws/d/REQUESTS.md): refList stamps
-// every row with one file index. Until the engine is fixed, a multi-file audit cannot be traced,
-// and the export refuses it instead of quoting the wrong lines.
-test('a multi-file audit whose refs all point at one file is refused, and the ledger shows why', () => {
+// Ref provenance on a multi-file audit (2.9). The engine's refList used to stamp one file index on
+// every row; the fix (feat/sfa-v2-a) cites each row's own file. This test holds either way and says
+// which engine it is looking at, so it never passes by being skipped.
+test('a multi-file audit is traced row by row once the engine cites each row own file', () => {
   const multi = fixture({ periodDays: 14 });
   const f = multi.report.findings.find((x) => x.rule === 'D5');
   assert.ok(f, 'the fixture has a D5 finding');
-  const files = [...new Set(f.refs.map((r) => r.file))];
-  assert.equal(files.length, 1, 'the engine stamps one file index for every row (known defect)');
   const ledger = multi.g.ledger.find((x) => x.kind === 'referral_step');
   const ledgerFiles = [...new Set(ledger.rows.map((r) => r.file))];
   assert.ok(ledgerFiles.length > 1, 'the fault really sits in more than one file');
+  const files = [...new Set(f.refs.map((r) => r.file))];
   const pre = preflight(multi.report, multi.book);
-  assert.equal(pre.ok, false);
-  assert.ok(pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'));
+  if (files.length === 1) {
+    // Engine without the fix: one file index for every row, so the money cannot be rebuilt and the
+    // export refuses rather than quoting the wrong lines.
+    assert.equal(pre.ok, false, 'an untraceable multi-file audit is refused');
+    assert.ok(pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'));
+  } else {
+    // Engine with the fix: every row is cited in the file it lives in, and the export builds.
+    assert.deepEqual(files.sort(), ledgerFiles.sort(), 'the refs span exactly the files the fault sits in');
+    const cited = new Set(f.refs.map((r) => `${r.file}:${r.line}`));
+    for (const row of ledger.rows) assert.ok(cited.has(`${row.file}:${row.line}`), `fault row ${row.file}:${row.line} is cited in its own file`);
+    assert.ok(!pre.issues.some((i) => i.code === 'REF_NOT_FOUND'), pre.issues.map((i) => i.text).join(' | '));
+    assert.ok(!pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'), pre.issues.map((i) => i.text).join(' | '));
+  }
 });
 
 // Ref.fileName (2.9): a ref that names its file is quoted from the file it names. When the name and
