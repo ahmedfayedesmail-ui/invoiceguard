@@ -27,7 +27,7 @@ test('no estimate, comparison or unchecked finding is ever claimable, and none o
     for (const f of r.findings) if (['D4', 'D5', 'D9', 'D3', 'D2', 'D7', 'D8'].includes(f.rule)) assert.equal(f.claimable, false, `${f.id} (${f.rule}) must not be claimable`);
     const sums = {}; for (const f of r.findings) if (f.claimState === 'claimable' && f.money) sums[f.currency] = (sums[f.currency] ?? 0) + toMinor(f.money, f.currency);
     for (const cur of new Set([...Object.keys(sums), ...Object.keys(r.totalsByCurrency)])) assert.equal(toMinor(r.totalsByCurrency[cur] ?? 0, cur), sums[cur] ?? 0, `total ${cur}`);
-    for (const [cur, v] of Object.entries(r.totals.byCurrency)) assert.equal(v.claimable.ready.minor + v.claimable.blocked.minor, toMinor(r.totalsByCurrency[cur] ?? 0, cur)); for (const c of [v.claimable.ready, v.claimable.blocked, v.needsReview, v.estimate]) { assert.ok(Number.isInteger(c.minor) && Number.isInteger(c.count)); assert.equal(toMinor(c.money, cur), c.minor); }
+    for (const [cur, v] of Object.entries(r.totals.byCurrency)) { assert.equal(v.claimable.ready.minor + v.claimable.blocked.minor, toMinor(r.totalsByCurrency[cur] ?? 0, cur)); for (const c of [v.claimable.ready, v.claimable.blocked, v.needsReview, v.estimate]) { assert.ok(Number.isInteger(c.minor) && Number.isInteger(c.count)); assert.equal(toMinor(c.money, cur), c.minor); } }
   }
 });
 test('rule modules never decide claimability: no rule file writes claimable, claimState or totals', () => {
