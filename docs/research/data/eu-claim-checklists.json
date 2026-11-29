@@ -55,7 +55,7 @@
    },
    "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND for ES. The UK list is shown only as UK and must be confirmed for ES.",
    "windowStatusNote": "CONFLICT",
-   "windowStatusReason": "Amazon's Spanish store says 60 days from the date the loss or damage was reported (post of 2024-10-10). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. We have not found a newer statement from this store. Check the current period in Seller Central before relying on 60 days."
+   "windowStatusReason": "Amazon's Spanish store says 60 days from the date the loss or damage was reported (post of 2024-10-10). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central before relying on 60 days. No newer Amazon statement for the Spanish store was found as of 2026-11-29."
   },
   {
    "claimType": "fba-customer-return-not-received",
@@ -85,7 +85,7 @@
    "route": "UK help hub FBA customer returns (https://sellercentral-europe.amazon.com/help/hub/reference/external/200379860?locale=en-GB, undated): returns are reimbursed proactively where Amazon is responsible; if not and you believe you are eligible, submit a removal order for the units and file a claim. Returns of FBA items do not appear in Manage returns; use the FBA Customer Returns report.",
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for ES. UK 2026-04-06 post: Transaction Item ID or FNSKU, and the Inventory Ledger.",
    "windowStatusNote": "CONSISTENT_AT_45_FOR_START; END (105 days vs 18 months) CONFLICT",
-   "windowStatusReason": "Amazon's Spanish store says 45 to 105 days after the refund or replacement (post of 2024-10-10). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. We have not found a newer statement from this store. Check the current period in Seller Central."
+   "windowStatusReason": "Amazon's Spanish store says 45 to 105 days after the refund or replacement (post of 2024-10-10). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central. No newer Amazon statement for the Spanish store was found as of 2026-11-29."
   },
   {
    "claimType": "us-removal-order-discrepancy (EU)",
@@ -196,7 +196,7 @@
    ],
    "note": "A seller thread of 2026-09-16 (not used as data) says a return marked delivered by the carrier is treated as delivered, so a claim for non-receipt is refused and the carrier is responsible. That is consistent with the staff exclusion for transit loss.",
    "windowStatusNote": "CONFLICT (60 days vs 7 days). Never one deadline.",
-   "windowStatusReason": "Two Amazon staff posts for the Spanish store disagree: 60 calendar days after the refund (2025-09-23) and 7 calendar days after the return is marked delivered or the refund notice (2026-07-14). We have not found which one is current."
+   "windowStatusReason": "Two Amazon staff posts for the Spanish store disagree: 60 calendar days after the refund (2025-09-23) and 7 calendar days after the return is marked delivered or the refund notice (2026-07-14). We have not found which one is current. No newer Amazon statement for the Spanish store was found as of 2026-11-29."
   },
   {
    "claimType": "referral-fee-overcharge",
@@ -236,7 +236,7 @@
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE.",
    "reportFields": "DE help page https://sellercentral.amazon.de/help/hub/reference/external/200732720?locale=en-DE (undated excerpt): the Reimbursements report has approval-date, reimbursement-id, case-id, amazon-order-id, reason. Reimbursements appear 4 to 5 days after approval. The engine can look for these fields in a seller upload.",
    "windowStatusNote": "SAME as ES and UK 2024-2025 posts; UK 2026-04-06 post gives 18 months (conflict, see ES entry)",
-   "windowStatusReason": "Amazon's German store says 60 days from the date the loss or damage was reported (post of 2025-01-15). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. We have not found a newer statement from the German store. Check the current period in Seller Central before relying on 60 days."
+   "windowStatusReason": "Amazon's German store says 60 days from the date the loss or damage was reported (post of 2025-01-15). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central before relying on 60 days. No newer Amazon statement for the German store was found as of 2026-11-29."
   },
   {
    "claimType": "fba-customer-return-not-received",
@@ -251,7 +251,7 @@
    ],
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
    "windowStatus": "conflict",
-   "windowStatusReason": "Amazon's German store says 45 to 105 days after the refund or replacement (post of 2025-01-15). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. We have not found a newer statement from the German store. Check the current period in Seller Central."
+   "windowStatusReason": "Amazon's German store says 45 to 105 days after the refund or replacement (post of 2025-01-15). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central. No newer Amazon statement for the German store was found as of 2026-11-29."
   },
   {
    "claimType": "us-removal-order-discrepancy (EU)",
@@ -335,7 +335,7 @@
    },
    "engineEffect": "From 2026-12-10 an APRL return lost in transit or refused is refunded to the customer by Amazon and the seller usually has no claim. The engine must not suggest a SAFE-T claim for those cases after that date (except Amazon-operated carrier loss).",
    "windowStatusNote": "DE says 60 days (same as ES 2025-09-23). ES post of 2026-07-14 says 7 days (CONFLICT, ES entry). DE 2026-11-25 post: for a damaged, materially different or fraudulent return a SAFE-T claim can be filed within 60 days.",
-   "windowStatusReason": "Amazon staff for the German store say 60 calendar days after the refund (post of 2025-09-25). A newer post for the Spanish store gives 7 days, and a change is noted for 2026-12-10. We have not found whether Germany changed the same way."
+   "windowStatusReason": "Amazon staff for the German store say 60 calendar days after the refund (post of 2025-09-25). A newer post for the Spanish store gives 7 days, and a change is noted for 2026-12-10. We have not found whether Germany changed the same way. No newer Amazon statement for the German store was found as of 2026-11-29."
   },
   {
    "claimType": "fba-fee-weight-dimensions",
@@ -374,7 +374,7 @@
    ],
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND (2023 post only, may be superseded; ES 2026-07-14 post says 7 days)",
    "windowStatus": "unassessed",
-   "windowStatusReason": "The only French window we found is 60 days in a 2023 post of unknown author. A newer Spanish post gives 7 days. We have not compared them for France and show no deadline."
+   "windowStatusReason": "The only French window we found is 60 days in a 2023 post of unknown author. A newer Spanish post gives 7 days. We have not compared them for France and show no deadline. No newer Amazon statement for the French store was found as of 2026-11-29."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -398,7 +398,7 @@
    "date": "2025-01-15",
    "note": "Title says updated claim timelines; the same news item as ES, DE, UK, but the Italian text was not read. Do not show an IT window until read.",
    "windowStatus": "conflict",
-   "windowStatusReason": "Amazon's Italian store says 60 days for lost or damaged items, 45 to 105 days for customer returns, 15 to 75 days for lost removals and 60 days for other removals (post of 2025-01-15, read 2026-11-29). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. We have not found a newer statement from the Italian store. Check the current periods in Seller Central.",
+   "windowStatusReason": "Amazon's Italian store says 60 days for lost or damaged items, 45 to 105 days for customer returns, 15 to 75 days for lost removals and 60 days for other removals (post of 2025-01-15, read 2026-11-29). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current periods in Seller Central. No newer Amazon statement for the Italian store was found as of 2026-11-29.",
    "window": [
     {
      "text": "60 giorni per articolo smarrito o danneggiato; 45-105 giorni per resi cliente; 15-75 giorni per rimozioni smarrite in transito; 60 giorni per altre rimozioni",
