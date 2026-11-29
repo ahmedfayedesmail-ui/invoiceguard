@@ -8,6 +8,10 @@
 //  - apply a candidate from another marketplace (it is shown, labelled, and never counted).
 // A window is Amazon policy as read from the cited post or page, never law.
 import { CLAIM_WINDOW_DATA } from '../../data/claim-windows-data.js';
+import { plainList } from '../shared.js';
+
+// S-29: marketplace values come from the seller's file; only plain tokens of at most 64 characters are printed, anything else becomes 'marketplace N'.
+export const marketList = (markets) => plainList(markets, 'marketplace').join(', ');
 
 const DAY = 86400000;
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
@@ -125,7 +129,7 @@ export function applyClaimWindows(c) {
     else if (!rows.length) {
       f.window = { status: 'marketplace_undetermined', state: 'noWindowKnown', text: 'This finding cites no settlement rows, so the date the fee was charged and the marketplace are not known from your files. No deadline is shown.', perMarketplace: [] };
     } else if (markets.length !== 1 || unknown) {
-      f.window = { status: 'marketplace_undetermined', state: 'noWindowKnown', text: markets.length > 1 ? `This finding cites rows from more than one marketplace (${markets.join(', ')}), and a window is looked up per marketplace. Split by marketplace to see each window.` : 'The marketplace of the cited rows could not be read, so no window can be looked up. No deadline is shown.', perMarketplace: [] };
+      f.window = { status: 'marketplace_undetermined', state: 'noWindowKnown', text: markets.length > 1 ? `This finding cites rows from more than one marketplace (${marketList(markets)}), and a window is looked up per marketplace. Split by marketplace to see each window.` : 'The marketplace of the cited rows could not be read, so no window can be looked up. No deadline is shown.', perMarketplace: [] };
     } else {
       const m = markets[0];
       // anchors: the oldest and newest cited fee row. The claim is open if the newest row is still inside; the oldest row's window may already be past.
