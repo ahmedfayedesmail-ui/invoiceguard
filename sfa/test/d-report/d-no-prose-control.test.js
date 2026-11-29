@@ -37,6 +37,9 @@ const SHAPE = [
   ["windows.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "shape check on an ISO date"],
 ];
 const DEBT = [
+  ["blindspots.js", "startsWith:marketplace ", "Tells whether our own tok() helper returned its positional fallback by reading the fallback's wording. Mine: return a boolean instead."],
+  ["state.js", "===:listing only", "Branches on the engine's confidence label 'listing only'. Needs a stable code or boolean from the engine (owner: A)."],
+  ["submission.js", "startsWith:The engine's", "Reads our own prefill sentence to set `prefilled`. Mine: carry a boolean instead."],
   ["blindspots.js", "/(\\d+) without an order or SKU/", "The engine's D7 title is read for a count. Needs a number field from the engine."],
   ["claim-checklist.js", "/^conflict/i", "R's window text decides a conflict. Replace with R's windowConflict boolean."],
   ["claim-checklist.js", "/second claim for the same fee charge|already been reimbursed|already reimbursed/i", "R's rejection wording picks the duplicate-claim warning. Replace with R's rejection tag."],
@@ -51,12 +54,26 @@ const DEBT = [
 const SKIP = new Set(['eu-data.js', 'claim-data.js']);
 const RE = /(\/(?![*\/])(?:\\.|\[(?:\\.|[^\]\n])*\]|[^\/\n\\\[])+\/[a-z]*)\s*\.(?:test|exec)\(|\.(?:match|matchAll|search)\(\s*(\/(?![*\/])(?:\\.|\[(?:\\.|[^\]\n])*\]|[^\/\n\\\[])+\/[a-z]*)/g;
 
+// Phrase literals: a string literal with a space in it, used with includes/startsWith/endsWith or compared with === / !==.
+const STR = `(?:'((?:\\\\.|[^'\\\\\\n])*)'|"((?:\\\\.|[^"\\\\\\n])*)")`;
+const CALL = new RegExp(`\\.(includes|startsWith|endsWith)\\(\\s*${STR}`, 'g');
+const CMP = new RegExp(`([!=]==?)\\s*${STR}|${STR}\\s*([!=]==?)`, 'g');
+function phrases() {
+  const out = [];
+  for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.js') && !SKIP.has(x)).sort()) {
+    fs.readFileSync(new URL(f, DIR), 'utf8').split('\n').forEach((l, i) => {
+      for (const m of l.matchAll(CALL)) { const t = m[2] ?? m[3]; if (t.includes(' ')) out.push({ file: f, line: i + 1, rx: `${m[1]}:${t}` }); }
+      for (const m of l.matchAll(CMP)) { const t = m[2] ?? m[3] ?? m[4] ?? m[5]; if (t != null && t.includes(' ')) out.push({ file: f, line: i + 1, rx: `${(m[1] ?? m[6]).startsWith('!') ? '!==' : '==='}:${t}` }); }
+    });
+  }
+  return out;
+}
 function found() {
   const out = [];
   for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.js') && !SKIP.has(x)).sort()) {
     fs.readFileSync(new URL(f, DIR), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(RE)) out.push({ file: f, line: i + 1, rx: m[1] ?? m[2] }); });
   }
-  return out;
+  return out.concat(phrases());
 }
 test('every regex over a value in src/report is listed with a reason; none reads seller-facing wording unless it is a named debt', () => {
   const known = new Set([...SHAPE, ...DEBT].map(([f, rx]) => `${f}|${rx}`));
