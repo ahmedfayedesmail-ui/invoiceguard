@@ -1,0 +1,72 @@
+From 0214966fec2627b3c58e75fb0e8ecb88fd0f5864 Mon Sep 17 00:00:00 2001
+From: F <f@x.invalid>
+Date: Sun, 29 Nov 2026 10:12:00 +0200
+Subject: [PATCH] redteam: describe ownership instead of instructing; pin
+ scenarios.mjs by sha256
+
+---
+ sfa/test/a-engine/redteam-pin.test.js   | 16 ++++++++++++++++
+ sfa/test/a-engine/redteam.test.js       |  2 +-
+ sfa/test/a-engine/redteam/README.md     |  2 +-
+ sfa/test/a-engine/redteam/scenarios.mjs |  2 +-
+ 4 files changed, 19 insertions(+), 3 deletions(-)
+ create mode 100644 sfa/test/a-engine/redteam-pin.test.js
+
+diff --git a/sfa/test/a-engine/redteam-pin.test.js b/sfa/test/a-engine/redteam-pin.test.js
+new file mode 100644
+index 0000000..feb5fbc
+--- /dev/null
++++ b/sfa/test/a-engine/redteam-pin.test.js
+@@ -0,0 +1,16 @@
++// The QA scenarios are pinned by content. Any change to scenarios.mjs fails this test until QA re-pins PINNED.
++// To re-pin after an approved QA change: run `sha256sum sfa/test/a-engine/redteam/scenarios.mjs` and put the digest below, in the same commit.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { createHash } from 'node:crypto';
++import { readFileSync } from 'node:fs';
++const PINNED = '1a251aadb18a2c8507eb48fcac57cec58325d01dc58c04fd5943b8b9b97807c3';
++test('the QA red-team scenarios file is unchanged from the pinned digest', () => {
++  const got = createHash('sha256').update(readFileSync(new URL('./redteam/scenarios.mjs', import.meta.url))).digest('hex');
++  assert.equal(got, PINNED, 'scenarios.mjs changed: this needs a QA request and a re-pin');
++});
++test('a one-byte edit is detected (self-test of the pin)', () => {
++  const buf = Buffer.from(readFileSync(new URL('./redteam/scenarios.mjs', import.meta.url)));
++  buf[buf.length - 1] ^= 1;
++  assert.notEqual(createHash('sha256').update(buf).digest('hex'), PINNED);
++});
+diff --git a/sfa/test/a-engine/redteam.test.js b/sfa/test/a-engine/redteam.test.js
+index 366abac..46ad3e1 100644
+--- a/sfa/test/a-engine/redteam.test.js
++++ b/sfa/test/a-engine/redteam.test.js
+@@ -1,4 +1,4 @@
+-// Red team acceptance scenarios: the controls and every scenario already fixed must pass. Grow FIXED as scenarios are closed; never edit the checks.
++// Red team acceptance scenarios. The controls and every scenario in FIXED must pass; a scenario id joins FIXED when its fix lands. scenarios.mjs is owned by QA and its content is pinned by redteam-pin.test.js.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { SCENARIOS } from './redteam/scenarios.mjs';
+diff --git a/sfa/test/a-engine/redteam/README.md b/sfa/test/a-engine/redteam/README.md
+index 84922fd..a327866 100644
+--- a/sfa/test/a-engine/redteam/README.md
++++ b/sfa/test/a-engine/redteam/README.md
+@@ -26,7 +26,7 @@ C0 and C1 must keep passing after every fix.
+ - F12a (12): one settlement split by rows across two files, same id, same true total on both summary rows. Expect ok=true, claimable money 2.50, no DUPLICATE_UPLOAD. Bug: DUPLICATE_UPLOAD "uploaded twice".
+ - F12b (12): same rows uploaded twice with settlement ids 1 and 2. Expect refused or flagged, or no D8 listings and money at most 2.50. Bug: 20 D8 listings.
+ - F13 (13): posted-date-time written T23:30:00-08:00 (07:30 UTC next day). Expect firstDay 2026-10-06, or the finding names its time-zone basis in assumptions. Bug: 2026-10-07 with no basis.
+-The checks are mine; where an owner believes the expected value is wrong, argue it with the source, do not edit the check silently.
++The checks belong to QA. An owner who thinks an expected value is wrong sends QA the argument with its source; QA changes the check and re-pins the hash in redteam-pin.test.js.
+ 
+ ## legacy-scripts.tar (the exploratory scripts behind findings 1 to 19)
+ Needs env: SFA_SRC=<clone>/sfa (engine) and, for tot.mjs, sub.mjs, sub2.mjs, SFA_REPORT_SRC=<report-branch clone>/sfa.
+diff --git a/sfa/test/a-engine/redteam/scenarios.mjs b/sfa/test/a-engine/redteam/scenarios.mjs
+index c46a5cb..e14c573 100644
+--- a/sfa/test/a-engine/redteam/scenarios.mjs
++++ b/sfa/test/a-engine/redteam/scenarios.mjs
+@@ -1,4 +1,4 @@
+-// Independent QA reviewer acceptance scenarios (SYNTHETIC), copied verbatim from the reviewer package. Checks are the reviewer's; do not edit them.
++// Independent QA acceptance scenarios (SYNTHETIC), copied from the QA package. Owned by QA; a change to this file goes through a QA request, and redteam-pin.test.js holds its sha256.
+ import {tsv,order,run,rep,commissionOrder} from './gen.mjs';
+ // Each scenario: id, finding (reviewer finding number), what, expected (text, exact numbers), build() -> {settlements:[...]}, check(report) -> {pass, got}
+ const D1=(r)=>(r.findings||[]).filter(f=>f.rule==='D1');
+-- 
+2.34.1
+

@@ -39,3 +39,7 @@ When a host that can set headers is chosen, send, as a response header on every 
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
 The methodology page is the same without script-src. Not done and not tested here: no deployment config is touched in this program.
 Also open: the "refuse every network connection" sentence is replaced by the tested wording (S5.1 and claims-and-supply-chain.test.js:14 to be updated by F when it lands, then verified in the browser).
+
+## S-27 (A / QA): red-team files instruct the reader; pin the scenarios by hash
+Patch: docs/ws/f/patches/S-27-redteam-pin.patch (git am, based on feat/sfa-v2-a a67b85c). It rewrites line 1 of redteam.test.js, line 1 of redteam/scenarios.mjs and one line of redteam/README.md as plain ownership statements, and adds test/a-engine/redteam-pin.test.js, which holds the sha256 of scenarios.mjs. Verified on that base: 16 pass, 0 fail, 1 todo.
+QA re-pin instruction: when QA legitimately changes scenarios.mjs, run `sha256sum sfa/test/a-engine/redteam/scenarios.mjs` and replace PINNED in redteam-pin.test.js in the same commit. Until then the test fails on purpose. Any other edit to the file fails the test, which is the control the old sentence only claimed.
