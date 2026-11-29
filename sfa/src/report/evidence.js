@@ -84,10 +84,10 @@ export function caseText(report, finding, book, opts = {}) {
   if (fil === 'ready') t.push('Filing state: a claim route is stated and nothing is held, so this is something you can ask Amazon about. The route found applies only if the cause is a measurement; see the route below.' + (finding.deadlineUnconfirmed ? ' ' + READY_NO_DEADLINE : ''));
   else if (fil === 'held') {
     const codes = filingBlockerCodes(finding);
-    t.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what is you can ask Amazon about.`);
+    t.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what you can ask Amazon about.`);
   } else if (fil === 'past_window') {
-    t.push(`Filing state: the window you entered has passed${finding.deadline?.date ? ` (it ended ${clean(finding.deadline.date, 20)})` : ''}, so this money cannot be claimed now on that window. This amount is not part of what is you can ask Amazon about.`);
-  } else if (fil === 'no_route_stated') t.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what is you can ask Amazon about.');
+    t.push(`Filing state: the window you entered has passed${finding.deadline?.date ? ` (it ended ${clean(finding.deadline.date, 20)})` : ''}, so this money cannot be claimed now on that window. This amount is not part of what you can ask Amazon about.`);
+  } else if (fil === 'no_route_stated') t.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what you can ask Amazon about.');
   if (reasons.length) t.push(`Reason codes: ${clean(reasonText(reasons), 600)}`);
   if (finding.sku) t.push(`SKU: ${skuText(finding.sku, rank)}`);
   if (finding.firstDay) t.push(`First posted: ${finding.firstDay}`);
