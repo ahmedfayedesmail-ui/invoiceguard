@@ -10,4 +10,5 @@ export default [
   { id: 742, m: ['W3 an expired expiresOn-only pack still prices early rows', 'src/engine/derive/pack.js', 'p.validFrom != null || p.validTo != null || validatePack(p, asOf0, mkts).ok', 'true'] },
   { id: 743, m: ['W3 fulfilment type needs exact spelling', 'src/engine/derive/pack.js', "t === '' || t.includes('fulfil')", "t === '' || t === 'fulfilment' || t.startsWith('fba fulfilment')"] },
   { id: 744, m: ['W3 unmatched fulfilment-like table is dropped without a note', 'src/engine/derive/pack.js', 'if (has) for (const q of packs)', 'if (false) for (const q of packs)'] },
+  { id: 745, m: ['W3 other-marketplace per-unit lines left out silently', 'src/engine/rules/d9-tier-crossing.js', 'if (other) unchecked.push', 'if (false) unchecked.push'] },
 ];

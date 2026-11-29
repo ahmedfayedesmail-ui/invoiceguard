@@ -88,3 +88,12 @@ test('W3-17 a fee type that looks like a fulfilment variant but is not matched i
   const q = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: [mkPack('std', 'fba-fulfilment-standard'), mkPack('sto', 'storage', 10)] });
   assert.ok(!q.health.notes.some((n) => /not read/.test(n)), 'storage is not a lookalike');
 });
+// ---- Review 13 ----
+test('W3-18 per-unit lines on another marketplace than the Fee Preview row are counted as not checked, never dropped silently', () => {
+  const half = g.files.map((t, fi) => { const L = t.split('\n'); const h = L[0].split('\t'); const [mi, si, ai] = ['marketplace-name', 'sku', 'amount-description'].map((k) => h.indexOf(k)); let n = 0; return L.map((l, i) => { const c = l.split('\t'); if (i > 0 && c[si] === 'SYN-SKU-002' && /perunit/i.test(String(c[ai]).replace(/[^a-z]/gi, '')) && n++ % 2 === 1) { c[mi] = 'Amazon.de (SYNTHETIC)'; return c.join('\t'); } return l; }).join('\n'); });
+  const r = runAudit({ settlements: half, feePreview: g.feePreview, declared: g.declared, rulePack: P('full', '2026-01-01', '2027-01-01') });
+  const f = r.findings.find((x) => x.rule === 'D9'); assert.ok(f && f.units < ctl.units);
+  const u = r.unchecked.filter((x) => x.rule === 'D9' && /different marketplace/.test(x.reason)); assert.equal(u.length, 1);
+  assert.match(u[0].reason, /^\d+ per-unit fee lines? /); assert.match(u[0].reason, /not in the estimate/);
+  assert.equal(runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: P('full', '2026-01-01', '2027-01-01') }).unchecked.filter((x) => /different marketplace/.test(x.reason)).length, 0, 'single-store run has no such entry');
+});
