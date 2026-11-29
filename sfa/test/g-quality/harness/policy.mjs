@@ -9,6 +9,8 @@
 //  P5 historical fixes (S1.., P1-1..) each still have a test whose title mentions them
 //  P6 a commit whose subject says fix/bug/regression (since the v1 base) must touch a file under test/
 //  P7 every mutation anchor is unique (the legacy runner checks this at run time; here it fails early)
+//  P8 a test body never returns early: a test that cannot run calls defer(reason) (harness/defer.mjs) and is reported as deferred. An early return falls
+//     through to a PASS that asserts nothing, which reports coverage the suite does not have - seven tests in test/f-safety/gate-invariants.test.js did it.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, relative } from 'node:path';
@@ -29,6 +31,14 @@ for (const f of files) { if (f.endsWith("enforcement.test.js")) continue; // pla
     if (/skip: process\.env\.SFA_SKIP_UI/.test(line)) notes.push(`${rel}:${i + 1} browser test has the SFA_SKIP_UI gate (the quality runner refuses to run with it set)`);
     // P2
     for (const pat of ['|| true', 'assert.ok(true', 'assert(true', 'assert.equal(1, 1)', 'assert.ok(1)']) if (line.includes(pat)) { if (isKnown(rel, pat)) notes.push(`KNOWN THEATRE ${rel}:${i + 1} (${pat})`); else bad.push(`P2 ${rel}:${i + 1} vacuous assertion "${pat}"`); }
+  }
+  // P8 the FIRST statement of a test body is never an early return. That is the shape that reports a pass it did not earn (`if (!HAVE) return;`,
+  // `if (WAIT) return;`). A return deeper in the body is usually inside a callback and is not this bug, so it is not flagged.
+  for (const part of src.split(/^(?:test|it)\(/m).slice(1)) {
+    const body = part.split(/^(?:test|it)\(/m)[0];
+    const stmts = body.replace(/^\s*(?:'[^']*'|"[^"]*"|`[^`]*`)\s*,/, '').replace(/^\s*\{[\s\S]*?\}\s*,/, '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//'))
+      .filter((l, i) => !(i === 0 && /^(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{?$/.test(l))); // the arrow-function line is not a statement
+    if (stmts.length && /^if\s*\(.*\)\s*return\b/.test(stmts[0])) bad.push(`P8 ${rel}: a test body starts with an early return ("${stmts[0].slice(0, 70)}") instead of calling defer(reason), so it can report a pass that asserts nothing`);
   }
   // P3 in the quality layers
   if (rel.startsWith('test/g-quality/') && /\.test\.js$/.test(rel)) {

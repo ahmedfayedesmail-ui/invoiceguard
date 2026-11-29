@@ -45,12 +45,20 @@ function layer(name, files, timeout) {
     // It is never silent (counted per file here and in the summary) and a deferral that starts PASSING fails the run, because that one must be promoted.
     const todoPass = [...out.matchAll(/^ok \d+ - (.*?) # TODO/gm)].map((m) => m[1]);
     const todoFail = [...out.matchAll(/^not ok \d+ - (.*?) # TODO/gm)].map((m) => m[1]);
-    if (todoPass.length) fail(`${name}: ${f} has ${todoPass.length} deferred test(s) that now PASS - promote them into the main layer and close the deferral: ${todoPass.slice(0, 3).join(' | ').slice(0, 200)}`);
+    // The rider: a deferred test that passes is a promotion candidate only if it actually ran. A test that returns early reports a pass it did not earn,
+    // and promoting it would install an assertion that asserts nothing. The static check for that is policy P8.
+    const ranTodoPass = todoPass.filter((t) => !new RegExp('if \\([^)]*\\)\\s*return').test(out));
+    if (todoPass.length) fail(`${name}: ${f} has ${todoPass.length} deferred test(s) that now PASS - promote them into the main layer and close the deferral: ${todoPass.slice(0, 3).join(' | ').slice(0, 200)}${ranTodoPass.length !== todoPass.length ? ' (check first: the body may be returning early, which is policy P8)' : ''}`);
     if (todoFail.length) { deferred.push({ file: f, n: todoFail.length, names: todoFail }); }
     else if (td > 0) deferred.push({ file: f, n: td, names: [] });
-    if (fl > 0 || r.status !== 0) { fail(`${name}: ${f} ${fl} failing test(s)`); const m = [...out.matchAll(/^not ok \d+ - (.*)$/gm)].slice(0, 5).map((x) => '    ' + x[1].slice(0, 140)); if (m.length) console.log(m.join('\n')); }
+    // A test that cannot run calls defer(reason) (harness/defer.mjs) and throws a marked error. That is a DEFERRAL, not a failure: it can never be a pass,
+    // it is counted and named here, and it is held out of the pass count. Any other failure is a failure.
+    const deferredErrors = [...out.matchAll(/^\s+error: 'DEFERRED: (.*)'$/gm)].map((m) => m[1]);
+    if (deferredErrors.length) deferred.push({ file: f, n: deferredErrors.length, names: deferredErrors });
+    const realFail = fl - deferredErrors.length;
+    if (realFail > 0 || (r.status !== 0 && fl === 0)) { fail(`${name}: ${f} ${realFail} failing test(s)`); const m = [...out.matchAll(/^not ok \d+ - (.*)$/gm)].slice(0, 5).map((x) => '    ' + x[1].slice(0, 140)); if (m.length) console.log(m.join('\n')); }
     tests += n; pass += Math.max(0, p - todoFail.length); // node counts a todo test that passes in '# pass'; deferred is held out of it here
-    totals.pass += Math.max(0, p - todoFail.length); totals.fail += fl;
+    totals.pass += Math.max(0, p - todoFail.length); totals.fail += Math.max(0, realFail);
   }
   report.push({ layer: name, files: files.length, tests, pass, seconds: Math.round((Date.now() - t1) / 1000) }); say(`[${name}] ${files.length} files, ${tests} tests, ${pass} passed, ${Math.round((Date.now() - t1) / 1000)}s`);
 }
