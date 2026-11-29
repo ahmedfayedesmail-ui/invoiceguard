@@ -1,0 +1,4 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+92000000001	25.10.2024 00:00:00 UTC	08.11.2024 00:00:00 UTC	11.11.2024 00:00:00 UTC	1.120,05	EUR																		
+92000000001					EUR	Order	028-0000001-0000001				Amazon.de	ItemPrice	Principal	1.250,00	AFN	25.10.2024	25.10.2024 14:28:39 UTC	80000000000001			DE-SKU-1	1	
+92000000001					EUR	Order	028-0000001-0000001				Amazon.de	ItemFees	Commission	-129,95	AFN	25.10.2024	25.10.2024 14:28:39 UTC	80000000000001			DE-SKU-1	1	

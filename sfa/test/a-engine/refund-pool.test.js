@@ -82,3 +82,10 @@ test('a positive FBA fee line with NO order-id cannot be linked: the finding kee
   assert.equal(f.unlinkedReversals.count, 1); assert.equal(f.unlinkedReversals.amount, 0.5);
   const clean = d1(runAudit({ settlements: [tsv(L)] }))[0]; assert.equal(clean.claimState, 'claimable'); assert.equal(clean.unlinkedReversals, undefined);
 });
+test('O-1: a reversal larger than the line excess: the sentence states the amount actually deducted, not the reversal total', () => {
+  const L = run(fees, 'RP5', 0, 1); const cr = order(10, 11, 'RP5', -3.5, 1).filter((x) => x['amount-description'] === 'FBAPerUnitFulfillmentFee').map((x) => ({ ...x, 'transaction-type': 'Refund' })); // +3.50 credit on a line whose excess is 0.50
+  const f = d1(runAudit({ settlements: [tsv([...L, ...cr])] }))[0];
+  assert.equal(f.reversalAmount, 3.5); assert.equal(f.reversalNetted, 0.5); assert.equal(f.money, 3.5); assert.equal(f.grossMoney, 4);
+  assert.ok(/was deducted from the excess \(before deduction: 4\.00 EUR\)/.test(f.formula) && /0\.50 EUR was deducted/.test(f.formula), f.formula);
+  assert.ok(/3\.50 EUR/.test(f.formula) && !/3\.50 EUR was deducted/.test(f.formula), f.formula);
+});

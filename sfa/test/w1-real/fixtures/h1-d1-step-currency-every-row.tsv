@@ -1,0 +1,18 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+97100000001	2026-07-01 08:00:00 UTC	2026-07-31 08:00:00 UTC	2026-08-02 08:00:00 UTC	51.52	USD																		
+97100000001					USD	Order	111-7100000-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-03	2026-07-03 12:00:00 UTC	7100000			STEP-SKU	1	
+97100000001					USD	Order	111-7100000-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.22	AFN	2026-07-03	2026-07-03 12:00:00 UTC	7100000			STEP-SKU	1	
+97100000001					USD	Order	111-7100001-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-06	2026-07-06 12:00:00 UTC	7100001			STEP-SKU	1	
+97100000001					USD	Order	111-7100001-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.22	AFN	2026-07-06	2026-07-06 12:00:00 UTC	7100001			STEP-SKU	1	
+97100000001					USD	Order	111-7100002-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-09	2026-07-09 12:00:00 UTC	7100002			STEP-SKU	1	
+97100000001					USD	Order	111-7100002-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.22	AFN	2026-07-09	2026-07-09 12:00:00 UTC	7100002			STEP-SKU	1	
+97100000001					USD	Order	111-7100003-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-12	2026-07-12 12:00:00 UTC	7100003			STEP-SKU	1	
+97100000001					USD	Order	111-7100003-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.22	AFN	2026-07-12	2026-07-12 12:00:00 UTC	7100003			STEP-SKU	1	
+97100000001					USD	Order	111-7100004-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-15	2026-07-15 12:00:00 UTC	7100004			STEP-SKU	1	
+97100000001					USD	Order	111-7100004-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.90	AFN	2026-07-15	2026-07-15 12:00:00 UTC	7100004			STEP-SKU	1	
+97100000001					USD	Order	111-7100005-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-18	2026-07-18 12:00:00 UTC	7100005			STEP-SKU	1	
+97100000001					USD	Order	111-7100005-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.90	AFN	2026-07-18	2026-07-18 12:00:00 UTC	7100005			STEP-SKU	1	
+97100000001					USD	Order	111-7100006-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-21	2026-07-21 12:00:00 UTC	7100006			STEP-SKU	1	
+97100000001					USD	Order	111-7100006-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.90	AFN	2026-07-21	2026-07-21 12:00:00 UTC	7100006			STEP-SKU	1	
+97100000001					USD	Order	111-7100007-0000001				Amazon.com	ItemPrice	Principal	10.00	AFN	2026-07-24	2026-07-24 12:00:00 UTC	7100007			STEP-SKU	1	
+97100000001					USD	Order	111-7100007-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.90	AFN	2026-07-24	2026-07-24 12:00:00 UTC	7100007			STEP-SKU	1	
