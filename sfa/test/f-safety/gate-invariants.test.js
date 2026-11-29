@@ -68,7 +68,18 @@ const fullInput = (files) => ({ settlements: files, feePreview: gg.feePreview, d
 const ghdr = gg.files[0].split('\n')[0].split('\t'); const gT = ghdr.indexOf('total-amount');
 const gmut = (fn) => gg.files.map((t, fi) => (fi !== 0 ? t : t.split('\n').map((l, i) => { if (i === 0 || !l) return l; const c = l.split('\t'); fn(c, i); return c.join('\t'); }).join('\n')));
 const FULL = { 'all rules': gg.files, 'file does not add up': gmut((c) => { if (c[gT]) c[gT] = String(Number(c[gT]) + 5); }), 'no summary total': gmut((c) => { c[gT] = ''; }) };
-const CLOSED = new Set(['ESTIMATE_ONLY', 'HELD_REFERRAL_CATEGORY', 'HELD_LOW_BASELINE', 'LISTING_ONLY', 'NEEDS_REVIEW', 'ZERO_AMOUNT', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE']);
+// The closed set of reason codes comes from the gate itself, never from a list written here (a list here drifted: HELD_CONFIDENCE_UNSPECIFIED, HELD_PACK_DERIVED and others were missing).
+// Preferred source: an exported constant (GATE_REASON_CODES) in src/gate/apply.js, owned by A. Until it exists, G5a is red and the set is every code literal found in the gate's source, which cannot drift from what the gate can emit.
+const GATE_SRC = existsSync(ROOT + 'src/gate/apply.js') ? readFileSync(ROOT + 'src/gate/apply.js', 'utf8') : '';
+const gateMod = existsSync(ROOT + 'src/gate/apply.js') ? await import('../../src/gate/apply.js') : {};
+const fromExport = gateMod.GATE_REASON_CODES ? new Set(Array.isArray(gateMod.GATE_REASON_CODES) ? gateMod.GATE_REASON_CODES : Object.values(gateMod.GATE_REASON_CODES)) : null;
+const fromSource = new Set([...GATE_SRC.matchAll(/(?:code:\s*|\[\s*)'([A-Z][A-Z_]{3,})'/g)].map((m) => m[1]));
+const CLOSED = fromExport ?? fromSource;
+test('G5a the gate exports its reason codes as a constant, and every code literal in the gate source is in it (the closed set cannot drift from what the gate can emit)', { todo: WAIT4 }, () => {
+  assert.ok(fromExport, 'src/gate/apply.js exports no GATE_REASON_CODES: request to A in docs/ws/f/REQUESTS.md S-28');
+  assert.ok(fromSource.size > 5, 'the source scan found almost no codes: the scan is broken');
+  assert.deepEqual([...fromSource].filter((c) => !fromExport.has(c)), [], 'codes in the gate source that the constant does not carry');
+});
 test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', { todo: WAIT4 }, () => {
   const report = runAudit(fullInput(gg.files)); // no early return: a deferral that returns early reports a PASS it did not earn
   let seen = 0;
