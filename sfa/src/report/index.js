@@ -9,7 +9,7 @@ export { deriveTotals, resolveTotals, totalsForExport } from './totals.js';
 export { reproduceFinding } from './reproduce.js';
 export { preflight, ExportIntegrityError } from './integrity.js';
 export { nextStep } from './next-step.js';
-export { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, CLAIM_IDS, RULE_TO_CHECKLIST, windowConflicts } from './claim-checklist.js';
+export { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, CLAIM_IDS, RULE_TO_CHECKLIST, windowConflicts, statedWindow, duplicateClaimWarning, STATED_WINDOWS } from './claim-checklist.js';
 export { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
 export { findingsCsv } from './findings-csv.js';
 export { nextStepsCsv } from './next-steps-csv.js';

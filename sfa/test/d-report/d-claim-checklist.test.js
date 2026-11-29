@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  nextStep, reasonCodesOf, caseText, claimChecklist, missingClaimIds, attachFor, windowConflict, CLAIM_IDS, RULE_TO_CHECKLIST,
+  nextStep, reasonCodesOf, caseText, reportMarkdown, resolveTotals, claimChecklist, missingClaimIds, attachFor, windowConflict, statedWindow, CLAIM_IDS, RULE_TO_CHECKLIST,
 } from '../../src/report/index.js';
 
 const finding = (over = {}) => ({
@@ -97,4 +97,84 @@ test('every case carries the not-already-reimbursed pre-check', () => {
     const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: nextStep(f, { rank: 1 }) });
     assert.ok(/Reimbursements/.test(text), `no pre-check in the ${rule} case`);
   }
+});
+
+test('the researched window is a stated basis with the days left, never a deadline we invented', () => {
+  const f = finding({ rule: 'D1', firstDay: '2026-08-01' });
+  const w = statedWindow(f, { asOf: '2026-10-20' });
+  assert.equal(w.id, 'us-fba-fee-weight-dimensions');
+  assert.ok(/90 days/.test(w.text));
+  assert.equal(w.chargeDate, '2026-08-01');
+  assert.equal(w.ageDays, 80);
+  assert.equal(w.daysLeft, 10);
+  assert.equal(w.latestDate, '2026-10-30');
+  assert.equal(w.passed, false);
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
+  assert.ok(/Amazon's stated window: 90 days/.test(text), 'the window is quoted with its source');
+  assert.ok(/10 day\(s\) remain/.test(text), 'the days left are stated');
+  assert.ok(/Calculated from Amazon's stated window, not a deadline Amazon confirmed/.test(text), 'and labelled as calculated');
+  assert.ok(/Confirm in Seller Central before relying on this date/.test(text), 'and the seller is told to confirm it');
+});
+
+test('without a reference date the case states the window and the charge date, and computes no deadline', () => {
+  const f = finding({ rule: 'D1', firstDay: '2026-08-01' });
+  const w = statedWindow(f, {});
+  assert.equal(w.daysLeft, null);
+  assert.equal(w.asOf, null);
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1 });
+  assert.ok(/Days remaining need a reference date/.test(text));
+  assert.ok(!/day\(s\) remain/.test(text));
+});
+
+test('a conflicted window type never becomes a stated basis', () => {
+  for (const id of ['us-safet-seller-fulfilled', 'us-fba-warehouse-lost-damaged', 'us-removal-order-discrepancy']) {
+    const f = finding({ rule: 'D1', checklistId: id, firstDay: '2026-08-01' });
+    assert.equal(statedWindow(f, { asOf: '2026-10-20' }), null, `${id} must not produce a deadline`);
+    const next = nextStep(f, { rank: 1, asOf: '2026-10-20' });
+    assert.ok(next.conflict, `${id} shows the conflict instead`);
+    assert.equal(next.statedWindow, null);
+  }
+});
+
+test('a duplicate-charge case carries the researched rejection reason verbatim', () => {
+  const f = finding({ rule: 'D8' });
+  const next = nextStep(f, { rank: 1 });
+  assert.ok(/second claim for the same fee charge/i.test(next.duplicateWarning ?? ''), 'the reason is carried verbatim');
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
+  assert.ok(/Amazon states a claim like this is declined: .*second claim for the same fee charge/i.test(text));
+});
+
+test('S-11: a crafted SKU or title cannot carry a link, an address or a URL into the case', () => {
+  const evil = 'SYN[click](https://x.invalid/a) mail@x.invalid https://y.invalid';
+  const f = finding({ sku: evil, title: `Fee step on ${evil}` });
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 3 });
+  assert.ok(!/x\.invalid|y\.invalid/.test(text), 'no link from the file survives');
+  assert.ok(!/mail@x\.invalid/.test(text), 'no e-mail address survives');
+  assert.ok(!/\]\(/.test(text), 'no markdown link survives');
+  const skuLine = text.split('\n').find((l) => l.startsWith('SKU: '));
+  assert.ok(/^SKU: ([A-Za-z0-9][A-Za-z0-9._:-]*|\[SKU with unusual characters, see evidence-3\.csv\])$/.test(skuLine), 'the SKU line is either a plain SKU or a pointer to the rows: ' + skuLine);
+  const odd = finding({ sku: 'SKU<script>alert(1)</script>' });
+  const oddText = caseText({ ok: true, findings: [odd] }, odd, null, { rank: 4 });
+  assert.ok(oddText.includes('[SKU with unusual characters, see evidence-4.csv]'), 'a SKU that stays odd becomes a pointer to the rows');
+  const paste = nextStep(f, { rank: 3 }).paste;
+  assert.ok(!/x\.invalid|y\.invalid/.test(paste) && !/mail@x\.invalid/.test(paste) && !/\]\(/.test(paste), 'the paste text is clean too');
+  const md = reportMarkdown({ ok: true, findings: [f], health: {} }, { totals: resolveTotals({ findings: [f] }) });
+  assert.ok(!/x\.invalid|y\.invalid/.test(md) && !/mail@x\.invalid/.test(md), 'report.md carries no live link from a file field');
+});
+
+test('a case never names the seller own file; the real name stays in the manifest and the evidence CSV', () => {
+  const f = finding({ rule: 'D1' });
+  const next = nextStep(f, { rank: 1, fileNames: ['acme-llc-q3-settlement.txt'] });
+  assert.ok(next.attach.some((a) => /your uploaded file 1 \(its real name is in MANIFEST\.txt\)/.test(a)), 'the case refers to the file neutrally');
+  assert.ok(!next.attach.some((a) => a.includes('acme-llc-q3')), 'the seller file name is not in the case');
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
+  assert.ok(!text.includes('acme-llc-q3'));
+});
+
+test('a held case never reads as claimable: every hold says the case cannot be submitted yet', () => {
+  const f = finding({ rule: 'D1', firstDay: '2026-08-01' });
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
+  const holds = text.split('\n').filter((l) => l.includes('HELD_CLAIM_'));
+  assert.ok(holds.length >= 2, 'the case carries its holds');
+  for (const h of holds) assert.ok(/cannot be submitted|cannot be dated/.test(h), 'a hold must say the case is not submittable: ' + h.slice(0, 120));
 });

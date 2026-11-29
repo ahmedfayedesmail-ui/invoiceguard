@@ -1,7 +1,7 @@
 // report.md: the human-readable version of the same numbers, in the same order, with the claim
 // state on every finding and the next step next to it. Deterministic: it prints generatedAt when
 // the caller passes one, and never reads the clock itself.
-import { mdText } from './text.js';
+import { mdText, dataText, skuText } from './text.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
@@ -61,8 +61,8 @@ export function reportMarkdown(report, opts = {}) {
       const state = claimStateOf(f);
       const reasons = reasonCodesOf(f);
       const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
-      L.push(`### ${rank}. ${mdText(f.title, 300)}`, '');
-      L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(f.sku, 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
+      L.push(`### ${rank}. ${mdText(dataText(f.title, 300), 300)}`, '');
+      L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
       if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})`.trim());

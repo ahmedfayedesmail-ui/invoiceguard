@@ -3,7 +3,8 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf } from './state.js';
-import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict } from './claim-checklist.js';
+import { dataText, skuText } from './text.js';
+import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -67,7 +68,9 @@ export function nextStep(finding, ctx = {}) {
   const reasons = reasonCodesOf(finding);
   const map = ACTIONS[finding.rule] ?? null;
   const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
-  for (const name of ctx.fileNames ?? []) if (!attach.some((a) => a.includes(name))) attach.push(name);
+  // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
+  // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
+  (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (its real name is in MANIFEST.txt)`));
   if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
@@ -95,7 +98,7 @@ export function nextStep(finding, ctx = {}) {
   // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
   // where to get it, rather than hand over a case that cannot be submitted.
   const missingIds = missingClaimIds(finding);
-  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: the form needs the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
+  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
   const checklist = claimChecklist(finding, { claimType: map?.claimType, checklists: ctx.checklists });
   if (!checklist.loaded) blockers.push('HELD_CLAIM_CHECKLIST_MISSING: the researched claim checklist was not loaded, so no requirement from the claim form is stated for this case.');
   const conflict = windowConflict(finding);
@@ -106,7 +109,7 @@ export function nextStep(finding, ctx = {}) {
   const figure = state === 'claimable' ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
 
   const paste = [
-    `About ${finding.sku ? `SKU ${finding.sku}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${finding.title}.`,
+    `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${dataText(finding.title, 200)}.`,
     figure,
     map ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
     map ? `Attached: ${map.needs}.` : '',
@@ -128,6 +131,8 @@ export function nextStep(finding, ctx = {}) {
     missingIds,
     conflict,
     attachBySeller: attachFor(finding),
+    statedWindow: statedWindow(finding, { checklist, asOf: ctx.asOf }),
+    duplicateWarning: duplicateClaimWarning(checklist),
     reimbursedCheck: reimbursedCheck(),
     basis: [`rule ${finding.rule ?? 'unknown'}`, `claim state ${state}`, finding.deadline?.basis ? 'claim window entered by the seller' : 'no claim window in the data'],
   };

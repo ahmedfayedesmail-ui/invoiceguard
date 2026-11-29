@@ -43,9 +43,9 @@ export function reasonCodesOf(finding) {
   const state = claimStateOf(f);
   if (state === 'claimable' || state === 'needs_review') {
     const missing = missingClaimIds(f);
-    if (missing.length) out.push({ code: 'HELD_CLAIM_ID_MISSING', text: `The claim form needs the ${missing.map((m) => m.label).join(', ')}, which a settlement file does not contain. The case says where to get each one.` });
-    if (attachFor(f).length) out.push({ code: 'HELD_CLAIM_ATTACH', text: 'This case needs something you must supply yourself, listed under what to attach. The bundle is your own data; it does not show that Amazon made a mistake.' });
-    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'Two claim windows disagree for this case. Both are shown with their sources; this tool does not choose between them.' });
+    if (missing.length) out.push({ code: 'HELD_CLAIM_ID_MISSING', text: `This case cannot be submitted until you have the ${missing.map((m) => m.label).join(', ')}, which a settlement file does not contain. The case says where to get each one.` });
+    if (attachFor(f).length) out.push({ code: 'HELD_CLAIM_ATTACH', text: 'This case cannot be submitted until you attach something you must supply yourself, listed under what to attach. The bundle is your own data; it does not show that Amazon made a mistake.' });
+    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' });
   }
   return out;
 }

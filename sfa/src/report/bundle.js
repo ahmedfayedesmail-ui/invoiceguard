@@ -65,7 +65,7 @@ export async function buildBundle(report, ctx = {}) {
     const rank = i + 1;
     const state = claimStateOf(f);
     const refs = refsOf(f, book);
-    const next = nextStep(f, { rank, state, fileNames });
+    const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf });
     push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${f.sku}` : ''}), quoted cell for cell.`);
     push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
   });

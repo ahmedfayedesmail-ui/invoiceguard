@@ -65,3 +65,32 @@ export function mdText(s, max = 400) {
     .replace(/>/g, '&gt;')
     .replace(MD_SPECIAL, mdEscape);
 }
+
+const URL_LIKE = /\b(?:https?:\/\/|www\.)\S+/gi;
+const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
+const MD_LINK = /!?\[[^\]]*\]\([^)]*\)/g;
+
+/**
+ * Text that came from a seller's file and is about to be read by a person or pasted into a form.
+ * Same cleaning as clean(), plus the things a crafted field uses to reach further than a form field:
+ * markdown link and image syntax, bare URLs and e-mail addresses are removed, and the result is
+ * capped. This is the one place that decides it; every case, paste text and report line uses it.
+ */
+export function dataText(s, max = 60) {
+  let t = clean(s, 600)
+    .replace(MD_LINK, ' ')
+    .replace(URL_LIKE, ' ')
+    .replace(EMAIL_LIKE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!t) return '';
+  return t.length > max ? t.slice(0, Math.max(1, max - 1)).trimEnd() + '\u2026' : t;
+}
+
+/** A SKU as it may appear in a case: short, and a placeholder when the value is not a plain SKU. */
+export function skuText(s, rank) {
+  const t = dataText(s, 60);
+  if (!t) return '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(t)) return `[SKU with unusual characters, see evidence-${rank}.csv]`;
+  return t;
+}

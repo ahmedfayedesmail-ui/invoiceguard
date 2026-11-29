@@ -8,7 +8,7 @@
 // override it with opts.checklists. When no checklist matches, the case says so instead of inventing a
 // requirement.
 import { clean } from './text.js';
-import { CLAIM_CHECKLISTS } from './claim-data.js';
+import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
 
 /** Which researched checklist governs each engine rule. A rule the research does not cover maps to null. */
 export const RULE_TO_CHECKLIST = {
@@ -136,4 +136,61 @@ export function windowConflict(finding, opts = {}) {
     text: 'The sources disagree about the window for this claim type. Every statement is shown with its source; this tool does not choose between them and does not turn any of them into a deadline.',
     options,
   };
+}
+
+/**
+ * Amazon's stated window, for the claim types where the research found one unambiguous value. The
+ * three types whose sources conflict are deliberately absent: for those the case shows the conflict
+ * and never a date. The window is a STATED BASIS, not a deadline this tool can promise.
+ */
+export const STATED_WINDOWS = {
+  'us-fba-fee-weight-dimensions': { text: '90 days from the date the fee was charged', days: 90 },
+  'us-fba-customer-return-not-received': { text: 'no sooner than 60 days and no later than 18 months after the customer refund or replacement', minDays: 60, days: 548 },
+  'us-inbound-shipment-discrepancy': { text: 'after the shipment is closed and within 9 months', days: 274 },
+};
+
+const DAY_MS = 86400000;
+const dayNum = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? Date.parse(String(v) + 'T00:00:00Z') : NaN);
+const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * The stated window for a case, with the charge age and the days left when a reference date is given
+ * (`asOf`). Nothing here reads the clock: without `asOf` the case states the window and the charge
+ * date and says that the days remaining need a reference date.
+ */
+export function statedWindow(finding, opts = {}) {
+  const f = finding ?? {};
+  const checklist = opts.checklist ?? claimChecklist(f, opts);
+  if (!checklist.loaded || checklist.windowConflict) return null;
+  const w = STATED_WINDOWS[checklist.id];
+  if (!w) return null;
+  const out = {
+    id: checklist.id,
+    text: w.text,
+    days: w.days ?? null,
+    minDays: w.minDays ?? null,
+    source: (checklist.sources ?? [])[0] ?? '',
+    accessedOn: opts.accessedOn ?? CLAIM_CHECKLISTS_ACCESSED_ON,
+    chargeDate: f.firstDay ?? null,
+    asOf: null, ageDays: null, daysLeft: null, earliestDate: null, latestDate: null, passed: null,
+  };
+  const asOf = dayNum(opts.asOf ?? f.deadline?.asOf);
+  const charge = dayNum(out.chargeDate);
+  if (Number.isFinite(asOf) && Number.isFinite(charge)) {
+    out.asOf = iso(asOf);
+    out.ageDays = Math.floor((asOf - charge) / DAY_MS);
+    if (w.days) {
+      out.daysLeft = Math.floor(w.days - out.ageDays);
+      out.passed = out.daysLeft < 0;
+      out.latestDate = iso(charge + w.days * DAY_MS);
+    }
+    if (w.minDays) out.earliestDate = iso(charge + w.minDays * DAY_MS);
+  }
+  return out;
+}
+
+/** The researched rejection reason a duplicate-charge case is about to run into, verbatim. */
+export function duplicateClaimWarning(checklist) {
+  if (!checklist?.loaded) return null;
+  return (checklist.rejections ?? []).find((r) => /second claim for the same fee charge|already been reimbursed|already reimbursed/i.test(r)) ?? null;
 }
