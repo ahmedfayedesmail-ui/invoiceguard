@@ -1,132 +1,133 @@
 {
-  "schemaVersion": 2,
-  "reviewedOn": "2026-11-29",
-  "publishedOn": "2026-10-14 (PDF creation date 2026-10-15; card title: effective as of 2 November 2026)",
-  "accessedOn": "2026-11-29",
-  "sourceUrls": [
-    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
-  ],
-  "confidence": "high",
-  "units": {
-    "dim": "cm",
-    "weight": "kg"
-  },
-  "id": "it/fba-fulfilment-low-price",
-  "label": "Amazon.it: Low-Price FBA fulfilment fee",
-  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
-  "expiresOn": "2027-01-14",
-  "validFrom": "2026-11-02",
-  "validTo": "2027-01-14",
-  "currency": "EUR",
-  "marketplacePattern": "amazon\\.it",
-  "feeType": "fba-fulfilment-low-price",
-  "tiers": [
+ "schemaVersion": 2,
+ "reviewedOn": "2026-11-29",
+ "publishedOn": "2026-10-14 (PDF creation date 2026-10-15; card title: effective as of 2 November 2026)",
+ "accessedOn": "2026-11-29",
+ "sourceUrls": [
+  "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ ],
+ "confidence": "high",
+ "units": {
+  "dim": "cm",
+  "weight": "kg"
+ },
+ "id": "it/fba-fulfilment-low-price",
+ "label": "Amazon.it: Low-Price FBA fulfilment fee",
+ "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
+ "expiresOn": "2027-01-14",
+ "validFrom": "2026-11-02",
+ "validTo": "2027-01-14",
+ "currency": "EUR",
+ "marketplacePattern": "amazon\\.it",
+ "feeType": "fba-fulfilment-low-price",
+ "tiers": [
+  {
+   "name": "Light envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 2.5,
+   "maxWeight": 0.1,
+   "feeBands": [
     {
-      "name": "Light envelope",
-      "maxLongest": 33,
-      "maxMedian": 23,
-      "maxShortest": 2.5,
-      "maxWeight": 0.1,
-      "feeBands": [
-        {
-          "overWeight": 0.0,
-          "upToWeight": 0.02,
-          "fee": 2.64
-        },
-        {
-          "overWeight": 0.02,
-          "upToWeight": 0.04,
-          "fee": 2.65
-        },
-        {
-          "overWeight": 0.04,
-          "upToWeight": 0.06,
-          "fee": 2.67
-        },
-        {
-          "overWeight": 0.06,
-          "upToWeight": 0.08,
-          "fee": 2.79
-        },
-        {
-          "overWeight": 0.08,
-          "upToWeight": 0.1,
-          "fee": 2.81
-        }
-      ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+     "overWeight": 0.0,
+     "upToWeight": 0.02,
+     "fee": 2.64
     },
     {
-      "name": "Standard envelope",
-      "maxLongest": 33,
-      "maxMedian": 23,
-      "maxShortest": 2.5,
-      "maxWeight": 0.46,
-      "feeBands": [
-        {
-          "overWeight": 0.0,
-          "upToWeight": 0.21,
-          "fee": 2.81
-        },
-        {
-          "overWeight": 0.21,
-          "upToWeight": 0.46,
-          "fee": 3.04
-        }
-      ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+     "overWeight": 0.02,
+     "upToWeight": 0.04,
+     "fee": 2.65
     },
     {
-      "name": "Large envelope",
-      "maxLongest": 33,
-      "maxMedian": 23,
-      "maxShortest": 4,
-      "maxWeight": 0.96,
-      "fee": 3.35,
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+     "overWeight": 0.04,
+     "upToWeight": 0.06,
+     "fee": 2.67
     },
     {
-      "name": "Extra-large envelope",
-      "maxLongest": 33,
-      "maxMedian": 23,
-      "maxShortest": 6,
-      "maxWeight": 0.96,
-      "fee": 3.59,
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+     "overWeight": 0.06,
+     "upToWeight": 0.08,
+     "fee": 2.79
     },
     {
-      "name": "Small parcel",
-      "maxLongest": 35,
-      "maxMedian": 25,
-      "maxShortest": 12,
-      "maxWeight": 0.4,
-      "feeBands": [
-        {
-          "overWeight": 0.0,
-          "upToWeight": 0.15,
-          "fee": 3.59
-        },
-        {
-          "overWeight": 0.15,
-          "upToWeight": 0.4,
-          "fee": 3.91
-        }
-      ],
-      "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+     "overWeight": 0.08,
+     "upToWeight": 0.1,
+     "fee": 2.81
     }
-  ],
-  "notes": [
-    "Applies only to products that qualify for Low-Price FBA Rates (price at or below the cap printed on the card, small and light, listed categories only). The caps and exclusions are on rate card page 5; this pack does not test them.",
-    "Low-Price FBA uses unit weight only, never dimensional weight (rate card footnote 1 to page 5).",
-    "Fee excludes the fuel and logistics surcharge.",
-    "Parcels above 400 g and oversize have no Low-Price rate; they fall under the standard pack."
-  ],
-  "verification": {
-    "checkedOn": "2026-11-29",
-    "status": "verified_twice_single_document",
-    "readings": 2,
-    "independentSources": 1,
-    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 5: every fee cell and weight limit (11 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
-    "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+  },
+  {
+   "name": "Standard envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 2.5,
+   "maxWeight": 0.46,
+   "feeBands": [
+    {
+     "overWeight": 0.0,
+     "upToWeight": 0.21,
+     "fee": 2.81
+    },
+    {
+     "overWeight": 0.21,
+     "upToWeight": 0.46,
+     "fee": 3.04
+    }
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+  },
+  {
+   "name": "Large envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 4,
+   "maxWeight": 0.96,
+   "fee": 3.35,
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+  },
+  {
+   "name": "Extra-large envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 6,
+   "maxWeight": 0.96,
+   "fee": 3.59,
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
+  },
+  {
+   "name": "Small parcel",
+   "maxLongest": 35,
+   "maxMedian": 25,
+   "maxShortest": 12,
+   "maxWeight": 0.4,
+   "feeBands": [
+    {
+     "overWeight": 0.0,
+     "upToWeight": 0.15,
+     "fee": 3.59
+    },
+    {
+     "overWeight": 0.15,
+     "upToWeight": 0.4,
+     "fee": 3.91
+    }
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 5"
   }
+ ],
+ "notes": [
+  "Applies only to products that qualify for Low-Price FBA Rates (price at or below the cap printed on the card, small and light, listed categories only). The caps and exclusions are on rate card page 5; this pack does not test them.",
+  "Low-Price FBA uses unit weight only, never dimensional weight (rate card footnote 1 to page 5).",
+  "Fee excludes the fuel and logistics surcharge.",
+  "Parcels above 400 g and oversize have no Low-Price rate; they fall under the standard pack.",
+  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read."
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_single_document",
+  "readings": 2,
+  "independentSources": 1,
+  "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 5: every fee cell and weight limit (11 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
+  "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+ }
 }

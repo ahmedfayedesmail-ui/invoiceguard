@@ -1,112 +1,113 @@
 {
-  "schemaVersion": 2,
-  "schemaKind": "size_tier_definitions",
-  "id": "us/size-tier-definitions",
-  "label": "Amazon US: product size tier definitions and shipping weight rule (definitions only, no fees)",
-  "marketplacePattern": "amazon\\.com",
-  "currency": "USD",
-  "units": {
-    "dim": "in",
-    "weight": "lb"
+ "schemaVersion": 2,
+ "schemaKind": "size_tier_definitions",
+ "id": "us/size-tier-definitions",
+ "label": "Amazon US: product size tier definitions and shipping weight rule (definitions only, no fees)",
+ "marketplacePattern": "amazon\\.com",
+ "currency": "USD",
+ "units": {
+  "dim": "in",
+  "weight": "lb"
+ },
+ "source": "https://sellercentral.amazon.com/help/hub/reference/external/201105770 (Product size tiers, undated help page, \"Table 2. 2024 Product size tier definitions\") and https://supplychain.amazon.com/docs/2026-peak-card (Amazon Supply Chain Services rate card dated 2026-10-15, product size tiers section, which adds Small bulky)",
+ "sourceUrls": [
+  "https://sellercentral.amazon.com/help/hub/reference/external/201105770",
+  "https://sellercentral.amazon.com/help/hub/reference/external/GEVWP48HPBLEFJEY?locale=en-US",
+  "https://supplychain.amazon.com/docs/2026-peak-card"
+ ],
+ "publishedOn": "help pages undated; rate card page dated 2026-10-15",
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": "2026-01-15",
+ "validTo": null,
+ "expiresOn": "2027-02-28",
+ "confidence": "medium: Amazon text, but the help page is undated and shows the 2024 table; the 2026 card agrees on the four standard and large bulky boundaries",
+ "tiers": [
+  {
+   "name": "Small standard",
+   "maxWeightLb": 1.0,
+   "maxWeightOz": 16,
+   "maxLongest": 15,
+   "maxMedian": 12,
+   "maxShortest": 0.75,
+   "weightBasis": "unit"
   },
-  "source": "https://sellercentral.amazon.com/help/hub/reference/external/201105770 (Product size tiers, undated help page, \"Table 2. 2024 Product size tier definitions\") and https://supplychain.amazon.com/docs/2026-peak-card (Amazon Supply Chain Services rate card dated 2026-10-15, product size tiers section, which adds Small bulky)",
-  "sourceUrls": [
-    "https://sellercentral.amazon.com/help/hub/reference/external/201105770",
-    "https://sellercentral.amazon.com/help/hub/reference/external/GEVWP48HPBLEFJEY?locale=en-US",
-    "https://supplychain.amazon.com/docs/2026-peak-card"
-  ],
-  "publishedOn": "help pages undated; rate card page dated 2026-10-15",
-  "accessedOn": "2026-11-29",
-  "reviewedOn": "2026-11-29",
-  "validFrom": "2026-01-15",
-  "validTo": null,
-  "expiresOn": "2027-02-28",
-  "confidence": "medium: Amazon text, but the help page is undated and shows the 2024 table; the 2026 card agrees on the four standard and large bulky boundaries",
-  "tiers": [
-    {
-      "name": "Small standard",
-      "maxWeightLb": 1.0,
-      "maxWeightOz": 16,
-      "maxLongest": 15,
-      "maxMedian": 12,
-      "maxShortest": 0.75,
-      "weightBasis": "unit"
-    },
-    {
-      "name": "Large standard",
-      "maxWeightLb": 20,
-      "maxLongest": 18,
-      "maxMedian": 14,
-      "maxShortest": 8,
-      "weightBasis": "greater_of_unit_and_dim"
-    },
-    {
-      "name": "Small bulky",
-      "maxWeightLb": 50,
-      "maxLongest": 37,
-      "maxMedian": 28,
-      "maxShortest": 20,
-      "maxLengthPlusGirth": 130,
-      "weightBasis": "greater_of_unit_and_dim",
-      "note": "Present on the 2026-10-15 card; absent from the 2024 help page. The 2026 fee letter says large bulky was split in two."
-    },
-    {
-      "name": "Large bulky",
-      "maxWeightLb": 50,
-      "maxLongest": 59,
-      "maxMedian": 33,
-      "maxShortest": 33,
-      "maxLengthPlusGirth": 130,
-      "weightBasis": "greater_of_unit_and_dim"
-    },
-    {
-      "name": "Extra-large 0 to 50 lb",
-      "weightBasis": "greater_of_unit_and_dim",
-      "rule": "Exceeds 59 in longest, 33 in median, 33 in shortest, 130 in length + girth, or shipping weight over 50 lb"
-    },
-    {
-      "name": "Extra-large 50+ to 70 lb",
-      "weightBasis": "greater_of_unit_and_dim"
-    },
-    {
-      "name": "Extra-large 70+ to 150 lb",
-      "weightBasis": "greater_of_unit_and_dim"
-    },
-    {
-      "name": "Extra-large 150+ lb",
-      "weightBasis": "unit"
-    }
-  ],
-  "dimensionalWeight": {
-    "divisor": 139,
-    "unit": "cubic inches per lb",
-    "minimumSideForBulkyAndExtraLarge": 2,
-    "minimumSideUnit": "in",
-    "source": "https://sellercentral.amazon.com/help/hub/reference/external/GEVWP48HPBLEFJEY?locale=en-US"
+  {
+   "name": "Large standard",
+   "maxWeightLb": 20,
+   "maxLongest": 18,
+   "maxMedian": 14,
+   "maxShortest": 8,
+   "weightBasis": "greater_of_unit_and_dim"
   },
-  "notes": [
-    "Definitions only. NO US fee amounts are shipped: the US FBA fulfillment fee table for 2026 was not verifiable (see docs/research/amazon-fee-rules.md section US).",
-    "With these definitions the engine can compare a SKU's tier from its dimensions and weight with the product-size-tier in Fee Preview (a classification check, not a money claim).",
-    "Small bulky inner boundaries (37 x 28 x 20) come from one Amazon rate card page and not from a help page; treat as medium.",
-    "Fee Preview sizes are in the seller report units; the caller must convert to inches and pounds."
-  ],
-  "verification": {
-    "checkedOn": "2026-11-29",
-    "status": "verified_twice_for_four_tiers",
-    "readings": 2,
-    "independentSources": 2,
-    "checkedAt": "Small standard, large standard and large bulky limits: Seller Central help 201105770 (2024 table) and the Amazon Supply Chain Services card dated 2026-10-15 agree on every limit.",
-    "caveat": "Small bulky (37 x 28 x 20 in) and the extra-large band split are on the 2026 card only (single source). The dimensional weight divisor 139 and the 2 inch minimum side are from help page GEVWP48HPBLEFJEY only (single source, undated).",
-    "perItem": {
-      "Small standard": "verified_twice",
-      "Large standard": "verified_twice",
-      "Large bulky": "verified_twice",
-      "Small bulky": "single_source",
-      "Extra-large 0 to 50 lb": "single_source",
-      "Extra-large 50+ to 70 lb": "single_source",
-      "Extra-large 70+ to 150 lb": "single_source",
-      "Extra-large 150+ lb": "single_source",
-      "dimensionalWeightDivisor": "single_source"
-    }
+  {
+   "name": "Small bulky",
+   "maxWeightLb": 50,
+   "maxLongest": 37,
+   "maxMedian": 28,
+   "maxShortest": 20,
+   "maxLengthPlusGirth": 130,
+   "weightBasis": "greater_of_unit_and_dim",
+   "note": "Present on the 2026-10-15 card; absent from the 2024 help page. The 2026 fee letter says large bulky was split in two."
+  },
+  {
+   "name": "Large bulky",
+   "maxWeightLb": 50,
+   "maxLongest": 59,
+   "maxMedian": 33,
+   "maxShortest": 33,
+   "maxLengthPlusGirth": 130,
+   "weightBasis": "greater_of_unit_and_dim"
+  },
+  {
+   "name": "Extra-large 0 to 50 lb",
+   "weightBasis": "greater_of_unit_and_dim",
+   "rule": "Exceeds 59 in longest, 33 in median, 33 in shortest, 130 in length + girth, or shipping weight over 50 lb"
+  },
+  {
+   "name": "Extra-large 50+ to 70 lb",
+   "weightBasis": "greater_of_unit_and_dim"
+  },
+  {
+   "name": "Extra-large 70+ to 150 lb",
+   "weightBasis": "greater_of_unit_and_dim"
+  },
+  {
+   "name": "Extra-large 150+ lb",
+   "weightBasis": "unit"
   }
+ ],
+ "dimensionalWeight": {
+  "divisor": 139,
+  "unit": "cubic inches per lb",
+  "minimumSideForBulkyAndExtraLarge": 2,
+  "minimumSideUnit": "in",
+  "source": "https://sellercentral.amazon.com/help/hub/reference/external/GEVWP48HPBLEFJEY?locale=en-US"
+ },
+ "notes": [
+  "Definitions only. NO US fee amounts are shipped: the US FBA fulfillment fee table for 2026 was not verifiable (see docs/research/amazon-fee-rules.md section US).",
+  "With these definitions the engine can compare a SKU's tier from its dimensions and weight with the product-size-tier in Fee Preview (a classification check, not a money claim).",
+  "Small bulky inner boundaries (37 x 28 x 20) come from one Amazon rate card page and not from a help page; treat as medium.",
+  "Fee Preview sizes are in the seller report units; the caller must convert to inches and pounds.",
+  "US LIMIT (read in context, not as a failure): no Amazon-primary, dated 2026 US FBA fulfilment fee table could be read (checked 2026-11-29). The tier boundaries here come from an Amazon help page that predates the 2026 split of large bulky into small bulky and large bulky, so US bulky classification is stale. The engine must not compute an expected US fulfilment, Low-Price or peak amount. Decision: US stays unavailable and third-party tables are not used. The pilot markets are Spain, then Germany and the rest of the EU, so this does not block the first customers."
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_for_four_tiers",
+  "readings": 2,
+  "independentSources": 2,
+  "checkedAt": "Small standard, large standard and large bulky limits: Seller Central help 201105770 (2024 table) and the Amazon Supply Chain Services card dated 2026-10-15 agree on every limit.",
+  "caveat": "Small bulky (37 x 28 x 20 in) and the extra-large band split are on the 2026 card only (single source). The dimensional weight divisor 139 and the 2 inch minimum side are from help page GEVWP48HPBLEFJEY only (single source, undated).",
+  "perItem": {
+   "Small standard": "verified_twice",
+   "Large standard": "verified_twice",
+   "Large bulky": "verified_twice",
+   "Small bulky": "single_source",
+   "Extra-large 0 to 50 lb": "single_source",
+   "Extra-large 50+ to 70 lb": "single_source",
+   "Extra-large 70+ to 150 lb": "single_source",
+   "Extra-large 150+ lb": "single_source",
+   "dimensionalWeightDivisor": "single_source"
+  }
+ }
 }
