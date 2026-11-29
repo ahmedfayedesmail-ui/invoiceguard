@@ -1,0 +1,157 @@
+{
+ "schemaKind": "claim_windows",
+ "accessedOn": "2026-11-29",
+ "instruction": "NEVER pick one candidate. Render every candidate with marketplace, source date and URL, and tell the seller to confirm in Seller Central. A claim must be flagged \"possibly expired\" only if it is past EVERY candidate; \"possibly open\" if inside ANY; the product must not say \"expired\" while any candidate is still open. Candidates from another marketplace are shown as such and never applied.",
+ "status": "HELD_CLAIM_WINDOW_CONFLICT",
+ "windows": {
+  "lost-damaged": {
+   "ES": [
+    {
+     "marketplace": "ES",
+     "sourceDate": "2024-10-10",
+     "text": "60 days after reported lost or damaged",
+     "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "DE": [
+    {
+     "marketplace": "DE",
+     "sourceDate": "2025-01-15",
+     "text": "60 Tage nach Meldung als verloren oder beschädigt",
+     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "UK": [
+    {
+     "marketplace": "UK",
+     "sourceDate": "2025-01-15",
+     "text": "60 days after reported",
+     "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+     "authorKind": "Amazon staff post (excerpt)"
+    },
+    {
+     "marketplace": "UK",
+     "sourceDate": "2026-04-06",
+     "text": "18 months from the event for lost items",
+     "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "conflictForES_DE": "Only the UK carries the 18-month candidate. For ES and DE show the 60-day candidate AND the UK 18-month one, labelled UK, and say the ES and DE posts of 2024-2025 may be superseded."
+  },
+  "customer-return": {
+   "ES": [
+    {
+     "marketplace": "ES",
+     "sourceDate": "2024-10-10",
+     "text": "45 to 105 days after the refund or replacement",
+     "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "DE": [
+    {
+     "marketplace": "DE",
+     "sourceDate": "2025-01-15",
+     "text": "45 bis 105 Tage",
+     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "UK": [
+    {
+     "marketplace": "UK",
+     "sourceDate": "2025-01-15",
+     "text": "45 to 105 days",
+     "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+     "authorKind": "Amazon staff post (excerpt)"
+    },
+    {
+     "marketplace": "UK",
+     "sourceDate": "2026-04-06",
+     "text": "no sooner than 45 days; lost items within 18 months",
+     "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ]
+  },
+  "removal": {
+   "ES": [
+    {
+     "marketplace": "ES",
+     "sourceDate": "2024-10-10",
+     "text": "15 to 75 days from shipment creation if lost in transit; 60 days from delivery otherwise",
+     "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "DE": [
+    {
+     "marketplace": "DE",
+     "sourceDate": "2025-01-15",
+     "text": "15 bis 75 Tage ab Sendungserstellung; sonst 60 Tage nach Rückerhalt",
+     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ]
+  },
+  "inbound": {
+   "UK": [
+    {
+     "marketplace": "UK",
+     "sourceDate": "2026-11-17",
+     "text": "six months after verified delivery at the fulfilment centre",
+     "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/0f03ee18-6611-4f9e-9d0f-3a8784bae9e0",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "DE": [
+    {
+     "marketplace": "DE",
+     "sourceDate": "2026-11-17",
+     "text": "sechs Monate nach bestätigtem Lieferdatum",
+     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "ES": "NOT_PUBLISHED_OR_NOT_FOUND for ES; show the UK and DE six-month candidates labelled as such. US staff post says nine months (US only)."
+  },
+  "safet": {
+   "ES": [
+    {
+     "marketplace": "ES",
+     "sourceDate": "2025-09-23",
+     "text": "60 calendar days after a refund was charged",
+     "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/912f539b-cbf4-4dcb-ab19-5fb8814a5f14",
+     "authorKind": "Amazon staff post (excerpt)"
+    },
+    {
+     "marketplace": "ES",
+     "sourceDate": "2026-07-14",
+     "text": "7 calendar days from return delivered or refund notice, whichever later; appeal 5 working days",
+     "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "DE": [
+    {
+     "marketplace": "DE",
+     "sourceDate": "2025-09-25",
+     "text": "60 Kalendertage nach Belastung",
+     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
+     "authorKind": "Amazon staff post (excerpt)"
+    },
+    {
+     "marketplace": "DE",
+     "sourceDate": "2026-11-25",
+     "text": "damaged, materially different or fraudulent APRL return: SAFE-T within 60 days",
+     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/8f829e3d-093b-44a3-ae69-5ea9d23d6d55",
+     "authorKind": "Amazon staff post (excerpt)"
+    }
+   ],
+   "US_not_applied": "US 30 days from 2026-02-16 is a US candidate only."
+  }
+ }
+}

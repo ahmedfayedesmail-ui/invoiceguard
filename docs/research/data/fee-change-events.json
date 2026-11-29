@@ -1,0 +1,293 @@
+{
+ "purpose": "Dated, Amazon-announced fee events. A fee step on one of these dates is a published change, not by itself an error. Used to explain D1/D2 steps, never to excuse a charge that differs from the published rate.",
+ "accessedOn": "2026-11-29",
+ "events": [
+  {
+   "date": "2025-12-15",
+   "scope": "UK, DE, FR, IT, ES (parcels); all European stores (Clothing and Accessories referral 8% to 5% up to 15, 15% to 10% for 15-20)",
+   "what": "FBA parcel fulfilment fee reduction (average -0.26 GBP / -0.32 EUR); referral reduction for Clothing and Accessories",
+   "sources": [
+    "https://sell.amazon.co.uk/pricing",
+    "https://sell.amazon.de/en/preisgestaltung"
+   ],
+   "id": "2025-12-15-0",
+   "marketplaces": [
+    "UK",
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+   ],
+   "feeTypes": [
+    "fba_fulfilment_parcel"
+   ],
+   "direction": "decrease",
+   "magnitude": "average -0.26 GBP / -0.32 EUR; per-tier amounts in packs",
+   "explainsStep": true,
+   "exclusions": []
+  },
+  {
+   "date": "2026-01-05",
+   "scope": "all European stores",
+   "what": "Referral cuts: Home Products (new category) 15% to 8% up to 20; Pet Clothing and Food 15% to 5% up to 10; Grocery and Gourmet and Vitamins, Minerals and Supplements 8% to 5% up to 10. Low-Price FBA extended to price at or below 20 in most categories",
+   "sources": [
+    "https://sell.amazon.co.uk/pricing",
+    "https://sell.amazon.de/en/preisgestaltung"
+   ],
+   "id": "2026-01-05-0",
+   "marketplaces": [
+    "UK",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "NL",
+    "SE",
+    "PL",
+    "BE"
+   ],
+   "feeTypes": [
+    "referral"
+   ],
+   "direction": "decrease",
+   "categories": [
+    "Home Products",
+    "Pet Clothing and Food",
+    "Grocery and Gourmet",
+    "Vitamins, Minerals and Supplements"
+   ],
+   "lowPriceExtended": true,
+   "explainsStep": true
+  },
+  {
+   "date": "2026-01-15",
+   "scope": "US",
+   "what": "2026 US referral and FBA fee changes, average +0.08 USD per unit, no new fee types",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-u-s-referral-and-fulfillment-by-amazon-fees-for-2026"
+   ],
+   "id": "2026-01-15-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "referral",
+    "fba_fulfilment"
+   ],
+   "direction": "mixed",
+   "magnitude": "average +0.08 USD per unit; per-tier amounts not read",
+   "explainsStep": true,
+   "amountsAvailable": false
+  },
+  {
+   "date": "2026-02-01",
+   "scope": "Europe (non-parcel changes of the 2026 card)",
+   "what": "Rate card footnote: fulfilment fees for parcels updated from 2025-12-15, all other changes effective 2026-02-01. Which tiers moved on 2026-02-01 was not read",
+   "sources": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+   ],
+   "id": "2026-02-01-0",
+   "marketplaces": [
+    "UK",
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+   ],
+   "feeTypes": [
+    "unspecified_non_parcel"
+   ],
+   "direction": "unknown",
+   "explainsStep": false,
+   "note": "Which tiers moved was not read: do NOT use this event to excuse any step."
+  },
+  {
+   "date": "2026-02-16",
+   "scope": "US seller-fulfilled",
+   "what": "SAFE-T claim filing window 60 days to 30 days",
+   "sources": [
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/d95b0e44-60fc-4c16-b690-3626c9a3c43c"
+   ],
+   "id": "2026-02-16-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "safet_claim_window"
+   ],
+   "direction": "tighter",
+   "kind": "claim_window_not_fee"
+  },
+  {
+   "date": "2026-04-17",
+   "scope": "US and Canada FBA; Remote Fulfillment with FBA from the US into Canada, Mexico, Brazil",
+   "what": "3.5% fuel and logistics-related surcharge on fulfilment fees",
+   "sources": [
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/7cbc0233-ee5b-4359-978a-dee7cad5c6f4"
+   ],
+   "id": "2026-04-17-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "fuel_logistics_surcharge"
+   ],
+   "direction": "increase",
+   "ratePct": 3.5,
+   "appliesTo": "fulfilment fees",
+   "explainsStep": true
+  },
+  {
+   "date": "2026-05-02",
+   "scope": "US Buy with Prime; US and Canada Multi-Channel Fulfillment",
+   "what": "same 3.5% surcharge",
+   "sources": [
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/7cbc0233-ee5b-4359-978a-dee7cad5c6f4"
+   ],
+   "id": "2026-05-02-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "fuel_logistics_surcharge"
+   ],
+   "programs": [
+    "MCF",
+    "BuyWithPrime"
+   ],
+   "direction": "increase",
+   "ratePct": 3.5,
+   "explainsStep": true
+  },
+  {
+   "date": "2026-10-15",
+   "scope": "UK and Germany FBA (rate card also shows the CEP column)",
+   "what": "Festive peak fulfilment fees start (until 2027-01-14); parcels and, in the UK, large and extra-large envelopes cost more; oversize and Low-Price unchanged; apparel excluded per the card",
+   "sources": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+   ],
+   "id": "2026-10-15-0",
+   "marketplaces": [
+    "UK",
+    "DE"
+   ],
+   "feeTypes": [
+    "fba_fulfilment_peak"
+   ],
+   "direction": "increase",
+   "endsOn": "2027-01-14",
+   "appliesToSizes": [
+    "small parcel",
+    "standard parcel",
+    "UK large envelope",
+    "UK extra-large envelope"
+   ],
+   "excludes": [
+    "oversize",
+    "Low-Price FBA",
+    "apparel per the card",
+    "DE cross-border delivery (forum d8c34b0b, staff scope post 2026-07-14)"
+   ],
+   "noPeakIn": [
+    "FR",
+    "IT",
+    "ES"
+   ],
+   "explainsStep": true,
+   "rateSource": "peak packs (de/uk fba-fulfilment-*-peak)",
+   "packRefs": "see engine-rules.md"
+  },
+  {
+   "date": "2026-11-02",
+   "scope": "UK, FR, DE, IT, ES, PL, SE, NL, IE, BE FBA",
+   "what": "Fuel and logistics-related surcharge rises from 1.5% to 2% of fulfilment fees",
+   "sources": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+   ],
+   "id": "2026-11-02-0",
+   "marketplaces": [
+    "UK",
+    "FR",
+    "DE",
+    "IT",
+    "ES",
+    "PL",
+    "SE",
+    "NL",
+    "IE",
+    "BE"
+   ],
+   "feeTypes": [
+    "fuel_logistics_surcharge"
+   ],
+   "direction": "increase",
+   "ratePct": 2.0,
+   "previousRatePct": 1.5,
+   "previousFrom": "2026-04-17",
+   "appliesTo": "fulfilment fees, on top of peak fees, not the sale price",
+   "explainsStep": true
+  },
+  {
+   "date": "2027-01-15",
+   "scope": "US",
+   "what": "2027 US referral and FBA changes (average +0.19 USD per unit); changes named: small and large standard-size items, items priced above 50 USD, Buy X Get Y promotions, MCF, AWD. Amounts not read",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
+   ],
+   "id": "2027-01-15-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "referral",
+    "fba_fulfilment"
+   ],
+   "direction": "increase",
+   "magnitude": "average +0.19 USD per unit; amounts not read",
+   "explainsStep": true,
+   "amountsAvailable": false
+  },
+  {
+   "date": "2027-01-15",
+   "scope": "UK and Germany FBA",
+   "what": "Festive peak ends; fees revert to non-peak rates",
+   "sources": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+   ],
+   "id": "2027-01-15-1",
+   "marketplaces": [
+    "UK",
+    "DE"
+   ],
+   "feeTypes": [
+    "fba_fulfilment_peak"
+   ],
+   "direction": "decrease",
+   "kind": "peak_ends"
+  },
+  {
+   "date": "2027-02-01",
+   "scope": "US",
+   "what": "Storage utilization surcharge removed; aged inventory surcharge merged into one age-based monthly storage rate; low-inventory-level fee changes; 3.5% surcharge also applies to transportation fees of AWD and MCD",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027",
+    "https://www.supplychaindive.com/news/amazon-to-expand-fuel-and-logistics-surcharge-to-more-services/874693/ (secondary, for the AWD/MCD transport detail)"
+   ],
+   "id": "2027-02-01-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "storage_utilization_surcharge",
+    "aged_inventory_surcharge",
+    "monthly_storage",
+    "low_inventory_level"
+   ],
+   "direction": "restructure",
+   "explainsStep": true,
+   "amountsAvailable": false
+  }
+ ],
+ "howToUse": "explainsStep true: a fee step on or just after effectiveDate in that marketplace and feeType may be labelled a published change IF the new amount equals the published new rate in the pack. If it differs from the pack rate it is still a finding. explainsStep false: never excuse a step.",
+ "referralBands": "Referral band crossings: the referral packs (sfa/src/rulepack/packs/<mk>/referral-fee.json, schemaKind referral_rates) hold per fee category model flat, marginal (segments upTo/pct), threshold_whole_price (upTo, pctUpTo, pctAbove: the WHOLE price takes one rate) or threshold_bands_whole_price (bands). Bands apply to total price (item, shipping, gift wrap). The engine must compute the expected referral fee from the pack for each order price before comparing, and never a price-move guard. A SKU-to-category map is needed; without it the engine can only test whether a given rate is a valid rate for ANY category."
+}
