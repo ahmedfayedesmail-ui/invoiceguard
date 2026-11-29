@@ -39,4 +39,7 @@ export default [
   { id: 115, m: ['aggregate input cap off', 'src/engine/derive/load.js', '> AGGREGATE_MAX_BYTES)', '> Infinity)'] },
   { id: 116, m: ['S-5 null input throws again', 'src/engine/index.js', "if (input === null || typeof input !== 'object') input = {};", ''] },
   { id: 117, m: ['totals in floats of the wrong exponent (minor units ignored)', 'src/gate/apply.js', 'toMinor(f.money, f.currency));', 'Math.round(f.money * 100));'] },
+  { id: 118, m: ['F12c dedupe never drops a repeated order line', 'src/engine/derive/load.js', 'if (have > 0) {', 'if (false) {'] },
+  { id: 119, m: ['F12d dedupe key is sku+day, not order identity', 'src/engine/derive/load.js', 'const k = sig(x); const have', "const k = [x.sku, x.day].join('|'); const have"] },
+  { id: 120, m: ['F18 baseline files do not count for reliability', 'src/engine/rules/d1-unit-fee-step.js', 'F.refsFiles = [...new Set(s.prev.rows.map((x) => x.file))];', ''] },
 ];

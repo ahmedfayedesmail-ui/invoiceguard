@@ -3,7 +3,7 @@ import { parseSettlement } from '../../ingest/index.js';
 
 export const AGGREGATE_MAX_BYTES = 60e6;
 const cents = (n) => Math.round(n * 100);
-const sig = (x) => [x.orderId, x.orderItemCode, x.sku, x.type, x.amountType, x.desc, cents(x.amount), x.day].join('|');
+export const sig = (x) => [x.orderId, x.orderItemCode, x.sku, x.type, x.amountType, x.desc, cents(x.amount), x.day].join('|');
 
 /** A settlement can be split across files (same settlement id). Reconcile per settlement id over ALL files, and flag files that repeat each other's rows. */
 function crossFile(parsed) {
@@ -44,6 +44,7 @@ export function loadFiles(c) {
   const badFiles = []; const unverifiedFiles = []; // P2-4: files whose completeness could not be checked
   const files = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
   const all = []; // rows with file index
+  const seenBefore = new Map(), usedFromBefore = new Map(), dropped = {};
   // One limit for a seller: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
   if (files.reduce((n, t) => n + String(t ?? '').length, 0) > AGGREGATE_MAX_BYTES) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
   const parsed = files.map((text) => parseSettlement(text, { maxRows: p.maxRows }));
@@ -66,7 +67,18 @@ export function loadFiles(c) {
       if (ns.length || (!r.summaries.length && !covered)) unverifiedFiles.push(fi);
       if (!r.summaries.length && !ns.length && !covered) dq.push(`${F}: no settlement summary row found, so completeness could not be checked.`); }
     if (r.missingOptional.includes('quantity-purchased')) health.blindSpots.push(`file ${fi + 1}: no quantity-purchased column, per-unit fees cannot be computed`);
-    for (const x of r.rows) { x.file = fi; all.push(x); }
+    // F12c: partly overlapping files (under the 50% refusal) count each repeated order line once. The key is order identity
+    // (order id, item code, sku, type, amount type, description, date and the line's own amount), never an amount or sku+date alone,
+    // so two different orders with equal amounts stay separate (F12d). Rows with no order id are never merged.
+    const mine = new Map();
+    for (const x of r.rows) {
+      x.file = fi;
+      if (x.orderId) { const k = sig(x); const have = (seenBefore.get(k) ?? 0) - (usedFromBefore.get(k) ?? 0); mine.set(k, (mine.get(k) ?? 0) + 1); if (have > 0) { usedFromBefore.set(k, (usedFromBefore.get(k) ?? 0) + 1); dropped[fi] = (dropped[fi] ?? 0) + 1; continue; } }
+      all.push(x);
+    }
+    for (const [k, n] of mine) seenBefore.set(k, (seenBefore.get(k) ?? 0) + n);
+    usedFromBefore.clear();
+    if (dropped[fi]) health.dataQuality.push(`file ${fi + 1}: ${dropped[fi]} order line(s) also appear in an earlier file (same order, item, description, date and amount) and were counted once.`);
   });
   return { files, all, badFiles, unverifiedFiles, overlap };
 }
