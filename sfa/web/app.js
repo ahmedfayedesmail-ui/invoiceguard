@@ -39,7 +39,7 @@ function renderSlots() {
   one('declared', state.declaredName, state.declaredInfo, rejections.declared, () => { state.declared = null; state.declaredInfo = null; afterChange(); });
   one('rulepack', state.packName, state.packInfo, rejections.rulepack, () => { state.rulePack = null; state.packText = null; state.packInfo = null; afterChange(); });
 }
-function removeSettlement(i) { state.settlements.splice(i, 1); state.names.splice(i, 1); state.infos.splice(i, 1); clearResults(); afterChange(); say('File removed.'); $('#settle').focus(); }
+function removeSettlement(i) { state.settlements.splice(i, 1); state.names.splice(i, 1); state.infos.splice(i, 1); invalidateRun(); clearResults(); afterChange(); say('File removed.'); $('#settle').focus(); }
 
 const hasWorker = typeof Worker !== 'undefined';
 // ---- declared limits, shown before any run (from src/runtime/budget.js) ----
@@ -63,7 +63,7 @@ function renderPlan() {
   $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${held} file(s) will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Everything is read in this page. Nothing is sent.') : 'Add a settlement report to begin.';
 }
 function afterChange() { renderSlots(); renderPlan(); }
-document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { clearResults(); renderPlan(); }));
+document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { invalidateRun(); clearResults(); renderPlan(); }));
 
 // ---- input handling (a failed read clears that input and any earlier results; v1 P1-1 kept) ----
 const failInput = (e, slot, err) => {
@@ -80,7 +80,7 @@ const rejectNote = (slot, name, v) => {
   say(`${v.title}. ${v.next}`);
 };
 const onInput = (id, slot, fn) => $('#' + id).addEventListener('change', async (e) => {
-  clearResults();
+  invalidateRun(); clearResults();
   const files = [...e.target.files]; if (!files.length) return;
   const busy = el('li', { class: 'file busy' }, el('div', { class: 'nm' }, 'Reading: ' + files.map((f) => clean(f.name, 60)).join(', ')), el('div', { class: 'meta' }, 'Checking the file before anything runs...'));
   $('#list-' + id).append(busy); say('Reading and checking your file.');
@@ -89,7 +89,8 @@ const onInput = (id, slot, fn) => $('#' + id).addEventListener('change', async (
   afterChange();
 });
 onInput('settle', 'settle', async (files) => {
-  rejections.settle = []; let firstRej = null;
+  // choosing settlement files replaces the earlier set (and any demo), so an old file can never be checked by mistake
+  state.settlements = []; state.names = []; state.infos = []; state.synthetic = false; rejections.settle = []; let firstRej = null;
   for (const f of files) {
     const text = await readFile(f); const v = validateSettlement(text); v.bytes = f.size;
     if (!v.ok) { rejections.settle.push({ name: f.name, v }); firstRej ??= { name: f.name, v }; continue; }
@@ -125,13 +126,15 @@ function progressCard(onCancel) {
   const set = (stage, text, pct) => { const i = Math.max(0, STAGE_ORDER.indexOf(stage)); items.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; if (STAGE_TEXT[stage] !== last) { last = STAGE_TEXT[stage]; say(last + '. ' + text); } };
   return { root, set };
 }
-let running = false;
+let running = false, epoch = 0, activeHandle = null;
+const invalidateRun = () => { epoch++; if (running) { try { activeHandle?.cancel(); } catch { /* already finished */ } } };
 const noteCard = (id, cls, title, parts, focus = true) => { clearResults(); out.append(el('div', { class: 'card ' + cls, id, role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, title), parts.map((p) => el('p', { class: p.small ? 'small mut' : '' }, p.t ?? p)))); if (focus) $('#' + id).focus(); say(title); };
 const bytesOf = async (f) => ({ name: clean(f.name, 80), bytes: await f.arrayBuffer() });
 async function run() {
   if (running) return;
+  if (!state.settlements.length && rejections.settle.length) { noteCard('nofile', 't-held', 'Nothing was checked: the file you chose cannot be used', [...rejections.settle.map((r) => `${clean(r.name, 80)}: ${r.v.title}. ${r.v.why} ${r.v.next}`), { t: 'No result is shown. Choose a settlement report in step 1, then check again.', small: true }]); return; }
   if (!state.settlements.length) { noteCard('nofile', '', 'The check did not run', ['Choose a settlement file first.', { t: 'The settlement report is the one required file. Add it in step 1, then check again.', small: true }]); return; }
-  running = true; clearResults(); let handle = null;
+  running = true; clearResults(); let handle = null; const mine = ++epoch;
   const pc = progressCard(() => handle?.cancel()); out.append(pc.root); pc.root.scrollIntoView({ block: 'nearest' }); $('#cancel').focus();
   const inp = inputsNow(); let texts = [];
   try {
@@ -141,7 +144,8 @@ async function run() {
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
     handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, d.total ? `${num(d.done)} of ${num(d.total)}` : (hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), d.total ? Math.round((d.done / d.total) * 100) : null) });
-    const res = await handle.promise;
+    activeHandle = handle; const res = await handle.promise; activeHandle = null;
+    if (mine !== epoch) { running = false; return; }
     running = false;
     if (!res.ok) {
       if (res.code === 'CANCELLED') return noteCard('cancelled', 't-held', 'Cancelled', ['Nothing was checked and no result is shown. Your files are still loaded.', { t: 'Press "Check my fees" to run again.', small: true }]);
@@ -150,8 +154,9 @@ async function run() {
     }
     pc.set('gate', 'Preparing your evidence files.', 100);
     texts = await Promise.all(state.settlements.map(async (f) => decodeBytes(await f.arrayBuffer()).text));
+    if (mine !== epoch) { running = false; return; }
     show(res.report, texts, { synthetic: state.synthetic, via: res.via, names: state.names });
-  } catch (e) { running = false; noteCard('runerr', 't-held', 'The check did not run', ['The file could not be read: ' + clean(e?.message, 200), { t: 'Nothing was checked, and no result is shown.', small: true }]); }
+  } catch (e) { running = false; if (mine !== epoch) return; noteCard('runerr', 't-held', 'The check did not run', ['The file could not be read: ' + clean(e?.message, 200), { t: 'Nothing was checked, and no result is shown.', small: true }]); }
 }
 $('#run').addEventListener('click', run);
 
@@ -162,12 +167,14 @@ const amountEl = (f) => { const a = amountOf(f); if (!a) return el('div', { clas
 
 function show(report, settlements, meta = {}) {
   clearBlobs(); out.replaceChildren();
+  { const local = report.reliable === false ? state.infos.flatMap((i) => i.warnings.filter((w) => /does not add up|no summary row/i.test(w))) : [];
+    const notes = [...(report.dataQuality ?? []), ...local.filter((w) => !(report.dataQuality ?? []).includes(w))];
+    if (notes.length) out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600)))))); }
   if (meta.via === 'inline') out.append(el('p', { class: 'badge b-warn' }, `Your browser has no background worker, so the check ran on the page itself (limit about ${num(BUDGET.inlineMaxRows)} rows or ${BUDGET.inlineMaxBytes / 1e6} MB).`));
   if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
   const S = summarise(report); const order = sortFindings(report.findings, 'importance'); const num_ = new Map(order.map((f, i) => [f, i + 1]));
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
   const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title);
-  if (report.dataQuality?.length) out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, report.dataQuality.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
   // readout: groups kept apart, engine totals only
   const tiles = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'].map((k) => { const t = S.tiers[k]; const m = t.money ? moneyMap(t.money) : null; return el('div', { class: 'tile t-' + k, role: 'group', 'aria-label': TIERS[k].label }, el('div', { class: 'n' }, TIERS[k].label), el('div', { class: 'big' }, m ? (k === 'estimate' ? 'about ' : '') + m : t.count ? `${t.count} finding${t.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (m ? `${t.count} finding${t.count > 1 ? 's' : ''}. ` : '') + TIERS[k].meaning)); });
   const legacy = S.legacy;
@@ -246,7 +253,7 @@ function findingCard(f, n, report, settlements) {
 
 // ---- demo ----
 $('#demo').addEventListener('click', async () => {
-  clearResults(); let g;
+  invalidateRun(); clearResults(); let g;
   try { g = generate({ seed: 7, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }, { kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dim_inflate', sku: 'SYN-SKU-005', factor: 1.5 }] }); } catch { out.append(el('div', { class: 'card', role: 'alert' }, 'The demo data is not available in this build.')); return; }
   resetState(); rejections = { settle: [], preview: null, declared: null, rulepack: null };
   const F = (t, n) => new File([t], n, { type: 'text/plain' });

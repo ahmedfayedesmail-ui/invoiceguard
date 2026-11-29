@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <p class="mut">A file is checked the moment you add it. If it is the wrong report or damaged, you will be told here, in plain words, before anything runs.</p>
 <div class="slots">
 <div class="card slot req" id="slot-settle"><h3 id="t-settle">Settlement report <span class="badge b-warn tag">Required</span></h3>
-<p>The Flat File V2 settlement report: a tab-delimited text file with one settlement per file. You can add several periods at once.</p>
+<p>The Flat File V2 settlement report: a tab-delimited text file with one settlement per file. You can choose several periods at once. Choosing files again replaces the ones already loaded, so an earlier file is never checked by mistake.</p>
 <p class="unlock">Runs: fee steps (D1), referral rate steps (D5), same-day changes (D2), odd lines (D7, D8).</p>
 <details class="how"><summary>Which file is this?</summary><p class="small">Amazon removed the old flat file and XML settlement reports on 2026-11-11. Those are rejected here. If you save the file from a spreadsheet, columns can change; use it exactly as downloaded.</p></details>
 <div class="drop" id="drop-settle"><input type="file" id="settle" multiple accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values" aria-labelledby="t-settle"><p class="small mut" style="margin:var(--s2) 0 0">Choose files, or drop them here.</p></div>
