@@ -58,9 +58,11 @@ export function euLayer(finding, market, opts = {}) {
     const c = windowCandidates(t, m);
     if (!c.length) continue;
     const settle = c.every((x) => anchorInSettlement(x.anchor));
-    const v = windowVerdict(c, settle ? f.firstDay : null, opts.asOf ?? f.deadline?.asOf);
+    const asOf = opts.asOf ?? f.deadline?.asOf;
+    const v = windowVerdict(c, settle ? f.firstDay : null, asOf);
     if (types.length > 1) lines.push(`Window for ${t}:`);
     lines.push(...windowBlock(c, v));
+    lines.push(/^\d{4}-\d{2}-\d{2}$/.test(String(asOf ?? '')) ? `Compared as of ${asOf}, the date supplied with this audit. It is not the last date in your settlement file.` : 'No as-of date was supplied, so no window was compared with today.');
     cands = cands.concat(c); verdict = v;
   }
   if (id === 'us-safet-seller-fulfilled') {

@@ -1,5 +1,5 @@
 // Generated from docs/research/data/{claim-windows-eu,eu-claim-checklists,seller-facing-strings}.json
-// (branch feat/sfa-v2-rules, commit c5d02a4). The JSON files are the research artifacts; this is the copy the
+// (branch feat/sfa-v2-rules, commit 1f92ffb). The JSON files are the research artifacts; this is the copy the
 // exports use. test/d-report/d-eu-data.test.js asserts the two stay identical when the JSON is in the tree.
 // Every EU statement comes from a forum post under an Amazon-labelled handle, authorship not verified:
 // the product says so and tells the seller to confirm in Seller Central.
@@ -376,7 +376,7 @@ export const EU_WINDOWS = {
    "minDays": 0,
    "maxDays": null,
    "maxMonths": 6,
-   "text": "Sechs Monate nach dem best\u00e4tigten Lieferdatum",
+   "text": "Sechs Monate nach dem bestätigten Lieferdatum",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
    "note": "ES, IT, FR show the UK and DE candidates labelled as other stores."
@@ -429,7 +429,7 @@ export const EU_WINDOWS = {
    "minDays": 0,
    "maxDays": 60,
    "maxMonths": null,
-   "text": "60 Kalendertage nach Belastung einer R\u00fcckerstattung",
+   "text": "60 Kalendertage nach Belastung einer Rückerstattung",
    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
    "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
    "note": null
@@ -666,7 +666,7 @@ export const EU_CHECKLISTS = {
    "status": "WINDOW_ONLY",
    "window": [
     {
-     "text": "60 Tage nachdem der Artikel als verloren oder besch\u00e4digt gemeldet wurde (60 days after reported lost or damaged)",
+     "text": "60 Tage nachdem der Artikel als verloren oder beschädigt gemeldet wurde (60 days after reported lost or damaged)",
      "date": "2025-01-15",
      "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
      "author": "Amazon staff (News_Amazon)"
@@ -696,7 +696,7 @@ export const EU_CHECKLISTS = {
    "status": "WINDOW_ONLY",
    "window": [
     {
-     "text": "Unterwegs verloren: 15 bis 75 Tage nach Datum der Sendungserstellung (nicht vor 15 Tagen); alle anderen Remissionsantr\u00e4ge innerhalb von 60 Tagen nach R\u00fcckerhalt",
+     "text": "Unterwegs verloren: 15 bis 75 Tage nach Datum der Sendungserstellung (nicht vor 15 Tagen); alle anderen Remissionsanträge innerhalb von 60 Tagen nach Rückerhalt",
      "date": "2025-01-15",
      "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b"
     }
@@ -707,32 +707,32 @@ export const EU_CHECKLISTS = {
    "claimType": "us-inbound-shipment-discrepancy (EU)",
    "marketplace": "DE",
    "status": "ROUTE_AND_STATUSES_SOURCED_DOCUMENTS_UK_ONLY",
-   "route": "Sendungen > Tab Inhalt > Spalte Status. For each product with status \"Ma\u00dfnahme erforderlich\" choose one of: Nicht versendete Einheiten, Nachforschung zu fehlenden Einheiten, \u00dcberz\u00e4hlige Einheiten gesendet, \u00dcberz\u00e4hlige Einheiten untersuchen. Confirm unshipped or extra units BEFORE sending the investigation request (Amazon then tries to match missing with extra).",
+   "route": "Sendungen > Tab Inhalt > Spalte Status. For each product with status \"Maßnahme erforderlich\" choose one of: Nicht versendete Einheiten, Nachforschung zu fehlenden Einheiten, Überzählige Einheiten gesendet, Überzählige Einheiten untersuchen. Confirm unshipped or extra units BEFORE sending the investigation request (Amazon then tries to match missing with extra).",
    "window": [
     {
-     "text": "Sechs Monate nach dem best\u00e4tigten Lieferdatum (six months after the verified delivery date) for shipments to Amazon",
+     "text": "Sechs Monate nach dem bestätigten Lieferdatum (six months after the verified delivery date) for shipments to Amazon",
      "date": "2026-11-17",
      "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
      "author": "Amazon staff (DE series part 3)"
     }
    ],
    "statusesNoFurtherInvestigation": [
-    "\u00dcberpr\u00fcfung abgeschlossen: Sendungsbestandteile gez\u00e4hlt und best\u00e4tigt",
+    "Überprüfung abgeschlossen: Sendungsbestandteile gezählt und bestätigt",
     "Antragsfenster abgelaufen",
-    "Automatische Schlie\u00dfung nach 90 Tagen"
+    "Automatische Schließung nach 90 Tagen"
    ],
    "statusesNoActionNeeded": [
     "Wird empfangen",
-    "Einheiten gefunden. Keine Ma\u00dfnahme erforderlich",
-    "Fall \u00fcbermittelt",
-    "Ausstehende Gefahrgut-Pr\u00fcfung"
+    "Einheiten gefunden. Keine Maßnahme erforderlich",
+    "Fall übermittelt",
+    "Ausstehende Gefahrgut-Prüfung"
    ],
    "mislabelledUnits": "A unit without a correct label can be received under merchant SKU Amazon.Found.Bxxxxxxxxx; it is still the seller's product.",
    "documents": "DE 2024 post above (older) and UK 2026-11-17 post (newer, same structure). Newer DE part 2 not found.",
    "documentsDE_2024": {
     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/8308de25-f88d-4df7-99cb-2954394479c7",
     "date": "2024-04-16",
-    "text": "DE post (German): Nachweis des Bestandes (Kaufdatum oder Packdatum, Produktnamen, Menge): Rechnung eines Lieferanten mit vollst\u00e4ndigem Namen und Adresse von Aussteller und K\u00e4ufer, oder unterzeichneter Packzettel mit Sendungs- oder Bestellnummer wenn Hersteller. Nachweis der Lieferung: LTL/FTL Frachtbrief mit Kartonanzahl, Gesamtgewicht bei Abholung, Amazon-Stempel f\u00fcr Eingang; bei Verlust auf dem Weg: Abholbeleg des Spediteurs. Shipment status Geschlossen after all units confirmed or 90 days open."
+    "text": "DE post (German): Nachweis des Bestandes (Kaufdatum oder Packdatum, Produktnamen, Menge): Rechnung eines Lieferanten mit vollständigem Namen und Adresse von Aussteller und Käufer, oder unterzeichneter Packzettel mit Sendungs- oder Bestellnummer wenn Hersteller. Nachweis der Lieferung: LTL/FTL Frachtbrief mit Kartonanzahl, Gesamtgewicht bei Abholung, Amazon-Stempel für Eingang; bei Verlust auf dem Weg: Abholbeleg des Spediteurs. Shipment status Geschlossen after all units confirmed or 90 days open."
    }
   },
   {
@@ -741,7 +741,7 @@ export const EU_CHECKLISTS = {
    "status": "SOURCED_DE_STAFF_POSTS",
    "window": [
     {
-     "text": "60 Kalendertage nach Belastung einer R\u00fcckerstattung auf dem Konto",
+     "text": "60 Kalendertage nach Belastung einer Rückerstattung auf dem Konto",
      "date": "2025-09-25",
      "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
      "author": "Amazon staff (Jona_Amazon)"
@@ -750,7 +750,7 @@ export const EU_CHECKLISTS = {
    "windowStatus": "DE says 60 days (same as ES 2025-09-23). ES post of 2026-07-14 says 7 days (CONFLICT, ES entry). DE 2026-11-25 post: for a damaged, materially different or fraudulent return a SAFE-T claim can be filed within 60 days.",
    "evidence": [
     "Foto des Schadens oder des Unterschieds zum Originalartikel",
-    "Foto des R\u00fccksendeaufklebers auf dem Paket",
+    "Foto des Rücksendeaufklebers auf dem Paket",
     "Rechnungsdokument vom Verkauf an den Kunden",
     "Bescheinigung des Herstellers",
     "Tracking-ID der Sendung",
@@ -758,7 +758,7 @@ export const EU_CHECKLISTS = {
    ],
    "actions": [
     "Reply to questions in the claim within 7 calendar days",
-    "Appeal a denial within 7 days by addressing the stated reason with evidence; only one appeal per claim (Nachricht anzeigen on SAFE-T-Antr\u00e4ge verwalten)"
+    "Appeal a denial within 7 days by addressing the stated reason with evidence; only one appeal per claim (Nachricht anzeigen on SAFE-T-Anträge verwalten)"
    ],
    "notEligible": "Same list as the ES post of 2025-09-23: orders not in Prime by seller / Customer Service by Amazon / Amazon prepaid return labels / Easy Ship; seller-caused problems; transit loss or damage (exceptions for Amazon-operated carriers); refunds you issued or returns you refused; FBA or Invoice by Amazon; A-to-z or chargeback; international orders refunded under the international returns policy.",
    "changeOn2026-12-10": {
@@ -776,7 +776,7 @@ export const EU_CHECKLISTS = {
     "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/8ae20661-d863-463a-92af-a6e0ed1a2fc9",
     "date": "2026-02-19",
     "author": "Amazon staff",
-    "text": "For Amazon.de FBA items offered by sellers registered OUTSIDE Germany, the certified package dimensions the seller provided are used for Local and Pan-European FBA, EFN and Remote Fulfilment fees. Dimensions are certified when measured with equipment meeting the EU measuring instruments directive (for example a tape measure). Those sellers had to check or resubmit certified dimensions by 30 April (2026). Amazon checks dimensions; if wrong, it uses its own certified dimensions. To dispute Amazon's dimensions the seller can request a re-measurement (help page \"Paketma\u00dfe von Artikeln mit Versand durch Amazon \u00fcberpr\u00fcfen\", not read)."
+    "text": "For Amazon.de FBA items offered by sellers registered OUTSIDE Germany, the certified package dimensions the seller provided are used for Local and Pan-European FBA, EFN and Remote Fulfilment fees. Dimensions are certified when measured with equipment meeting the EU measuring instruments directive (for example a tape measure). Those sellers had to check or resubmit certified dimensions by 30 April (2026). Amazon checks dimensions; if wrong, it uses its own certified dimensions. To dispute Amazon's dimensions the seller can request a re-measurement (help page \"Paketmaße von Artikeln mit Versand durch Amazon überprüfen\", not read)."
    },
    "relevance": "A Spanish seller on Amazon.de is registered outside Germany, so this applies. A certified tape-measure measurement IS the evidence that makes sense here, but only for this DE policy, not for Amazon.es.",
    "window": "NOT_PUBLISHED_OR_NOT_FOUND",
@@ -794,7 +794,7 @@ export const EU_CHECKLISTS = {
    "status": "WINDOW_ONLY",
    "window": [
     {
-     "text": "60 jours calendaires pour soumettre une r\u00e9clamation SAFE-T",
+     "text": "60 jours calendaires pour soumettre une réclamation SAFE-T",
      "date": "2023-09-07 (old)",
      "source": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71"
     }
@@ -848,7 +848,8 @@ export const SELLER_STRINGS = {
    "removal-order-discrepancy": "We found a claim window for Amazon.{mk} but no document list. Open a case in Seller Central.",
    "inbound-shipment-discrepancy": "We did not find a current Amazon.{mk} page. The Amazon.co.uk and Amazon.de posts list the same documents, shown here as from those stores. Confirm in Seller Central.",
    "safet-seller-fulfilled": "Documents are sourced for Amazon.es and Amazon.de (see the posts). For other stores we found no list."
-  }
+  },
+  "sourceClass": "policy"
  },
  "windowCandidates": {
   "header": "Claim window: sources disagree. Check your deadline in Seller Central.",
@@ -857,11 +858,13 @@ export const SELLER_STRINGS = {
   "possiblyOpen": "Possibly open: inside at least one of the windows above. File as soon as you can and confirm the deadline in Seller Central.",
   "possiblyExpired": "Possibly expired: past every window we found. Confirm in Seller Central before you drop it; some cases are still accepted.",
   "unknown": "We could not work out the date of the event from your file, so we cannot compare it with the windows.",
-  "rule": "possiblyExpired only if past EVERY candidate; possiblyOpen if inside ANY; never show a single deadline."
+  "rule": "possiblyExpired only if past EVERY candidate; possiblyOpen if inside ANY; never show a single deadline.",
+  "sourceClass": "policy"
  },
  "singleSource": {
   "badge": "One source",
-  "tooltip": "Based on one Amazon seller forum post. Confirm in Seller Central before you rely on it."
+  "tooltip": "Based on one Amazon seller forum post. Confirm in Seller Central before you rely on it.",
+  "sourceClass": "policy"
  },
  "forumSourceLine": "From an Amazon seller forum post of {date}. The author name shown there says Amazon; we cannot verify it. Confirm in Seller Central.",
  "documentsRequiredNotSufficient": "These documents are required. They do not guarantee approval: Amazon can close a case for a reason this list does not cover.",
@@ -871,15 +874,48 @@ export const SELLER_STRINGS = {
   "stillOpen": "Damaged, materially different or fraudulent returns can still be claimed with SAFE-T. Check the deadline in Seller Central.",
   "beforeDate": "Returns before 10 December 2026: we have no source for how the change applies, so we show no suggestion.",
   "source": "Amazon.de seller forum post of 2026-11-25 https://sellercentral.amazon.de/seller-forums/discussions/t/8f829e3d-093b-44a3-ae69-5ea9d23d6d55",
-  "flag": "singleSource"
+  "flag": "singleSource",
+  "sourceClass": "policy"
  },
  "certifiedDimensionsDE": {
   "line": "On Amazon.de, sellers registered outside Germany are charged FBA fees on their certified package dimensions, measured with a tape measure or similar EU-compliant instrument. If you think Amazon's measurement is wrong, you can request a re-measurement. This applies to Amazon.de only.",
   "source": "Amazon.de seller forum post of 2026-02-19",
-  "flag": "singleSource"
+  "flag": "singleSource",
+  "sourceClass": "policy"
+ },
+ "referralCategoryUnknown": {
+  "en": "Amazon assigns a fee category to each product, and we cannot see it in your settlement file. If you upload your Fee Preview report, we will read the category from it. You can also check the category in Seller Central.",
+  "status": "REACHABLE_AS_HELD",
+  "evidence": "referral-fee.json verification.categoryAssignment (checked 2026-11-29)",
+  "note": "Use when no Fee Preview file is loaded, or the file has no current-fee-category column. This is the only referral category state the engine reaches in this version (HELD_REFERRAL_CATEGORY).",
+  "sourceClass": "policy"
+ },
+ "sourceClassByKey": {
+  "notPublished": "policy",
+  "windowCandidates": "policy",
+  "singleSource": "policy",
+  "forumSourceLine": "policy",
+  "documentsRequiredNotSufficient": "policy",
+  "aprl2026_12_10": "policy",
+  "certifiedDimensionsDE": "policy",
+  "referralCategoryUnknown": "policy",
+  "referralCategoryNotMatched": "policy",
+  "referralCategoryStoreNotRead": "policy"
+ },
+ "sourceClassNote": "Every string is class policy: a platform expectation (Amazon's rules or process), never law. Allowed values are exactly policy or law. Class law needs a cited statutory article; none is cited here, so none is law. When undecided, policy. Never print a platform deadline as a legal requirement. For a dict entry the field sourceClass applies to every string inside it; plain-string entries are classed only in sourceClassByKey.",
+ "referralCategoryNotMatched": {
+  "en": "Your Fee Preview report lists the category \"{category}\" for this product. We could not match that name to a published fee category, so we did not check this referral fee.",
+  "status": "SPECIFIED_UNREACHABLE",
+  "note": "Use when the column exists but the value is not an exact match to a pack category name. {category} is the Fee Preview's own value, shown verbatim and escaped. Never match by similarity. Unreachable in feat/sfa-v2 @8eafb47: the engine has one referral state, not_determinable. Becomes reachable only with a real Fee Preview whose values equal the published pack names.",
+  "sourceClass": "policy"
+ },
+ "referralCategoryStoreNotRead": {
+  "en": "We cannot read the referral category for {store} yet, so we did not check referral fees for these products.",
+  "status": "SPECIFIED_UNREACHABLE",
+  "note": "Use for UK, DE, ES, FR, IT until the Fee Preview columns for that store are verified. Uses a store name, never a claim about Amazon. Unreachable in feat/sfa-v2 @8eafb47: the engine has one referral state, not_determinable. Becomes reachable only with a real Fee Preview whose values equal the published pack names.",
+  "sourceClass": "policy"
  }
 };
-// docs/research/data/fee-change-events.json (same commit)
 export const FEE_EVENTS = {
  "purpose": "Dated, Amazon-announced fee events. A fee step on one of these dates is a published change, not by itself an error. Used to explain D1/D2 steps, never to excuse a charge that differs from the published rate.",
  "accessedOn": "2026-11-29",
@@ -1166,6 +1202,46 @@ export const FEE_EVENTS = {
     "low_inventory_level"
    ],
    "direction": "restructure",
+   "explainsStep": true,
+   "amountsAvailable": false
+  },
+  {
+   "date": "2027-01-15",
+   "scope": "US",
+   "what": "2027 US fulfilment fee changes announced 2026-11-05: average +0.19 USD per unit sold (about 0.8% of average selling price); some fees up, some down; per-size amounts not read. FBA fuel and logistics surcharge unchanged",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
+   ],
+   "id": "2027-01-15-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "fba_fulfilment"
+   ],
+   "direction": "mixed",
+   "magnitude": "average +0.19 USD per unit",
+   "explainsStep": true,
+   "amountsAvailable": false,
+   "note": "Future event relative to the 2026-11-29 read. Announcement says most changes take effect on 2027-01-15."
+  },
+  {
+   "date": "2027-02-01",
+   "scope": "US",
+   "what": "Storage utilization surcharge eliminated; aged inventory surcharge merged with monthly storage into one age-based rate; low-inventory-level fee changes (28 days of supply, forward and backward sales)",
+   "sources": [
+    "https://sellingpartners.aboutamazon.com/update-to-us-referral-and-fulfillment-by-amazon-fees-for-2027"
+   ],
+   "id": "2027-02-01-0",
+   "marketplaces": [
+    "US"
+   ],
+   "feeTypes": [
+    "storage",
+    "aged_inventory",
+    "low_inventory_level"
+   ],
+   "direction": "mixed",
    "explainsStep": true,
    "amountsAvailable": false
   }

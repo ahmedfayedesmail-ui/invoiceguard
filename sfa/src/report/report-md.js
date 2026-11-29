@@ -11,6 +11,7 @@ import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
 import { limitsFor, limitLine } from './limits.js';
+import { referralStatement } from './referral.js';
 import { partialInfo } from './partial.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
@@ -104,6 +105,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`### ${rank}. ${mdText(titleText(f, rank, 300, KNOWN), 300)}`, '');
       L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
+      { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
       if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})`.trim());
       if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'never counted as claimable'})`.trim());

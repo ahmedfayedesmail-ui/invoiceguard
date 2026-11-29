@@ -54,3 +54,19 @@ test('blind spots name the missing EU document list and the disagreeing windows'
   assert.match(codes, /EU_NO_PUBLISHED_DOCUMENT_LIST:ES/);
   assert.match(codes, /CLAIM_WINDOW_UNVERIFIED:ES:D8/);
 });
+
+test('addMonths clamps to the last day of the month (31 Aug + 6 months is 28 Feb, not 3 Mar)', async () => {
+  const { addMonths } = await import('../../src/report/windows.js');
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  assert.equal(iso(addMonths(Date.parse('2026-08-31T00:00:00Z'), 6)), '2027-02-28');
+  assert.equal(iso(addMonths(Date.parse('2027-08-31T00:00:00Z'), 6)), '2028-02-29');
+  assert.equal(iso(addMonths(Date.parse('2026-01-15T00:00:00Z'), 6)), '2026-07-15');
+  assert.equal(iso(addMonths(Date.parse('2026-11-30T00:00:00Z'), 3)), '2027-02-28');
+});
+test('the window block says which as-of date it used, and says so when there is none', () => {
+  const f = { rule: 'D1', checklistId: 'us-safet-seller-fulfilled', firstDay: '2026-09-01' };
+  const a = euLayer(f, 'ES', { asOf: '2026-10-20' }).lines.join('\n');
+  assert.match(a, /Compared as of 2026-10-20, the date supplied with this audit\. It is not the last date in your settlement file/);
+  const b = euLayer(f, 'ES', {}).lines.join('\n');
+  assert.match(b, /No as-of date was supplied/);
+});

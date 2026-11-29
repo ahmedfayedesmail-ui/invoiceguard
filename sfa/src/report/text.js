@@ -110,6 +110,15 @@ export function safeDescription(v, known = {}) {
   if (words.some((w) => /^[A-Z]{4,}$/.test(w))) return false;
   return !hasDeny(words);
 }
+/** A category-style label from a seller file (letters, digits, space, & , ' -; at most 6 words, 60 characters, no deny word
+ *  and no all-caps word of 4+ letters). Returns the label as written, or null when it is not a plain label. Never matched by similarity. */
+export function plainLabel(v) {
+  const t = String(v ?? '').trim();
+  if (!/^[A-Za-z][A-Za-z0-9 &,'-]{0,59}$/.test(t) || / {2}/.test(t)) return null;
+  const words = t.split(/[ ,&]+/).filter(Boolean);
+  if (words.length > 6 || words.some((w) => /^[A-Z]{4,}$/.test(w)) || hasDeny(words)) return null;
+  return t;
+}
 const PLAIN_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,59}$/;
 const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these or by the ends of the title
 
