@@ -1,0 +1,1212 @@
+{
+ "purpose": "Observed-in-the-wild settlement amount-description strings. NOT published by Amazon (Amazon publishes no list). Do not hardcode as an enumeration; use only as 'seen at least once', and keep matching tolerant of unlisted values.",
+ "accessedOn": "2026-11-29",
+ "noEuStoreAttribution": "No source read attributes any string to Amazon.es, .fr, .it or .de by marketplace. None shows a Spanish-language string in the flat file. The strings are English technical codes in every source that says what it saw.",
+ "sources": {
+  "forum-eu-2024": {
+   "url": "https://sellercentral-europe.amazon.com/seller-forums/discussions/t/328bfeed-9007-478e-bea8-20b370db2cde",
+   "kind": "seller pasted the distinct amount-description values from his own All Statements Flat File V2 export",
+   "store": "not stated (Amazon Seller Central Europe forum; marketplace unknown)",
+   "date": "page date 2024-11-11 (search tool); post says '9 months ago' at fetch time, so the post date is not reliable",
+   "authority": "observed-in-the-wild, one anonymous seller; replies in that thread are an AI-generated explanation and are NOT used"
+  },
+  "amalytix-de-2026": {
+   "url": "https://www.amalytix.com/wissen/controlling/seller-gebuehren-und-gutschriften/",
+   "kind": "third-party tool vendor, codes from its own customer data, German page",
+   "store": "German-language seller context; marketplace per code not stated",
+   "date": "page updated 2026-10-13; 'last 12 months' of its data",
+   "authority": "observed-in-the-wild, secondary. It says the Settlement report and SP-API use technical codes (not German text) and that the Transaction view in Seller Central shows German descriptions."
+  },
+  "xieyi138-parser": {
+   "url": "https://github.com/xieyi138-star/amazon-settlement-parser",
+   "kind": "open-source parser with a table built from real reports plus third-party docs; tier marks in parserTier (two dots = real reports and docs, one dot = real reports only, circle = docs only, not confirmed against a file)",
+   "store": "not stated",
+   "date": "accessed 2026-11-29; repo date not read",
+   "authority": "observed-in-the-wild, secondary; states that Amazon publishes no enumeration"
+  },
+  "amzn-issue-5353-us-2026": {
+   "url": "https://github.com/amzn/selling-partner-api-models/issues/5353",
+   "kind": "seller-posted rows quoted from a real report, in Amazon's SP-API models repo issue tracker (user content, not an Amazon statement)",
+   "store": "Amazon.com (US)",
+   "date": "created 2026-08-10",
+   "authority": "observed-in-the-wild, US only"
+  },
+  "so-us-2026": {
+   "url": "https://stackoverflow.com/questions/79861412/how-to-correctly-aggregate-get-v2-settlement-report-data-flat-file-v2-to-match-a",
+   "kind": "developer's mapping of rows for a US settlement summary",
+   "store": "US (PST/PDT)",
+   "date": "question id 79861412, date not read",
+   "authority": "observed-in-the-wild, US only"
+  },
+  "intentwise-docs": {
+   "url": "https://help.intentwise.com/amazon-settlement-report-v1-to-v2-mapping-guide",
+   "kind": "third-party vendor documentation, example value",
+   "store": "not stated",
+   "date": "not read",
+   "authority": "third-party documentation only"
+  },
+  "skusum-docs": {
+   "url": "https://www.skusum.com/fees.html",
+   "kind": "third-party bookkeeping mapping",
+   "store": "not stated",
+   "date": "not read",
+   "authority": "third-party documentation only, not confirmed against a file"
+  }
+ },
+ "strings": {
+  "A2ZGuaranteeRecovery": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "Additional Other Expenses": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "Adjustment": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "Amazon Capital Services": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "AmazonShippingCharges": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "AmazonShippingReimbursement": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Balance Adjustment": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "Promotion"
+   ],
+   "parserTier": "○"
+  },
+  "BalanceAdjustment": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "Base fee": {
+   "sources": [
+    "amzn-issue-5353-us-2026"
+   ],
+   "amountType": "Inbound Defect Fee"
+  },
+  "BubblewrapFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "BuyerRecharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "CLI_PLANNED_FEE_REIMBURSEMENT": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "COMPENSATED_CLAWBACK": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "CRETURN_WRONG_ITEM": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "CSBAFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "CS_ERROR_ITEMS": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "CS_ERROR_NON_ITEMIZED": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Commission": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser",
+    "so-us-2026"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "CommissionCorrection": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "CouponParticipationFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "CouponPerformanceFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Current Reserve Amount": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "CustomerReturnHRRUnitFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "DealParticipationFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "DealPerformanceFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "DebtCreation": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "DigitalServicesFee": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●"
+  },
+  "DigitalServicesFeeFBA": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "DisbursementCorrection": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "DisposalComplete": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "EPRChargebackEcoFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "EPRChargebackServiceFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBA Inventory Reimbursement - Customer Return": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "FBACustomerReturnPerOrderFee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "FBACustomerReturnPerUnitFee": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "FBACustomerReturnWeightBasedFee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "FBADisposalFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBAFee": {
+   "sources": [
+    "skusum-docs"
+   ]
+  },
+  "FBAInboundDefectFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBAInboundShipmentCartonLevelInfoFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBAInboundTransportationFee": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "FBAInboundTransportationProgramFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBAInternationalInboundFreightFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBAInternationalInboundFreightTaxAndDuty": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBALocalizationFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "FBALongTermStorageFee": {
+   "sources": [
+    "amalytix-de-2026",
+    "skusum-docs"
+   ]
+  },
+  "FBAMultitierPerUnitFee": {
+   "sources": [
+    "skusum-docs"
+   ]
+  },
+  "FBAPerOrderFulfillmentFee": {
+   "sources": [
+    "xieyi138-parser",
+    "xieyi138-parser",
+    "skusum-docs"
+   ],
+   "amountTypeSeen": [
+    "ItemFees",
+    "Shipment-Fees"
+   ],
+   "parserTier": "●●"
+  },
+  "FBAPerUnitFulfillmentFee": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser",
+    "so-us-2026",
+    "intentwise-docs",
+    "skusum-docs"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "FBARemovalFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FBAStorageFee": {
+   "sources": [
+    "amalytix-de-2026",
+    "skusum-docs"
+   ]
+  },
+  "FBATransportationFee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "Shipment-Fees"
+   ],
+   "parserTier": "●●"
+  },
+  "FBAWeightBasedFee": {
+   "sources": [
+    "xieyi138-parser",
+    "skusum-docs"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "Failed Disbursement": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "FailedDisbursement": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "FixedClosingFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "GiftWrap": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice"
+   ],
+   "parserTier": "●●"
+  },
+  "GiftWrapTax": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice"
+   ],
+   "parserTier": "○"
+  },
+  "GiftwrapChargeback": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "GiftwrapCommission": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "GlobalInboundTransportationDuty": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "GlobalInboundTransportationFreight": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Goodwill": {
+   "sources": [
+    "xieyi138-parser",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice",
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "INBOUND_CARRIER_DAMAGE": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "INCORRECT_FEES_ITEMS": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "INCORRECT_FEES_NON_ITEMIZED": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "Inbound Defect Fee - Shipments delivered to the wrong location": {
+   "sources": [
+    "amzn-issue-5353-us-2026"
+   ]
+  },
+  "LabelingFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "LightningDealFee Special": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "MISSING_FROM_INBOUND": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "MISSING_FROM_INBOUND_CLAWBACK": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "MULTICHANNEL_ORDER_DAMAGED": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "MULTICHANNEL_ORDER_LATE": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "MULTICHANNEL_ORDER_LOST": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "Manual Processing Fee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "Manual Processing Fee Reimbursement": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "ManualDisbursement": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "MarketplaceFacilitatorVAT-Principal": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●"
+  },
+  "MarketplaceFacilitatorVAT-Shipping": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●"
+  },
+  "Merchant Bad Debt": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "Promotion"
+   ],
+   "parserTier": "○"
+  },
+  "MerchantBadDebt": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "MiscAdjustment": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Multi-Channel Fulfillment Brand-Neutral Box Fee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "Shipment-Fees"
+   ],
+   "parserTier": "○"
+  },
+  "NonSubscriptionFeeAdj": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "OpaqueBaggingFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "PREPFEE_REFUND": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "PaidServicesFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PolybaggingFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_CarrierPickup": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_CongestionCharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_DeliveryAreaSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_DeliveryConfirmation": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_FuelSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_Insurance": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_OversizeSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_Postage": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_PostageAdjustment": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_SignatureConfirmation": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_Tracking": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageBilling_VAT": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_CarrierPickup": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_CongestionCharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_DeliveryAreaSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_DeliveryConfirmation": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_FuelSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_Insurance": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_Postage": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_SignatureConfirmation": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_Tracking": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "PostageRefund_VAT": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Previous Reserve Amount Balance": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "Principal": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser",
+    "so-us-2026"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice"
+   ],
+   "parserTier": "●●"
+  },
+  "PromotionMetaDataDefinitionValue": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "REMOVAL_ORDER_DAMAGED": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "REMOVAL_ORDER_LOST": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "REVERSAL_REIMBURSEMENT": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "RE_EVALUATION": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ReCommerceGradingAndListingFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Refund Reimbursal": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "RefundCommission": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser",
+    "so-us-2026"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "RemovalComplete": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "RenewedProgramFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "RestockingFee": {
+   "sources": [
+    "xieyi138-parser",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice",
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "ReturnPostageBilling_DeliveryAreaSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ReturnPostageBilling_OversizeSurcharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ReturnPostageBilling_Postage": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ReturnPostageBilling_Tracking": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ReturnPostageBilling_VAT": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ReturnPostageBilling_postage_commission": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "ReturnShipping": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "○"
+  },
+  "RunLightningDealFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "SalesCommission": {
+   "sources": [
+    "skusum-docs"
+   ]
+  },
+  "SalesTaxServiceFee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "○"
+  },
+  "SellerRewards": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Shipping": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser",
+    "xieyi138-parser",
+    "xieyi138-parser",
+    "so-us-2026"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice",
+    "Shipment-Fees",
+    "Promotion"
+   ],
+   "parserTier": "●●"
+  },
+  "Shipping label purchase": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "ShippingCharge": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "ShippingChargeback": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "ShippingHB": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees",
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "ShippingServices": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "ShippingServicesRefund": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "ShippingTax": {
+   "sources": [
+    "forum-eu-2024",
+    "amalytix-de-2026",
+    "xieyi138-parser",
+    "so-us-2026"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice"
+   ],
+   "parserTier": "●●"
+  },
+  "Storage Fee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "StorageFee": {
+   "sources": [
+    "skusum-docs"
+   ]
+  },
+  "StorageRenewalBilling": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser",
+    "skusum-docs"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "Subscription": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Subscription Fee": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "SubscriptionFeeCorrection": {
+   "sources": [
+    "amalytix-de-2026"
+   ],
+   "notes": [
+    "amalytix: not seen in its last 12 months of data"
+   ]
+  },
+  "TapingFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "Tax": {
+   "sources": [
+    "forum-eu-2024",
+    "xieyi138-parser",
+    "xieyi138-parser",
+    "so-us-2026"
+   ],
+   "amountTypeSeen": [
+    "ItemPrice",
+    "other-transaction"
+   ],
+   "parserTier": "●●"
+  },
+  "TaxCertificationAdjustment": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "TechnologyFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "TransactionTotalAmount": {
+   "sources": [
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "VariableClosingFee": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "ItemFees"
+   ],
+   "parserTier": "●●"
+  },
+  "VineFee": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  },
+  "WAREHOUSE_DAMAGE": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "WAREHOUSE_DAMAGE_EXCEPTION": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "WAREHOUSE_LOST": {
+   "sources": [
+    "amalytix-de-2026",
+    "xieyi138-parser"
+   ],
+   "amountTypeSeen": [
+    "other-transaction"
+   ],
+   "parserTier": "○"
+  },
+  "WAREHOUSE_LOST_MANUAL": {
+   "sources": [
+    "amalytix-de-2026"
+   ]
+  }
+ },
+ "notObserved": [
+  "Any value naming the fuel and logistics surcharge. AMALYTIX (secondary) says it has no own fee type in SP-API finance data and that it has not checked which line carries it.",
+  "Any localised (Spanish, German, French, Italian) amount-description in a flat file."
+ ]
+}

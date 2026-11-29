@@ -37,3 +37,7 @@ Also refused, from the same logic:
 ## Rule of thumb
 
 Describe the sources and the limits in the same breath, as the first thing a reader meets. Undersell. If a claim needs "probably", cut it.
+
+## Language limit
+
+The string list in forbidden-claims.json is English only. That is a standing product decision (UI and market are English). Extend the list with translations of every string before any new language ships.
