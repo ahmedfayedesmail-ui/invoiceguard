@@ -90,6 +90,54 @@ Pure functions of `(AuditReport, settlementTexts)`: `findingsCsv(report)`, `repo
 - Web calls only `src/index.js` and `src/runtime/*`. It renders from `AuditReport`; all strings from files go through `textContent` or `clean`.
 - Performance budgets (checked by `tools/bench`, relative not absolute, never a flaky wall-clock assert in the test suite): 500k rows without freezing the UI thread; progress at least every 250 ms; cancel responds under 1 s.
 
+### 2.7 Rule pack schema v2 (decided once; engine, ingest, gate and UI all consume exactly this)
+Nothing is built in. A pack is a seller-loaded JSON file. `rulepack/validate` returns `{ok:true, pack}` (normalized) or `{ok:false, reason}`; any defect holds the whole pack and the checks that need it.
+```
+{ "schemaVersion": 2,                       // 1 or missing = v1 (one "fee" per tier), still accepted
+  "id","label",
+  "source": "link or document name",       // required
+  "reviewedOn":"YYYY-MM-DD", "expiresOn":"YYYY-MM-DD",   // required; held after expiry
+  "currency":"EUR",                         // required in v2
+  "marketplacePattern":"...",               // required, safePattern rules
+  "units": {"dim":"cm|in","weight":"kg|g|lb|oz"},   // declared once; loader converts to cm and kg
+  "tiers": [ {                              // smallest first, first fit wins
+      "name","maxLongestCm"|"maxLongest", "maxMedian", "maxShortest", "maxWeight",   // limits in pack units
+      "sourceRef": "optional page or table id",
+      "fee": 2.91,                          // v1 form: one fee for the whole tier, OR
+      "feeBands": [ { "overWeight":0, "upToWeight":0.4, "fee":2.91,
+                      "perExtra": {"stepWeight":0.5, "fee":0.16}  // optional: add fee per started step above overWeight
+                    }, ... ]
+  } ] }
+```
+Rules: a tier has exactly one of `fee` or `feeBands`. Bands are ascending and contiguous (`overWeight` of band n+1 equals `upToWeight` of band n), the first starts at 0, the last `upToWeight` equals the tier's `maxWeight`; `upToWeight` is inclusive, `overWeight` exclusive, float noise tolerance 1e-6. All fees finite and >= 0. Existing v1 checks stay (source, dates, expiry, tier order, marketplace binding, 50 tier cap); add a cap of 200 bands per pack.
+Lookup (the only fee lookup in the codebase): `lookupFee(pack, sidesCm, weightKg) -> {ok:true, tier, band|null, fee, basis:'tier_fee'|'band_fee'|'band_fee_plus_steps'} | {ok:false, reason}`. Outside all tiers or all bands is `ok:false` with a plain reason, never a nearest guess. `tierOf` stays for tier-only use.
+Consumers: D9 compares `lookupFee` for Fee Preview dimensions against declared dimensions; result is always `estimate_only`. The UI shows pack id, source, reviewedOn, expiresOn and the tier and band used. Proposals from the rules workstream (`docs/research/rulepack-schema-proposal.md`) are reconciled to this shape by Integration at merge; the schema changes only through this section.
+
+### 2.8 Report-type detection
+`ingest/detect.js`: `detectReportType(bytesOrText) -> { type, confidence, encoding, delimiter, header:string[], missing:string[], message }`.
+`type` (closed set): `settlement_v2`, `fee_preview`, `declared_dimensions`, `rulepack_json`, `settlement_v1_removed`, `settlement_xml_removed`, `unknown`.
+`confidence`: `certain` (all required columns for that type found), `probable` (some required columns found, or two types match), `none`. Detection reads the header and first 4 KB only, never the file name, never the whole file. `probable` and `unknown` are the "needs human review" case: the page asks the seller which slot the file belongs to and does not auto-run. `*_removed` types carry the migration message. The web layer routes a dropped file to a slot from this result; parsers still validate independently.
+
+### 2.9 Per-row provenance
+Every number the report shows traces to source lines. `Ref = { source:'settlement'|'fee_preview'|'declared'|'rulepack', file:int, fileName:string, line:int }`; `file` is the 0-based index in the input list, `line` the 1-based physical line in that file (v1 refs have only `file`, `line`; `source` defaults to `settlement`, `fileName` is added in v2 by the engine). `Row` carries `file` and `line`. A `Finding.refs` lists the lines its money is computed from (capped, with `refsTotal`, `refsTruncated`). A derived value (a level, a median, a rate) cites the refs of the rows it came from and its `formula` text names them. Exports quote the original line verbatim next to its Ref. Parsers never renumber lines (blank and summary lines keep their numbers).
+
+### 2.10 Hold, not-claimable and needs-review states (three levels)
+| level | where it shows | shape |
+|---|---|---|
+| run held | whole audit refused | `{ok:false, error:ErrCode, message}`, no findings |
+| rule held | a rule or SKU could not run | `unchecked[] {rule, sku?, reason}` or `health.rulesNotRun[] {rules[], reason}` |
+| finding state | a finding exists but money is restricted | `claimState` plus `reasons: {code, text}[]` |
+`claimState` closed set: `claimable`, `needs_review`, `estimate_only`, `unreliable_file`, `unverified_file`, `listing_only`. `needs_review` is arithmetic on the seller's own rows but a condition needs a human decision before the figure is used (low baseline, fee-line rename in the series, `limited` confidence, ambiguous match). It is shown with its figure, never added to claimable totals, and counted in its own total. Reason codes (closed set, in `contracts/errors.js`): `BASELINE_NEAR_ZERO`, `SERIES_RENAMED`, `LOW_CONFIDENCE`, `AMBIGUOUS_MATCH`, `FILE_MISMATCH`, `NO_SUMMARY`, `NEEDS_TABLE`, `WINDOW_PASSED`, `NO_MONEY_BY_DESIGN`. Migration: Wave 2 splits the engine with v1 behavior unchanged (these cases stay `claimable` with their v1 warnings). Moving them to `needs_review` is a separate, flagged commit by A and F with updated golden master and eval numbers, so the behavior change is visible and reviewed on its own.
+
+### 2.11 Multi-currency totals
+`report.totals = { byCurrency: { [ISO]: { claimable:{money, count}, needsReview:{money, count}, estimate:{money, count} } }, note }`. `totalsByCurrency` (claimable money only) stays as a legacy alias. Rules: no conversion, no FX, no sum across currencies, ever. A finding has one currency (rules run per currency); findings with no currency (D3, D7 without amount) are never in totals. Sums are done in integer minor units (`contracts/currency.js` holds the exponent table, default 2, JPY 0) and converted back once, so there is no float drift. A file set with several currencies shows one line per currency and a note.
+
+### 2.12 Evidence export format (`sfa-evidence.v2`)
+Pure functions in `report/`, deterministic: they take a `generatedAt` argument and never read the clock.
+- Per finding: `evidence-<n>.csv` with fixed leading columns `source,file_name,line` then the original cells of that line verbatim (header row from the source file), and `case-text-<n>.txt` (existing wording rules: independent tool, Amazon has not confirmed it, formula, rows, assumptions, "Limits of this evidence", the not-a-refund line; no "Calculated difference" unless `claimState==='claimable'`).
+- Whole report: `findings.csv`, `report.md`, and `report.json` (AuditReport without raw file text, with `schemaVersion`).
+- Bundle: a store-only ZIP built in pure JS (`report/zip.js`, no dependency, no compression) containing the files above, plus `MANIFEST.txt` with tool version, `generatedAt`, per-input SHA-256 (from `crypto.subtle`, offline) and per-file SHA-256 of every export file. Every export escapes spreadsheet formulas, strips control and bidi characters, and states which `claimState` each finding has. The download is a Blob in the page; nothing is uploaded.
+
 ## 3. Data flow, one audit end to end
 
 1. Seller picks files. `web` reads each `File` (size check against `safety/limits`), decodes with `ingest/decode` (UTF-8, UTF-16 BOM). On failure of any input the page clears that input and all earlier results (v1 fix P1-1 kept).
@@ -111,13 +159,13 @@ Workstreams: **I** Integration, **A** Engine and rules, **B** Ingest and parsing
 | Path | Owner | Notes |
 |---|---|---|
 | `src/index.js` | I | public facade |
-| `src/contracts/**` | I | types, error codes, validator |
-| `src/ingest/**` | B | parsers, decode, dictionary (`dictionary.js` moves here) |
+| `src/contracts/**` | I | types, error codes and reason codes, `currency.js`, validator, `rulepack-v2.md` |
+| `src/ingest/**` | B | parsers, decode, `detect.js`, dictionary (`dictionary.js` moves here) |
 | `src/engine/**` (incl. `rules/`, `derive/`) | A | |
 | `src/gate/**` | F | claimability and totals |
 | `src/safety/**` | F | safePattern, sanitize, limits |
-| `src/rulepack/**` | F | validate, tierOf |
-| `src/report/**` | D | |
+| `src/rulepack/**` | F | validate, `lookupFee`, tierOf; implements section 2.7 |
+| `src/report/**` | D | includes `zip.js`, bundle, evidence (section 2.12) |
 | `src/runtime/**` | C | |
 | `src/engine.js` (legacy facade) | A | re-export only |
 | `src/parse.js`, `src/dictionary.js` (legacy facades) | B | re-export only |
