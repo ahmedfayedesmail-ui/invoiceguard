@@ -76,6 +76,14 @@ export function resolveTotals(report) {
     for (const [key, name] of [['claimable', 'claimable'], ['needsReview', 'needsReview'], ['estimate', 'estimate']]) {
       const cell = v?.[key];
       if (!cell) continue;
+      if (name === 'claimable' && (cell.ready != null || cell.blocked != null)) {
+        // Canonical (docs/ws/d/TOTALS-CONTRACT.md): claimable {ready, blocked}, each {money, minor, count}.
+        // Plain numbers (major units) are tolerated so a gate that emits them is read, never read as zero.
+        const part = (x) => (x != null && typeof x === 'object') ? { minor: (Number.isSafeInteger(x.minor) ? x.minor : toMinor(x.money, c)) ?? 0, count: Number(x.count ?? 0) } : { minor: toMinor(x, c) ?? 0, count: 0 };
+        const r = part(cell.ready), bl = part(cell.blocked);
+        b.claimable = { minor: r.minor + bl.minor, count: r.count + bl.count, ready: r, blocked: bl, blockedBy: {} };
+        continue;
+      }
       const minor = typeof cell.minor === 'number' && Number.isSafeInteger(cell.minor) ? cell.minor : toMinor(cell.money, c);
       b[name] = { minor: minor ?? 0, count: Number(cell.count ?? 0) };
     }
@@ -118,6 +126,13 @@ export function totalsForExport(resolved) {
   for (const [cur, b] of Object.entries(resolved.byCurrency)) {
     byCurrency[cur] = {};
     for (const name of ['claimable', 'needsReview', 'estimate']) byCurrency[cur][name] = { money: fromMinor(b[name].minor, cur), minor: b[name].minor, count: b[name].count };
+    const cl = b.claimable;
+    if (cl.ready && cl.blocked) {
+      byCurrency[cur].claimable.ready = { money: fromMinor(cl.ready.minor, cur), minor: cl.ready.minor, count: cl.ready.count };
+      byCurrency[cur].claimable.blocked = { money: fromMinor(cl.blocked.minor, cur), minor: cl.blocked.minor, count: cl.blocked.count };
+    }
+    // held = needsReview: not claimed, never added into claimable.
+    byCurrency[cur].held = { ...byCurrency[cur].needsReview };
   }
   return { byCurrency, note: resolved.note, excluded: resolved.excluded, source: resolved.source };
 }
