@@ -108,9 +108,10 @@ export default [
   { id: 185, m: ['order-less lines skipped by the overlap check', 'src/engine/derive/load.js', 'r.rows.filter(hasIdentity).map(sig)', 'r.rows.filter((x) => x.orderId).map(sig)'] },
   { id: 186, m: ['order-less repeats not held', 'src/engine/index.js', 'if (c.orderlessRepeat?.size) for', 'if (false) for'] },
   { id: 187, m: ['D7 ignores possible repeats', 'src/engine/rules/d7-unclassified.js', 'const rep = u.rows.filter((x) => x.repeatedElsewhere);', 'const rep = [];'] },
-  { id: 188, m: ['refused upload still says counted in each file', 'src/engine/derive/load.js', 'if (overlap.length) orderlessRepeat.clear();', ''] },
+  { id: 188, m: ['refused upload still says counted in each file', 'src/engine/derive/load.js', 'if (overlap.length) { orderlessRepeat.clear(); skuLessRepeat = 0; }', ''] },
   { id: 189, m: ['D1 sentence states the reversal total as the deduction', 'src/engine/rules/d1-unit-fee-step.js', '${fmt(grossMoney - money, s.cur)} was deducted from', '${fmt(refAmt, s.cur)} was deducted from'] },
   { id: 190, m: ['carry hold ignores the earlier-level lines', 'src/engine/derive/carry-deep.js', '...(f.baselineRefs ?? []), ', ''] },
   { id: 191, m: ['carry hold ignores carried lines past the ref cap', 'src/engine/derive/carry-deep.js', 'RESTS_ON_CARRIED.has(l)) ?', 'false) ?'] },
+  { id: 192, m: ['order-less repeat detection skips lines with no SKU', 'src/engine/derive/load.js', '(hasIdentity(x) || x.day)', 'hasIdentity(x)'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

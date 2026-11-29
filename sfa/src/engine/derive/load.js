@@ -61,7 +61,7 @@ export function loadFiles(c) {
   const files = rawInputs.map((x) => (x !== null && typeof x === 'object' && !Array.isArray(x) ? x.text : x));
   const decodes = rawInputs.map((x) => (x !== null && typeof x === 'object' && !Array.isArray(x) && x.decode && typeof x.decode === 'object' ? x.decode : null));
   const all = []; // rows with file index
-  const seenBefore = new Map(), usedFromBefore = new Map(), dropped = {}, orderlessRepeat = new Map();
+  const seenBefore = new Map(), usedFromBefore = new Map(), dropped = {}, orderlessRepeat = new Map(); let skuLessRepeat = 0;
   // One limit for a seller, counted in UTF-8 bytes like the page: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
   if (files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: `${files.length > 1 ? 'Your files add up' : 'This file is'} ${(files.reduce((n, t) => n + utf8Bytes(t), 0) / 1e6).toFixed(1)} MB. The limit is ${AGGREGATE_MAX_BYTES / 1e6} MB. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
   const parsed = files.map((text, fi) => parseSettlement(text, { maxRows: p.maxRows, ...(decodes[fi] ? { decode: decodes[fi] } : {}) }));
@@ -95,7 +95,7 @@ export function loadFiles(c) {
     const mine = new Map();
     for (const x of r.rows) {
       x.file = fi;
-      if (!x.orderId && hasIdentity(x)) { const k = sig(x); mine.set(k, (mine.get(k) ?? 0) + 1); if ((seenBefore.get(k) ?? 0) > 0) { orderlessRepeat.set(x.sku, (orderlessRepeat.get(x.sku) ?? 0) + 1); x.repeatedElsewhere = true; } }
+      if (!x.orderId && (hasIdentity(x) || x.day)) { const k = sig(x); mine.set(k, (mine.get(k) ?? 0) + 1); if ((seenBefore.get(k) ?? 0) > 0) { if (x.sku) orderlessRepeat.set(x.sku, (orderlessRepeat.get(x.sku) ?? 0) + 1); else skuLessRepeat++; x.repeatedElsewhere = true; } }
       if (x.orderId) { const k = sig(x); const have = (seenBefore.get(k) ?? 0) - (usedFromBefore.get(k) ?? 0); mine.set(k, (mine.get(k) ?? 0) + 1); if (have > 0) { usedFromBefore.set(k, (usedFromBefore.get(k) ?? 0) + 1); dropped[fi] = (dropped[fi] ?? 0) + 1; continue; } }
       all.push(x);
     }
@@ -103,7 +103,8 @@ export function loadFiles(c) {
     usedFromBefore.clear();
   });
   { const nDup = Object.values(dropped).reduce((s, n) => s + (n || 0), 0); if (nDup) health.dataQuality.push(`${pl(nDup, 'order line', 'order lines')} also ${vb(nDup, 'appears', 'appear')} in another file you uploaded (same order, item, description, date and amount) and ${vb(nDup, 'was', 'were')} counted once.`); }
-  if (overlap.length) orderlessRepeat.clear();
+  if (overlap.length) { orderlessRepeat.clear(); skuLessRepeat = 0; }
+  if (skuLessRepeat) health.dataQuality.push(`${pl(skuLessRepeat, 'line with no order id and no SKU', 'lines with no order id and no SKU')} also ${vb(skuLessRepeat, 'appears', 'appear')} in another file you uploaded (same description, date and amount). ${skuLessRepeat === 1 ? 'It was' : 'They were'} counted in each file, so the amount listed for such lines may include ${skuLessRepeat === 1 ? 'it' : 'them'} twice.`);
   { const n = [...orderlessRepeat.values()].reduce((s, v) => s + v, 0); if (n) health.dataQuality.push(`${pl(n, 'line with no order id', 'lines with no order id')} also ${vb(n, 'appears', 'appear')} in another file you uploaded (same SKU, description, date and amount). ${n === 1 ? 'It was' : 'They were'} counted in each file, so figures for ${n === 1 ? 'that SKU are' : 'those SKUs are'} held for review.`); }
   return { files, all, badFiles, unverifiedFiles, overlap, orderlessRepeat };
 }

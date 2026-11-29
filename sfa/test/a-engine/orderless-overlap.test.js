@@ -83,3 +83,15 @@ test('A cap: the only carried line is the LAST fee reversal, past 2000 reversal 
   const plain = d1of(bigFile([[60, 9], [2100, 10]], -1, -1)); assert.equal(plain.claimState, 'claimable'); assert.equal(plain.reversalRowsTruncated, true);
   const f = d1of(bigFile([[60, 9], [2100, 10]], -1, 2159)); assert.equal(f.claimState, 'needs_review'); assert.ok(f.holds.some((x) => x.code === 'CURRENCY_ASSUMED'));
 });
+test('A account-level lines with no order id and no SKU (a monthly subscription fee) repeated in two files are marked, not silent', () => {
+  const sub = (day, amt) => ({ currency: 'USD', 'transaction-type': 'ServiceFee', 'amount-type': 'FBA Inventory Fee', 'amount-description': 'Subscription Fee', amount: amt, 'posted-date': day });
+  const Af = [sub('2026-07-01', '-39.99'), st('SKU-1', '2026-07-03', '-1.50'), st('SKU-2', '2026-07-04', '-2.00')];
+  const Cf = [sub('2026-07-01', '-39.99'), sub('2026-08-01', '-39.99'), st('SKU-7', '2026-08-03', '-3.00'), st('SKU-8', '2026-08-04', '-3.00')];
+  const subD7 = (r) => r.findings.find((f) => f.rule === 'D7' && /^D7:Subscription Fee/.test(f.id));
+  const r = runAudit({ settlements: [fileUsd(Af, '96200000001'), fileUsd(Cf, '96200000002')] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(subD7(r).possibleRepeat, { lines: 1, amount: 39.99 });
+  assert.ok(r.health.dataQuality.some((t) => /1 line with no order id and no SKU also appears in another file/.test(t)));
+  const apart = runAudit({ settlements: [fileUsd(Af, '96200000001'), fileUsd(Cf.filter((x) => x['posted-date'] !== '2026-07-01'), '96200000002')] });
+  assert.equal(subD7(apart).possibleRepeat, undefined, 'a different month is not a repeat');
+});
