@@ -85,18 +85,18 @@ timed('S3.11 prototype-key data: SKU, description, currency and marketplace name
 });
 
 // ---- bugs found by this audit (regression tests; todo = fails today, passes once fixed) ----
-test('S3.12 [BUG S-3, low] a currency value of __proto__ drops a claimable finding from the totals (totalsByCurrency is a plain object)', { todo: 'src/engine.js:317 uses {} keyed by file data; use a Map or Object.create(null)' }, () => {
+test('S3.12 [BUG S-3, low] a currency value of __proto__ drops a claimable finding from the totals (totalsByCurrency is a plain object)', () => {
   const r = runAudit({ settlements: g.files.map((t) => t.replaceAll('EUR', '__proto__')) });
   const claimable = r.findings.filter((f) => f.claimable && f.money);
   assert.ok(claimable.length > 0); assert.ok(Object.keys(r.totalsByCurrency).length > 0, 'the finding exists but the total is empty');
 });
-test('S3.13 [BUG S-4, low] a line description of "constructor" is classified as unclassified, not undefined', { todo: 'src/dictionary.js KNOWN[d] reads inherited properties; use Object.hasOwn' }, () => {
+test('S3.13 [BUG S-4, low] a line description of "constructor" is classified as unclassified, not undefined', () => {
   assert.equal(classify('ItemFees', 'constructor'), 'unclassified');
 });
 test('S3.14 [BUG S-5, low] runAudit with a null or non-array declared input returns a plain not-ok result instead of throwing a raw TypeError', { todo: 'src/engine.js: validate input.declared / input itself' }, () => {
   for (const bad of [() => runAudit(null), () => runAudit({ settlements: g.files, feePreview: g.feePreview, declared: { a: 1 } })]) { let r; try { r = bad(); } catch (e) { assert.fail('threw ' + e.constructor.name + ': ' + e.message); } okOrPlainError(r); }
 });
-test('S3.15 [BUG S-6, low] Fee Preview parsing has the same row and field caps as settlement parsing (a 2M-row preview is accepted today)', { todo: 'src/parse.js parseFeePreview: apply LIMITS.maxRows and maxFieldLen' }, () => {
+test('S3.15 [BUG S-6, low] Fee Preview parsing has the same row and field caps as settlement parsing (a 2M-row preview is accepted today)', () => {
   const r = parseFeePreview('sku\tyour-price\n' + 'a\t1\n'.repeat(1_200_000)); assert.ok(r.ok === false || r.rows.length <= LIMITS.maxRows);
 });
 

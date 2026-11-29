@@ -47,7 +47,7 @@ test('C5 the claim state in the case text never says claimable for a finding the
   const { report, book } = build('SYN-SKU-002'); for (const f of report.findings) { const st = R.claimStateOf(f); const ct = R.caseText(report, f, book, { rank: 1 }); assert.ok(ct.includes('Claim state: ' + st), st);
     if (st !== 'claimable') assert.ok(!/Calculated difference:/.test(ct), 'Calculated difference printed for ' + st); for (const rc of R.reasonCodesOf(f)) assert.ok(ct.includes(rc.code), 'reason code missing from case text: ' + rc.code); }
 });
-test('C6 the upload file names do not appear in text meant to be pasted into an Amazon form (decision needed: today "Attach from this bundle" lists them)', { todo: WAIT || 'DECISION (low-medium): next-step.js attach lists the seller\'s own upload file names in case-text; a name such as "acme-llc-q3.txt" can identify the business. Use neutral bundle names (settlement-1.txt) in case text, keep real names only in MANIFEST if the seller wants them' }, () => {
+test('C6 the upload file names do not appear in text meant to be pasted into an Amazon form (decision needed: today "Attach from this bundle" lists them)', { todo: WAIT }, () => {
   const { report, book, f } = build('SYN-SKU-002', ['acme-llc-private-Q3.txt', 'acme-llc-private-Q4.txt', 'a', 'b']); const ct = R.caseText(report, f, book, { rank: 1, fileNames: book.names('settlement') });
   assert.ok(!/acme-llc-private/.test(ct), 'file name in case text');
 });

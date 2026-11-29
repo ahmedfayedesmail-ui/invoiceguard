@@ -31,13 +31,13 @@ test('S4.2 report text fields drop control and bidi characters', () => {
   assert.equal(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(s), false, JSON.stringify(s));
 });
 
-test('S4.3 markdown export carries no clickable link, image or raw HTML from file data (a viewer that renders report.md would fetch a remote image on open)', { todo: 'BUG S-2 (medium): report.md prints SKU text verbatim; escape [ ] ( ) < > ! ` in src/report (owner D) or in safety/sanitize' }, () => {
+test('S4.3 markdown export carries no clickable link, image or raw HTML from file data (a viewer that renders report.md would fetch a remote image on open)', () => {
   const evil = '<img src=http://127.0.0.1:1/p.png>![i](http://127.0.0.1:1/q.png)[a](javascript:alert(1))';
   const r = runAudit({ settlements: g.files.map((x) => x.replaceAll('SYN-SKU-002', evil)) }); const md = reportMarkdown(r);
   assert.ok(!/<img|<script|<a\s/i.test(md), 'raw HTML in markdown'); assert.ok(!/!\[[^\]]*\]\(/.test(md), 'markdown image'); assert.ok(!/\]\((https?|javascript|data):/i.test(md), 'markdown link');
 });
 
-test('S4.4 [BUG S-7, low] the evidence CSV keeps negative amounts exactly as in the seller file (today "-11.00" is written with a leading apostrophe, so the evidence differs from the source line)', { todo: 'csvCell prefixes an apostrophe to plain negative numbers read from the file; allow a whole-cell plain number' }, () => {
+test('S4.4 [BUG S-7, low] the evidence CSV keeps negative amounts exactly as in the seller file (today "-11.00" is written with a leading apostrophe, so the evidence differs from the source line)', () => {
   const r = runAudit({ settlements: g.files }); const row = evidencePack(r, r.findings[0], g.files).csv.split('\n')[1]; const c = cells(row + '\n');
   assert.ok(c.some((x) => /^-\d+\.\d\d$/.test(x)), 'negative amount cell altered: ' + row.slice(0, 200));
 });

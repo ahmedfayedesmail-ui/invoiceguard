@@ -17,7 +17,7 @@ export const FORBIDDEN = [
 ];
 // Citation strings: these data files carry source URLs as plain text for the methodology page. They are never fetched.
 // The allow-list is by exact path and lifts ONLY the 'remote URL in code' rule; fetch, XHR, beacon, WebSocket, imports and every other rule still apply to these files. A new file with a URL fails until it is added here on purpose.
-export const URL_TEXT_ALLOWED = new Set(['src/data/report-schemas.js', 'src/ingest/value-sets.js']);
+export const URL_TEXT_ALLOWED = new Set(['src/data/report-schemas.js', 'src/ingest/value-sets.js', 'src/report/claim-data.js', 'src/report/claim-checklist.js']);
 // THE DOWNLOAD RULE (shared with workstream E, exact): the only permitted assignment to href is  a.href = <blobUrl>  where
 //   (1) a was created in the same file by  a = document.createElement('a')  and also gets  a.download = ...  (or setAttribute('download', ...)), and
 //   (2) <blobUrl> is  URL.createObjectURL(...)  written inline, or an identifier that the same file initialises with  URL.createObjectURL(...).
