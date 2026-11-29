@@ -45,7 +45,7 @@ test('B7 a report that says "claimable" for a finding flagged unreliable or unve
   const bad = structuredClone(report); Object.assign(bad.findings[0], { unreliable: true, claimState: 'claimable', claimable: true });
   await assert.rejects(R.buildBundle(bad, { book: bookOf(g.files), generatedAt: AT }), /not built/);
 });
-test('B8 a finding "claimable" with unmet HELD_* reason codes: the export must not present the held figure as ready money', { todo: WAIT || 'OPEN (decision for D and Main): a held case keeps claimState "claimable" and its money is in the claimable total; the hold is only text and a reason code. "A hold cannot be bypassed" is therefore not proven. Either held cases get state needs_review (out of the claimable total), or the total line says "of which N held"' }, () => {
+test('B8 a finding "claimable" with unmet HELD_* reason codes: the export must not present the held figure as ready money', { todo: WAIT || 'RULING (Main, 08:33): a held case is needs_review, never claimable, excluded from the claimable total, and the summary line names the held amount separately. Owner: D (state.js/totals) with A (gate). Held money read as ready money is the worst number the product can print' }, () => {
   const f = report.findings.find((x) => R.claimStateOf(x) === 'claimable'); const held = R.reasonCodesOf(f).some((r) => r.code.startsWith('HELD'));
   assert.ok(!held || R.claimStateOf(f) !== 'claimable');
 });
