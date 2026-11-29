@@ -28,11 +28,15 @@ function merge(c, res) {
   for (const k of ['rulesRun', 'rulesNotRun', 'dataQuality', 'notes']) c.health[k].push(...res.health[k]);
 }
 
-export function runAudit(input = {}, userParams = {}) {
+export function runAudit(input = {}, userParams = {}, hooks = {}) {
+  // Progress goes out through hooks (third argument), never through params: the report embeds params and a function there breaks postMessage.
+  const emit = (o) => { try { if (typeof hooks?.onProgress === 'function') hooks.onProgress({ rulesTotal: RULE_ORDER.length, ...o }); } catch { /* a throwing hook never fails the run */ } };
+  let rulesDone = 0; const rules = (id, fn) => { emit({ stage: 'rules', rule: id, rulesDone }); merge(c, fn(c)); rulesDone++; emit({ stage: 'rules', rule: id, rulesDone }); };
   const p = { ...DEFAULTS, ...userParams };
   const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [], dataQuality: [] };
   const findings = [], explained = [], unchecked = [];
   const c = { input, p, health, findings, explained, unchecked };
+  emit({ stage: 'read', rulesDone: 0 });
   Object.assign(c, loadFiles(c));
   const { all, badFiles, unverifiedFiles } = c;
   if (!all.length) return { ok: false, findings, explained, unchecked, health, params: p, error: health.rejected[0]?.error ?? 'NO_INPUT', message: health.rejected[0]?.message ?? 'No settlement file was given.' };
@@ -42,10 +46,12 @@ export function runAudit(input = {}, userParams = {}) {
   if (dupFiles.length) { health.notes.push('The same settlement id appears in more than one uploaded file (' + dupFiles.map(([id]) => id).join(', ') + '). Findings were not run to avoid counting rows twice. Remove the duplicate upload.'); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'The same settlement was uploaded twice. Remove one copy and run again.' }; }
 
   Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); Object.assign(c, deriveGlobals(c));
-  merge(c, runD1(c)); merge(c, runD2(c));
-  Object.assign(c, derivePreview(c)); merge(c, runD4(c));
-  Object.assign(c, derivePack(c)); merge(c, runD3(c)); merge(c, runD9(c));
-  merge(c, runD5(c)); merge(c, runD6(c)); merge(c, runD7(c)); merge(c, runD8(c));
+  emit({ stage: 'prepare', rows: all.length, rowsTotal: all.length, rulesDone: 0 });
+  rules('D1', runD1); rules('D2', runD2);
+  Object.assign(c, derivePreview(c)); rules('D4', runD4);
+  Object.assign(c, derivePack(c)); rules('D3', runD3); rules('D9', runD9);
+  rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
+  emit({ stage: 'gate', rulesDone });
 
   const { totalsByCurrency } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
