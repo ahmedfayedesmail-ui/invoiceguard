@@ -33,3 +33,5 @@ Lines with empty order-id, a SKU and a date (ServiceFee, FBA Inventory Fee). Eng
 - Same file twice (same settlement id): lines counted twice. Caught only because the settlement total no longer adds up, so both files are marked not reliable.
 - Partial repeat under a different settlement id (2 of 4 lines repeated, own summary total correct): both files reconcile ok, the 2 repeated lines are counted twice, no overlap note. Cross-file overlap detection and the F12c merge both skip lines with no order-id, by design.
 Open question: a real recurring charge (same SKU, date, amount) is legitimate, so merging order-less lines by sku+date+amount is unsafe. Needs a rule from engine owner A, with a disclosure, not a silent merge.
+
+Update after engine A @2767b6f (merged into this branch): g1b (4 of 4 shared) and g1c (2 of 3 shared) are refused as DUPLICATE_UPLOAD. g1d (1 of 4 shared, under 50%) is audited; D7 gives possibleRepeat {lines 1, amount 1.50} and a data-quality note. Expected figures for g1d were derived by hand from the fixture. Still unverified whether real files repeat lines this way.

@@ -72,14 +72,22 @@ test('f5 identifier columns by type: FBAFees shipment id in order-id does not cr
 const T = (f) => readFileSync(new URL(f, D), 'utf8');
 const d7 = (a) => a.findings.find((x) => x.rule === 'D7');
 test('g1 single file: 4 order-less lines, 6.75 in total', () => { const a = runAudit({ settlements: [T('g1a-orderless-base.tsv')] }); assert.equal(d7(a).extraMoney, 6.75); });
-test('g1 full duplicate (same settlement id twice): doubled lines are caught only by the settlement-total check, files marked not reliable', () => {
+test('g1 full duplicate (same settlement id twice): refused as DUPLICATE_UPLOAD, 4 of 4 lines shared', () => {
   const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1b-orderless-full-duplicate.tsv')] });
-  assert.ok(a.dataQuality.some((s) => /does NOT add up/.test(s))); assert.equal(a.health.files.length, 2);
+  assert.equal(a.ok, false); assert.equal(a.error, 'DUPLICATE_UPLOAD'); assert.ok(a.health.notes.some((n) => /share 4 of 4 lines/.test(n)));
 });
-test('g1 KNOWN GAP partial repeat under a NEW settlement id: both files reconcile ok, 2 repeated lines are counted twice, no overlap note', () => {
+test('g1 partial repeat under a NEW settlement id, 2 of 3 lines repeated (over 50%): refused as DUPLICATE_UPLOAD', () => {
   const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1c-orderless-partial-repeat-new-id.tsv')] });
-  assert.equal(d7(a).extraMoney, 14.5); // 6.75 + 7.75; the 2 repeated lines (3.75) are inside both
-  assert.deepEqual(a.dataQuality, []);
+  assert.equal(a.ok, false); assert.equal(a.error, 'DUPLICATE_UPLOAD'); assert.ok(a.health.notes.some((n) => /share 2 of 3 lines/.test(n)));
+});
+// Expectations derived by hand from the fixture, not from the engine: g1a lists 6.75; g1d has 4 lines (-1.50 repeat of g1a SKU-2 on 07-03, three new -4.00), 1 of 4 shared = 25%, under the 50% refusal.
+test('g1 below-50% repeat (1 of 4): audited, D7 lists 20.25 in total and says 1 line / 1.50 may be counted twice; a data-quality note says so', () => {
+  const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1d-orderless-one-repeat-new-id.tsv')] });
+  assert.equal(a.ok, true);
+  const d = a.findings.filter((x) => x.rule === 'D7');
+  assert.equal(Math.round(d.reduce((n, x) => n + (x.extraMoney ?? x.money ?? 0), 0) * 100) / 100, 20.25);
+  assert.deepEqual(d.map((x) => x.possibleRepeat).filter(Boolean), [{ lines: 1, amount: 1.5 }]);
+  assert.ok(a.dataQuality.some((t) => /1 line with no order id also appears in another file/.test(t)));
 });
 
 // Money that rests on a carried currency is held (QA decision, fail-closed). h1/h2 are the same step in a fee; only where the currency sits differs.
