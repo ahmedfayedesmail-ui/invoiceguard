@@ -14,11 +14,13 @@ import { limitsFor, limitLine } from './limits.js';
 import { referralStatement } from './referral.js';
 import { coverageLines } from './coverage.js';
 import { partialInfo } from './partial.js';
+import { marketplaceOf } from './marketplace.js';
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
+export const EU_FEE_NAMES = 'Amazon does not publish the fee names for your store, and this tool has not yet seen a real file from it. Amazon publishes no list of the description values used in settlement files for any European store, so this tool knows no European fee spelling. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
   report = exportView(report, opts.book);
   const L = [];
@@ -55,6 +57,9 @@ export function reportMarkdown(report, opts = {}) {
 
   L.push('## What was read', '');
   for (const line of coverageLines(report, opts.book)) L.push(line);
+  // Said once, where the seller reads it before concluding the tool found nothing. It does not claim an EU file is read correctly.
+  const nonUs = findings.some((f) => { const m = f?.marketplace ?? (opts.book ? marketplaceOf(f, opts.book) : null); return m && m !== 'US'; });
+  if (nonUs) L.push(`- ${EU_FEE_NAMES}`);
   L.push('');
 
   const blind = blindSpotsOf(report);
