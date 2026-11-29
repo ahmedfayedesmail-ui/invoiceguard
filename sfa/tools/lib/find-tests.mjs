@@ -7,6 +7,8 @@ export function findTests(root, { browser = true } = {}) {
   walk(join(root, 'test'));
   // SFA_TEST_DIRS=v1,test/a-engine,test/contracts restricts the set (v1 = the frozen top-level test/*.test.js). Used for a restricted, fully green mutation run; never set in a normal run.
   const only = (process.env.SFA_TEST_DIRS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const ex = (process.env.SFA_TEST_EXCLUDE || '').split(',').filter(Boolean); // exact files, for tests that import outside sfa/ and cannot run in the isolated mutation copy
+  if (ex.length) { for (let i = out.length - 1; i >= 0; i--) if (ex.includes(out[i])) out.splice(i, 1); }
   if (only.length) return out.filter((f) => only.some((o) => (o === 'v1' ? !f.slice(5).includes('/') : f.startsWith(o.replace(/\/$/, '') + '/'))));
   return out;
 }
