@@ -8,11 +8,10 @@ import { KNOWN } from '../dictionary.js';
 import { mdText } from './text.js';
 import { neutralFileName } from './sources.js';
 
-const RULE_NAME = { D1: 'fulfilment fee step', D2: 'account-wide fee change', D3: 'dimension or weight mismatch', D4: 'charge against the Fee Preview', D5: 'referral rate step', D6: 'surcharge', D7: 'unclassified lines', D8: 'identical lines', D9: 'size tier' }; // display only
 const isInt = (v) => Number.isInteger(v) && v >= 0;
 const CLASS_KEY = /^[a-z][a-z_]{0,30}$/;
 
-const DISPOSITION = { selected: 'used', valid_not_used: 'valid but not used', out_of_period: 'outside the dates of your file', held: 'held, not accepted', not_selected: 'not selected' };
+const DISPOSITIONS = ['selected', 'valid_not_used', 'out_of_period', 'held', 'not_selected']; // the engine's enum: used to group tables, never to word them
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:\-]{0,79}$/;
 const DATE = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
 const list = (a) => (Array.isArray(a) ? a.map(String).filter((x) => /^[A-Za-z0-9_\-]{1,12}$/.test(x)).slice(0, 20) : []);
@@ -27,13 +26,12 @@ function runOf(r) {
   };
 }
 function packOf(p) {
-  const d = typeof p?.disposition === 'string' && Object.prototype.hasOwnProperty.call(DISPOSITION, p.disposition) ? p.disposition : null;
+  const d = typeof p?.disposition === 'string' && DISPOSITIONS.includes(p.disposition) ? p.disposition : null;
   return {
-    id: typeof p?.id === 'string' && ID.test(p.id) ? p.id : null, disposition: d, usedBy: list(p?.usedBy),
+    id: typeof p?.id === 'string' && ID.test(p.id) ? p.id : null, label: typeof p?.label === 'string' && p.label.trim() ? mdText(p.label, 80) : null, disposition: d, usedBy: list(p?.usedBy),
     validFrom: DATE(p?.validFrom), validTo: DATE(p?.validTo), reason: typeof p?.reason === 'string' ? mdText(p.reason, 240) : '',
   };
 }
-export const DISPOSITION_WORDS = DISPOSITION;
 
 export function coverageOf(report) {
   const c = report?.coverage;
@@ -75,7 +73,7 @@ export function coverageStructure(report, book) {
     run: runOf(c.run),
     packs: (Array.isArray(c.packs) ? c.packs : []).slice(0, 40).map(packOf),
     perRule: (Array.isArray(c.perRule) ? c.perRule : []).filter((r) => /^D[1-9]$/.test(String(r?.rule))).map((r) => ({
-      rule: r.rule, name: RULE_NAME[r.rule], ran: r.ran === true,
+      rule: r.rule, name: typeof r.label === 'string' && r.label.trim() ? mdText(r.label, 80) : r.rule, ran: r.ran === true,
       examined: n(r.examined), unit: r.ran ? mdText(r.unit ?? '', 40) : '', flagged: n(r.flagged), flaggedByState: keyed(r.flaggedByState),
       // The engine's own state string, printed as given (sanitised), beside the numbers. This report composes no state sentence from a boolean, and carries no `clean` flag.
       engineState: typeof r.cleanOrEmpty === 'string' ? mdText(r.cleanOrEmpty, 160) : (typeof r.state === 'string' ? mdText(r.state, 160) : ''),
@@ -106,10 +104,9 @@ export function coverageLines(report, book) {
   if (!c.run) L.push('- This run did not say which fee tables it used. Do not read the list of findings as covering everything.');
   else if (c.run.bundledFeeTablesConsulted === false) L.push(`- No bundled fee table was consulted in this run${c.run.packSelection === 'seller_supplied_only' ? ': only a table you supplied could be used' : ''}.`);
   else if (c.run.bundledFeeTablesConsulted === null) L.push('- This run did not say whether any bundled fee table was consulted.');
-  const word = (p) => DISPOSITION[p.disposition] ?? 'status not stated';
-  const pk = (p) => `${p.id ?? 'a table whose id is not printed'}${p.validFrom || p.validTo ? ` (valid ${p.validFrom ?? '?'} to ${p.validTo ?? '?'})` : ''}`;
+  const pk = (p) => `${p.label ?? p.id ?? 'a table whose id is not printed'}${p.validFrom || p.validTo ? ` (valid ${p.validFrom ?? '?'} to ${p.validTo ?? '?'})` : ''}`;
   for (const p of c.packs.filter((x) => x.disposition === 'selected')) L.push(`- Fee table used: ${pk(p)}${p.usedBy.length ? `, by ${p.usedBy.join(', ')}` : ''}.`);
-  for (const p of c.packs.filter((x) => x.disposition !== 'selected')) L.push(`- Fee table not used: ${pk(p)}: ${word(p)}.${p.reason ? ` ${p.reason}` : ' No reason was given.'}`);
+  for (const p of c.packs.filter((x) => x.disposition !== 'selected')) L.push(`- Fee table not used: ${pk(p)}.${p.reason ? ` ${p.reason}` : ' No reason was given.'}`);
   const ran = c.perRule.filter((r) => r.ran); const skipped = c.perRule.filter((r) => !r.ran);
   for (const r of ran) {
     const ex = r.examined != null ? `${r.examined} ${r.unit}`.trim() + ' examined' : 'not counted for this rule';
