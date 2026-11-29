@@ -58,11 +58,15 @@ export function summarise(report) {
   if (!legacy) {
     const map = { confirmed: 'claimable', needs_review: 'needsReview', estimate: 'estimate' };
     for (const [k, key] of Object.entries(map)) { const m = {}; for (const [c, v] of Object.entries(report.totals.byCurrency)) if (v[key] && v[key].count) m[c] = v[key].money; out[k].money = m; }
+    // The gate may split claimable into ready and blocked cells ({money, minor, count}). They stay two figures: the page never adds them.
+    const cells = (name) => { const m = {}; let n = 0; for (const [c, v] of Object.entries(report.totals.byCurrency)) { const cell = v.claimable?.[name]; if (cell && (cell.count || cell.minor)) { m[c] = cell; n += Number(cell.count ?? 0); } } return { cells: m, count: n }; };
+    if (Object.values(report.totals.byCurrency).some((v) => v.claimable && (v.claimable.ready || v.claimable.blocked))) { out.confirmed.split = { ready: cells('ready'), blocked: cells('blocked') }; out.confirmed.money = null; }
+    for (const k of ['needs_review', 'estimate']) { const key = map[k]; const m = {}; for (const [c, v] of Object.entries(report.totals.byCurrency)) if (v[key] && (v[key].count || v[key].minor)) m[c] = v[key]; out[k].cells = m; }
   } else out.confirmed.money = null;
   return { tiers: out, legacy, legacyTotals: legacy ? (report.totalsByCurrency ?? {}) : null };
 }
 export const moneyText = (v, cur) => `${v < 0 ? '-' : ''}${Math.abs(v).toFixed(2)}${cur ? ' ' + cur : ''}`;
-export const moneyMap = (m) => { const e = Object.entries(m); return e.length ? e.map(([c, v]) => moneyText(v, c)).join(' + ') : null; };
+export const moneyMap = (m) => { const e = Object.entries(m); return e.length ? e.map(([c, v]) => moneyText(v, c)).join(' · ') : null; };
 
 /** Reasons a person must look at a finding before relying on it. */
 export function reviewFlags(f, report) {

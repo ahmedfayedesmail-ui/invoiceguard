@@ -22,8 +22,12 @@ test('E-web claim states: ready, blocked and not-claimable findings never look a
       const book = new SourceBook([{ source: 'settlement', fileName: 'fx.txt', text }]);
       const t = (n) => n?.textContent ?? null;
       const per = report.findings.map((f, i) => ({ id: f.id, badge: t(C.submitBadge(f)), blockers: t(C.blockerList(f)), checklist: t(C.checklistEl(f, i + 1, book)) }));
-      const withSplit = { byCurrency: { EUR: { claimable: { minor: 540, count: 2, ready: { minor: 300, count: 1 }, blocked: { minor: 240, count: 1 }, blockedBy: { HELD_CLAIM_ID_MISSING: { minor: 240, count: 1 } } } } } };
-      return { per, lines: C.claimableLines(withSplit, []), unknown: (() => { const fs = report.findings.map((f) => ({ ...f, submitState: undefined, submitBlockers: undefined })); return C.claimableLines(resolveTotals({ ...report, totals: undefined, findings: fs }), fs); })(), noState: t(C.submitBadge({ claimState: 'claimable' })) };
+      const cell = (minor, count) => ({ money: minor / 100, minor, count });
+      const mk = (c, nr, es) => ({ ...report, totals: { byCurrency: { EUR: { claimable: c, needsReview: nr, estimate: es } }, note: '' } });
+      const M = await import('/web/ui/model.js');
+      const shapes = { both: mk({ ready: cell(300, 1), blocked: cell(240, 1) }, cell(2040, 1), cell(0, 0)), noClaim: mk({ ready: cell(0, 0), blocked: cell(0, 0) }, cell(2040, 1), cell(0, 0)), onlyEst: mk({ ready: cell(0, 0), blocked: cell(0, 0) }, cell(0, 0), cell(1500, 2)) };
+      const out = {}; for (const [k, rep] of Object.entries(shapes)) { const S = M.summarise(rep); out[k] = { lines: C.claimableLines(rep), split: !!S.tiers.confirmed.split, ready: C.cellsText(S.tiers.confirmed.split?.ready.cells), blocked: C.cellsText(S.tiers.confirmed.split?.blocked.cells), review: C.cellsText(S.tiers.needs_review.cells), est: C.cellsText(S.tiers.estimate.cells), sum: JSON.stringify(S.tiers).includes('5.40') }; }
+      return { per, out, noState: t(C.submitBadge({ claimState: 'claimable' })) };
     }, report, text);
     const by = (id) => r.per.find((x) => x.id.includes(id));
     assert.match(by('RDY-1').badge, /Nothing blocks submitting/); assert.equal(by('RDY-1').blockers, null);
@@ -31,8 +35,11 @@ test('E-web claim states: ready, blocked and not-claimable findings never look a
     assert.match(by('BLK-1').blockers, /Transaction Item ID/); assert.match(by('BLK-1').blockers, /Attach the items/); assert.match(by('BLK-1').blockers, /does not change it/);
     assert.match(by('HHLD-1'.replace('HHLD', 'HLD')).badge, /Cannot be submitted yet/); assert.match(by('HLD-1').blockers, /not a claimable amount/);
     for (const x of r.per) { assert.ok(x.checklist.length > 40, x.id + ' has a checklist'); assert.doesNotMatch(x.checklist.replace(/does not say the claim will be accepted/, ''), /will be accepted|guarantee/i); }
-    assert.match(r.lines[0], /claimable 5\.40 EUR, of which 2\.40 EUR is blocked/); assert.match(r.lines[0], /3\.00 EUR, has nothing blocking/);
-    for (const l of r.unknown) assert.match(l, /not stated|Whether the cases can be submitted/);
+    const o = r.out;
+    assert.equal(o.both.ready, '3.00 EUR'); assert.equal(o.both.blocked, '2.40 EUR'); assert.equal(o.both.review, '20.40 EUR'); assert.equal(o.both.est, null); assert.equal(o.both.sum, false, 'ready and blocked are never added');
+    assert.match(o.both.lines[0], /ready to submit 3\.00 EUR\. Claimable but blocked 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);
+    assert.equal(o.noClaim.ready, null); assert.equal(o.noClaim.review, '20.40 EUR'); assert.match(o.noClaim.lines[0] ?? 'nothing blocked', /nothing is blocked|nothing blocked/);
+    assert.equal(o.onlyEst.est, '15.00 EUR'); assert.equal(o.onlyEst.ready, null); assert.equal(o.onlyEst.review, null);
     assert.match(r.noState, /not stated/);
   } finally { await browser.close(); server.close(); }
 });

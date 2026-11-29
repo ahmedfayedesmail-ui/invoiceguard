@@ -5,7 +5,8 @@ import { SourceBook } from '../src/report/sources.js';
 import { buildBundle } from '../src/report/bundle.js';
 import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
-import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl } from './ui/claim.js';
+import { stateForCode } from './ui/run-states.js';
+import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
@@ -36,9 +37,9 @@ const sumLine = (i) => i.sum === 'ok' ? 'Adds up to the total written in the fil
 let rejections = { settle: [], preview: null, declared: null, rulepack: null };
 function renderSlots() {
   const L = $('#list-settle'); L.replaceChildren();
-  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), ...inf.warnings].filter(Boolean), () => removeSettlement(i))); });
+  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), CARRIED(neutralSettlement(i)), ...inf.warnings].filter(Boolean), () => removeSettlement(i))); });
   rejections.settle.forEach((r) => L.append(rejectChip(r.name, r.v)));
-  const one = (id, name, info, rej, remove) => { const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), info.warnings, remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
+  const one = (id, name, info, rej, remove) => { const carried = NEUTRAL[id]; const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), [CARRIED(carried), ...info.warnings], remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
   one('preview', state.previewName, state.previewInfo, rejections.preview, () => { state.feePreview = null; state.previewInfo = null; afterChange(); });
   one('declared', state.declaredName, state.declaredInfo, rejections.declared, () => { state.declared = null; state.declaredInfo = null; afterChange(); });
   one('rulepack', state.packName, state.packInfo, rejections.rulepack, () => { state.rulePack = null; state.packText = null; state.packInfo = null; afterChange(); });
@@ -135,6 +136,8 @@ const invalidateRun = () => { epoch++; if (running) { try { activeHandle?.cancel
 const noteCard = (id, cls, title, parts, focus = true) => { clearResults(); out.append(el('div', { class: 'card ' + cls, id, role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, title), parts.map((p) => el('p', { class: p.small ? 'small mut' : '' }, p.t ?? p)))); if (focus) $('#' + id).focus(); say(title); };
 // S-18: nothing that leaves the browser (the engine report, the bundle) carries the seller's own file name. The screen maps back to it.
 const NEUTRAL = { preview: 'fee-preview.txt', declared: 'declared.txt', rulepack: 'rulepack.json' };
+const neutralSettlement = (i) => `settlement-${i + 1}.txt`; // swap for src/report neutralFileName() once it is on this branch
+const CARRIED = (n) => `Carried in the results and downloads as ${n}. Your own file name is shown only here.`;
 const bytesOf = async (f, name) => ({ name, bytes: await f.arrayBuffer() });
 async function run() {
   if (running) return;
@@ -145,7 +148,7 @@ async function run() {
   const inp = inputsNow(); let texts = [];
   try {
     pc.set('read', 'Opening your files.', null);
-    const input = { settlements: await Promise.all(state.settlements.map((f, i) => bytesOf(f, `settlement-${i + 1}.txt`))) };
+    const input = { settlements: await Promise.all(state.settlements.map((f, i) => bytesOf(f, neutralSettlement(i)))) };
     if (state.feePreview) input.feePreview = await bytesOf(state.feePreview, NEUTRAL.preview); if (state.declared) input.declared = await bytesOf(state.declared, NEUTRAL.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack, NEUTRAL.rulepack);
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
@@ -154,15 +157,14 @@ async function run() {
     if (mine !== epoch) { running = false; return; }
     running = false;
     if (!res.ok) {
-      if (res.code === 'CANCELLED') return noteCard('cancelled', 't-held', 'Cancelled', ['Nothing was checked and no result is shown. Your files are still loaded.', { t: 'Press "Check my fees" to run again.', small: true }]);
-      if (res.code === 'OVER_BUDGET' || res.code === 'TOO_LARGE') return noteCard('overbudget', 't-held', 'Held: over the size limit', [res.message, HELD_SENTENCE, { t: 'Limits are listed under step 1.', small: true }]);
-      return noteCard('runerr', 't-held', 'The check did not run', [clean(res.message, 600), { t: 'Nothing was checked, and no result is shown.', small: true }]);
+      const st = stateForCode(res.code);
+      return noteCard(st.id, st.cls, st.title, [clean(res.message, 600), st.held ? HELD_SENTENCE : st.note, st.again ? { t: st.again, small: true } : null].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i && !(i === 0 && res.code === 'CANCELLED')));
     }
     pc.set('gate', 'Preparing your evidence files.', 100);
     texts = await Promise.all(state.settlements.map(async (f) => decodeBytes(await f.arrayBuffer()).text));
     if (mine !== epoch) { running = false; return; }
     const dec = async (f) => decodeBytes(await f.arrayBuffer()).text;
-    const sources = state.settlements.map((f, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text: texts[i] }));
+    const sources = state.settlements.map((f, i) => ({ source: 'settlement', fileName: neutralSettlement(i), text: texts[i] }));
     if (state.feePreview) sources.push({ source: 'fee_preview', fileName: NEUTRAL.preview, text: await dec(state.feePreview) });
     if (state.declared) sources.push({ source: 'declared', fileName: NEUTRAL.declared, text: await dec(state.declared) });
     if (state.packText) sources.push({ source: 'rulepack', fileName: NEUTRAL.rulepack, text: state.packText });
@@ -195,12 +197,22 @@ function show(report, settlements, meta = {}) {
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
   const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title);
   // readout: groups kept apart, engine totals only
-  const tiles = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'].map((k) => { const t = S.tiers[k]; const m = t.money ? moneyMap(t.money) : null; return el('div', { class: 'tile t-' + k, role: 'group', 'aria-label': TIERS[k].label }, el('div', { class: 'n' }, TIERS[k].label), el('div', { class: 'big' }, m ? (k === 'estimate' ? 'about ' : '') + m : t.count ? `${t.count} finding${t.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (m ? `${t.count} finding${t.count > 1 ? 's' : ''}. ` : '') + TIERS[k].meaning)); });
+  const specs = [];
+  for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {
+    const t = S.tiers[k];
+    if (k === 'confirmed' && t.split) {
+      specs.push({ cls: 't-confirmed', label: 'Ready to submit', money: cellsText(t.split.ready.cells), count: t.split.ready.count, meaning: 'Arithmetic on your own rows, and nothing blocks submitting. It is not a refund and Amazon decides.' });
+      specs.push({ cls: 't-blockedc', label: 'Claimable, but blocked from submitting', money: cellsText(t.split.blocked.cells), count: t.split.blocked.count, meaning: 'The arithmetic holds, but something must be added before this can be submitted. Never counted as ready.' });
+      continue;
+    }
+    specs.push({ cls: 't-' + k, label: TIERS[k].label, money: (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
+  }
+  const tiles = specs.map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : x.count ? `${x.count} finding${x.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (x.money ? `${x.count} finding${x.count > 1 ? 's' : ''}. ` : x.count ? '' : 'Nothing in this group. ') + x.meaning)));
   const legacy = S.legacy;
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
     el('div', { class: 'tiles' }, tiles),
     legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
-    TOTALS && claimableLines(TOTALS, report.findings).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(TOTALS, report.findings).map((x) => el('li', {}, x))) : null,
+    TOTALS && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
     el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
   // biggest problems

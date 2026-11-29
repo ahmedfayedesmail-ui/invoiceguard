@@ -4,7 +4,10 @@ import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
 import { submitStateOf, submitBlockersOf, claimStateOf } from '../../src/report/state.js';
-import { formatMinor } from '../../src/report/money.js';
+import { formatMinor, moneyText as minorText } from '../../src/report/money.js';
+
+/** Cells {money, minor, count} per currency to text. Formats from the integer minor units, never from a float. Currencies are listed apart, never added. */
+export const cellsText = (cells) => { const e = Object.entries(cells ?? {}).filter(([, c]) => Number.isSafeInteger(c?.minor)); return e.length ? e.map(([cur, c]) => minorText(c.minor, cur)).join(' · ') : null; };
 
 const BLOCKER_SENTENCE = { // plain next step per blocker code; unknown codes fall back to the engine's own text
   HELD_CLAIM_ID_MISSING: 'Get the Transaction Item ID for this order. Your settlement file does not contain it. The case text says where to find it.',
@@ -45,16 +48,14 @@ export function checklistEl(f, rank, book) {
     el('p', { class: 'small mut' }, 'This lists what Amazon\'s published requirements ask for. It does not say the claim will be accepted.'));
 }
 
-/** One line per currency, the blocked part named. Reads the engine's ready and blocked cells, never adds. */
-export function claimableLines(totals, findings = []) {
-  const out = [];
-  for (const [cur, b] of Object.entries(totals?.byCurrency ?? {})) {
-    const c = b.claimable; if (!c || !c.count) continue;
-    const money = (x) => formatMinor(x.minor, cur) + ' ' + cur;
-    const unstated = findings.some((f) => String(f.currency ?? '').toUpperCase() === cur && claimStateOf(f) === 'claimable' && submitStateOf(f) == null);
-    if (!c.blocked || unstated) { out.push(`${cur}: claimable ${money(c)}. Whether the cases can be submitted is not stated, so do not read this as ready to claim.`); continue; }
-    const names = Object.entries(c.blockedBy ?? {}).map(([code, v]) => `${money(v)} (${blockerSentence({ code, text: '' }).replace(/\.$/, '')})`);
-    out.push(c.blocked.minor > 0 ? `${cur}: claimable ${money(c)}, of which ${money(c.blocked)} is blocked${names.length ? ': ' + names.join('; ') : ''}. The rest, ${money(c.ready)}, has nothing blocking it.` : `${cur}: claimable ${money(c)}. Nothing is blocked.`);
+/** One line per currency: ready and blocked money side by side, never summed. Blockers are named from the findings, with no amounts of their own. */
+export function claimableLines(report) {
+  const out = [], by = report?.totals?.byCurrency ?? {};
+  for (const [cur, b] of Object.entries(by)) {
+    const c = b.claimable; if (!c || !(c.ready || c.blocked)) continue;
+    const r = c.ready, k = c.blocked, show = (x) => minorText(x.minor, cur);
+    const named = [...new Set((report.findings ?? []).filter((f) => String(f.currency ?? '').toUpperCase() === cur && claimStateOf(f) === 'claimable' && submitStateOf(f) === 'blocked').flatMap((f) => submitBlockersOf(f).map(blockerSentence)))];
+    out.push(`${cur}: ready to submit ${r ? show(r) : 'not stated'}. Claimable but blocked ${k ? show(k) : 'not stated'}${k && k.minor > 0 && named.length ? ', until: ' + named.join(' ') : ''}${k && k.minor === 0 ? ' (nothing is blocked)' : ''}. These are two separate figures.`);
   }
   return out;
 }
