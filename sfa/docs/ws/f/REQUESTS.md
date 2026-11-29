@@ -24,3 +24,11 @@ Fix: do not parse the type out of the title. Have D7 put the type in its own fie
 field is not available: for D7, take everything between the first ` (` after the closing quote and the LAST `) total `
 as the type, and replace the whole span.
 Test: export-injection.test.js S6.1 for amount-type (red until fixed; a normal test, not todo).
+
+## S-25 (E web/ui/validate.js and web/app.js; engine load.js dq text; D blindspots/report): file values shown as free text on hold lines
+Seen on integration 8eafb47 + F, in a real browser and in the bundle:
+- settlement-id: "Does NOT add up: <id> lines add to ..." (validate.js), the run-time dq lines "file 1: 1 settlement(s) do NOT add up ... (<id>: ...)" (load.js), and in the bundle findings.csv, report.md and report.json code FILE_RECONCILE:file 1:<id>. Unbounded (about 560 chars kept).
+- currency and marketplace: the import chip line (infoMeta, from validate.js currencies/marketplaces), unbounded.
+- marketplace in report.md and report.json code CLAIM_STEPS_NOT_RESEARCHED:<name> (D).
+Fix: one helper, `plainToken(v, max=40)`: returns v only when it matches /^[A-Za-z0-9][A-Za-z0-9._ -]{0,39}$/ and passes the instruction-word deny list; else null. Currency: /^[A-Z]{3}$/ else "a currency code we do not recognise". Marketplace: a plainToken, else "a marketplace name we do not recognise". Settlement id: plainToken, else "settlement N of file M" (order, not value). Keep the raw value in evidence-N.csv only.
+Tests: export-injection.test.js S6.2 (id, marketplace in the bundle) and refusal-surface.ui.test.js S7.1 (import chips, dq lines). Both normal tests, red until fixed.
