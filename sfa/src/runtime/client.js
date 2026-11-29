@@ -32,8 +32,11 @@ export function createRunner({ workerUrl, WorkerCtor = typeof Worker !== 'undefi
       let w = null;
       if (!forceInline && WorkerCtor && workerUrl) { try { w = new WorkerCtor(workerUrl, { type: 'module' }); } catch { w = null; } }
       if (w) {
-        w.onmessage = (e) => handle(e.data);
-        w.onerror = () => { finish({ ok: false, code: 'WORKER_FAILED', message: 'The background worker could not start in this browser, so nothing was checked. Reload the page, or use a current desktop browser.' }); try { w.terminate(); } catch {} };
+        let started = false; const handleStarted = (m) => { started = true; handle(m); };
+        w.onmessage = (e) => handleStarted(e.data);
+        // A worker that dies after it started is almost always the browser running out of memory. Say so and say no report exists: never a partial one.
+        const died = () => { finish(started ? { ok: false, code: 'WORKER_DIED', message: 'The check stopped before it finished, most likely because this browser ran out of memory. Nothing was checked and no report was produced. Close other tabs and try again, or run the report in smaller date ranges.' } : { ok: false, code: 'WORKER_FAILED', message: 'The background worker could not start in this browser, so nothing was checked. Reload the page, or use a current desktop browser.' }); try { w.terminate(); } catch {} };
+        w.onerror = died; w.onmessageerror = died;
         w.postMessage({ type: MSG.RUN, id, input }, transferList(input));
         cancel = () => { try { w.terminate(); } catch {} finish({ ok: false, code: 'CANCELLED', message: 'Cancelled.' }); }; // the audit is one synchronous block, so ending the worker is the only way to stop it
       } else {
