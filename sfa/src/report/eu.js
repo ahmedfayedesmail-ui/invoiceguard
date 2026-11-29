@@ -24,6 +24,9 @@ const arr = (x) => (Array.isArray(x) ? x : []);
 
 function documentLines(id, market) {
   const out = { lines: [], sourced: false };
+  // No document list, action or day count for a store where we hold no Amazon page that says it, whatever the source label says (claims policy refusal 5).
+  // The forum-post material stays in the candidate window lines above, each labelled with its source kind. It is never a checklist row.
+  if (EU_STORES.includes(String(market).toUpperCase())) return out;
   if (id === 'us-safet-seller-fulfilled') {
     const c = entry('safet-seller-fulfilled', market);
     const docs = c ? [...arr(c.required), ...arr(c.recommendedEvidence ?? c.evidence)] : [];

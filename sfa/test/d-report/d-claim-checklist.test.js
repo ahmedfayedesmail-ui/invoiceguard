@@ -312,7 +312,7 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
   }
   const st = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES' })).windowOnly;
   assert.ok(st.windows.some((w) => w.maxDays === 60) && st.windows.some((w) => w.maxDays === 7), 'the 60 vs 7 conflict is shown as both');
-  assert.ok(st.lines.some((l) => /do not guarantee approval/.test(l)));
+  assert.ok(!st.lines.some((l) => /^(Documents|Actions|Route|Not eligible):/.test(l)), 'no document list, action or route for ES');
   const none = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'XX' }));
   assert.equal(none.windowOnly, null);
 });
