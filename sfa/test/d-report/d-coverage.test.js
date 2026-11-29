@@ -30,3 +30,19 @@ test('upload names never appear in the coverage lines', () => {
   const t = coverageLines({ coverage: cov({ rowsReadByFile: [{ file: 0, rows: 3, name: 'AmazonSettlementReport_2026-08-01.csv' }] }) }, { entries: [{ source: 'settlement', fileName: 'AmazonSettlementReport_2026-08-01.csv' }] }).join('\n');
   assert.ok(!/AmazonSettlement/.test(t));
 });
+
+import { coverageStructure } from '../../src/report/coverage.js';
+test('coverageStructure is the one sanitised structure: no upload name, no seller fee text, no free text from the file survives', () => {
+  const base = fixture({});
+  const hostile = cov({ feeTypes: ['Commission', HOSTILE], rowsByClass: { item_price: 5, ['Bad Key ' + HOSTILE]: 1 } });
+  const s = coverageStructure({ ...base.report, coverage: { ...hostile, rowsReadByFile: [{ file: 0, rows: 7, fileName: HOSTILE }] } }, base.book);
+  const json = JSON.stringify(s);
+  assert.ok(!json.includes('Ignore') && !json.includes(HOSTILE), 'a hostile string survived in the structure');
+  assert.deepEqual(s.feeTypesKnown, ['commission']);
+  assert.equal(s.feeTypesOther, 1);
+  assert.deepEqual(s.files, [{ label: 'settlement-1.txt', rows: 7 }]);
+  assert.deepEqual(s.rowsByClass, { item_price: 5 });
+  assert.equal(coverageStructure({ ok: true, findings: [] }), null, 'no block is null, not an empty structure');
+  const nulls = coverageStructure({ ...base.report, coverage: { rowsRead: null, perRule: [{ rule: 'D3', ran: true, examined: null, flagged: null }] } }, base.book);
+  assert.equal(nulls.rowsRead, null); assert.equal(nulls.perRule[0].examined, null);
+});

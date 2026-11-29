@@ -17,35 +17,64 @@ export function coverageOf(report) {
   return c && typeof c === 'object' ? c : null;
 }
 
-export function coverageLines(report, book) {
+/**
+ * The ONE place a name can survive. Returns a sanitised structure, or null when the engine sent no block:
+ *  { filesRead, files:[{label,rows}], rowsRead, dateRange:{first,last}|null, distinctSkus, skusWithEnoughData,
+ *    distinctFeeTypes, feeTypesKnown:[dictionary keys], feeTypesOther:n, rowsByClass:{key:n},
+ *    perRule:[{rule,name,ran,examined,unit,flagged,flaggedByState:{key:n},clean,reasonNotRun}] }
+ * Every count is an integer or null (null means "not stated", never zero). Files carry a neutral label, fee types are
+ * dictionary keys or a count, and nothing else from the seller's file is carried. Renderers print this and sanitise nothing.
+ */
+export function coverageStructure(report, book) {
   const c = coverageOf(report);
-  if (!c) return ['This report does not state what was read: the audit sent no coverage block, so the number of rows, files and SKUs checked is not known here.'];
-  const L = [];
+  if (!c) return null;
   const settle = book?.entries?.filter((e) => e.source === 'settlement') ?? [];
   const nm = (i) => neutralFileName('settlement', i, settle[i]?.fileName ?? '');
-  const files = Array.isArray(c.rowsReadByFile) ? c.rowsReadByFile.filter((x) => Number.isInteger(x?.file)) : [];
-  const nFiles = Array.isArray(c.filesRead) ? c.filesRead.length : isInt(c.filesRead) ? c.filesRead : null;
-  L.push(`- Files read: ${nFiles == null ? 'not stated' : nFiles}${files.length ? ` (${files.map((x) => `${nm(x.file)}: ${isInt(x.rows) ? x.rows : 'rows not stated'}`).join('; ')})` : ''}.`);
-  L.push(`- Rows read: ${isInt(c.rowsRead) ? c.rowsRead : 'not stated'}.`);
-  const dr = c.dateRange;
-  L.push(`- Posted dates on the rows read: ${dr && /^\d{4}-\d{2}-\d{2}$/.test(String(dr.first)) && /^\d{4}-\d{2}-\d{2}$/.test(String(dr.last)) ? `${dr.first} to ${dr.last}` : 'no posted date was read'}.`);
-  L.push(`- SKUs seen: ${isInt(c.distinctSkus) ? c.distinctSkus : 'not stated'}; with enough data to compare: ${isInt(c.skusWithEnoughData) ? c.skusWithEnoughData : 'not stated'}.`);
+  const n = (v) => (isInt(v) ? v : null);
+  const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
+  const dr = c.dateRange && date(c.dateRange.first) && date(c.dateRange.last) ? { first: date(c.dateRange.first), last: date(c.dateRange.last) } : null;
   const ft = Array.isArray(c.feeTypes) ? c.feeTypes.map(String) : [];
-  const known = [...new Set(ft.map((x) => x.toLowerCase()).filter((k) => Object.prototype.hasOwnProperty.call(KNOWN, k)))].sort();
-  const other = ft.length - ft.filter((x) => Object.prototype.hasOwnProperty.call(KNOWN, x.toLowerCase())).length;
-  L.push(`- Fee types seen: ${isInt(c.distinctFeeTypes) ? c.distinctFeeTypes : 'not stated'}. In the tool's dictionary: ${known.length ? known.join(', ') : 'none listed'}.${other > 0 ? ` ${other} other fee type name(s) are not in the dictionary and are not shown here; they are treated as unclassified.` : ''}`);
-  if (c.rowsByClass && typeof c.rowsByClass === 'object') {
-    const parts = Object.entries(c.rowsByClass).filter(([k, v]) => CLASS_KEY.test(k) && isInt(v)).map(([k, v]) => `${k}: ${v}`);
-    if (parts.length) L.push(`- Rows by class: ${parts.join(', ')}.`);
-  }
-  for (const r of Array.isArray(c.perRule) ? c.perRule : []) {
-    const rule = /^D[1-9]$/.test(String(r?.rule)) ? r.rule : null;
-    if (!rule) continue;
-    if (!r.ran) { L.push(`- ${rule} (${RULE_NAME[rule]}): did not run. ${r.reasonNotRun ? mdText(r.reasonNotRun, 240) : 'The audit gave no reason.'}`); continue; }
-    const ex = isInt(r.examined) ? `${r.examined} ${mdText(r.unit ?? '', 40)}`.trim() + ' examined' : 'not counted for this rule';
-    const fl = isInt(r.flagged) ? `${r.flagged} flagged` : 'flagged count not stated';
-    const verdict = r.cleanOrEmpty === true ? 'checked, nothing flagged' : r.flagged === 0 ? 'ran, but this does not show that nothing is wrong' : '';
-    L.push(`- ${rule} (${RULE_NAME[rule]}): ran. ${ex}; ${fl}.${verdict ? ` ${verdict}.` : ''}`);
+  const isKnown = (x) => Object.prototype.hasOwnProperty.call(KNOWN, x.toLowerCase());
+  const keyed = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => CLASS_KEY.test(k) && isInt(v)));
+  return {
+    filesRead: Array.isArray(c.filesRead) ? c.filesRead.length : n(c.filesRead),
+    files: (Array.isArray(c.rowsReadByFile) ? c.rowsReadByFile : []).filter((x) => Number.isInteger(x?.file) && x.file >= 0).map((x) => ({ label: nm(x.file), rows: n(x.rows) })),
+    rowsRead: n(c.rowsRead),
+    dateRange: dr,
+    distinctSkus: n(c.distinctSkus),
+    skusWithEnoughData: n(c.skusWithEnoughData),
+    distinctFeeTypes: n(c.distinctFeeTypes),
+    feeTypesKnown: [...new Set(ft.filter(isKnown).map((x) => x.toLowerCase()))].sort(),
+    feeTypesOther: ft.filter((x) => !isKnown(x)).length,
+    rowsByClass: keyed(c.rowsByClass),
+    perRule: (Array.isArray(c.perRule) ? c.perRule : []).filter((r) => /^D[1-9]$/.test(String(r?.rule))).map((r) => ({
+      rule: r.rule, name: RULE_NAME[r.rule], ran: r.ran === true,
+      examined: n(r.examined), unit: r.ran ? mdText(r.unit ?? '', 40) : '', flagged: n(r.flagged), flaggedByState: keyed(r.flaggedByState),
+      // Only a boolean true is a clean verdict. The engine's own wording strings are not read as one: a run that examined nothing countable must not read as a clean bill.
+      clean: r.cleanOrEmpty === true ? true : null,
+      reasonNotRun: r.ran ? '' : mdText(r.reasonNotRun ?? '', 240),
+    })),
+  };
+}
+
+export function coverageLines(report, book) {
+  const c = coverageStructure(report, book);
+  if (!c) return ['This report does not state what was read: the audit sent no coverage block, so the number of rows, files and SKUs checked is not known here.'];
+  const L = [];
+  const st = (v) => (v == null ? 'not stated' : v);
+  L.push(`- Files read: ${st(c.filesRead)}${c.files.length ? ` (${c.files.map((x) => `${x.label}: ${x.rows == null ? 'rows not stated' : x.rows}`).join('; ')})` : ''}.`);
+  L.push(`- Rows read: ${st(c.rowsRead)}.`);
+  L.push(`- Posted dates on the rows read: ${c.dateRange ? `${c.dateRange.first} to ${c.dateRange.last}` : 'no posted date was read'}.`);
+  L.push(`- SKUs seen: ${st(c.distinctSkus)}; with enough data to compare: ${st(c.skusWithEnoughData)}.`);
+  L.push(`- Fee types seen: ${st(c.distinctFeeTypes)}. In the tool's dictionary: ${c.feeTypesKnown.length ? c.feeTypesKnown.join(', ') : 'none listed'}.${c.feeTypesOther > 0 ? ` ${c.feeTypesOther} other fee type name(s) are not in the dictionary and are not shown.` : ''}`);
+  const parts = Object.entries(c.rowsByClass).map(([k, v]) => `${k}: ${v}`);
+  if (parts.length) L.push(`- Rows by class: ${parts.join(', ')}.`);
+  for (const r of c.perRule) {
+    if (!r.ran) { L.push(`- ${r.rule} (${r.name}): did not run. ${r.reasonNotRun || 'The audit gave no reason.'}`); continue; }
+    const ex = r.examined != null ? `${r.examined} ${r.unit}`.trim() + ' examined' : 'not counted for this rule';
+    const fl = r.flagged != null ? `${r.flagged} flagged` : 'flagged count not stated';
+    const verdict = r.clean ? 'checked, nothing flagged' : r.flagged === 0 ? 'ran, but this does not show that nothing is wrong' : '';
+    L.push(`- ${r.rule} (${r.name}): ran. ${ex}; ${fl}.${verdict ? ` ${verdict}.` : ''}`);
   }
   return L;
 }
