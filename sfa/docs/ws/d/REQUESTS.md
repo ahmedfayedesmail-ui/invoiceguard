@@ -92,5 +92,6 @@ Request: set `grossMoney` on D4 the way D1 does, or cite the reversal lines that
 - To A: D5 is a referral claim only when `finding.category` is known; otherwise no suggestion.
 - Window anchor: only a refund posted-date is in a settlement. The report uses `finding.firstDay` as the anchor only when every candidate for that claim type anchors on it; otherwise it says the date is unknown. The as-of date is `opts.asOf` or `finding.deadline.asOf`; no clock is read.
 
-## To R (vocabulary)
-- `rows_computed` and `seller_statement` are now both shown as action_required (never present or missing): the seller asserts a belief or a reason to Amazon. `rows_computed` prefills the engine's expected amount as a starting figure. If you want a distinct producedBy for "figure we can prefill, the seller confirms" (e.g. `seller_assertion_prefilled`), say so and I will read it. I do not read the requirement wording.
+## Classification (settled with Main)
+- `rows_computed` and `seller_statement` are shown as action_required. `rows_computed` carries `prefilled: true` when the engine has a figure: that is the whole expression of "figure we can prefill, the seller confirms". No new producedBy value.
+- The report layer never classifies by requirement wording. A wrong classification is fixed in R's packs. If R finds the referral category-belief line needs a second attribute, it is a separate flag, not a producedBy value.
