@@ -1,5 +1,5 @@
 // D1: per-unit FBA fee stepped up on one SKU. Pure: returns findings, never decides claimability totals.
-import { r2, r4, within, fmt, refList, netExcess, DATE_BASIS, NOT_PROVE } from '../shared.js';
+import { r2, r4, within, fmt, refList, netExcess, reversalRefs, DATE_BASIS, NOT_PROVE } from '../shared.js';
 
 export function runD1(c) {
   const { p, fee, renameNotes, upSteps, globalMembers } = c;
@@ -16,7 +16,7 @@ export function runD1(c) {
     F.assumptions.push(DATE_BASIS);
     // F18: the money also rests on the earlier level, so the files that level was read from count for reliability and are cited separately (the main refs stay the rows that carry the excess).
     { const bl = refList(s.prev.rows, s.prev.rows[0]?.file, p.maxRefs); F.refsFiles = [...new Set(s.prev.rows.map((x) => x.file))]; F.baselineRefs = bl.refs; F.baselineRefsTotal = bl.refsTotal; F.baselineRefsTruncated = bl.refsTruncated; }
-    if (refLines) { F.grossMoney = r2(grossMoney); F.refundLines = refLines; F.formula += `. Fee reversals found in the file for ${refLines} of these line(s) (${fmt(refAmt, s.cur)}) were deducted (before deduction: ${fmt(grossMoney, s.cur)}).`; F.assumptions.push('Credits are positive lines with the same order, item, SKU and fee description, whatever their transaction type is called. The amount actually credited is deducted from the excess of each line, never below 0.'); }
+    if (refLines) { F.grossMoney = r2(grossMoney); F.refundLines = refLines; Object.assign(F, reversalRefs(rows, p.maxRefs), { reversalAmount: r2(refAmt), reversalNetted: r2(grossMoney - money) }); F.formula += `. Fee reversals found in the file for ${refLines} of these line(s) (${fmt(refAmt, s.cur)}) were deducted (before deduction: ${fmt(grossMoney, s.cur)}).`; F.assumptions.push('Credits are positive lines with the same order, item, SKU and fee description, whatever their transaction type is called. The amount actually credited is deducted from the excess of each line, never below 0.'); }
     if (lowBase) { F.baselineWarning = true; F.assumptions.push(`The earlier per-unit fee (${fmt(s.prev.level)}) is under ${p.baselineMinRatioPct}% of the new level (${fmt(s.seg.level)}). A near-zero earlier fee can come from a promotion, a rounding line or a different fee structure, so verify what the earlier level was before you rely on this amount. Not counted in totals.`); }
     if (renameNotes.has(s.sku)) F.assumptions.push(...renameNotes.get(s.sku));
   }

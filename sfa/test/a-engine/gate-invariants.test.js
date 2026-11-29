@@ -55,3 +55,12 @@ test('every claimState the gate can set is in the one shared CLAIM_STATES list (
   for (const st of ['claimable', 'needs_review', 'estimate_only', 'listing_only', 'advisory', 'unreliable_file', 'unverified_file']) assert.ok(shared.includes(st), st);
   assert.ok(!/\bconst CLAIM_STATES\s*=/.test(src));
 });
+
+test('every D5 finding says the referral category cannot be determined, with no invented category', async () => {
+  const { generate } = await import('../../gen/generate.js');
+  const { runAudit } = await import('../../src/engine.js');
+  const g = generate({ seed: 41, periodDays: 56, faults: [{ kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }] });
+  const d5 = runAudit({ settlements: g.files }).findings.filter((f) => f.rule === 'D5');
+  assert.ok(d5.length >= 1);
+  for (const f of d5) { assert.equal(f.referralCategoryStatus, 'not_determinable'); assert.equal(f.referralCategory, null); assert.equal(f.claimState, 'needs_review'); assert.ok(f.reasons.some((r) => r.code === 'HELD_REFERRAL_CATEGORY')); }
+});

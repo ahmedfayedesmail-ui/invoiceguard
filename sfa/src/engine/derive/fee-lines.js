@@ -1,5 +1,7 @@
 // derive/fee-lines: currencies, marketplaces, FBA fee charge rows with quantity and reversal pool, per SKU+description series, rename notes.
-import { classify } from '../../dictionary.js';
+import { classifyPair, HELD_UNKNOWN_VALUE } from '../../ingest/dictionary.js';
+// The engine classifies by exact observed (amount-type, amount-description) pairs from src/ingest/dictionary.js (case-insensitive). Anything else is 'unclassified' (listed by D7), never guessed by a prefix.
+const classify = (amountType, desc) => { const c = classifyPair(amountType, desc); return c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };
 
 export function deriveFeeLines(c) {
   const { p, health, all, files } = c;
@@ -12,7 +14,8 @@ export function deriveFeeLines(c) {
   const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
   const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
   const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
-  for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount);
+  const reversalRowsOf = new Map(); // the reversal lines behind each pool entry: file, line, amount (what a finding cites as the rows it netted off)
+  for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') { refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount); if (!reversalRowsOf.has(rkey(x))) reversalRowsOf.set(rkey(x), []); reversalRowsOf.get(rkey(x)).push({ file: x.file, line: x.line, amount: x.amount }); }
   const fee = []; // FBA fee charge rows
   for (const x of all) {
     const cls = classify(x.amountType, x.desc); x.cls = cls;
@@ -22,8 +25,10 @@ export function deriveFeeLines(c) {
     if (!q) { noQty++; continue; }
     if (x.t == null) { continue; }
     const ch = -x.amount, rf = refundPool.get(rkey(x)) ?? 0, used = Math.min(rf, ch); if (used > 0) refundPool.set(rkey(x), rf - used);
-    fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used });
+    fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used, refRows: used > 0 ? reversalRowsOf.get(rkey(x)) : null });
   }
+  { const unk = all.filter((x) => x.cls === 'unclassified' && /fee/i.test(String(x.amountType)) && charge(x)); const kinds = new Set(unk.map((x) => x.desc));
+    if (unk.length) { const t = `${unk.length} fee line(s) with ${kinds.size} amount description(s) that are not in the list of values we have seen were not checked by any fee rule. Amazon does not publish the list, so they are kept as unclassified.`; health.notes.push(t); health.blindSpots.push(t); } }
   if (noSku) { const t = `${noSku} FBA fee line(s) were skipped because they have no SKU, so they are not in any per-SKU check. If a fee level changed on those lines, it is not seen.`; health.notes.push(t); health.blindSpots.push(t); }
   if (noQty) health.notes.push(`${noQty} FBA fee line(s) had no quantity on the line or on a matching item line and were excluded from per-unit checks.`);
   const undated = all.filter((x) => x.cls === 'fba_fee' && charge(x) && x.sku && x.t == null).length;

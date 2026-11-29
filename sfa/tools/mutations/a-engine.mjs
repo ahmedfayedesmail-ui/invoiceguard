@@ -35,7 +35,7 @@ export default [
   { id: 111, m: ['D4 estimate proposed as a claim', 'src/engine/rules/d4-charged-vs-preview.js', "proposal: 'estimate' })", "proposal: 'claim' })"] },
   { id: 112, m: ['gate ignores unreliable files', 'src/gate/apply.js', "if (f.unreliable) { state = 'unreliable_file';", 'if (false) { state = \'unreliable_file\';'] },
   { id: 113, m: ['totals include non-claimable money', 'src/gate/apply.js', "if (f.claimState === 'claimable' && f.money) bump", 'if (f.money) bump'] },
-  { id: 114, m: ['D5 proposed as a claim without a category', 'src/engine/rules/d5-referral-rate.js', "proposal: 'review' })", "proposal: 'claim' })"] },
+  { id: 114, m: ['D5 proposed as a claim without a category', 'src/engine/rules/d5-referral-rate.js', "proposal: 'review', referralCategoryStatus", "proposal: 'claim', referralCategoryStatus"] },
   { id: 115, m: ['aggregate input cap off', 'src/engine/derive/load.js', '> AGGREGATE_MAX_BYTES)', '> Infinity)'] },
   { id: 116, m: ['S-5 null input throws again', 'src/engine/index.js', "if (input === null || typeof input !== 'object') input = {};", ''] },
   { id: 117, m: ['totals in floats of the wrong exponent (minor units ignored)', 'src/gate/apply.js', 'toMinor(f.money, f.currency));', 'Math.round(f.money * 100));'] },
@@ -47,4 +47,6 @@ export default [
   { id: 123, m: ['claimable.total omits blocked', 'src/gate/apply.js', 'total: cell(all, m.readyN + m.blockedN)', 'total: cell(m.ready, m.readyN)'] },
   { id: 124, m: ['decode object is not passed to the parser', 'src/engine/derive/load.js', '...(decodes[fi] ? { decode: decodes[fi] } : {})', ''] },
   { id: 125, m: ['a file that was not read is no longer named in dataQuality', 'src/engine/derive/load.js', 'health.dataQuality.push(t); health.blindSpots.push(t); return; }', 'health.blindSpots.push(t); return; }'] },
+  { id: 126, m: ['reversal lines are not exposed on findings', 'src/engine/derive/fee-lines.js', 'refRows: used > 0 ? reversalRowsOf.get(rkey(x)) : null', 'refRows: null'] },
+  { id: 127, m: ['engine classifies any FBA-prefixed description as an FBA fee again', 'src/engine/derive/fee-lines.js', "return c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };", "return /^fba/i.test(String(desc).replace(/[^a-z0-9]/gi, '')) ? 'fba_fee' : c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };"] },
 ];

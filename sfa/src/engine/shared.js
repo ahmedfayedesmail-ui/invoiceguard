@@ -37,3 +37,6 @@ export const NOT_PROVE = {
 export const DATE_BASIS = 'Dates are the UTC calendar day of the posted time when the file gives a time with an offset, otherwise the posted-date column. A line posted late in the evening in your local time zone can show one day later here.';
 export const netExcess = (x, base) => Math.max(0, x.q * (x.unit - base) - x.refAmt);
 export function refList(rows, file, max) { const all = rows.map((r) => ({ file: r.file ?? file, line: r.line })); return all.length > max ? { refs: all.slice(0, max), refsTotal: all.length, refsTruncated: true } : { refs: all, refsTotal: all.length, refsTruncated: false }; }
+
+/** The reversal lines a finding netted off: unique file+line, amount as written in the file. Single source for D (report/reproduce) to read, so there is one matcher. */
+export function reversalRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refRows ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push({ file: r.file, line: r.line, amount: r.amount }); } } return { reversalRows: all.slice(0, max), reversalRowsTotal: all.length, reversalRowsTruncated: all.length > max }; }

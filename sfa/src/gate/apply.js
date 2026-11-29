@@ -11,7 +11,7 @@ const BASE_REASON = {
   D2: { listing: ['LISTING_ONLY', 'An account-wide fee change is listed for you to check against Amazon announcements. It is not a claim.'] },
   D3: { review: ['NEEDS_REVIEW', 'The dimensions comparison needs a person to check the listing and the Fee Preview.'] },
   D4: { estimate: ['ESTIMATE_ONLY', 'This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows.'] },
-  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: Amazon sets the fee category per ASIN and it is not visible in the files we read. Listed for your review, not a claim.'] },
+  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: the fee category is set per ASIN and is not in your settlement file. The Fee Preview report may carry it, but we have not verified the column for your store or matched its names to published categories. Listed for your review, not a claim.'] },
   FR001: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information. It is not something to claim back.'] },
   FR007: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information. It is not something to claim back.'] },
   D7: { listing: ['LISTING_ONLY', 'These lines could not be classified. They are listed so you can look at them.'] },
@@ -58,7 +58,7 @@ export function applyGate(c) {
   const totalsByCurrency = {}, byCurrency = {}; const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
   for (const cur of Object.keys(minor)) { const m = minor[cur], all = m.ready + m.blocked;
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
-    put(totalsByCurrency, cur, fromMinor(all, cur));
+    if (m.readyN + m.blockedN > 0) put(totalsByCurrency, cur, fromMinor(all, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
     put(byCurrency, cur, { claimable: { ready: cell(m.ready, m.readyN), blocked: cell(m.blocked, m.blockedN), total: cell(all, m.readyN + m.blockedN) }, needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
   return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is ready plus blocked only. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. Blocked money needs a seller action first.' } };
 }
