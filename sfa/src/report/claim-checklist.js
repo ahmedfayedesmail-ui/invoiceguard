@@ -124,6 +124,12 @@ export const CONDITIONAL = {
   D3: `Your declared dimensions differ from the Fee Preview row for this SKU. If you believe your own figures are right, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
   D9: `This is an estimate, not an amount we can point to in your files. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
 };
+// A finding that is only conditionally a measurement claim (D1, D3, D9) has no window of its own: the window on R's pack belongs to the
+// remeasurement route and is shown only inside the conditional sentence, with how it was read. It is never this finding's deadline.
+const COND_WINDOW_READ = 'read from a search excerpt of the Amazon help page, undated, and not confirmed by a quoted sentence';
+const conditionalWithWindow = (rule, windowText) => (CONDITIONAL[rule] && windowText ? `${CONDITIONAL[rule]} If that route applies, the window the research recorded for it is: ${windowText} (${COND_WINDOW_READ}).` : (CONDITIONAL[rule] ?? ''));
+// True when the pack was chosen by the rule alone (no explicit checklistId): then the rule's conditional framing governs the window.
+const ruleCond = (f) => (CONDITIONAL[f.rule] && !f.checklistId ? f.rule : null);
 export function claimChecklist(finding, opts = {}) {
   const f = finding ?? {};
   const found = findChecklist(f, opts);
@@ -145,12 +151,12 @@ export function claimChecklist(finding, opts = {}) {
     id: clean(hit.id, 80),
     // A fee step, a dimension difference or a size-tier estimate is not by itself a measurement claim: no claim type is printed for these rules.
     title: CONDITIONAL[f.rule] ? '' : clean(hit.title, 200),
-    conditional: CONDITIONAL[f.rule] ?? '',
+    conditional: ruleCond(f) ? conditionalWithWindow(f.rule, clean(hit.window, 700)) : (CONDITIONAL[f.rule] ?? ''),
     route: clean(hit.claimType, 1600),
-    window: clean(hit.window, 700),
+    window: ruleCond(f) ? '' : clean(hit.window, 700),
     windowStatus: windowStatusOf(hit),
     // R's sentence for why the status is what it is: shown beside the window, never rewritten, never used to branch.
-    windowReason: clean(hit.windowStatusReason ?? '', 900),
+    windowReason: ruleCond(f) ? '' : clean(hit.windowStatusReason ?? '', 900),
     marketplace: found.market,
     required: (hit.required ?? []).map((x) => clean(x, 300)),
     recommended: (hit.recommended ?? []).map((x) => clean(x, 300)),
@@ -242,7 +248,7 @@ const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 export function statedWindow(finding, opts = {}) {
   const f = finding ?? {};
   const checklist = opts.checklist ?? claimChecklist(f, opts);
-  if (!checklist.loaded || !windowSettled(checklist)) return null;
+  if (!checklist.loaded || !windowSettled(checklist) || ruleCond(f)) return null;
   const w = STATED_WINDOWS[checklist.id];
   if (!w) return null;
   const out = {
