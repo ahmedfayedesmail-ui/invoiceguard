@@ -81,6 +81,17 @@ export function analyzeConvention(values) {
   return { status, convention: decisiveComma > 0 ? 'comma' : 'dot', decisiveComma, decisiveDot, ambiguous, ambiguousExamples, invalid, invalidExamples, commaExample, dotExample };
 }
 
+/**
+ * The refusal a parser returns when the file's number convention is inconsistent or cannot be settled, or null when
+ * the convention is settled. One vocabulary and one pair of sentences for every report reader. `what` names the
+ * report in the seller-facing message (e.g. 'settlement report', 'Fee Preview report', 'Reimbursements report').
+ */
+export function conventionRefusal(analysis, what = 'settlement report') {
+  if (analysis.status === 'mixed') return { ok: false, error: 'MIXED_NUMBER_FORMATS', message: `The amounts in this file use two different number formats: "${analysis.commaExample}" uses a comma for decimals and "${analysis.dotExample}" uses a dot. One file can only use one format, so the file was not read. Use the ${what} exactly as downloaded from Amazon; re-saving it from a spreadsheet can mix formats.` };
+  if (analysis.status === 'ambiguous') return { ok: false, error: 'AMBIGUOUS_NUMBER_FORMAT', message: `The amounts in this file could be read two ways: "${analysis.ambiguousExamples[0]}" can mean ${analysis.ambiguousExamples[0]} as a decimal or a thousands grouping, and no amount in the file shows which one it is. The file was not read, because guessing could make every total wrong by a factor of a thousand. Use the ${what} as downloaded from Amazon; its amounts carry decimals, which settle the format.` };
+  return null;
+}
+
 /** Picks the number convention of a whole file from its amount column. */
 export function detectConvention(values) {
   let comma = 0, dot = 0;

@@ -27,6 +27,12 @@ export function coverageLines(report, book) {
   const nFiles = Array.isArray(c.filesRead) ? c.filesRead.length : isInt(c.filesRead) ? c.filesRead : null;
   L.push(`- Files read: ${nFiles == null ? 'not stated' : nFiles}${files.length ? ` (${files.map((x) => `${nm(x.file)}: ${isInt(x.rows) ? x.rows : 'rows not stated'}`).join('; ')})` : ''}.`);
   L.push(`- Rows read: ${isInt(c.rowsRead) ? c.rowsRead : 'not stated'}.`);
+  if (isInt(c.rowsSkipped) && c.rowsSkipped > 0) {
+    const REASON = { badAmount: 'amount could not be read', badDate: 'date could not be read', ambiguousDate: 'date could be read two ways', shortLine: 'line had too few cells', longLine: 'line had too many cells' };
+    const perFile = (Array.isArray(c.rowsSkippedByFile) ? c.rowsSkippedByFile : []).filter((x) => Number.isInteger(x?.file) && isInt(x.total));
+    const fmt = (x) => { const reasons = Object.keys(REASON).filter((k) => isInt(x[k]) && x[k] > 0).map((k) => `${x[k]} ${REASON[k]}`).join(', '); return `${nm(x.file)}: ${x.total} not read${reasons ? ` (${reasons})` : ''}`; };
+    L.push(`- Rows not read: ${c.rowsSkipped}${perFile.length ? ` (${perFile.map(fmt).join('; ')})` : ''}. These rows are in none of the figures; the run is partial.`);
+  }
   const dr = c.dateRange;
   L.push(`- Posted dates on the rows read: ${dr && /^\d{4}-\d{2}-\d{2}$/.test(String(dr.first)) && /^\d{4}-\d{2}-\d{2}$/.test(String(dr.last)) ? `${dr.first} to ${dr.last}` : 'no posted date was read'}.`);
   L.push(`- SKUs seen: ${isInt(c.distinctSkus) ? c.distinctSkus : 'not stated'}; with enough data to compare: ${isInt(c.skusWithEnoughData) ? c.skusWithEnoughData : 'not stated'}.`);

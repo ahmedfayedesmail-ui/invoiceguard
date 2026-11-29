@@ -2,7 +2,7 @@
 // Anything that cannot be read is counted and reported, never guessed. Rules: docs/ws/b/INGEST-RULES.md.
 import { readTable } from './reader.js';
 import { decodeBytes } from './decode.js';
-import { parseAmount, detectConvention, analyzeConvention, classifyAmountShape } from './numbers.js';
+import { parseAmount, detectConvention, analyzeConvention, classifyAmountShape, conventionRefusal } from './numbers.js';
 import { pickPosted, parseDate } from './dates.js';
 import { classifyPairDetailed, isKnownTransactionType } from './dictionary.js';
 export { decodeBytes, parseAmount, detectConvention, analyzeConvention, classifyAmountShape, parseDate };
@@ -81,8 +81,8 @@ export function parseSettlement(text, opts = {}) {
     if (idx['total-amount'] >= 0) { const t = cells[idx['total-amount']]; if (t) amountsRaw.push(t); }
   }
   const convAnalysis = analyzeConvention(amountsRaw);
-  if (convAnalysis.status === 'mixed') return { ok: false, error: 'MIXED_NUMBER_FORMATS', message: `The amounts in this file use two different number formats: "${convAnalysis.commaExample}" uses a comma for decimals and "${convAnalysis.dotExample}" uses a dot. One file can only use one format, so the file was not read. Use the settlement report exactly as downloaded from Amazon; re-saving it from a spreadsheet can mix formats.` };
-  if (convAnalysis.status === 'ambiguous') return { ok: false, error: 'AMBIGUOUS_NUMBER_FORMAT', message: `The amounts in this file could be read two ways: "${convAnalysis.ambiguousExamples[0]}" can mean ${convAnalysis.ambiguousExamples[0]} as a decimal or a thousands grouping, and no amount in the file shows which one it is. The file was not read, because guessing could make every total wrong by a factor of a thousand. Use the settlement report as downloaded from Amazon; its amounts carry decimals, which settle the format.` };
+  const convRefusal = conventionRefusal(convAnalysis, 'settlement report');
+  if (convRefusal) return convRefusal;
   const conv = convAnalysis.convention;
   const rows = []; const keys = []; const I = mkIntern(); const pcache = new Map();
   const stats = { dataLines: Math.max(0, end - 1), summaryRows: 0, blank: 0, badAmount: 0, badDate: 0, badDateTime: 0, dayPrecisionRows: 0, dayFromBadDateTime: 0, ambiguousDate: 0, shortLine: 0, longLine: 0, shiftedLines: [], used: 0, truncated: truncated || cutLast, convention: conv, replacementChars,

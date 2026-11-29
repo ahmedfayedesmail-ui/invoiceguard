@@ -3,7 +3,7 @@
 // no types, units, date formats or value lists, so every type and value list here is UNVERIFIED). Nothing is guessed: unreadable cells are counted by column,
 // shifted lines are not read, a wrong or unknown schema is refused with a named code. Values such as event types, reasons and dispositions are kept as Amazon's raw strings.
 import { readTable } from './reader.js';
-import { parseAmount, detectConvention } from './numbers.js';
+import { parseAmount, analyzeConvention, conventionRefusal } from './numbers.js';
 import { parseDate } from './dates.js';
 import { matchSchemaByHeader, normalizeHeaderCell, getSchema } from '../data/report-schemas.js';
 
@@ -42,8 +42,12 @@ export function parseReport(kind, text, opts = {}) {
   const unknownColumns = header.filter((h) => h && !(h in spec.cols) && !(spec.drop ?? []).includes(h));
   const amountKeys = Object.keys(spec.cols).filter((c) => spec.cols[c].kind === 'amount' && idx[c] >= 0);
   const body = []; for (let i = 1; i < recs.length; i++) if (recs[i].raw.trim()) body.push(recs[i]);
-  const vals = []; for (const r of body) for (const c of amountKeys) { const v = r.cells[idx[c]]; if (v) vals.push(v); if (vals.length > 5000) break; }
-  const conv = detectConvention(vals);
+  // Number convention settled from every amount the parser will read (shifted lines excluded), never guessed.
+  const vals = []; for (const r of body) { if (r.cells.length > header.length) continue; for (const c of amountKeys) { const v = r.cells[idx[c]]; if (v) vals.push(v); } }
+  const convAnalysis = analyzeConvention(vals);
+  const convRefusal = conventionRefusal(convAnalysis, `${L} report`);
+  if (convRefusal) return convRefusal;
+  const conv = convAnalysis.convention;
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0, fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   const unreadable = {}, badDate = {}, ambiguousDate = {}; const bump = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
   const rows = []; let longLine = 0; const shifted = [];

@@ -157,3 +157,52 @@ test('integer-only file parses under either convention (both read it the same)',
   assert.equal(r.ok, true, r.message);
   assert.deepEqual(r.rows.map((w) => w.amount), [1234, 95]);
 });
+
+// The same per-file convention rules in the other readers: Fee Preview and the evidence reports
+// (Reimbursements, Inventory Ledger, Customer Returns). One helper, one pair of sentences.
+import { parseFeePreview, parseReimbursements, parseCustomerReturns } from '../../src/ingest/index.js';
+
+const FPH = 'sku\tfnsku\tasin\tamazon-store\tyour-price\tcurrency\texpected-fulfillment-fee-per-unit';
+const fp = (rows) => FPH + '\n' + rows.map((r) => r.join('\t')).join('\n') + '\n';
+test('fee preview: decimal-comma file reads the prices Amazon meant', () => {
+  const r = parseFeePreview(fp([['ES-1', 'X0', 'B0', 'Amazon.es', '24,95', 'EUR', '3,45']]));
+  assert.equal(r.ok, true, r.message);
+  assert.equal(r.rows[0].price, 24.95);
+  assert.equal(r.rows[0].expectedFee, 3.45);
+});
+test('fee preview REFUSED: mixed number formats', () => {
+  const r = parseFeePreview(fp([['A-1', 'X0', 'B0', 'Amazon.es', '24,95', 'EUR', '3,45'], ['A-2', 'X1', 'B1', 'Amazon.es', '19.99', 'EUR', '3.22']]));
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'MIXED_NUMBER_FORMATS');
+});
+test('fee preview REFUSED: only ambiguous amounts', () => {
+  const r = parseFeePreview(fp([['A-1', 'X0', 'B0', 'Amazon.es', '1.234', 'EUR', '2.345']]));
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'AMBIGUOUS_NUMBER_FORMAT');
+});
+
+const RBH = ['approval-date', 'reimbursement-id', 'case-id', 'amazon-order-id', 'reason', 'sku', 'fnsku', 'asin', 'product-name', 'condition', 'currency-unit', 'amount-per-unit', 'amount-total', 'quantity-reimbursed-cash', 'quantity-reimbursed-inventory', 'quantity-reimbursed-total'];
+const rb = (rows) => RBH.join('\t') + '\n' + rows.map((o) => RBH.map((h) => o[h] ?? '').join('\t')).join('\n') + '\n';
+const RB1 = { 'approval-date': '2026-03-20', 'reimbursement-id': 'R1', 'amazon-order-id': '111-1', sku: 'A-1', 'currency-unit': 'EUR', 'amount-per-unit': '10,00', 'amount-total': '20,00', 'quantity-reimbursed-total': '2' };
+test('reimbursements: decimal-comma amounts read as Amazon meant', () => {
+  const r = parseReimbursements(rb([RB1]));
+  assert.equal(r.ok, true, r.message);
+  assert.equal(r.rows[0].amountTotal, 20);
+});
+test('reimbursements REFUSED: mixed number formats', () => {
+  const r = parseReimbursements(rb([RB1, { ...RB1, 'reimbursement-id': 'R2', 'amount-total': '5.00' }]));
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'MIXED_NUMBER_FORMATS');
+});
+test('reimbursements REFUSED: only ambiguous amounts', () => {
+  const r = parseReimbursements(rb([{ ...RB1, 'amount-per-unit': '1.234', 'amount-total': '1.234' }]));
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'AMBIGUOUS_NUMBER_FORMAT');
+});
+test('customer returns (no amount columns) is untouched by the convention rules', () => {
+  const CRH = ['return-date', 'order-id', 'sku', 'asin', 'fnsku', 'product-name', 'quantity', 'fulfillment-center-id', 'detailed-disposition', 'reason', 'status', 'license-plate-number', 'customer-comments'];
+  const s = CRH.join('\t') + '\n' + ['2026-03-20', '111-1', 'A-1', 'B0', 'X0', 'p', '1', 'FC1', 'SELLABLE', 'r', 'OK', 'LP1', 'c'].join('\t') + '\n';
+  const r = parseCustomerReturns(s);
+  assert.equal(r.ok, true, r.message);
+  assert.equal(r.rows.length, 1);
+});
