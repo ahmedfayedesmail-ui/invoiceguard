@@ -13,3 +13,14 @@
 ## S-18 (E): real file names in evidence-N.csv. See patches/S-18-neutral-source-names-for-E.patch.md. Test: S2.2.
 ## S-19 (D): findings.csv `id` column prints the raw finding id, which embeds the fee description from the file ("D1:SKU:<fee description>:..."). report.md and case text are clean (C11 proves the placeholder path). Use a safe id there: titleText-style tokens, or `<rule>-<8 hex of a hash of the id>`. Test: C11 (names the files that carry it).
 ## S-20 (D, totals.js:84): `b.claimable = {...}` is a display bucket, not a finding, but it matches the gate-owned field name and trips the G2 ownership scan. Rename to `claimableSum` (or similar). I do not allow-list it: a name clash with a gate field is how a later edit gets confused.
+
+## S-24 (D, src/report/text.js titleText): D7 type scrub is bypassed by parentheses in the file text
+The D7 branch scrubs `\(([^()]*)\)`. A transaction or amount-type value that contains its own parentheses
+(for example `ZQ (a) <img src=x> ItemFees`) leaves the outer group unmatched, so the raw text reaches the
+"What I found:" line of case-text-N.txt (and any other titleText caller). A value with a link in it,
+`[x](http://..)`, does the same. Seen with amount-type; the same path carries transaction-type.
+Fix: do not parse the type out of the title. Have D7 put the type in its own field (for example
+`f.txType`) and let titleText replace that exact string, as it does for sku and description. Fallback if the
+field is not available: for D7, take everything between the first ` (` after the closing quote and the LAST `) total `
+as the type, and replace the whole span.
+Test: export-injection.test.js S6.1 for amount-type (red until fixed; a normal test, not todo).
