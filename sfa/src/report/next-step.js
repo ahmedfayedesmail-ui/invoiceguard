@@ -6,6 +6,7 @@ import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './s
 import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
+import { detailCapOf } from './bounds.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, windowNotConfirmedLine, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
@@ -71,7 +72,8 @@ export function nextStep(finding, ctx = {}) {
   const reasons = reasonCodesOf(finding);
   const map = ACTIONS[finding.rule] ?? null;
   const mk = marketOf(finding, ctx); const eu = !routeVerified(mk); // eu: no verified route for this store, including a blank or unknown one
-  const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
+  // Past the detail cap no evidence file is written for the finding, so none is named.
+  const attach = rank <= detailCapOf(ctx.detailCap) ? [`evidence-${rank}.csv (the rows this finding is built from)`] : [];
   // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
   // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
   (ctx.fileNames ?? []).forEach((_name, i) => attach.push(`your uploaded file ${i + 1} (listed in MANIFEST.txt with its SHA-256)`));

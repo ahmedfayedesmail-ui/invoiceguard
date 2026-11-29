@@ -14,7 +14,7 @@ export function nextStepsCsv(report, opts = {}) {
   (report?.findings ?? []).forEach((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
-    const n = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt });
+    const n = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt, detailCap: opts.detailCap });
     const row = {
       rank, finding_id: idToken(f.id, rank), rule: f.rule ?? '', claim_state: state, claim_type: n.claimType ?? '',
       action: n.action, attach: n.attach.join('; '),

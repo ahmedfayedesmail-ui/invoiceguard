@@ -8,6 +8,7 @@
 //
 // Each entry: { code, severity: 'high'|'medium'|'low', what, why, whatWouldUnlockIt }.
 import { clean, dataText, idToken, nounFor } from './text.js';
+import { groupUnchecked, MD_HELD_PER_RULE } from './bounds.js';
 import { claimChecklist, windowStatusOf, windowSettled, windowReasonLine } from './claim-checklist.js';
 
 const SEV_ORDER = { high: 0, medium: 1, low: 2 };
@@ -62,11 +63,16 @@ export function blindSpotsOf(report, opts = {}) {
     out.push(spot(`RULE_NOT_RUN:${rules}`, 'medium', `Rule${(n?.rules ?? []).length > 1 ? 's' : ''} ${rules} did not run.`, n?.reason ?? 'No reason was given.', unlockFor(n)));
   }
   // The SKU of a held rule prints only when it is a plain token; anything else is "SKU N" by position. The code never carries the SKU: it carries the position.
-  (r.unchecked ?? []).forEach((u, ui) => {
-    const sref = `SKU ${ui + 1}`;
-    const shown = u?.sku ? tok(String(u.sku), sref) : null;
-    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + (ui + 1) : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${shown ? ` for ${shown === sref ? sref : `SKU ${shown}`}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u)));
-  });
+  // A file with one row per SKU holds a rule for each SKU: the first MD_HELD_PER_RULE per rule are listed, the rest are one line with the exact count.
+  for (const [rule, items] of groupUnchecked(r)) {
+    for (const { u, index: ui } of items.slice(0, MD_HELD_PER_RULE)) {
+      const sref = `SKU ${ui + 1}`;
+      const shown = u?.sku ? tok(String(u.sku), sref) : null;
+      out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + (ui + 1) : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${shown ? ` for ${shown === sref ? sref : `SKU ${shown}`}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u)));
+    }
+    const more = items.length - MD_HELD_PER_RULE;
+    if (more > 0) out.push(spot(`HELD_MORE:${rule}`, 'medium', `${rule} was held for ${more} more ${nounFor(more, 'SKU')}, not listed here.`, `The first ${MD_HELD_PER_RULE} are listed above. All ${items.length} are counted by reason in report.json (uncheckedSummary), and the first entries are kept there in full.`, unlockFor(items[0].u)));
+  }
   (h.files ?? []).forEach((f, i) => {
     const label = fileLabel(f?.file ?? i);
     const s = f?.skipped ?? {};

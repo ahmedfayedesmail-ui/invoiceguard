@@ -2,6 +2,7 @@
 // state on every finding and the next step next to it. Deterministic: it prints generatedAt when
 // the caller passes one, and never reads the clock itself.
 import { blindSpotsOf, blindSpotLines } from './blindspots.js';
+import { groupUnchecked, MD_HELD_PER_RULE, detailCapOf } from './bounds.js';
 import { exportView } from './view.js';
 import { quotedNote, mdText, dataText, skuText, titleText, idToken, nounFor } from './text.js';
 import { packCitationLines } from './citation.js';
@@ -119,11 +120,12 @@ export function reportMarkdown(report, opts = {}) {
     }
     const currencies = [...new Set(findings.map((f) => String(f.currency ?? '').toUpperCase()).filter(Boolean))];
     if (currencies.length > 1) L.push(`Findings are listed currency by currency (${currencies.join(', ')}), largest first inside each currency. Amounts in different currencies are never compared or added, so the number in a heading names the files, not a ranking across currencies.`, '');
-    findings.forEach((f, i) => {
+    const detailCap = detailCapOf(opts.detailCap);
+    findings.slice(0, detailCap).forEach((f, i) => {
       const rank = i + 1;
       const state = claimStateOf(f);
       const reasons = reasonCodesOf(f);
-      const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt });
+      const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt, detailCap: opts.detailCap });
       L.push(`### ${rank}. ${mdText(titleText(f, rank, 300, KNOWN), 300)}`, '');
       L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
@@ -156,12 +158,15 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');
     });
+    if (findings.length > detailCap) L.push(`Findings ${detailCap + 1} to ${findings.length} (${findings.length - detailCap} more) are not written out here and have no evidence file. Each is a full row in findings.csv and next-steps.csv with its state, reasons and figure, and a short entry in report.json. The totals count every one.`, '');
 
     if (report.explained?.length) { L.push('## Seen but not flagged', ''); for (const e of report.explained) L.push('- ' + mdText(e.text, 500)); L.push(''); }
     if (report.unchecked?.length) {
       L.push('## What could not be checked', '');
-      report.unchecked.slice(0, 200).forEach((u, k) => L.push(`- ${u.rule} ${u.sku ? skuText(u.sku, k + 1) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
-      if (report.unchecked.length > 200) L.push(`- ... and ${report.unchecked.length - 200} more ${nounFor(report.unchecked.length - 200, 'line')} held`);
+      for (const [rule, items] of groupUnchecked(report)) {
+        items.slice(0, MD_HELD_PER_RULE).forEach(({ u, index }) => L.push(`- ${u.rule} ${u.sku ? skuText(u.sku, index + 1) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
+        if (items.length > MD_HELD_PER_RULE) L.push(`- ${rule}: and ${items.length - MD_HELD_PER_RULE} more ${nounFor(items.length - MD_HELD_PER_RULE, 'line')} held, counted in report.json (uncheckedSummary)`);
+      }
       L.push('');
     }
   }
@@ -196,7 +201,7 @@ export function reportMarkdown(report, opts = {}) {
   }
 
   L.push('## What to send, in order', '');
-  const claimable = findings.map((f, i) => ({ rank: i + 1, f })).filter((x) => claimStateOf(x.f) === 'claimable');
+  const claimable = findings.slice(0, detailCapOf(opts.detailCap)).map((f, i) => ({ rank: i + 1, f })).filter((x) => claimStateOf(x.f) === 'claimable');
   const routed = claimable.filter((x) => hasRouteFiles(x.f));
   const anyRoute = findings.some((f) => hasRouteFiles(f));
   L.push('1. findings.csv: the list. Every row states whether it is money we can point to in your files, needs a person to decide, or is only an estimate.');
@@ -204,7 +209,7 @@ export function reportMarkdown(report, opts = {}) {
     const first = claimable[0];
     L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (rule ${mdText(first.f.rule, 20)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
     if (routed.length) L.push(`3. case-text-${routed[0].rank}.txt: paste this into the claim description for finding ${routed[0].rank}; it carries the same figure and its limits.`);
-    if (claimable.length > 1) L.push(`   The other findings with money we can point to are ${claimable.filter((x) => x.rank !== first.rank).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv${routed.length ? ' and, where a route is verified for the store, case-text-<n>.txt' : ''}.`);
+    if (claimable.length > 1) L.push(`   The other findings with money we can point to are ${claimable.filter((x) => x.rank !== first.rank).slice(0, 50).map((x) => x.rank).join(', ')}${claimable.length > 51 ? ` and ${claimable.length - 51} more` : ''}; each has its own evidence-<n>.csv${routed.length ? ' and, where a route is verified for the store, case-text-<n>.txt' : ''}.`);
   } else {
     L.push('2. There is no money here we can point to in your files as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
   }
