@@ -302,20 +302,21 @@ function findingCard(f, n, report, settlements) {
   // downloads must exist without opening the details (stable names, same numbering as the zip)
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
   const cl = checklistEl(f, n, BOOK);
+  // The engine's status is a lowercase fragment; it is folded into the confidence line as a sentence, never printed on its own line.
+  const statusSentence = (v) => { const t = clean(v, 200).trim(); return t ? t[0].toUpperCase() + t.slice(1).replace(/[.]*$/, '.') : ''; };
   return el('article', { class: 'card finding t-' + t, id: 'f-' + n, tabindex: '-1', 'aria-labelledby': 'ft-' + n },
     el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? (typeof f.filingState === 'string' ? null : submitBadge(f)), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f), routeLabelEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
-    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${plural(f.refsTotal, 'row')}. ${confidenceText(f)}`),
-    f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
+    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${plural(f.refsTotal, 'row')}. ${confidenceText(f)}${f.status ? ` Status: ${statusSentence(f.status)}` : ''}`),
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),
     typeof f.filingState === 'string' ? filingBlockersEl(f) : blockerList(f),
     el('div', { class: 'next-block' }, el('p', { class: 'next' }, el('b', {}, 'Next step: '), ns.action), ns.claimType ? el('p', { class: 'small' }, el('b', {}, 'What to ask for: '), ns.claimType) : null,
       ns.attach.length ? el('p', { class: 'small' }, el('b', {}, 'Attach: '), ns.attach.join('; ')) : null, el('p', { class: 'small timing' }, el('b', {}, 'Timing: '), ns.deadlineText),
       ns.blockers.length ? el('div', { class: 'small' }, el('b', {}, 'Before sending, note:'), el('ul', {}, ns.blockers.map((b) => el('li', {}, b)))) : null),
-    el('details', { class: 'checklist-wrap', open: true }, el('summary', {}, 'What Amazon asks for, and what you still need'), cl),
+    cl ? el('details', { class: 'checklist-wrap', open: true }, el('summary', {}, 'What Amazon asks for, and what you still need'), cl) : null,
     dls, det);
 }
 

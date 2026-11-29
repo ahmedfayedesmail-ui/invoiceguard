@@ -45,7 +45,9 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     assert.match(by('BLK-1').badge, /Cannot be submitted yet/);
     assert.match(by('BLK-1').blockers, /Transaction Item ID/); assert.match(by('BLK-1').blockers, /Attach the items/); assert.match(by('BLK-1').blockers, /does not change it/);
     assert.match(by('HHLD-1'.replace('HHLD', 'HLD')).badge, /Cannot be submitted yet/); assert.match(by('HLD-1').blockers, /not an amount you can claim/);
-    for (const x of r.per) { assert.ok(x.checklist.length > 40, x.id + ' has a checklist'); assert.doesNotMatch(x.checklist.replace(/does not say the claim will be accepted/, ''), /will be accepted|guarantee/i); }
+    // A store with no verified route has no checklist section (null): the Next step sentence already says so.
+    assert.ok(r.per.some((x) => x.checklist !== null), 'vacuous: no finding has a checklist');
+    for (const x of r.per.filter((y) => y.checklist !== null)) { assert.ok(x.checklist.length > 40, x.id + ' has a checklist'); assert.doesNotMatch(x.checklist.replace(/does not say the claim will be accepted/, ''), /will be accepted|guarantee/i); }
     const o = r.out;
     assert.equal(o.both.ready, '3.00 EUR'); assert.equal(o.both.blocked, '2.40 EUR'); assert.equal(o.both.review, '20.40 EUR'); assert.equal(o.both.est, null); assert.equal(o.both.sum, false, 'ready and blocked are never added');
     assert.match(o.both.lines[0], /nothing holds 3\.00 EUR\. Held until something is added: 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);

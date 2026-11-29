@@ -5,6 +5,7 @@ import { proseToken } from './token.js';
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
+import { hasRouteFiles } from '../../src/report/claim-checklist.js';
 import { claimStateOf, filingStateOf, filingBlockersOf } from '../../src/report/state.js';
 // held is what the older tree called blocked. The merged names are the only names read here: no namespace import, no fallback.
 const submitStateOf = (f) => { const v = filingStateOf(f); return v === 'held' ? 'blocked' : v === 'ready' ? 'ready' : v == null ? null : 'other'; };
@@ -42,6 +43,8 @@ const ST = {
 /** Amazon's published asks for one finding. Missing first, then actions, then what is already covered, then what only Amazon can supply. */
 export function checklistEl(f, rank, book) {
   let sub; try { sub = submissionChecklist(f, { rank, book }); } catch { return el('p', { class: 'small err' }, 'The submission checklist could not be built for this finding. Read Amazon\'s claim form before sending.'); }
+  // A store with no verified route has no list to show: the Next step sentence already says so, so the section is dropped rather than repeat it.
+  if (!sub.loaded && !hasRouteFiles(f)) return null;
   if (!sub.loaded) return el('div', { class: 'checklist' }, el('h4', {}, 'What Amazon asks for'), el('p', { class: 'small' }, clean(sub.note, 500)));
   const by = (s) => sub.requirements.filter((r) => r.status === s);
   const group = (s) => { const L = by(s); if (!L.length) return null; return el('section', { class: 'cl-group ' + ST[s].cls }, el('h5', {}, `${ST[s].mark} ${ST[s].head} (${L.length})`),
