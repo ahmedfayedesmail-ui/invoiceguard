@@ -16,6 +16,10 @@ test('ready and blocked totals agree across report.json, findings.csv and report
     return f;
   }) };
   assert.ok(done, 'vacuous: the fixture has no claimable finding with money');
+  // The engine's synthetic run can have a single claimable finding. Add a copy of it with no hold, so one is held and one is ready.
+  const held = report.findings.find((f) => claimStateOf(f) === 'claimable' && typeof f.money === 'number');
+  report.totalsByCurrency = { ...report.totalsByCurrency, [held.currency]: Math.round(((report.totalsByCurrency?.[held.currency] ?? 0) + held.money) * 100) / 100 };
+  report.findings.push({ ...held, id: `${held.id}:copy`, reasons: (held.reasons ?? []).filter((r) => !/^HELD_/.test(r.code)) });
   const d = deriveTotals(exportView(report, base.book)); // the report sets the submit axis in the export view
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
   const json = JSON.parse(dec(ents, 'report.json'));

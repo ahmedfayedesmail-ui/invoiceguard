@@ -19,38 +19,12 @@ function settlementRows(book, refs) {
   for (const f of files) { const src = book?.resolve('settlement', f); if (src) src.lines.forEach((raw, i) => out.push({ file: f, line: i + 1, raw })); }
   return out;
 }
-/** Does the file show a refund/reversal on the same order item? Those lines are netted by the
- *  engine and are not in the finding's refs, which is exactly why money can be lower than the
- *  cited rows add up to. */
-function reversalsFor(book, rows) {
-  const first = rows.find((r) => r.line?.ok && r.line.tabular);
-  if (!first) return { count: 0, minor: null };
-  const h = first.line.header ?? [];
-  const itemIdx = h.findIndex((x) => x === 'order-item-code');
-  const typeIdx = h.findIndex((x) => x === 'transaction-type');
-  const amtIdx = h.findIndex((x) => x === 'amount');
-  if (itemIdx < 0 || typeIdx < 0) return { count: 0, minor: null };
-  const items = new Set(rows.filter((r) => r.line?.ok && r.line.tabular).map((r) => r.line.cells[itemIdx]).filter(Boolean));
-  if (!items.size) return { count: 0, minor: null };
-  let n = 0; let sum = 0; let readable = amtIdx >= 0;
-  // Reversal lines can sit in a file the finding does not cite, so scan every settlement file held.
-  const files = book
-    ? book.entries.filter((e) => e.source === 'settlement').map((e) => e.index)
-    : [...new Set(rows.map((r) => (r.ref.source === 'settlement' ? r.ref.file : -1)).filter((x) => x >= 0))];
-  for (const f of files) {
-    const src = book?.resolve('settlement', f);
-    if (!src) continue;
-    src.lines.forEach((raw, i) => {
-      if (i === 0) return;
-      const cells = raw.split('\t');
-      if (!/refund|reversal/i.test(cells[typeIdx] ?? '')) return;
-      if (!items.has(cells[itemIdx])) return;
-      n++;
-      const amt = amtIdx >= 0 ? numOrNull(cells[amtIdx]) : null;
-      if (amt == null) readable = false; else sum += amt;
-    });
-  }
-  return { count: n, minor: readable ? Math.round(sum * 100) : null };
+/** The reversal lines the engine netted off a D1/D4 figure. The engine states them (reversalRows, reversalRowsTotal,
+ *  reversalNetted, reversalAmount); this export never searches the file for them. */
+function reversalsFor(finding) {
+  const count = Number.isInteger(finding?.reversalRowsTotal) ? finding.reversalRowsTotal : (finding?.reversalRows?.length ?? 0);
+  const netted = typeof finding?.reversalNetted === 'number' ? Math.round(finding.reversalNetted * 100) : null;
+  return { count, minor: netted };
 }
 
 export function reproduceFinding(finding, { book, refs } = {}) {
@@ -93,7 +67,7 @@ export function reproduceFinding(finding, { book, refs } = {}) {
         const implied = Math.round(((gross - money) / qSum + baseline) * 1e6) / 1e6;
         if (Math.abs(implied - baseline) <= 5e-5) return result('inputs_rounded', money, rec, { note: `The figure follows from the cited rows with the earlier level at ${implied}, which is ${baseline} rounded to the precision the finding states.` });
       }
-      const rev = reversalsFor(book, rows);
+      const rev = reversalsFor(finding);
       if (finding.grossMoney != null && Math.abs(rec - finding.grossMoney) <= TOL) return result('needs_uncited_rows', money, rec, { missing: [`${rev.count} fee reversal line(s) are netted off and not cited`], note: `The cited rows add up to ${rec.toFixed(2)}, and the finding states ${finding.grossMoney.toFixed(2)} before fee reversals. The reversal lines are not cited.` });
       // A reversal explains a gap only when the reversal lines add up to it. A gap no reversal covers
       // is a mismatch, and a mismatch on a claimable finding is fatal (safety S-12).
@@ -142,6 +116,11 @@ export function reproduceFinding(finding, { book, refs } = {}) {
       const first = rows[0]; const amt = amountOf(first);
       if (amt == null) return { ...base, status: 'unreadable', missing: ['the cited line has no readable amount'], note: 'The cited line has no amount.' };
       const count = Number.isInteger(finding.refsTotal) ? finding.refsTotal : rows.length;
+      if (finding.netAmount != null) {
+        const net = Math.round(amt * (count - 1) * 100) / 100;
+        if (Math.abs(net - finding.netAmount) <= TOL) return result('exact', finding.netAmount, net, { note: `${count} identical lines: one line plus ${count - 1} repeats reproduce the signed figure.` });
+        return result('mismatch', finding.netAmount, net, { note: `The cited lines give ${net.toFixed(2)} but the finding states ${finding.netAmount.toFixed(2)}.` });
+      }
       if (finding.money == null) return result('exact', null, null, { note: 'The repeated line is not a charge, so there is no figure to reproduce.' });
       const rec = Math.round((-amt * (count - 1)) * 100) / 100;
       if (Math.abs(rec - finding.money) <= TOL) return result('exact', finding.money, rec, { note: `${count} identical lines: one charge plus ${count - 1} repeats reproduce the figure.` });

@@ -46,8 +46,14 @@ function replayOne(f, book) {
     }
   } else {
     const a = cents(numOrNull(at(cited[0], 'amount')), cur);
-    rebuilt = -a * (f.refsTotal - 1);
-    assert.equal(rebuilt, cents(f.money, cur), `${shown}: rebuilt ${rebuilt} cents (one line x ${f.refsTotal - 1} repeats), finding states ${cents(f.money, cur)} cents`);
+    // The engine states the repeats as a signed netAmount (a charge is negative) and may leave money null.
+    if (typeof f.netAmount === 'number') {
+      rebuilt = a * (f.refsTotal - 1);
+      assert.equal(rebuilt, cents(f.netAmount, cur), `${shown}: rebuilt ${rebuilt} cents (one line x ${f.refsTotal - 1} repeats), finding states netAmount ${cents(f.netAmount, cur)} cents`);
+    } else {
+      rebuilt = -a * (f.refsTotal - 1);
+      assert.equal(rebuilt, cents(f.money, cur), `${shown}: rebuilt ${rebuilt} cents (one line x ${f.refsTotal - 1} repeats), finding states ${cents(f.money, cur)} cents`);
+    }
   }
 }
 
