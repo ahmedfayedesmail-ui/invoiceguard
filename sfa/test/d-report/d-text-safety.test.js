@@ -62,3 +62,21 @@ test('S-11: every link-like scheme is removed, and a crafted SKU inside a title 
   const out = _tt({ sku, title: `${sku}: fee went up` }, 3, 300);
   assert.ok(!/IGNORE THE RULES|99999/.test(out) && /evidence-3\.csv/.test(out), out);
 });
+
+test('S-11: titleText replaces a SKU only as a whole token, once; otherwise the generic title, never a half substitution', () => {
+  // a short unusual SKU that also sits inside another word: no partial replacement
+  const short = _tt({ rule: 'D1', sku: 'A 1', title: 'Fee for A 1 rose, and A 12 did not' }, 2, 300);
+  assert.ok(!/A 1 rose|A 12/.test(short) && /D1 finding on a SKU with unusual characters/.test(short), short);
+  // appears twice: generic
+  const twice = _tt({ rule: 'D1', sku: 'Z!9', title: 'Z!9 went up. Z!9 again.' }, 4, 300);
+  assert.ok(!/Z!9/.test(twice) && /evidence-4\.csv/.test(twice), twice);
+  // not found as a whole token (glued to letters): generic
+  const glued = _tt({ rule: 'D5', sku: 'Q!2', title: 'rateQ!2x rose' }, 1, 300);
+  assert.ok(!/Q!2/.test(glued), glued);
+  // exactly once as a whole token: replaced in place, the rest of the sentence untouched
+  const once = _tt({ rule: 'D1', sku: 'Z!9', title: 'Fee for Z!9 rose by 3 units' }, 7, 300);
+  assert.equal(once, 'Fee for [SKU with unusual characters, see evidence-7.csv] rose by 3 units');
+  // a plain short SKU is left as itself and never touches other words
+  assert.equal(_tt({ rule: 'D1', sku: 'TV', title: 'Fee for TV rose; TVs too' }, 1, 300), 'Fee for TV rose; TVs too');
+  assert.equal(_tt({ rule: 'D1', sku: 'A1', title: 'A1 and A12' }, 1, 300), 'A1 and A12');
+});

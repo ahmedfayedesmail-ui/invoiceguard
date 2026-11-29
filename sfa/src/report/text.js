@@ -102,8 +102,22 @@ export function skuText(s, rank) {
  * (F's patch S-11, feat/sfa-v2-security.)
  */
 export function titleText(finding, rank, max = 300) {
-  let t = String(finding?.title ?? '');
+  const title = String(finding?.title ?? '');
   const sku = finding?.sku == null ? '' : String(finding.sku);
-  if (sku) t = t.split(sku).join(skuText(sku, rank));
-  return dataText(t, max);
+  if (!sku) return dataText(title, max);
+  const shown = skuText(sku, rank);
+  if (shown === dataText(sku, 60) && shown === sku) return dataText(title, max); // a plain SKU prints as itself: nothing to replace
+  // Only whole-token occurrences count: the characters either side must not be letters or digits. A short
+  // SKU such as "A1" inside "A12" or "TV" inside "TVs" is not an occurrence.
+  const alnum = /[A-Za-z0-9]/;
+  const hits = [];
+  for (let i = title.indexOf(sku); i !== -1; i = title.indexOf(sku, i + 1)) {
+    const before = i === 0 ? '' : title[i - 1]; const after = title[i + sku.length] ?? '';
+    if (!alnum.test(before) && !alnum.test(after)) hits.push(i);
+  }
+  const anywhere = title.split(sku).length - 1;
+  // Exactly one whole-token occurrence and no other trace of the SKU text: replace it. Anything else (not found,
+  // found twice, or also inside another word) is never half-substituted: the generic title is used.
+  if (hits.length === 1 && anywhere === 1) return dataText(title.slice(0, hits[0]) + shown + title.slice(hits[0] + sku.length), max);
+  return dataText(`${finding?.rule ?? 'Finding'} finding on a SKU with unusual characters (see evidence-${rank}.csv)`, max);
 }
