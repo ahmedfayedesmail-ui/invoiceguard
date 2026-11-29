@@ -122,7 +122,7 @@ export function claimChecklist(finding, opts = {}) {
   const hit = found.pack;
   if (!hit) {
     return {
-      loaded: false, id: null, title: '', route: '', window: '', windowStatus: null,
+      loaded: false, id: null, title: '', route: '', window: '', windowStatus: null, windowReason: '',
       checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
@@ -139,6 +139,8 @@ export function claimChecklist(finding, opts = {}) {
     route: clean(hit.claimType, 1600),
     window: clean(hit.window, 700),
     windowStatus: windowStatusOf(hit),
+    // R's sentence for why the status is what it is: shown beside the window, never rewritten, never used to branch.
+    windowReason: clean(hit.windowStatusReason ?? '', 900),
     marketplace: found.market,
     required: (hit.required ?? []).map((x) => clean(x, 300)),
     recommended: (hit.recommended ?? []).map((x) => clean(x, 300)),
@@ -172,6 +174,9 @@ export function attachFor(finding, opts = {}) {
   }
   return [];
 }
+
+/** The line shown after a window: R's reason verbatim, or a plain line when none is recorded for an unsettled window. */
+export const windowReasonLine = (checklist) => (checklist?.windowReason ? `Why the window is read this way: ${checklist.windowReason}` : windowSettled(checklist) ? '' : 'We hold no explanation for this window status, so treat the window as unconfirmed and check Seller Central.');
 
 export const reimbursedCheck = () => REIMBURSED_CHECK;
 

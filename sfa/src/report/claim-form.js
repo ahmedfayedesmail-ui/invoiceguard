@@ -39,6 +39,7 @@ export const FORM_PACK = {
     'at least one unit is in a fulfilment centre',
     'the product has not already been remeasured twice in the past 60 days',
   ],
+  // This one statement comes from the page itself, which is all this pack states; R's amazonDecides list for the same claim is forum-sourced and is deliberately not carried here.
   amazonDecides: [
     { text: 'Amazon reimburses only fees it confirms were charged on inaccurate weight or dimensions. Where your measurement and Amazon\'s differ, Amazon\'s measurement governs.', source: FORM_SOURCE },
   ],

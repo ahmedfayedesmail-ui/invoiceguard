@@ -1,4 +1,4 @@
-// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit 126c442).
+// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit c137b08).
 // The JSON is the research artifact; this module is the copy the exports use so the browser bundle
 // needs no JSON loader. test/d-report/d-claim-data.test.js asserts the two stay identical.
 export const CLAIM_CHECKLISTS_ACCESSED_ON = "2026-11-29";
@@ -140,7 +140,8 @@ export const CLAIM_CHECKLISTS = [
         "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
         "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
-    ]
+    ],
+    "windowStatusReason": "Amazon's US help page (undated) and an Amazon staff post of 2026-04-17 both say within 90 days of the date the fee was charged. Non-itemised FBA fee errors (removal, disposal, prep, labelling) have 18 months in a staff post. This is the US store only."
   },
   {
     "id": "us-fba-warehouse-lost-damaged",
@@ -285,7 +286,8 @@ export const CLAIM_CHECKLISTS = [
         "text": "Carrier damage before reaching the fulfillment center",
         "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
-    ]
+    ],
+    "windowStatusReason": "Amazon staff posts for the US store disagree: 60 days (2024-07-24), 61 days (2026-04-09), 60 days from the date the loss appears in reports (2026-08-13); the UK store's staff post says 18 months (2026-04-06). No help page text gives the window. We cannot tell which applies. No US statement newer than the 2026-08-13 staff post was among the sources we read (checked 2026-11-29)."
   },
   {
     "id": "us-fba-customer-return-not-received",
@@ -402,7 +404,8 @@ export const CLAIM_CHECKLISTS = [
         "text": "Refunded items that cannot be returned, unless Amazon is responsible",
         "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
-    ]
+    ],
+    "windowStatusReason": "Amazon's US help page (undated) and a US staff post of 2026-08-13 agree: no sooner than 60 days and no later than 18 months after the customer refund or replacement. A US staff post of 2024-10-23 said 60 to 120 days and is older."
   },
   {
     "id": "us-referral-fee-overcharge",
@@ -502,7 +505,8 @@ export const CLAIM_CHECKLISTS = [
         "note": "A step, not a document: check the fee schedule first."
       }
     ],
-    "amazonDecides": []
+    "amazonDecides": [],
+    "windowStatusReason": "No window applies. Amazon's US program policy page says the 90-day dispute window was removed on 2021-12-02, and a reimbursement uses the referral rate in force on the date of the disputed charge."
   },
   {
     "id": "us-inbound-shipment-discrepancy",
@@ -605,7 +609,8 @@ export const CLAIM_CHECKLISTS = [
         "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
         "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
-    ]
+    ],
+    "windowStatusReason": "One statement from an Amazon staff post for the US store (2026-08-13): after the shipment is closed and within 9 months. The help page names a 'claim window expired' status but not its length, and a 2024-07-24 staff post gave other numbers."
   },
   {
     "id": "us-removal-order-discrepancy",
@@ -684,7 +689,8 @@ export const CLAIM_CHECKLISTS = [
         "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
         "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
-    ]
+    ],
+    "windowStatusReason": "Amazon staff posts for the US store disagree: 18 months from delivery or loss (2026-08-13) and 15 to 75 days from shipment creation for lost in transit, otherwise 60 days after delivery (2024-07-24). We cannot tell which applies. No US statement newer than the 2026-08-13 staff post was among the sources we read (checked 2026-11-29)."
   },
   {
     "id": "us-safet-seller-fulfilled",
@@ -807,6 +813,7 @@ export const CLAIM_CHECKLISTS = [
         "text": "Claim for a non-eligible program",
         "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
-    ]
+    ],
+    "windowStatusReason": "Amazon's US sources disagree: a US staff post says 30 days from 2026-02-16, counted from the later of the return delivery scan and the refund; the US help page (undated) and a UK post (2025-09-25) say 60 calendar days. We cannot tell which applies. No US statement newer than the 2026-08-13 staff post was among the sources we read (checked 2026-11-29)."
   }
 ];

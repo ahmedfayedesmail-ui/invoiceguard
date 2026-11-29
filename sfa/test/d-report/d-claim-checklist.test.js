@@ -336,3 +336,36 @@ test('a UK inbound finding never carries the US 9-month window, in the checklist
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
   assert.ok(!/9 months|nine months|\b274\b/i.test(JSON.stringify(next) + text), 'no US inbound figure on a UK finding');
 });
+
+import { EU_CHECKLISTS as _EUC } from '../../src/report/eu-data.js';
+import { CLAIM_CHECKLISTS as _USC } from '../../src/report/claim-data.js';
+test('R\'s windowStatusReason is shown whole beside an unsettled window, in the case text; a missing reason is said, not skipped', () => {
+  const f = finding({ rule: 'D1', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'US', firstDay: '2026-08-01' });
+  const reason = _USC.find((c) => c.id === 'us-fba-warehouse-lost-damaged').windowStatusReason;
+  assert.ok(reason && reason.length > 40, 'R supplies a reason');
+  const next = nextStep(f, { rank: 1 });
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
+  assert.ok(text.includes(reason), 'the reason is printed as R wrote it');
+  const none = [{ id: 'x1', title: 'T', marketplace: 'US (test)', claimType: 'r', window: 'w', windowStatus: 'conflict', required: [], recommended: [], rejection: [], sources: ['https://s.invalid'] }];
+  const g = finding({ rule: 'D1', checklistId: 'x1', marketplace: 'US', firstDay: '2026-08-01' });
+  const n2 = nextStep(g, { rank: 1, checklists: none });
+  const t2 = caseText({ ok: true, findings: [g] }, g, null, { rank: 1, nextStep: n2 });
+  assert.match(t2, /We hold no explanation for this window status/);
+});
+test('the ES and UK window lines carry R\'s reason for the entry, and say so when there is none', () => {
+  const es = claimChecklist(finding({ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'ES' })).windowOnly.lines.join('\n');
+  const esReason = _EUC.checklists.find((c) => c.claimType === 'fba-warehouse-lost-damaged' && c.marketplace === 'ES').windowStatusReason;
+  assert.ok(es.includes(esReason));
+  const uk = claimChecklist(finding({ rule: 'D3', checklistId: 'us-inbound-shipment-discrepancy', marketplace: 'UK' })).windowOnly.lines.join('\n');
+  assert.ok(uk.includes(_EUC.checklists.find((c) => c.claimType === 'us-inbound-shipment-discrepancy (EU)' && c.marketplace === 'UK').windowStatusReason));
+  const it = claimChecklist(finding({ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'IT' })).windowOnly?.lines.join('\n') ?? '';
+  assert.ok(!it || /We hold no explanation|Why these windows/.test(it));
+});
+
+import { FORM_PACK as _FP } from '../../src/report/claim-form.js';
+test('the weight and dimensions pack takes its rejection entry and window status from R\'s checklist by tag and id, so it cannot become a second source of truth', () => {
+  const r = _USC.find((c) => c.id === 'us-fba-fee-weight-dimensions');
+  assert.deepEqual(_FP.rejection, r.rejection.filter((x) => x.tag === 'duplicate_fee_claim'));
+  assert.ok(_FP.rejection.length === 1, 'R tags exactly one entry for this claim');
+  assert.equal(_FP.windowStatus, r.windowStatus);
+});

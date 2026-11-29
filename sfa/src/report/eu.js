@@ -16,6 +16,14 @@ const PACK_WINDOWS = {
   'us-inbound-shipment-discrepancy': ['inbound'],
   'us-safet-seller-fulfilled': ['safet'],
 };
+/** US pack id -> the claimType under which R's EU checklist entries (and their windowStatusReason) are filed. */
+const ENTRY_TYPE = {
+  'us-fba-warehouse-lost-damaged': 'fba-warehouse-lost-damaged',
+  'us-fba-customer-return-not-received': 'fba-customer-return-not-received',
+  'us-removal-order-discrepancy': 'us-removal-order-discrepancy (EU)',
+  'us-inbound-shipment-discrepancy': 'us-inbound-shipment-discrepancy (EU)',
+  'us-safet-seller-fulfilled': 'safet-seller-fulfilled',
+};
 const NOT_PUBLISHED_KEY = (id) => String(id).replace(/^us-/, '');
 const S = SELLER_STRINGS;
 
@@ -57,6 +65,7 @@ export function euLayer(finding, market, opts = {}) {
   const id = f.checklistId ?? opts.packId ?? null;
   const lines = []; const flags = []; let verdict = null; let cands = [];
   const types = PACK_WINDOWS[id] ?? [];
+  let reasonShown = false;
   for (const t of types) {
     const c = windowCandidates(t, m);
     if (!c.length) continue;
@@ -67,6 +76,8 @@ export function euLayer(finding, market, opts = {}) {
     // The caveat comes first, so no number is read before it. Each candidate then names its source and its weakness in the one line.
     lines.push('We have not confirmed your deadline for this claim. Check Seller Central before you file or drop it.');
     lines.push(windowBlock(c, null)[0]);
+    // R's sentence for how settled these windows are, shown whole once per finding; a missing sentence is said, never skipped.
+    if (!reasonShown) { reasonShown = true; const why = entry(ENTRY_TYPE[id], m)?.windowStatusReason; lines.push(why ? `Why these windows are read this way: ${why}` : 'We hold no explanation for how settled these windows are, so treat none of them as your deadline.'); }
     for (const x of c) {
       const kind = x.sourceKind || 'a source we could not classify';
       lines.push(`${x.otherStore ? `Amazon.${String(x.sourceStore).toLowerCase()}, not your store: ` : ''}${x.text} (${kind}, ${x.sourceDate}). This is not a confirmed Amazon deadline. ${x.source}`.trim());

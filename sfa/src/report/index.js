@@ -10,7 +10,7 @@ export { reproduceFinding } from './reproduce.js';
 export { preflight, ExportIntegrityError } from './integrity.js';
 export { nextStep } from './next-step.js';
 export { submissionChecklist, submissionCsv, submissionSummary, classifyRequirement, SUBMISSION_HEADER, STATUS } from './submission.js';
-export { claimChecklist, attachFor, missingReports, reimbursedCheck, windowConflict, RULE_TO_CHECKLIST, windowConflicts, windowSettled, windowHolds, windowStatusOf, statedWindow, duplicateClaimWarning, STATED_WINDOWS } from './claim-checklist.js';
+export { claimChecklist, attachFor, missingReports, reimbursedCheck, windowConflict, RULE_TO_CHECKLIST, windowConflicts, windowSettled, windowHolds, windowReasonLine, windowStatusOf, statedWindow, duplicateClaimWarning, STATED_WINDOWS } from './claim-checklist.js';
 export { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
 export { findingsCsv } from './findings-csv.js';
 export { nextStepsCsv } from './next-steps-csv.js';
