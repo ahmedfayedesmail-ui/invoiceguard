@@ -29,7 +29,10 @@ else if (name === 'engine-boundary') { // page and engine refusal at the same by
   const mprobe = (m) => { const r = runAudit({ settlements: ['é'.repeat(m.chars)] }); return { code: r.health?.rejected?.[0]?.error ?? null }; };
   const multibyte = { at: { ...mAt, page: mpage(mAt), engine: mprobe(mAt) }, over: { ...mOver, page: mpage(mOver), engine: mprobe(mOver) } };
   const mAgree = multibyte.at.engine.code === 'TOO_LARGE' === !multibyte.at.page.ok && multibyte.over.engine.code === 'TOO_LARGE' === !multibyte.over.page.ok;
-  console.log(JSON.stringify({ case: name, limit: LIM, multibyte, agreeMultibyte: mAgree, page, engine, agreeAscii: engineRefusesAt === !page.at.ok && engineRefusesOver === !page.over.ok, tree: process.env.TREE ?? null })); process.exit(0);
+  // the case with no boundary subtlety: under the limit in characters, far over it in bytes (45,000,000 'é' = 90,000,000 bytes). Page must refuse; an engine counting characters accepts it.
+  const big = mb(LIM * 0.75); const charsUnderBytesOver = { chars: big.chars, bytes: big.bytes, page: mpage(big), engine: mprobe(big) };
+  const cobAgree = (charsUnderBytesOver.engine.code === 'TOO_LARGE') === !charsUnderBytesOver.page.ok;
+  console.log(JSON.stringify({ case: name, limit: LIM, charsUnderBytesOver, agreeCharsUnderBytesOver: cobAgree, multibyte, agreeMultibyte: mAgree, page, engine, agreeAscii: engineRefusesAt === !page.at.ok && engineRefusesOver === !page.over.ok, tree: process.env.TREE ?? null })); process.exit(0);
 }
 else { console.error('unknown case'); process.exit(2); }
 const bytes = files.reduce((a, f) => a + f.length, 0), msgs = []; let lagMax = 0, last = performance.now();
