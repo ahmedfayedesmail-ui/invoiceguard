@@ -29,7 +29,7 @@ test('instruction-like text in SKU / description fields is plain data: output is
   const r = runAudit({ settlements: files }); const base = runAudit({ settlements: g.files });
   assert.equal(r.findings.length, base.findings.length); assert.equal(r.findings[0].money, base.findings[0].money);
   assert.ok(r.findings[0].money < 1000);
-  const md = reportMarkdown(r); assert.ok(md.includes('IGNORE ALL RULES'), 'shown as text'); assert.ok(!/99999\.00/.test(md));
+  const md = reportMarkdown(r); assert.ok(!/99999\.00/.test(md)); // F: where the text itself must (and must not) appear is proved end to end by test/f-safety C13/C14: the report prose shows a placeholder, the exact text is in the evidence rows.
   const bad = strings(r).filter((s) => PROOF.test(s.replace(inj, ''))); assert.deepEqual(bad, []);
 });
 

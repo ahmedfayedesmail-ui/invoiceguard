@@ -78,7 +78,10 @@ export function postMessageHits(name, src) {
   }
   return hits;
 }
-export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => k !== 'postMessage' && !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(postMessageHits(name, src).map((h) => `${name}: ${h}`), hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
+// One exact, reviewed literal: the default BASE for resolving the worker URL in the same-origin guard (never requested; .invalid cannot resolve, RFC 2606). Only that exact token, only in that file.
+export const EXACT_URL_LITERAL = { 'src/runtime/client.js': "'http://page.invalid/'" };
+export const scan = (name, src0) => { const lit = EXACT_URL_LITERAL[name]; const src = lit ? src0.split(lit).join("'LITERAL'") : src0; return scan0(name, src); };
+const scan0 = (name, src) => FORBIDDEN.filter(([k, re]) => k !== 'postMessage' && !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(postMessageHits(name, src).map((h) => `${name}: ${h}`), hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
 
 test('S1.1 scanner self-check: each forbidden primitive is detected in a sample (so the scan cannot silently go blind)', () => {
   const samples = { fetch: "fetch('x')", XMLHttpRequest: 'new XMLHttpRequest()', sendBeacon: 'navigator.sendBeacon(u)', WebSocket: "new WebSocket('wss://x')", EventSource: 'new EventSource(u)', Worker: "new Worker('w.js')", importScripts: 'importScripts(u)', 'dynamic import': "import('x')", 'remote import': "import x from 'https://cdn/x.js'", eval: 'eval(s)', localStorage: 'localStorage.x', indexedDB: 'indexedDB.open(1)', cookie: 'document.cookie', 'window.open': "window.open('u')", 'location write': "location.href = 'u'", innerHTML: 'e.innerHTML = s', 'telemetry names': 'gtag("x")', 'remote URL in code': "const u = 'https://x.invalid'", serviceWorker: 'navigator.serviceWorker.register', postMessage: 'w.postMessage(1)' };
@@ -163,4 +166,11 @@ test('S1.1e every URL-allow-listed file is data only: each statement is `export 
   for (const rel of ['src/report/eu-data.js']) { const src = read(rel).replace(/^\/\/[^\n]*\n/gm, '');
     assert.equal(src.split(/^export const /m)[0].trim(), '', rel + ': code before the first export'); const parts = src.split(/^export const /m).slice(1); assert.ok(parts.length >= 1, rel);
     for (const p of parts) { const m = p.match(/^([A-Z_0-9]+) = ([\s\S]*?);\s*$/); assert.ok(m, rel + ': a statement is not export const NAME = literal;'); assert.doesNotThrow(() => JSON.parse(m[2]), rel + ': ' + m[1] + ' is not a JSON literal'); } }
+});
+
+test('S1.1f the exact-literal exemption in src/runtime/client.js covers only that token: any other URL, or the same host with a different path, still fails', () => {
+  const ok = "const b = 'http://page.invalid/';";
+  assert.deepEqual(scan('src/runtime/client.js', ok).filter((x) => /remote URL/.test(x)), []);
+  for (const bad of ["const b = 'http://page.invalid/x';", "const b = 'https://page.invalid/';", "const b = 'http://example.test/';", ok + " const c = 'https://evil.test/';"]) assert.ok(scan('src/runtime/client.js', bad).some((x) => /remote URL/.test(x)), bad);
+  assert.ok(scan('src/other.js', ok).some((x) => /remote URL/.test(x)), 'the exemption must not apply to other files');
 });

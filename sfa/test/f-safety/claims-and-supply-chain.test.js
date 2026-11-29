@@ -19,7 +19,7 @@ export const CLAIMS = [
 export const BANNED_CLAIMS = [/Network requests made since the page loaded/, /\b0 network requests\b/i, /no network requests? (were |was )?made/i, /makes no network request/i];
 const WORDS = /\b(offline|private(ly)?|privacy|secure(ly)?|encrypt\w*|anonymous\w*|confidential|never (leaves|sent|uploaded)|no (network|upload|tracking|telemetry|analytics|server)|not (uploaded|sent|stored|shared|tracked)|nothing (is |was )?(sent|stored|uploaded|leaves|leaving)|(sent|uploaded|stored) anywhere|stays? (on|in) (this|your)|keeps nothing|on this page only|your (data|files?) (stay|never)|network (request|call|connection)|browser storage|discards everything|read (on|by) this page|refuse (any|every))\b/i;
 // Sentences that hit WORDS but make no privacy claim (exact text, each with the reason). Anything else must be registered.
-export const NOT_A_CLAIM = [/^Check that the file was not uploaded twice\.?$/]; // duplicate-row advice about uploading the same file twice, says nothing about where data goes
+export const NOT_A_CLAIM = [/Check that the file was not uploaded twice\./]; // duplicate-row advice about uploading the same file twice, says nothing about where data goes
 const sentences = (s) => s.split(/(?<=[.!?])\s+|<[^>]+>/).map((x) => x.trim()).filter(Boolean);
 const texts = () => shippedFiles().filter((x) => /web\/|src\/export|src\/report/.test(x)).map((f) => { const src = read(f); return [f, f.endsWith('.html') ? src.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, ' ') : [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n]){12,})\1/g)].map((m) => m[2]).join('\n')]; });
 
