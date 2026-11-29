@@ -1,27 +1,144 @@
 {
   "_note": "Regression registry. Rule: a bug that is found becomes a test BEFORE it is fixed. status open = the test is in test/g-quality/property/open-bugs.open.js and must FAIL today. status fixed = the test was promoted into a normal *.test.js and must pass. policy.mjs checks both. Add the bug here in the same commit as its test.",
   "bugs": [
-    { "id": "B1", "status": "open", "severity": "high", "title": "D4 (labelled estimate-based) is claimable and is added to the claimable totals, so an estimate enters the headline money figure", "test": { "file": "property/open-bugs.open.js", "name": "B1 " }, "found": "property invariant I10, seed 1000", "owner": "A/F (engine + gate)" },
-    { "id": "B2", "status": "fixed", "fixedBy": "A refList per-row file index, 7eca9c5; verified by G (test passes there, fails before) and re-run by D on A engine; test moved to property/invariants.test.js by Integration", "severity": "high", "title": "A finding that spans several settlement files cites every row with the file of its first row: refs point at the wrong rows (2 of 62 beyond the end of the file, 43 of 62 not the SKU's fee row, seed 1000). The evidence CSV then quotes the wrong lines.", "test": { "file": "property/open-bugs.open.js", "name": "B2 " }, "found": "property invariant I7/I7b", "owner": "A (refList(rows, rows[0].file) in engine.js)" },
-    { "id": "B3", "status": "open", "severity": "medium", "title": "Uploading the same settlement files in a different order changes finding ids and first dates (D6 firstDay shows 2026-10-13 instead of 2026-09-17 when the files are reversed)", "test": { "file": "property/open-bugs.open.js", "name": "B3 " }, "found": "property PROP-7 order independence, seed 1004", "owner": "A" },
-    { "id": "B4", "status": "open", "severity": "high", "title": "With Windows line endings (CRLF) plus BOM, row references are not the physical line numbers (line 549 in a file with 293 lines; 117 instead of 59)", "test": { "file": "property/open-bugs.open.js", "name": "B4 " }, "found": "fuzz mutation crlfAndBom, seed 1108", "owner": "B (ingest line numbering)" },
-    { "id": "B5", "status": "open", "severity": "high", "title": "A settlement file without a transaction-type (or order-id) column is accepted as reliable and the claimable total goes UP (860.82 to 899.84, seed 1000) because refunds can no longer be told from orders: a confident wrong number", "test": { "file": "property/open-bugs.open.js", "name": "B5 " }, "found": "fuzz mutation dropColumn", "owner": "B/F (required columns, hold)" },
-    { "id": "B6", "status": "open", "severity": "medium", "title": "evidencePack case text prints 'Calculated difference: X' for findings that are not claimable (D7 listing lump, D4 estimate, held files). Architecture 2.5 forbids it.", "test": { "file": "property/open-bugs.open.js", "name": "B6 " }, "found": "export property, seed 1000", "owner": "D (report)" }
+    {
+      "id": "B1",
+      "status": "open",
+      "severity": "high",
+      "title": "D4 (labelled estimate-based) is claimable and is added to the claimable totals, so an estimate enters the headline money figure",
+      "test": {
+        "file": "property/open-bugs.open.js",
+        "name": "B1 "
+      },
+      "found": "property invariant I10, seed 1000",
+      "owner": "A/F (engine + gate)"
+    },
+    {
+      "id": "B2",
+      "status": "fixed",
+      "fixedBy": "A refList per-row file index, 7eca9c5; verified by G (test passes there, fails before) and re-run by D on A engine; test moved to property/invariants.test.js by Integration",
+      "severity": "high",
+      "title": "A finding that spans several settlement files cites every row with the file of its first row: refs point at the wrong rows (2 of 62 beyond the end of the file, 43 of 62 not the SKU's fee row, seed 1000). The evidence CSV then quotes the wrong lines.",
+      "test": {
+        "file": "property/open-bugs.open.js",
+        "name": "B2 "
+      },
+      "found": "property invariant I7/I7b",
+      "owner": "A (refList(rows, rows[0].file) in engine.js)"
+    },
+    {
+      "id": "B3",
+      "status": "open",
+      "severity": "medium",
+      "title": "Uploading the same settlement files in a different order changes finding ids and first dates (D6 firstDay shows 2026-10-13 instead of 2026-09-17 when the files are reversed)",
+      "test": {
+        "file": "property/open-bugs.open.js",
+        "name": "B3 "
+      },
+      "found": "property PROP-7 order independence, seed 1004",
+      "owner": "A"
+    },
+    {
+      "id": "B4",
+      "status": "fixed",
+      "severity": "high",
+      "title": "With Windows line endings (CRLF) plus BOM, row references are not the physical line numbers (line 549 in a file with 293 lines; 117 instead of 59)",
+      "test": {
+        "file": "property/invariants.test.js",
+        "name": "B4 "
+      },
+      "found": "fuzz mutation crlfAndBom, seed 1108",
+      "owner": "B (ingest line numbering)",
+      "fixedBy": "B ingest line numbering (CRLF is one line end, physical line numbers)",
+      "verified": "QA gate re-run on the integrated tree: the test passes there"
+    },
+    {
+      "id": "B5",
+      "status": "fixed",
+      "severity": "high",
+      "title": "A settlement file without a transaction-type (or order-id) column is accepted as reliable and the claimable total goes UP (860.82 to 899.84, seed 1000) because refunds can no longer be told from orders: a confident wrong number",
+      "test": {
+        "file": "property/invariants.test.js",
+        "name": "B5 "
+      },
+      "found": "fuzz mutation dropColumn",
+      "owner": "B/F (required columns, hold)",
+      "fixedBy": "B required columns (transaction-type, order-id) + refusal by default",
+      "verified": "QA gate re-run on the integrated tree: the test passes there"
+    },
+    {
+      "id": "B6",
+      "status": "fixed",
+      "severity": "medium",
+      "title": "evidencePack case text prints 'Calculated difference: X' for findings that are not claimable (D7 listing lump, D4 estimate, held files). Architecture 2.5 forbids it.",
+      "test": {
+        "file": "property/invariants.test.js",
+        "name": "B6 "
+      },
+      "found": "export property, seed 1000",
+      "owner": "D (report)",
+      "fixedBy": "D report rewrite (case text never prints a calculated difference for a non-claimable finding)",
+      "verified": "QA gate re-run on the integrated tree: the test passes there"
+    }
   ],
   "observations": [
     "runAudit with ok:false returns no totalsByCurrency key at all (contract 2.4 lists it as always present). Not turned into a test because the v2 report validator owns the shape."
   ],
   "historical": [
-    { "id": "S1", "match": "S1:", "note": "reconcile each settlement against its stated total" },
-    { "id": "S2", "match": "S2:", "note": "skipped rows shown" },
-    { "id": "S3", "match": "S3:", "note": "near-zero baseline guard" },
-    { "id": "S4", "match": "S4:", "note": "refund netting" },
-    { "id": "S6", "match": "S6:", "note": "rename disclosure" },
-    { "id": "S8", "match": "S8:", "note": "totals in exports" },
-    { "id": "P1-1", "match": "P1-1", "note": "failed upload clears results" },
-    { "id": "P2-1", "match": "P2-1", "note": "ambiguous preview SKUs held" },
-    { "id": "P2-3", "match": "P2-3", "note": "ReDoS cap" },
-    { "id": "P2-4", "match": "P2-4", "note": "no summary row is unverified" },
-    { "id": "P2-5", "match": "P2-5", "note": "surcharge rate range" }
+    {
+      "id": "S1",
+      "match": "S1:",
+      "note": "reconcile each settlement against its stated total"
+    },
+    {
+      "id": "S2",
+      "match": "S2:",
+      "note": "skipped rows shown"
+    },
+    {
+      "id": "S3",
+      "match": "S3:",
+      "note": "near-zero baseline guard"
+    },
+    {
+      "id": "S4",
+      "match": "S4:",
+      "note": "refund netting"
+    },
+    {
+      "id": "S6",
+      "match": "S6:",
+      "note": "rename disclosure"
+    },
+    {
+      "id": "S8",
+      "match": "S8:",
+      "note": "totals in exports"
+    },
+    {
+      "id": "P1-1",
+      "match": "P1-1",
+      "note": "failed upload clears results"
+    },
+    {
+      "id": "P2-1",
+      "match": "P2-1",
+      "note": "ambiguous preview SKUs held"
+    },
+    {
+      "id": "P2-3",
+      "match": "P2-3",
+      "note": "ReDoS cap"
+    },
+    {
+      "id": "P2-4",
+      "match": "P2-4",
+      "note": "no summary row is unverified"
+    },
+    {
+      "id": "P2-5",
+      "match": "P2-5",
+      "note": "surcharge rate range"
+    }
   ]
 }
