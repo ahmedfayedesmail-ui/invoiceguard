@@ -7,3 +7,4 @@ export { classifyPair, classifyPairDetailed, isKnownTransactionType, HELD_UNKNOW
 export { parseDate, pickPosted } from './dates.js';
 export { validateDeclared, DECLARED_LIMITS, DECLARED_MESSAGES, declaredMessage } from './declared.js';
 export { describeSettlement, describeFeePreview } from './summary.js';
+export { parseReport, parseReimbursements, parseInventoryLedger, parseCustomerReturns, reimbursementsFor, ledgerEventsFor, returnsFor, describeReportContribution, describeReport, REPORT_SPECS } from './reports.js';
