@@ -5,7 +5,7 @@
 import { clean, csvRow, dataText, skuText, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf } from './sources.js';
-import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed } from './state.js';
+import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, submitStateOf, submitBlockerCodes } from './state.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep as deriveNextStep } from './next-step.js';
 import { comparisonRows, ROLE, ROLE_TEXT } from './comparison.js';
@@ -72,6 +72,12 @@ export function caseText(report, finding, book, opts = {}) {
   t.push(`What I found: ${titleText(finding, rank, 300, KNOWN)}`);
   t.push(`Rule: ${finding.rule}${finding.kind ? ` (${finding.kind})` : ''}`);
   t.push(`Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
+  const sub = submitStateOf(finding);
+  if (sub === 'ready') t.push('Submit state: ready to submit now.');
+  else if (sub === 'blocked') {
+    const codes = submitBlockerCodes(finding);
+    t.push(`Submit state: blocked until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named blocker is cleared'}. This amount is not part of what is ready to claim.`);
+  }
   if (reasons.length) t.push(`Reason codes: ${clean(reasonText(reasons), 600)}`);
   if (finding.sku) t.push(`SKU: ${skuText(finding.sku, rank)}`);
   if (finding.firstDay) t.push(`First posted: ${finding.firstDay}`);

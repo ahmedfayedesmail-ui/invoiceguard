@@ -34,6 +34,18 @@ test('ready and blocked totals agree across report.json, findings.csv and report
     assert.ok(md.includes(`${formatMinor(b.claimable.ready.minor, cur)} ready to claim`), `${cur}: report.md does not state the ready figure ${formatMinor(b.claimable.ready.minor, cur)}`);
     if (b.claimable.blocked.minor) assert.ok(md.includes(`A further ${formatMinor(b.claimable.blocked.minor, cur)} is blocked`), `${cur}: report.md does not state the blocked figure`);
   }
+  // the case text of each claimable finding states the same submit state as report.json and findings.csv
+  let cases = 0;
+  for (const f of json.findings) {
+    if (f.claimState !== 'claimable') continue;
+    const ct = dec(ents, `case-text-${f.rank}.txt`);
+    const want = f.submitState === 'blocked' ? 'Submit state: blocked until HELD_CLAIM_ATTACH' : 'Submit state: ready to submit now.';
+    assert.ok(ct.includes(want), `rank ${f.rank}: report.json says ${f.submitState}, the case text does not say "${want}"`);
+    const row = csv.slice(1).find((r) => Number(r[h.indexOf('rank')]) === f.rank);
+    assert.equal(row[h.indexOf('submit_state')], f.submitState, `rank ${f.rank}: findings.csv submit_state differs from report.json`);
+    cases++;
+  }
+  assert.ok(cases >= 2, 'vacuous: fewer than two claimable findings were compared');
   assert.ok(checked > 0, 'vacuous: no currency was checked');
   assert.ok(Object.values(d.byCurrency).some((b) => b.claimable.blocked.minor > 0), 'vacuous: the fixture has no blocked money, so the blocked checks never ran');
 });
