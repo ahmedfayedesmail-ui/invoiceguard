@@ -43,3 +43,24 @@ test('every reason code the gate source can emit is in GATE_REASON_CODES, and th
   const f = { id: 'x', rule: 'D1', proposal: 'claim', money: 3, currency: 'EUR', refs: [], refsFiles: [], confidence: 'depends on your numbers' };
   assert.doesNotThrow(() => applyGate({ input: {}, health: { dataQuality: [] }, findings: [f], unchecked: [], badFiles: [], unverifiedFiles: [] }));
 });
+
+test('a currency named __proto__, constructor or toString cannot poison the totals: real buckets are untouched, the odd figures are held and counted, nothing leaks onto Object', () => {
+  const mk = (id, currency, money) => ({ id, rule: 'D1', proposal: 'claim', money, currency, refs: [], refsFiles: [], confidence: 'depends on your numbers' });
+  const findings = [mk('eur', 'EUR', 3), mk('gbp', 'GBP', 2), mk('p', '__proto__', 5), mk('c', 'constructor', 7), mk('t', 'toString', 11)];
+  const out = applyGate({ input: {}, health: { dataQuality: [] }, findings, unchecked: [], badFiles: [], unverifiedFiles: [] });
+  const by = Object.fromEntries(findings.map((f) => [f.id, f]));
+  assert.deepEqual(Object.keys(out.totals.byCurrency).sort(), ['EUR', 'GBP']);
+  assert.equal(out.totals.byCurrency.EUR.claimable.minor, 300); assert.equal(out.totals.byCurrency.GBP.claimable.minor, 200);
+  for (const id of ['p', 'c', 't']) { assert.equal(by[id].claimState, 'needs_review'); assert.equal(by[id].claimable, false); assert.equal(by[id].money, [5, 7, 11][['p', 'c', 't'].indexOf(id)]); assert.ok(by[id].reasons.some((r) => r.code === 'HELD_CURRENCY_UNKNOWN')); }
+  assert.equal(out.totals.heldNoCurrency.count, 3);
+  assert.equal(({}).claim, undefined); assert.equal(Object.prototype.hasOwnProperty.call(Object.prototype, 'claimable'), false);
+});
+
+test('two rules that cite the same charge line cannot both be claimable: the total counts the line once', () => {
+  const mk = (id, rule, money, refs) => ({ id, rule, proposal: 'claim', money, currency: 'EUR', refs, refsFiles: [], confidence: 'depends on your numbers' });
+  const findings = [mk('d1', 'D1', 4, [{ file: 0, line: 5 }, { file: 0, line: 6 }]), mk('d6', 'D6', 1, [{ file: 0, line: 6 }]), mk('d1b', 'D1', 2, [{ file: 0, line: 9 }])];
+  const out = applyGate({ input: {}, health: { dataQuality: [] }, findings, unchecked: [], badFiles: [], unverifiedFiles: [] });
+  const by = Object.fromEntries(findings.map((f) => [f.id, f]));
+  assert.equal(by.d1.claimState, 'claimable'); assert.equal(by.d6.claimState, 'needs_review'); assert.equal(by.d6.overlapsWith, 'd1'); assert.ok(by.d6.reasons.some((r) => r.code === 'HELD_OVERLAP')); assert.equal(by.d1b.claimState, 'claimable');
+  assert.equal(out.totals.byCurrency.EUR.claimable.minor, 600); assert.equal(out.totals.byCurrency.EUR.needsReview.minor, 100);
+});
