@@ -1,0 +1,41 @@
+// "In short" is one computation (summaryOf); report.md renders it. And no generated text turns "not flagged" into "correct".
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, GEN_AT } from './d-helpers.js';
+import { buildBundle, readZip, summaryOf, deriveTotals } from '../../src/report/index.js';
+import { exportView } from '../../src/report/view.js';
+
+const dec = (ents, n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
+
+test('summaryOf equals the report.json totals, adds no figure, and report.md renders it', async () => {
+  const base = fixture({});
+  const s = summaryOf(base.report, { book: base.book, generatedAt: GEN_AT });
+  const ents = readZip((await buildBundle(base.report, { generatedAt: GEN_AT, sources: base.sources })).zip);
+  const json = JSON.parse(dec(ents, 'report.json')); const md = dec(ents, 'report.md');
+  const curs = Object.keys(s.byCurrency);
+  assert.ok(curs.length, 'vacuous: no currency in the summary');
+  for (const cur of curs) {
+    const c = s.byCurrency[cur]; const t = json.totals.byCurrency[cur];
+    assert.equal(c.claimable.minor, t.claimable.minor, `${cur}: summary claimable differs from report.json`);
+    assert.equal(c.notClaimed.minor, t.needsReview.minor, `${cur}: summary not-claimed differs from report.json`);
+    assert.equal(c.parts.reduce((n, p) => n + p.minor, 0), c.claimable.minor, `${cur}: the parts do not add to the claimable figure`);
+    assert.ok(md.includes(c.headline), `${cur}: report.md does not print the summary headline`);
+    assert.equal(c.mixed, c.parts.length > 1);
+  }
+  const inShort = md.indexOf('## In short'); assert.ok(inShort >= 0 && inShort < md.indexOf('## What was read'));
+  void deriveTotals; void exportView;
+});
+
+test('no generated markdown turns an absence of findings into a verdict of correctness', async () => {
+  const BAD = [/no errors? (were )?found/i, /fees? (are|is) correct/i, /everything checks out/i, /all fees? (are )?verified/i, /fees? (are|is) (all )?(fine|right|accurate)/i, /no (problems|issues|mistakes) (were )?found/i, /(?<!does not show that )nothing (is )?wrong/i, /matches amazon/i, /amazon (says|requires)/i];
+  const base = fixture({});
+  const variants = [base.report, { ...base.report, findings: [] }, { ...base.report, findings: base.report.findings.map(({ deadline: _d, ...f }) => f) }];
+  for (const r of variants) {
+    const ents = readZip((await buildBundle(r, { generatedAt: GEN_AT, sources: base.sources })).zip);
+    for (const e of ents) {
+      if (!/\.(md|txt|csv)$/.test(e.name)) continue;
+      const text = new TextDecoder().decode(e.bytes);
+      for (const re of BAD) assert.ok(!re.test(text), `${e.name} says "${text.match(re)?.[0]}", which reads a missing finding as correct`);
+    }
+  }
+});

@@ -24,3 +24,5 @@ export { sha256Hex, sha256Bytes } from './sha256.js';
 export { TOOL } from './version.js';
 export { FORM_PACK, FORM_PACK_ID, FORM_SOURCE, FORM_RULES, NOT_STATED, READY_NO_DEADLINE, NO_DEADLINE } from './claim-form.js';
 export { coverageStructure, coverageLines } from './coverage.js';
+export { summaryOf } from './summary.js';
+export { CONDITIONAL } from './claim-checklist.js';

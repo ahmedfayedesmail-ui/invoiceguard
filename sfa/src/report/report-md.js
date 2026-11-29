@@ -16,6 +16,7 @@ import { coverageLines } from './coverage.js';
 import { partialInfo } from './partial.js';
 import { marketplaceOf } from './marketplace.js';
 import { READY_NO_DEADLINE } from './claim-form.js';
+import { summaryOf } from './summary.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
@@ -77,32 +78,16 @@ export function reportMarkdown(report, opts = {}) {
   L.push('- ' + NOT_REFUND);
   if (resolved.note) L.push('- ' + mdText(resolved.note, 600));
   const summary = [];
+  const smry = summaryOf(report, { book: opts.book, totals: resolved, generatedAt: opts.generatedAt });
   const currencies = Object.keys(resolved.byCurrency);
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
   for (const cur of currencies) {
     const b = resolved.byCurrency[cur];
-    const sumStart = L.length;
-    const heldCodes = Object.keys(b.filing?.heldBy ?? {});
-    const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';
-    const cl = b.claimable; const fl = b.filing ?? {};
-    const rd = fl.ready ?? { minor: 0, count: 0 }; const hd = fl.held ?? { minor: 0, count: 0 }; const nr = fl.noRoute ?? cl; const pw = fl.pastWindow ?? { minor: 0, count: 0 };
-    const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
-    // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
-    const parts = [];
-    if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} worth chasing (${rd.count})`);
-    if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
-    if (pw.count || pw.minor) parts.push(`${formatMinor(pw.minor, cur)} that is past the window you entered, so it cannot be claimed now on that window (${pw.count})`);
-    if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
-    if (!cl.count && !cl.minor) L.push(`- ${cur}: nothing claimable. ${notClaimed}`);
-    else if (parts.length === 1 && (rd.count || rd.minor)) L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} worth chasing (${rd.count} finding(s)). ${notClaimed}`);
-    else if (parts.length === 1 && (hd.count || hd.minor)) L.push(`- ${cur}: ${formatMinor(hd.minor, cur)} found in ${hd.count} finding(s), and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
-    else if (parts.length === 1 && (pw.count || pw.minor)) L.push(`- ${cur}: ${formatMinor(pw.minor, cur)} found in ${pw.count} finding(s), and none of it can be claimed now: the window you entered has passed. ${notClaimed}`);
-    else if (parts.length === 1) L.push(`- ${cur}: ${formatMinor(nr.minor, cur)} found in ${nr.count} finding(s). We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
-    else L.push(`- ${cur}: ${formatMinor(cl.minor, cur)} found in ${cl.count} finding(s). Of that: ${parts.join('; ')}. ${notClaimed}`);
-    // A ready figure whose store states no deadline says so in the same block, so it does not read as having time.
-    const noDl = findings.filter((f) => f.filingState === 'ready' && f.deadlineUnconfirmed && String(f.currency ?? '').toUpperCase() === cur).length;
-    if (noDl) L.push(`- ${cur}: ${noDl} of the worth-chasing finding(s): ${READY_NO_DEADLINE}`);
-    summary.push(...L.slice(sumStart));
+    const sm = smry.byCurrency[cur];
+    L.push(`- ${cur}: ${sm.headline}`);
+    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
+    summary.push(`- ${cur}: ${sm.headline}`);
+    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
