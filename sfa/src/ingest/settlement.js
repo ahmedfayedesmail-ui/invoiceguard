@@ -106,7 +106,7 @@ export function parseSettlement(text, opts = {}) {
     if (cells.length < needIx) { stats.shortLine++; continue; }
     const amountType = g(cells, 'amount-type').trim(), desc = g(cells, 'amount-description').trim(), amountRaw = g(cells, 'amount').trim();
     if (!amountType && !desc && !amountRaw) { // the settlement summary row (ids, dates, total) carries no amount line
-      stats.summaryRows++; summaries.push({ line: rec.line, file: fileIx, settlementId: I(g(cells, 'settlement-id')), totalRaw: g(cells, 'total-amount'), currency: curOf(g(cells, 'currency'), 'summary') }); continue; }
+      stats.summaryRows++; summaries.push({ line: rec.line, file: fileIx, settlementId: I(g(cells, 'settlement-id')), totalRaw: g(cells, 'total-amount'), currency: curOf(g(cells, 'currency'), 'summary'), startDay: parseDate(g(cells, 'settlement-start-date')).day, endDay: parseDate(g(cells, 'settlement-end-date')).day }); continue; }
     const amount = parseAmount(amountRaw, conv); if (amount === null) { stats.badAmount++; continue; }
     const pdt = g(cells, 'posted-date-time'), pd = g(cells, 'posted-date'); const pk = pdt + '\u0001' + pd; let pp = pcache.get(pk); if (pp === undefined) { pp = pickPosted(pdt, pd); if (pcache.size < 50000) pcache.set(pk, pp); }
     if (pp.problem === 'ambiguous') stats.ambiguousDate++;
@@ -118,6 +118,13 @@ export function parseSettlement(text, opts = {}) {
     keys.push(i);
   }
   stats.badCurrencyRows = badCur.row; stats.badCurrencySummaryRows = badCur.summary;
+  // Unread columns that can change a hold (W2). fulfillment-id: kept only as a short plain word (AFN, Amazon, ...), else null and counted. Settlement period: a line posted outside its own settlement's start..end (one day of slack, because the period is published in US Pacific time and the file is in UTC) is flagged and counted. No period, or an unreadable or conflicting one, means no check.
+  { const per = new Map(); const bad = new Set();
+    for (const sm of summaries) { const a = { day: sm.startDay }, b = { day: sm.endDay }; if (!a.day || !b.day || a.day > b.day) { bad.add(sm.settlementId); continue; } const q = per.get(sm.settlementId); if (q && (q.start !== a.day || q.end !== b.day)) bad.add(sm.settlementId); else per.set(sm.settlementId, { start: a.day, end: b.day }); }
+    stats.periodUnreadableSettlements = bad.size; stats.channelUnreadableRows = 0; stats.rowsOutsidePeriod = 0;
+    const shift = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+    rows.forEach((r, ix) => { const ch = String(g(recs[keys[ix]].cells, 'fulfillment-id') ?? '').trim(); r.channel = null; if (ch !== '') { if (/^[A-Za-z]{2,12}$/.test(ch)) r.channel = I(ch.toUpperCase()); else stats.channelUnreadableRows++; }
+      const q = per.get(r.settlementId); if (q && !bad.has(r.settlementId) && r.day && (r.day < shift(q.start, -1) || r.day > shift(q.end, 1))) { r.outsidePeriod = true; stats.rowsOutsidePeriod++; } }); }
   // Currency carry (W1). Some public samples show the currency only on the settlement summary row. A detail row whose currency cell is BLANK takes the currency of its own settlement-id, only when exactly one distinct valid code appears among that settlement's non-blank rows and summary rows in this file. Two or more codes: stay held. Never across settlements or files. Every carried row is counted.
   { const codes = new Map(); const add1 = (id, c) => { if (!c) return; let t = codes.get(id); if (!t) codes.set(id, t = new Set()); t.add(c); };
     for (const r of rows) add1(r.settlementId, r.currency); for (const sm of summaries) add1(sm.settlementId, sm.currency);
