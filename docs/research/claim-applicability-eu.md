@@ -1,5 +1,6 @@
 # EU claim checklists: what Amazon publishes for ES, DE and UK
 
+Provenance: "staff" below means a forum post under an Amazon-labelled handle, authorship not independently verified.
 Data: docs/research/data/eu-claim-checklists.json (every item has its marketplace, date and URL). Accessed 2026-11-29. Amazon-staff-authored posts only; seller-authored threads were read for leads and are not data. Help-hub pages for Europe return only a page shell, so their text came from search excerpts (undated). No page could be read in full: lists below are what the excerpts show.
 
 ## Spain (Amazon.es), first market

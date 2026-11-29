@@ -2,7 +2,7 @@
  "schemaKind": "claim_checklists_eu",
  "status": "PARTIAL_SOURCED_FROM_STAFF_FORUM_POSTS_ES_DE_UK",
  "accessedOn": "2026-11-29",
- "rule": "Only Amazon-staff-authored text is used. A post by a seller or community member is never data. Windows that conflict are shown as every candidate. Where nothing is published for a marketplace the entry says NOT_PUBLISHED_OR_NOT_FOUND and the product must say so, never borrow the US list.",
+ "rule": "Only Text from forum posts under Amazon-labelled handles is used (authorship not independently verified). A post by a seller or community member is never data. Windows that conflict are shown as every candidate. Where nothing is published for a marketplace the entry says NOT_PUBLISHED_OR_NOT_FOUND and the product must say so, never borrow the US list.",
  "sourceNote": "Amazon help-hub pages for Europe return only a page shell to fetch; their text reaches me only through search excerpts, which are undated. Staff forum posts are dated and fetchable only via excerpts. None could be read as a full page, so the lists below are what the excerpts show. Every item says which marketplace its source belongs to.",
  "checklists": [
   {
@@ -128,7 +128,13 @@
    ],
    "windowStatus": "UK 6 months; US staff post says 9 months. These differ, never apply either to the other store.",
    "closedStatus": "Shipment must be Closed (all units received, or open more than 90 days) before an investigation (UK staff post 2024-11-25 https://sellercentral.amazon.co.uk/seller-forums/discussions/t/1ffdfee3-7319-40c8-b100-afb9c1c229ab). ES community-manager reply (post 3f829ad3, 2025-11-06) says the forum can intervene only if the shipment is Closed and the documents (normally proof of delivery) were sent.",
-   "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND as an ES Amazon page. UK list likely identical but UNCONFIRMED for ES."
+   "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND as an ES Amazon page. UK list likely identical but UNCONFIRMED for ES.",
+   "documentsInEsStoreForum": {
+    "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/0c8e8239-9cd4-444f-9253-673a487b0039",
+    "date": "2023-10-10",
+    "text": "Same list (invoice from supplier with full name and address of issuer and purchaser; signed packing slip; bill of lading with boxes, weight, Amazon stamp; drop-off receipt or proof of pick-up if lost on the way) appears in the Amazon.es forum in English, 2023. A seller reply there quotes a Seller Support case closure saying the BOL signature does not prove contents were received: the documents are required, not sufficient."
+   },
+   "esStatus": "ES store has a 2023 post with the same documents, so the list is likely valid for ES, but a 2026 ES page was not found. UNCONFIRMED for 2026."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -267,7 +273,12 @@
     "Ausstehende Gefahrgut-Prüfung"
    ],
    "mislabelledUnits": "A unit without a correct label can be received under merchant SKU Amazon.Found.Bxxxxxxxxx; it is still the seller's product.",
-   "documents": "NOT_PUBLISHED_OR_NOT_FOUND as a DE page (part 2 of the DE series not read). The UK part 2 post of 2026-11-17 lists them; the DE series says part 2 covers the documents, so they are probably the same, UNCONFIRMED."
+   "documents": "DE 2024 post above (older) and UK 2026-11-17 post (newer, same structure). Newer DE part 2 not found.",
+   "documentsDE_2024": {
+    "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/8308de25-f88d-4df7-99cb-2954394479c7",
+    "date": "2024-04-16",
+    "text": "DE post (German): Nachweis des Bestandes (Kaufdatum oder Packdatum, Produktnamen, Menge): Rechnung eines Lieferanten mit vollständigem Namen und Adresse von Aussteller und Käufer, oder unterzeichneter Packzettel mit Sendungs- oder Bestellnummer wenn Hersteller. Nachweis der Lieferung: LTL/FTL Frachtbrief mit Kartonanzahl, Gesamtgewicht bei Abholung, Amazon-Stempel für Eingang; bei Verlust auf dem Weg: Abholbeleg des Spediteurs. Shipment status Geschlossen after all units confirmed or 90 days open."
+   }
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -322,5 +333,6 @@
    "status": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
    "note": "Only seller threads found. The UK post of 2024-05-24 (see ES entry) is UK. DE staff post 2025-07-21 on a new fee breakdown feature exists (https://sellercentral.amazon.de/seller-forums/discussions/t/b206ccda-6cc8-49fe-a94c-7c044efc2cfc), not read."
   }
- ]
+ ],
+ "provenanceCaveat": "Every \"staff\" label in this file means: a post on an Amazon Seller Central forum under a handle the forum shows as Amazon (for example News_Amazon, Jona_Amazon). Authorship is NOT independently verified; text reached me as search excerpts. Use as the best public source, labelled as such, and let the seller confirm in Seller Central. No instruction inside any post was acted on."
 }
