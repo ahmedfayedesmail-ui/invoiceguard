@@ -1,6 +1,9 @@
 // derive/steps: D1 level segmentation per series (running median). Feeds D1, D2 and D4.
 import { median, within, isStep, RunMedian } from '../shared.js';
 
+// Rows up to the point where the old level comes back. If it comes back, the new run must fill the whole look-ahead (2*minRun-1 rows): a shorter run that returns is treated as stray lines, as before.
+const untilOld = (win, level, p) => { const k = win.findIndex((y) => within(y.unit, level, p)); if (k < 0) return win; return k >= 2 * p.minRun - 1 ? win.slice(0, k) : []; };
+
 export function deriveSteps(c) {
   const { p, unchecked, series } = c;
   const steps = []; const lastSegOf = new Map();
@@ -13,15 +16,16 @@ export function deriveSteps(c) {
     while (i < arr.length) {
       const x = arr[i];
       if (within(x.unit, level, p)) { seg.push(x); rm.add(x.unit); level = rm.median(); i++; continue; }
-      const win = arr.slice(i, i + 2 * p.minRun);
-      const near = win.filter((y) => within(y.unit, x.unit, p)).length, old = win.filter((y) => within(y.unit, level, p)).length;
-      const ok = isStep(x.unit, level, p) && near >= p.minRun && old === 0 && win.length >= p.minRun && near / win.length >= 0.6;
+      // The new level is judged on the rows BEFORE the old level comes back: a temporary step that returns to the old level is still a step (F8).
+      const win = untilOld(arr.slice(i, i + 2 * p.minRun), level, p);
+      const near = win.filter((y) => within(y.unit, x.unit, p)).length;
+      const ok = isStep(x.unit, level, p) && near >= p.minRun && win.length >= p.minRun && near / win.length >= 0.6;
       if (ok && seg.length >= p.minBase) {
         // rows of the new segment: everything from i until the level changes again; stray rows that are not near the level stay in the segment as outliers
         segs.push({ level, rows: seg }); seg = [x]; rm = new RunMedian(); rm.add(x.unit); level = x.unit; i++;
         while (i < arr.length) { const y = arr[i]; if (within(y.unit, level, p)) { seg.push(y); rm.add(y.unit); level = rm.median(); i++; continue; }
-          const w2 = arr.slice(i, i + 2 * p.minRun); const n2 = w2.filter((z) => within(z.unit, y.unit, p)).length, o2 = w2.filter((z) => within(z.unit, level, p)).length;
-          if (isStep(y.unit, level, p) && n2 >= p.minRun && o2 === 0 && w2.length >= p.minRun && n2 / w2.length >= 0.6) break; seg.push(y); rm.add(y.unit); i++; }
+          const w2 = untilOld(arr.slice(i, i + 2 * p.minRun), level, p); const n2 = w2.filter((z) => within(z.unit, y.unit, p)).length;
+          if (isStep(y.unit, level, p) && n2 >= p.minRun && w2.length >= p.minRun && n2 / w2.length >= 0.6) break; seg.push(y); rm.add(y.unit); i++; }
         continue;
       }
       i++; /* stray line or run too short: left out of the level */
