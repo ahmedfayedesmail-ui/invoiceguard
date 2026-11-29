@@ -34,7 +34,7 @@ test('S-23 (synthetic report, real renderer): the seller\'s own file name is in 
     await page.click('#run'); await page.waitForSelector('#out', { timeout: 60000 }); await page.waitForSelector('#ingest', { timeout: 60000 });
     const outText = await page.$eval('#out', (e) => e.textContent);
     assert.ok(outText.includes('columns shifted'), 'the synthetic ingestSummary is rendered, so the absence below means something');
-    assert.ok(outText.includes('settlement-1.txt'), 'the results label files with the neutral name');
     for (const n of [SECRET, SECRET.toLowerCase(), 'Acme', 'Wholesale', '48151623']) assert.ok(!outText.includes(n), `"${n}" found in the results area`);
+    assert.ok(outText.includes('settlement-1.txt'), 'the results label files with the neutral name');
   } finally { await browser.close(); server.close(); }
 });
