@@ -20,18 +20,20 @@ export const BUDGET = {
   progressEveryMs: 250,
   cancelWithinMs: 1000,
 };
+import { countPhysicalLines } from '../ingest/eol.js';
 const NL = 10;
 /** The one sentence a seller sees before uploading. Built from BUDGET so the page, the refusal messages and the docs cannot disagree. */
 export function limitSentence(b = BUDGET) {
   return `You can check up to ${b.maxTotalBytes / 1e6} MB of files in one run (about ${b.rowsAtLimitApprox.toLocaleString('en-US')} settlement rows). Anything bigger is refused before it is read, because the whole check is held in your browser's memory, about 7 to 8 times the file size (roughly ${b.heapAtLimitMb} MB at the limit). For a bigger history, run the report in date ranges.`;
 }
-/** Counts newline bytes without decoding. A UTF-16 file has 2 bytes per char, so its newline count is read per code unit. */
+/** Counts physical lines without decoding, with the SAME rule as the reader (src/ingest/eol.js is the one copy: LF; a CR run then LF is one; every CR of a run not followed by LF is one).
+ *  A UTF-16 file has 2 bytes per char, so it is read per code unit. */
 export function countLines(bytes) {
-  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); let n = 0;
+  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const utf16 = u.length >= 2 && ((u[0] === 0xFF && u[1] === 0xFE) || (u[0] === 0xFE && u[1] === 0xFF));
-  if (!utf16) { for (let i = 0; i < u.length; i++) if (u[i] === NL) n++; return n + (u.length && u[u.length - 1] !== NL ? 1 : 0); }
-  const le = u[0] === 0xFF; for (let i = 2; i + 1 < u.length; i += 2) if ((le ? u[i] === NL && u[i + 1] === 0 : u[i] === 0 && u[i + 1] === NL)) n++;
-  return n + 1;
+  if (!utf16) return countPhysicalLines((i) => u[i], 0, u.length);
+  const le = u[0] === 0xFF; const n = Math.floor((u.length - 2) / 2);
+  return countPhysicalLines((i) => (i < n ? (le ? u[2 + 2 * i] | (u[3 + 2 * i] << 8) : (u[2 + 2 * i] << 8) | u[3 + 2 * i]) : NaN), 0, n);
 }
 const size = (f) => (f ? f.bytes?.byteLength ?? f.bytes?.length ?? 0 : 0);
 const mb = (b) => (b / 1e6).toFixed(b < 1e6 ? 2 : 0);
