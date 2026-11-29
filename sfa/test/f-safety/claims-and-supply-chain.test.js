@@ -6,20 +6,22 @@ import { read, shippedFiles } from './helpers.js';
 // Claim registry. re = finds the claim text, test = the test in test/f-safety whose passing run substantiates it.
 // An unregistered claim fails S5.1 on purpose: add the proof first, then the entry. test starting with NONE = not substantiated, must be removed or reworded.
 export const CLAIMS = [
-  { re: /Your files are not uploaded/i, test: 'browser-egress S2.1 (canary server never reached) + net-static S1.2/S1.4' },
   { re: /read(s)? (on|by) this page only/i, test: 'browser-egress S2.1 (no request) + S2.2 (no storage)' },
-  { re: /keeps nothing after you close it/i, test: 'browser-egress S2.2 (no localStorage, sessionStorage, cookie, IndexedDB, Cache, service worker)' },
+  { re: /never sent anywhere/i, test: 'browser-egress S2.1 (canary server never reached) + S2.2 (hostile-file journey, no request carries user data) + net-static S1.2 (no send primitive in any shipped file)' },
+  { re: /code makes no network requests, its security policy blocks them/i, test: 'net-static S1.2/S1.4 (every send primitive banned in shipped files; policy string checked) + browser-egress S2.1 (15 send routes, every attempt blocked by CSP, canary zero hits)' },
+  { re: /a test tries every route a page can use to send data and finds none/i, test: 'browser-egress S2.1 (15 routes tried: fetch, xhr, beacon, websocket, eventsource, worker, blob worker, img, script, css, link-prefetch, iframe, form)' },
+  { re: /loads it from where it is hosted; your files are not part of that/i, test: 'browser-egress S2.1/S2.2 (only own files requested; no request path or URL carries user data)' },
   { re: /does not use browser storage|closing the tab discards everything/i, test: 'browser-egress S2.2 (no localStorage, sessionStorage, cookie, IndexedDB, Cache, service worker)' },
-  { re: /Stays on this page/, test: 'browser-egress S2.1' },
-  { re: /refuse (any|every) network (call|request|connection)/i, test: 'net-static S1.4 (CSP connect-src none) + browser-egress S2.1 (canary server never reached)' },
+  { re: /keeps nothing after you close it/i, test: 'browser-egress S2.2 (no localStorage, sessionStorage, cookie, IndexedDB, Cache, service worker)' },
   { re: /Nothing was sent anywhere/i, test: 'browser-egress S2.1 + S2.2' },
   { re: /Nothing from this file is in use/i, test: 'ui.test.js P1-1 (failed upload clears state)' },
 ];
 // Phrasings that must NOT ship: a claim the page cannot prove. The first is the removed Resource Timing counter (BUG S-1).
-export const BANNED_CLAIMS = [/Network requests made since the page loaded/, /\b0 network requests\b/i, /no network requests? (were |was )?made/i, /makes no network request/i];
+export const BANNED_CLAIMS = [/Network requests made since the page loaded/, /\b0 network requests\b/i, /no network requests? (were |was )?made/i];
+// Removed 10:17: /makes no network request/i. It was banned with the S-1 counter. The shipped sentence "The page's code makes no network requests, its security policy blocks them" is a claim about the code and the policy, and it is registered above with the tests that prove it (static ban of every send primitive, 15-route canary test). The counter-style phrasings stay banned.
 const WORDS = /\b(offline|private(ly)?|privacy|secure(ly)?|encrypt\w*|anonymous\w*|confidential|never (leaves|sent|uploaded)|no (network|upload|tracking|telemetry|analytics|server)|not (uploaded|sent|stored|shared|tracked)|nothing (is |was )?(sent|stored|uploaded|leaves|leaving)|(sent|uploaded|stored) anywhere|stays? (on|in) (this|your)|keeps nothing|on this page only|your (data|files?) (stay|never)|network (request|call|connection)|browser storage|discards everything|read (on|by) this page|refuse (any|every))\b/i;
 // Sentences that hit WORDS but make no privacy claim (exact text, each with the reason). Anything else must be registered.
-export const NOT_A_CLAIM = [/Check that the file was not uploaded twice\./]; // duplicate-row advice about uploading the same file twice, says nothing about where data goes
+export const NOT_A_CLAIM = [/Check that the file was not uploaded twice\./, /^Privacy$/]; // first: duplicate-row advice about uploading the same file twice, says nothing about where data goes. second: the one-word badge label beside the registered privacy sentence
 const sentences = (s) => s.split(/(?<=[.!?])\s+|<[^>]+>/).map((x) => x.trim()).filter(Boolean);
 const texts = () => shippedFiles().filter((x) => /web\/|src\/export|src\/report/.test(x)).map((f) => { const src = read(f); return [f, f.endsWith('.html') ? src.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, ' ') : [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n]){12,})\1/g)].map((m) => m[2]).join('\n')]; });
 
