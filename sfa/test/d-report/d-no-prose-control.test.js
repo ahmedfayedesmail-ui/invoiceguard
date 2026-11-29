@@ -34,15 +34,13 @@ const SHAPE = [
   ["text.js", "/^[A-Z]{4,}$/", "the sanitiser itself: tests the shape of a value before it is printed"],
   ["text.js", "/^[A-Za-z][A-Za-z0-9 &,'-]{0,59}$/", "the sanitiser itself: tests the shape of a value before it is printed"],
   ["text.js", "/\"([^\"]*)\"/g", "the sanitiser itself: tests the shape of a value before it is printed"],
+  ["text.js", "/^(?:(?:description|amount type) \\d{1,4}|\\(blank\\)|no type)$/", "shape of the engine's own positional or sentinel label for a value it would not print"],
+  ["text.js", "/^[A-Z]{3}$/", "shape check on a currency code"],
   ["windows.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "shape check on an ISO date"],
 ];
 const DEBT = [
-  ["state.js", "===:listing only", "Branches on the engine's confidence label 'listing only'. Needs a stable code or boolean from the engine (owner: A)."],
-  ["blindspots.js", "/(\\d+) without an order or SKU/", "The engine's D7 title is read for a count. Needs a number field from the engine."],
   ["comparison.js", "/refund|reversal/i", "File text classifies a row as a reversal. Goes when the engine's reversalRows are consumed."],
   ["comparison.js", "/^FBA/", "File text classifies a row as fee basis. Goes when the engine's reversalRows are consumed."],
-  ["text.js", "/^(\\d+ line\\(s\\) \"[^\"]*\")(?: \\(([^()\"]*)\\))?( total -?[\\d.,]+ [A-Z]{3}(?:, \\d+ without an order or SKU)?)$/", "Locates the D7 type inside the engine's title. Goes when the engine composes the title from amountType (S-24)."],
-  ["text.js", "/^line\\(s\\)$/", "Same as above."],
 ];
 // Data files carry the researched text itself and no logic.
 const SKIP = new Set(['eu-data.js', 'claim-data.js']);

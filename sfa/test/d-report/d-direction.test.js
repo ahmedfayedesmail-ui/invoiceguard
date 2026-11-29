@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reportMarkdown, caseText, reasonCodesOf, directionOf } from '../../src/report/index.js';
 
-const f = (o) => ({ id: 'x', rule: 'D7', kind: 'unclassified_lines', title: '1 line total -42.50 EUR', formula: 'sum = -42.50 EUR', doesNotProve: 'limits', assumptions: [], refs: [], refsTotal: 0, claimState: 'needs_review', currency: 'EUR', money: 42.5, netAmount: -42.5, confidence: 'listing only', ...o });
+const f = (o) => ({ id: 'x', rule: 'D7', kind: 'unclassified_lines', title: '1 line total -42.50 EUR', formula: 'sum = -42.50 EUR', doesNotProve: 'limits', assumptions: [], refs: [], refsTotal: 0, claimState: 'needs_review', currency: 'EUR', money: 42.5, netAmount: -42.5, confidence: 'listing only', confidenceCode: 'listing_only', ...o });
 const rep = (fs) => ({ schemaVersion: 2, ok: true, dataQuality: [], findings: fs, health: { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], blindSpots: [], dictionary: '' }, params: {} });
 
 test('direction is said in words, from the engine sign, in report.md and the case text', () => {
@@ -21,4 +21,15 @@ test('direction is said in words, from the engine sign, in report.md and the cas
 test('a listing-only finding with an amount does not say it computes no money; one without an amount does', () => {
   assert.ok(!reasonCodesOf(f({})).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
   assert.ok(reasonCodesOf(f({ money: null, netAmount: undefined })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
+});
+
+test('confidence is read from the engine code: an unknown or missing code reads as the least sure, never as sure; the label text decides nothing', () => {
+  const low = (o) => reasonCodesOf(f(o)).some((r) => r.code === 'LOW_CONFIDENCE');
+  assert.ok(!low({ confidence: 'anything', confidenceCode: 'pattern' }));
+  assert.ok(low({ confidence: 'listing only', confidenceCode: 'unspecified' }), 'unspecified is least sure');
+  assert.ok(low({ confidence: 'listing only', confidenceCode: undefined }), 'a missing code is least sure');
+  assert.ok(low({ confidenceCode: 'made_up_code' }), 'an unknown code is least sure');
+  // the old label no longer decides listing-only: the code does
+  assert.ok(reasonCodesOf(f({ money: null, netAmount: undefined, confidence: 'something else', confidenceCode: 'listing_only' })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
+  assert.ok(!reasonCodesOf(f({ money: null, netAmount: undefined, confidence: 'listing only', confidenceCode: 'pattern', claimState: 'needs_review' })).some((r) => r.code === 'NO_MONEY_BY_DESIGN'));
 });

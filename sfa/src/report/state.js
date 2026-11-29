@@ -46,6 +46,8 @@ export function claimHoldsOf(finding) {
   return out;
 }
 
+const KNOWN_CONFIDENCE_CODES = new Set(['listing_only', 'estimate_based', 'pattern', 'own_numbers', 'own_inputs', 'own_numbers_and_pack', 'unspecified']);
+
 /** Closed reason-code set (2.10). Only codes the report can ground are produced; never a new code. */
 export function reasonCodesOf(finding) {
   const f = finding ?? {};
@@ -60,10 +62,12 @@ export function reasonCodesOf(finding) {
   if (f.deadline?.windowPassed) out.push({ code: 'WINDOW_PASSED', text: 'The first posted date is older than the claim window you entered.' });
   // A listing-only check that does show an amount in question is not a "no money" case: printing both says two opposite things.
   const hasFigure = (typeof f.money === 'number' && Number.isFinite(f.money)) || (typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney));
-  if (f.confidence === 'listing only' && !hasFigure) out.push({ code: 'NO_MONEY_BY_DESIGN', text: 'This check lists lines; it does not compute a money figure.' });
+  if ((f.claimState === 'listing_only' || f.confidenceCode === 'listing_only') && !hasFigure) out.push({ code: 'NO_MONEY_BY_DESIGN', text: 'This check lists lines; it does not compute a money figure.' });
   if (f.unreliable) out.push({ code: 'FILE_MISMATCH', text: 'A file these rows come from does not add up to its own total.' });
   if (f.unverified) out.push({ code: 'NO_SUMMARY', text: 'A file these rows come from has no readable summary total.' });
+  // An unknown or missing confidence code reads as the least confident, never as the most. The engine's `limited` label has no code of its own yet.
   if (f.confidence === 'limited') out.push({ code: 'LOW_CONFIDENCE', text: 'Few rows support this pattern.' });
+  else if (!KNOWN_CONFIDENCE_CODES.has(f.confidenceCode) || f.confidenceCode === 'unspecified') out.push({ code: 'LOW_CONFIDENCE', text: 'The engine did not state how sure this check is, so it is treated as the least sure.' });
   out.push(...claimHoldsOf(f));
   return out;
 }

@@ -100,3 +100,11 @@ test('a marketplace that is not a plain token gets a positional label by structu
   // a hostile value that itself reads "marketplace 1" is still not mistaken for the fallback
   assert.ok(!/for marketplace marketplace 1/.test(mk('marketplace 1').what));
 });
+
+test('rows without an order or SKU are counted from the engine integer, not read out of the title', () => {
+  const d7 = (n, title) => ({ id: 'D7:x', rule: 'D7', title, linesWithoutOrderOrSku: n, money: 1, currency: 'EUR' });
+  const spots = (fs) => blindSpotsOf({ findings: fs }, {}).filter((b) => b.code === 'ROWS_WITHOUT_SKU');
+  assert.match(spots([d7(3, 'no count in this sentence'), d7(2, 'x')])[0].what, /^5 row\(s\)/);
+  assert.equal(spots([d7(0, '9 without an order or SKU')]).length, 0, 'the title sentence is not read');
+  assert.equal(spots([d7('4', 'x'), d7(-1, 'x'), d7(1.5, 'x')]).length, 0, 'only a whole positive number counts');
+});
