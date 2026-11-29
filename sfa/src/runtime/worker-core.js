@@ -24,7 +24,9 @@ export async function runJob(id, input, post, { inline = false, yieldFn = async 
       // Interim guard until the parser takes the decode result everywhere: a file the decoder says may be Shift_JIS / mojibake is refused, never audited as garbled text.
       const bad = (dec.issues ?? []).find((x) => x.code === 'ENCODING_MAYBE_SHIFT_JIS' || x.code === 'MOJIBAKE_SUSPECT');
       if (bad && deps.SETTLEMENT_INPUT_OBJECTS !== true) { post({ type: MSG.ERROR, id, code: 'ENCODING', message: `The file "${String(files[i].name ?? '').slice(0, 80)}" looks like it was saved in a different text encoding (for example Japanese Shift_JIS), so SKUs and descriptions would be read wrongly. Save it as UTF-8 text and add it again. Nothing was checked.` }); return; }
-      texts.push(deps.SETTLEMENT_INPUT_OBJECTS === true ? { name: String(files[i].name ?? ''), text: dec.text, decode: dec } : dec.text);
+      // A file whose decode carried a note (guessed encoding, BOM, replacement characters) goes to the engine WITH the decode result, so the report can say so (S3.17). A clean file stays bare text, as before.
+      const noted = deps.SETTLEMENT_INPUT_OBJECTS === true || (dec.issues ?? []).length > 0 || dec.guessed === true;
+      texts.push(noted ? { name: String(files[i].name ?? ''), text: dec.text, decode: dec } : dec.text);
     }
     const side = (f) => (f ? decodeBytes(bytesOf(f)).text : undefined);
     const api = deps;
