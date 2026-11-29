@@ -59,8 +59,8 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await up('#rulepack', W('p.json', 'not json')); assert.match(await txt('#list-rulepack'), /not a rule pack/i); await shot('04-rejections', '#h-files');
 
       // 4 oversized file: the page reports its size in plain words and keeps working
-      await page.$eval('#settle', (el) => { const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { return [...orig.call(this)].map((f) => { Object.defineProperty(f, 'size', { value: 151e6 }); return f; }); } }); });
-      await up('#settle', s0); await page.waitForSelector('#inputerr'); assert.match(await txt('#inputerr'), /could not be read/); assert.match(await txt('#inputerr'), /150 MB/); await shot('05-oversized', '#out');
+      await page.$eval('#settle', (el) => { const orig = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get; Object.defineProperty(el, 'files', { configurable: true, get() { return [...orig.call(this)].map((f) => { Object.defineProperty(f, 'size', { value: 101e6 }); return f; }); } }); });
+      await up('#settle', s0); await page.waitForSelector('#inputerr'); assert.match(await txt('#inputerr'), /could not be read/); assert.match(await txt('#inputerr'), /100 MB/); assert.match(await txt('#inputerr'), /Nothing was checked, and nothing was cut off silently/); await shot('05-oversized', '#out');
       await fresh();
 
       // 5 good file: validated before run, then progress, then results
@@ -72,7 +72,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await page.waitForSelector('#readout', { timeout: 30000 });
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'results-title', 'focus moves to the results heading');
       const ro = await txt('#readout'); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /Confirmed arithmetic/); assert.match(ro, /Estimate/); assert.match(ro, /Suspicion to review/);
-      await shot('08-results');
+      await shot('08-results', '#out');
       // honesty: every finding carries the does-not-prove line, a formula and a next step; estimate cards are structurally separate
       const cards = await page.$$eval('#findings article', (as) => as.map((a) => ({ cls: a.className, t: a.textContent })));
       assert.ok(cards.length >= 4);
@@ -95,7 +95,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await fresh(); const lines = g.files[g.files.length - 1].split('\n'); const cut = W('cut.txt', lines.slice(0, Math.floor(lines.length * 0.4)).join('\n') + '\n');
       await up('#settle', ...g.files.slice(0, -1).map((t, i) => W(`ok${i}.txt`, t)), cut); assert.match(await txt('#list-settle'), /Does NOT add up|cut off/i); await shot('11-file-warning', '#slot-settle');
       await page.click('#run'); await page.waitForSelector('#dq', { timeout: 30000 }); assert.match(await txt('#dq'), /Read this first/); assert.match(await txt('#dq'), /do NOT add up/);
-      const heldCards = await page.$$eval('#findings article.t-held', (a) => a.length); assert.ok(heldCards >= 1, 'held findings are marked'); assert.match(await txt('#readout'), /Held: do not use yet/); await shot('12-held-results');
+      const heldCards = await page.$$eval('#findings article.t-held', (a) => a.length); assert.ok(heldCards >= 1, 'held findings are marked'); assert.match(await txt('#readout'), /Held: do not use yet/); await shot('12-held-results', '#out');
       // 7 no summary row
       await fresh(); const nosum = g.files[0].split('\n').filter((l, i) => { if (i === 0) return true; const c = l.split('\t'); return c[12] || c[13] || c[14]; }).join('\n');
       await up('#settle', W('nosum.txt', nosum)); assert.match(await txt('#list-settle'), /no summary row/i); await shot('13-no-summary-row', '#slot-settle');
@@ -121,3 +121,34 @@ for (const [vname, view] of Object.entries(VIEWS)) {
     } finally { await browser.close(); server.close(); }
   });
 }
+
+test('E-web: over the total size limit is a held state, and cancel stops a long run and a new run works', { timeout: 170000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
+  const puppeteer = (await import('puppeteer-core')).default;
+  const server = createServer((req, res) => { const p = new URL(req.url, 'http://x').pathname; const f = p === '/' ? 'web/index.html' : p.slice(1); if (!/^(web|src|gen)\//.test(f)) { res.writeHead(404); return res.end(); } try { const body = readFileSync(ROOT + f); res.writeHead(200, { 'content-type': MIME[f.split('.').pop()] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); } });
+  await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
+  const dir = mkdtempSync(tmpdir() + '/sfa-e2-');
+  try {
+    const page = await browser.newPage(); await page.setViewport(VIEWS.desktop); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    const shot = async (name, sel) => { if (!SHOTS) return; const h = sel && await page.$(sel); await (h ?? page).screenshot({ path: `${SHOTS}/desktop-${name}.png`, ...(h ? {} : { fullPage: true }) }); };
+    await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
+    const txt = (sel) => page.$eval(sel, (e) => e.textContent);
+    const up = async (sel, ...paths) => { await (await page.$(sel)).uploadFile(...paths); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 60000 }); };
+    // limits are visible before any run
+    assert.match(await txt('#limits'), /500,000 rows/); assert.match(await txt('#limits'), /100 MB/); assert.match(await txt('#limits'), /Fee Preview: up to 100,000 rows and 30 MB/);
+    // three valid settlements, each about 35 MB because of one long trailing line: 105 MB together, over the 100 MB total
+    const g = generate({ seed: 11, faults: [], days: 14, periodDays: 14 }); const base0 = g.files[0].replace(/\n$/, '');
+    const paths = [1, 2, 3].map((i) => { const p = `${dir}/big${i}.txt`; writeFileSync(p, base0.replaceAll(/SYN-SET-\d+/g, `SYN-SET-90000${i}`) + '\n' + 'x'.repeat(35e6)); return p; });
+    await up('#settle', ...paths); assert.match(await txt('#run-hint'), /over the 100 MB limit/);
+    await page.click('#run'); await page.waitForSelector('#overbudget, #readout, #runerr', { timeout: 120000 });
+    assert.ok(await page.$('#overbudget'), 'held, not an error and not a result'); assert.match(await txt('#overbudget'), /Nothing was checked, and nothing was cut off silently/); assert.equal(await page.$('#readout'), null); await shot('17-held-over-limit', '#out');
+    // cancel: a long run (many SKUs), cancel as soon as the progress card shows
+    await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
+    const big = generate({ seed: 5, skus: 60, days: 56, ordersPerDay: 25, faults: [] }); const bp = big.files.map((t, i) => { const p = `${dir}/L${i}.txt`; writeFileSync(p, t); return p; });
+    await up('#settle', ...bp); await page.click('#run'); await page.waitForSelector('#cancel'); await page.click('#cancel');
+    await page.waitForSelector('#cancelled', { timeout: 10000 }); assert.match(await txt('#cancelled'), /Nothing was checked/); assert.equal(await page.$('#readout'), null); await shot('18-cancelled', '#out');
+    // a new run after the cancel works
+    await page.click('#run'); await page.waitForSelector('#readout', { timeout: 120000 }); await shot('19-run-after-cancel', '#readout');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});

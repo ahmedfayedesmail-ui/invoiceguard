@@ -1,5 +1,4 @@
 // Settlement Fee Auditor v2: the page. No network, no storage. All text from files goes through textContent / clean().
-import { runAudit } from '../src/engine.js';
 import { decodeBytes } from '../src/parse.js';
 import { clean, evidencePack } from '../src/export.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
@@ -7,18 +6,20 @@ import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, 
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
 import { findingsCsv, reportMarkdown, evidenceZip } from './ui/exports.js';
 import { generate } from '../gen/generate.js'; // TODO(G): replace with web/demo/** when it exists
-import { WORKER_URL } from './ui/config.js';
+import { createRunner } from '../src/runtime/client.js';
+import { BUDGET } from '../src/runtime/budget.js';
 
 const out = $('#out'), live = $('#live');
 const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
 
 // ---- state ----
 const SLOTS = { settle: { key: 'settlements', label: 'Settlement file' }, preview: { key: 'feePreview', label: 'Fee Preview file' }, declared: { key: 'declared', label: 'Declared-dimensions file' }, rulepack: { key: 'rulePack', label: 'Rule pack file' } };
-let state; const resetState = () => { state = { settlements: [], names: [], infos: [], feePreview: null, previewInfo: null, previewName: '', declared: null, declaredInfo: null, declaredName: '', rulePack: null, packInfo: null, packName: '', synthetic: false }; }; resetState();
+let state; const resetState = () => { state = { settlements: [], names: [], infos: [], feePreview: null, previewInfo: null, previewName: '', declared: null, declaredInfo: null, declaredName: '', rulePack: null, packText: null, packInfo: null, packName: '', synthetic: false }; }; resetState();
 const blobUrls = []; const clearBlobs = () => { while (blobUrls.length) URL.revokeObjectURL(blobUrls.pop()); };
 const clearResults = () => { clearBlobs(); out.replaceChildren(); };
 
-const readFile = async (f) => { if (f.size > MAX_BYTES) { const e = new Error(`${clean(f.name, 60)} is ${fmtBytes(f.size)}. This page can read files up to 150 MB. Download a shorter date range, or split the report, and add it again.`); e.tooBig = true; throw e; } return decodeBytes(await f.arrayBuffer()).text; };
+const HELD_SENTENCE = 'Nothing was checked, and nothing was cut off silently.';
+const readFile = async (f, cap = BUDGET.maxFileBytes) => { if (f.size > cap) { const e = new Error(`${clean(f.name, 60)} is ${fmtBytes(f.size)}. The limit for this file is ${fmtBytes(cap)}. ${HELD_SENTENCE} Download a shorter date range, or split the report, and add it again.`); e.tooBig = true; throw e; } return decodeBytes(await f.arrayBuffer()).text; };
 
 // ---- slot rendering ----
 const chip = (cls, name, meta, lines, onRemove, title) => el('li', { class: 'file ' + cls },
@@ -36,24 +37,30 @@ function renderSlots() {
   const one = (id, name, info, rej, remove) => { const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), info.warnings, remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
   one('preview', state.previewName, state.previewInfo, rejections.preview, () => { state.feePreview = null; state.previewInfo = null; afterChange(); });
   one('declared', state.declaredName, state.declaredInfo, rejections.declared, () => { state.declared = null; state.declaredInfo = null; afterChange(); });
-  one('rulepack', state.packName, state.packInfo, rejections.rulepack, () => { state.rulePack = null; state.packInfo = null; afterChange(); });
+  one('rulepack', state.packName, state.packInfo, rejections.rulepack, () => { state.rulePack = null; state.packText = null; state.packInfo = null; afterChange(); });
 }
 function removeSettlement(i) { state.settlements.splice(i, 1); state.names.splice(i, 1); state.infos.splice(i, 1); clearResults(); afterChange(); say('File removed.'); $('#settle').focus(); }
+
+const hasWorker = typeof Worker !== 'undefined';
+// ---- declared limits, shown before any run (from src/runtime/budget.js) ----
+{ const B = BUDGET, mb = (n) => (n / 1e6) + ' MB', k = (n) => num(n);
+  $('#limits-list').append(...[`Settlement files: up to ${k(B.maxRows)} rows and ${mb(B.maxFileBytes)} per file.`, `All your files together: up to ${mb(B.maxTotalBytes)}.`, `Fee Preview: up to ${k(B.maxPreviewRows)} rows and ${mb(B.maxPreviewBytes)}.`, `Your dimensions file: up to ${mb(B.maxDeclaredBytes)}.`, `Rule pack: up to ${mb(B.maxRulePackBytes)}.`, hasWorker ? 'This browser can run the check in the background, so the page stays usable.' : `This browser cannot run the check in the background. It is limited to about ${k(B.inlineMaxRows)} rows or ${mb(B.inlineMaxBytes)}, and the page may pause.`].map((t) => el('li', {}, t)));
+  $('#limits-note').textContent = 'A file over a limit is held. ' + 'Nothing was checked, and nothing was cut off silently.'; }
 
 // ---- plan and run button ----
 const val = (s) => $(s).value.trim();
 const inputsNow = () => ({ surcharge: { pat: val('#s-pat'), rate: val('#s-rate'), start: val('#s-start'), src: val('#s-src') }, window: { days: val('#w-days'), asOf: val('#w-asof'), src: val('#w-src') } });
 function renderPlan() {
   const inp = inputsNow(); const newest = state.infos.map((i) => i.newestDay).filter(Boolean).sort().pop() ?? null; const mk = [...new Set(state.infos.flatMap((i) => i.marketplaces ?? []))];
-  const plan = planChecks({ settlements: state.settlements, feePreview: state.feePreview, declared: state.declared, rulePack: state.rulePack, newestDay: newest, marketplaces: mk, ...inp });
+  const plan = planChecks({ settlements: state.settlements, feePreview: state.feePreview, declared: state.declared, rulePack: state.packText, newestDay: newest, marketplaces: mk, ...inp });
   const P = $('#plan'); P.replaceChildren(...plan.map((p) => el('li', { class: p.ok ? 'yes' : 'no' }, el('span', { class: 'ic', 'aria-hidden': 'true' }, p.ok ? '✓' : '–'), el('div', {}, el('b', {}, p.label), el('span', { class: 'vh' }, p.ok ? ' will run' : ' will not run'), p.reason ? el('div', { class: 'why' }, p.reason) : null))));
   const s = inp.surcharge, w = inp.window;
   $('#s-msg').textContent = (s.pat || s.rate || s.start || s.src) && !(s.pat && s.rate && s.start && s.src) ? 'The surcharge check needs all four boxes: line text, rate, start date and source.' : (s.rate && (Number(s.rate) < 0 || Number(s.rate) > 100)) ? 'The rate must be between 0 and 100.' : '';
   $('#w-msg').textContent = (w.days || w.asOf || w.src) && !(w.days && w.asOf && w.src) ? 'The deadline needs all three boxes: days, as-of date and source.' : (w.days && (Number(w.days) < 1 || Number(w.days) > 3650)) ? 'Days must be between 1 and 3650.' : '';
   const ready = state.settlements.length > 0; const btn = $('#run');
   btn.setAttribute('aria-disabled', ready ? 'false' : 'true'); btn.textContent = ready ? `Check my fees (${state.settlements.length} settlement file${state.settlements.length > 1 ? 's' : ''})` : 'Check my fees';
-  const held = state.infos.filter((i) => i.sum !== 'ok').length;
-  $('#run-hint').textContent = ready ? (held ? `${held} file(s) will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Everything is read in this page. Nothing is sent.') : 'Add a settlement report to begin.';
+  const held = state.infos.filter((i) => i.sum !== 'ok').length; const totalBytes = state.infos.reduce((a, i) => a + (i.bytes ?? 0), 0);
+  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${held} file(s) will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Everything is read in this page. Nothing is sent.') : 'Add a settlement report to begin.';
 }
 function afterChange() { renderSlots(); renderPlan(); }
 document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { clearResults(); renderPlan(); }));
@@ -61,10 +68,10 @@ document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input
 // ---- input handling (a failed read clears that input and any earlier results; v1 P1-1 kept) ----
 const failInput = (e, slot, err) => {
   const key = SLOTS[slot].key;
-  if (slot === 'settle') { state.settlements = []; state.names = []; state.infos = []; rejections.settle = []; } else { state[key] = null; if (slot === 'preview') state.previewInfo = null; if (slot === 'declared') state.declaredInfo = null; if (slot === 'rulepack') state.packInfo = null; rejections[slot] = null; }
+  if (slot === 'settle') { state.settlements = []; state.names = []; state.infos = []; rejections.settle = []; } else { state[key] = null; state.packText = null; if (slot === 'preview') state.previewInfo = null; if (slot === 'declared') state.declaredInfo = null; if (slot === 'rulepack') state.packInfo = null; rejections[slot] = null; }
   try { e.target.value = ''; } catch { /* state is already cleared */ }
   clearBlobs();
-  out.replaceChildren(el('div', { class: 'card t-held', id: 'inputerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'That file could not be read'), el('p', {}, `${SLOTS[slot].label}: ${clean(err?.message ?? 'unknown error', 300)}`), el('p', { class: 'small mut' }, 'The earlier results were cleared and nothing from this file is in use. Add the file again, or a different one.')));
+  out.replaceChildren(el('div', { class: 'card t-held', id: 'inputerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, err?.tooBig ? 'Held: that file is over the size limit' : 'That file could not be read'), el('p', {}, err?.tooBig ? `The file could not be read. ${SLOTS[slot].label}: ${clean(err.message, 400)}` : `${SLOTS[slot].label}: ${clean(err?.message ?? 'unknown error', 300)}`), el('p', { class: 'small mut' }, 'The earlier results were cleared and nothing from this file is in use. Add the file again, or a different one.')));
   afterChange(); say('A file could not be read. Earlier results were cleared.');
 };
 const rejectNote = (slot, name, v) => {
@@ -84,56 +91,67 @@ const onInput = (id, slot, fn) => $('#' + id).addEventListener('change', async (
 onInput('settle', 'settle', async (files) => {
   rejections.settle = []; let firstRej = null;
   for (const f of files) {
-    const text = await readFile(f); const v = validateSettlement(text);
+    const text = await readFile(f); const v = validateSettlement(text); v.bytes = f.size;
     if (!v.ok) { rejections.settle.push({ name: f.name, v }); firstRej ??= { name: f.name, v }; continue; }
     if (state.names.includes(clean(f.name, 80)) && state.infos.some((i, k) => state.names[k] === clean(f.name, 80) && i.rows === v.rows)) { rejections.settle.push({ name: f.name, v: { title: 'This file is already added', why: 'A file with the same name and the same number of lines is already in the list.', next: 'Remove the earlier copy first if you meant to replace it.' } }); continue; }
-    state.settlements.push(text); state.names.push(clean(f.name, 80)); state.infos.push(v);
+    state.settlements.push(f); state.names.push(clean(f.name, 80)); state.infos.push(v);
   }
   state.synthetic = false;
   const dupIds = (() => { const m = new Map(); state.infos.forEach((i, k) => i.ids.forEach((id) => m.set(id, [...(m.get(id) ?? []), k + 1]))); return [...m].filter(([, a]) => a.length > 1); })();
   if (dupIds.length) rejections.settle.push({ name: 'duplicate settlement', v: { title: 'The same settlement is in more than one file', why: `Settlement id ${clean(dupIds[0][0], 40)} appears in files ${dupIds[0][1].join(' and ')}. Counting both would double the rows.`, next: 'Remove one of the files before checking.' } });
   if (firstRej) rejectNote('settle', firstRej.name, firstRej.v);
 });
-const single = (id, slot, validator, nameKey, infoKey, valueKey, toValue) => onInput(id, slot, async ([f]) => {
-  const text = await readFile(f); const v = validator(text); rejections[slot] = null;
+const SINGLE_CAP = { preview: BUDGET.maxPreviewBytes, declared: BUDGET.maxDeclaredBytes, rulepack: BUDGET.maxRulePackBytes };
+const single = (id, slot, validator, nameKey, infoKey, valueKey) => onInput(id, slot, async ([f]) => {
+  const text = await readFile(f, SINGLE_CAP[slot]); const v = validator(text); rejections[slot] = null;
   if (!v.ok) { rejections[slot] = { name: f.name, v }; state[valueKey] = null; state[infoKey] = null; rejectNote(slot, f.name, v); return; }
-  state[valueKey] = toValue(text, v); state[infoKey] = v; state[nameKey] = clean(f.name, 80);
+  state[valueKey] = f; state[infoKey] = v; state[nameKey] = clean(f.name, 80); if (slot === 'rulepack') state.packText = text;
 });
-single('preview', 'preview', validatePreview, 'previewName', 'previewInfo', 'feePreview', (t) => t);
-single('declared', 'declared', validateDeclared, 'declaredName', 'declaredInfo', 'declared', (t, v) => v.parsed);
-single('rulepack', 'rulepack', validateRulePack, 'packName', 'packInfo', 'rulePack', (t) => t);
+single('preview', 'preview', validatePreview, 'previewName', 'previewInfo', 'feePreview');
+single('declared', 'declared', validateDeclared, 'declaredName', 'declaredInfo', 'declared');
+single('rulepack', 'rulepack', validateRulePack, 'packName', 'packInfo', 'rulePack');
 // drag and drop onto each box
 for (const id of Object.keys(SLOTS)) { const d = $('#drop-' + id), inp = $('#' + id); d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over')); d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer?.files?.length) { try { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } catch { say('Your browser did not accept the dropped file. Use the Choose file button.'); } } }); }
 
-// ---- running ----
-function progressCard() {
-  const bar = el('progress', { max: '100', 'aria-label': 'Check progress' }), stageEls = ['Getting your files ready', 'Checking fee lines', 'Preparing your results'].map((t) => el('li', {}, t)), note = el('p', { class: 'small mut' });
-  const root = el('div', { class: 'card prog', id: 'progress', role: 'status', 'aria-busy': 'true' }, el('h3', {}, 'Checking your files'), el('ol', {}, stageEls), bar, note);
-  const set = (i, text, pct) => { stageEls.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; say(stageEls[i].textContent + '. ' + text); };
+// ---- running (src/runtime: bytes go to a worker, progress is real, cancel is a terminate) ----
+const STAGE_TEXT = { read: 'Reading your files', decode: 'Decoding the text', parse: 'Reading every line', rules: 'Running the checks', gate: 'Applying the claim rules' };
+const STAGE_ORDER = Object.keys(STAGE_TEXT);
+const runner = createRunner({ workerUrl: new URL('./worker/audit.worker.js', import.meta.url).href });
+function progressCard(onCancel) {
+  const bar = el('progress', { max: '100', 'aria-label': 'Check progress' }), items = STAGE_ORDER.map((k) => el('li', {}, STAGE_TEXT[k])), note = el('p', { class: 'small mut' });
+  const cancel = el('button', { type: 'button', class: 'alt', id: 'cancel', onclick: onCancel }, 'Cancel');
+  const root = el('div', { class: 'card prog', id: 'progress', role: 'status', 'aria-busy': 'true' }, el('h3', {}, 'Checking your files'), el('ol', {}, items), bar, note, el('p', {}, cancel));
+  let last = '';
+  const set = (stage, text, pct) => { const i = Math.max(0, STAGE_ORDER.indexOf(stage)); items.forEach((s, k) => { s.className = k < i ? 'done' : ''; if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); }); note.textContent = text; if (pct == null) bar.removeAttribute('value'); else bar.value = pct; if (STAGE_TEXT[stage] !== last) { last = STAGE_TEXT[stage]; say(last + '. ' + text); } };
   return { root, set };
 }
 let running = false;
-async function auditInput(input, onProgress) {
-  if (WORKER_URL && typeof Worker !== 'undefined') {
-    try { return await new Promise((res, rej) => { const w = new Worker(WORKER_URL, { type: 'module' }); let got = false; w.onmessage = (m) => { got = true; const d = m.data; if (d.type === 'progress') onProgress(d); else if (d.type === 'result') { w.terminate(); res(d.report); } else if (d.type === 'error') { w.terminate(); rej(new Error(d.message)); } }; w.onerror = (e) => { w.terminate(); got ? rej(new Error('The check stopped unexpectedly.')) : rej(Object.assign(new Error('worker unavailable'), { noWorker: true })); }; w.postMessage({ type: 'run', id: 1, input }); }); } catch (e) { if (!e.noWorker) throw e; }
-  }
-  await tick(30); return runAudit(input);
-}
+const noteCard = (id, cls, title, parts, focus = true) => { clearResults(); out.append(el('div', { class: 'card ' + cls, id, role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, title), parts.map((p) => el('p', { class: p.small ? 'small mut' : '' }, p.t ?? p)))); if (focus) $('#' + id).focus(); say(title); };
+const bytesOf = async (f) => ({ name: clean(f.name, 80), bytes: await f.arrayBuffer() });
 async function run() {
   if (running) return;
-  if (!state.settlements.length) { clearResults(); out.append(el('div', { class: 'card', id: 'nofile', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, 'Choose a settlement file first.'), el('p', { class: 'small mut' }, 'The settlement report is the one required file. Add it in step 1, then check again.'))); $('#nofile').focus(); say('Choose a settlement file first.'); return; }
-  running = true; clearResults(); const pc = progressCard(); out.append(pc.root); pc.root.scrollIntoView({ block: 'nearest' });
-  const inp = inputsNow(); const input = { settlements: state.settlements, feePreview: state.feePreview ?? undefined, declared: state.declared ?? undefined, rulePack: state.rulePack ?? undefined };
-  if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
-  if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
-  let report;
+  if (!state.settlements.length) { noteCard('nofile', '', 'The check did not run', ['Choose a settlement file first.', { t: 'The settlement report is the one required file. Add it in step 1, then check again.', small: true }]); return; }
+  running = true; clearResults(); let handle = null;
+  const pc = progressCard(() => handle?.cancel()); out.append(pc.root); pc.root.scrollIntoView({ block: 'nearest' }); $('#cancel').focus();
+  const inp = inputsNow(); let texts = [];
   try {
-    for (let i = 0; i < state.settlements.length; i++) { pc.set(0, `File ${i + 1} of ${state.settlements.length}: ${state.names[i]}`, Math.round(((i + 1) / state.settlements.length) * 100)); await tick(40); }
-    pc.set(1, WORKER_URL ? 'Running in the background. You can keep reading this page.' : 'Large files can make this page pause for a few seconds. Nothing is wrong.', null); await tick(60);
-    report = await auditInput(input, (d) => pc.set(1, `${d.stage ?? 'checking'}: ${d.done ?? 0} of ${d.total ?? '?'}`, d.total ? Math.round((d.done / d.total) * 100) : null));
-    pc.set(2, 'Almost done.', 100); await tick(60);
-  } catch (e) { report = { ok: false, message: 'The file could not be read: ' + clean(e?.message, 200) }; }
-  running = false; show(report, state.settlements, { synthetic: state.synthetic });
+    pc.set('read', 'Opening your files.', null);
+    const input = { settlements: await Promise.all(state.settlements.map(bytesOf)) };
+    if (state.feePreview) input.feePreview = await bytesOf(state.feePreview); if (state.declared) input.declared = await bytesOf(state.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack);
+    if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
+    if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
+    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, d.total ? `${num(d.done)} of ${num(d.total)}` : (hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), d.total ? Math.round((d.done / d.total) * 100) : null) });
+    const res = await handle.promise;
+    running = false;
+    if (!res.ok) {
+      if (res.code === 'CANCELLED') return noteCard('cancelled', 't-held', 'Cancelled', ['Nothing was checked and no result is shown. Your files are still loaded.', { t: 'Press "Check my fees" to run again.', small: true }]);
+      if (res.code === 'OVER_BUDGET') return noteCard('overbudget', 't-held', 'Held: over the size limit', [res.message, HELD_SENTENCE, { t: 'Limits are listed under step 1.', small: true }]);
+      return noteCard('runerr', 't-held', 'The check did not run', [clean(res.message, 600), { t: 'Nothing was checked, and no result is shown.', small: true }]);
+    }
+    pc.set('gate', 'Preparing your evidence files.', 100);
+    texts = await Promise.all(state.settlements.map(async (f) => decodeBytes(await f.arrayBuffer()).text));
+    show(res.report, texts, { synthetic: state.synthetic, via: res.via, names: state.names });
+  } catch (e) { running = false; noteCard('runerr', 't-held', 'The check did not run', ['The file could not be read: ' + clean(e?.message, 200), { t: 'Nothing was checked, and no result is shown.', small: true }]); }
 }
 $('#run').addEventListener('click', run);
 
@@ -144,13 +162,14 @@ const amountEl = (f) => { const a = amountOf(f); if (!a) return el('div', { clas
 
 function show(report, settlements, meta = {}) {
   clearBlobs(); out.replaceChildren();
+  if (meta.via === 'inline') out.append(el('p', { class: 'badge b-warn' }, `Your browser has no background worker, so the check ran on the page itself (limit about ${num(BUDGET.inlineMaxRows)} rows or ${BUDGET.inlineMaxBytes / 1e6} MB).`));
   if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
   const S = summarise(report); const order = sortFindings(report.findings, 'importance'); const num_ = new Map(order.map((f, i) => [f, i + 1]));
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
   const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title);
   if (report.dataQuality?.length) out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, report.dataQuality.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
   // readout: groups kept apart, engine totals only
-  const tiles = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'].map((k) => { const t = S.tiers[k]; const m = t.money ? moneyMap(t.money) : null; return el('div', { class: 'tile t-' + k, role: 'group', 'aria-label': TIERS[k].label }, el('div', { class: 'n' }, TIERS[k].label), el('div', { class: 'big' }, m ? (k === 'estimate' ? 'about ' : '') + m : k === 'listing' || k === 'held' ? `${t.count} item(s)` : t.count ? 'See each finding' : 'None'), el('p', {}, `${t.count} finding(s). ${TIERS[k].meaning}`)); });
+  const tiles = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'].map((k) => { const t = S.tiers[k]; const m = t.money ? moneyMap(t.money) : null; return el('div', { class: 'tile t-' + k, role: 'group', 'aria-label': TIERS[k].label }, el('div', { class: 'n' }, TIERS[k].label), el('div', { class: 'big' }, m ? (k === 'estimate' ? 'about ' : '') + m : t.count ? `${t.count} finding${t.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (m ? `${t.count} finding${t.count > 1 ? 's' : ''}. ` : '') + TIERS[k].meaning)); });
   const legacy = S.legacy;
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
     el('div', { class: 'tiles' }, tiles),
@@ -230,7 +249,11 @@ $('#demo').addEventListener('click', async () => {
   clearResults(); let g;
   try { g = generate({ seed: 7, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }, { kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dim_inflate', sku: 'SYN-SKU-005', factor: 1.5 }] }); } catch { out.append(el('div', { class: 'card', role: 'alert' }, 'The demo data is not available in this build.')); return; }
   resetState(); rejections = { settle: [], preview: null, declared: null, rulepack: null };
-  state.settlements = g.files; state.synthetic = true; state.names = g.files.map((_, i) => `SYNTHETIC settlement ${i + 1}`); state.infos = g.files.map((t) => validateSettlement(t)); state.feePreview = g.feePreview; state.previewName = 'SYNTHETIC fee preview'; state.previewInfo = validatePreview(g.feePreview); state.declared = g.declared; state.declaredName = 'SYNTHETIC dimensions'; state.declaredInfo = { ok: true, kind: 'declared', rows: g.declared.length, warnings: [], level: 'ok' };
+  const F = (t, n) => new File([t], n, { type: 'text/plain' });
+  state.settlements = g.files.map((t, i) => F(t, `SYNTHETIC-settlement-${i + 1}.txt`)); state.synthetic = true; state.names = state.settlements.map((f) => f.name); state.infos = g.files.map((t) => validateSettlement(t));
+  state.feePreview = F(g.feePreview, 'SYNTHETIC-fee-preview.txt'); state.previewName = state.feePreview.name; state.previewInfo = validatePreview(g.feePreview);
+  const dcsv = ['sku,longest,median,shortest,dimUnit,weight,weightUnit', ...g.declared.map((d) => [d.sku, d.longest, d.median, d.shortest, d.dimUnit, d.weight, d.weightUnit].join(','))].join('\n');
+  state.declared = F(dcsv, 'SYNTHETIC-dimensions.csv'); state.declaredName = state.declared.name; state.declaredInfo = validateDeclared(dcsv);
   afterChange(); run();
 });
 afterChange();

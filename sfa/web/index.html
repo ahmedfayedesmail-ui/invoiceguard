@@ -32,7 +32,7 @@ button.alt,.btn.alt{background:#fff;color:var(--pri)}button.sm{min-height:36px;p
 button[aria-disabled=true]{background:#e2e7ee;border-color:#e2e7ee;color:#3d4a58;cursor:not-allowed}
 button.link{background:none;border:0;color:var(--pri);text-decoration:underline;min-height:36px;padding:0 var(--s1);font-weight:500}
 /* hero */
-.hero{padding:var(--s6) 0 var(--s3)}.hero .lead{font-size:var(--t-lg);max-width:44rem}
+.hero{padding:var(--s6) 0 var(--s3)}.hero-h{font-size:clamp(1.5rem,5vw,2.125rem);line-height:1.15;margin-top:0}.hero .lead{font-size:var(--t-lg);max-width:44rem}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);list-style:none;padding:0;margin:var(--s4) 0;counter-reset:s}
 .steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4)}
 .steps li::before{content:counter(s);display:inline-flex;width:1.75rem;height:1.75rem;align-items:center;justify-content:center;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;margin-right:var(--s2)}
@@ -61,7 +61,7 @@ details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-hei
 /* results */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:var(--s3);margin:var(--s3) 0}
 .tile{border:2px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);background:#fff}.tile .n{font-size:var(--t-sm);font-weight:700}.tile .big{font-size:var(--t-xl);font-weight:700;margin:var(--s1) 0;overflow-wrap:anywhere}.tile p{font-size:var(--t-sm);color:var(--mut);margin:0}
-.t-confirmed{border-color:var(--ok);border-left-width:8px}.t-needs_review{border-color:var(--dec);border-left-width:8px;border-style:solid}.t-estimate{border-color:#b36b00;border-style:dashed;border-left-width:8px}.t-listing{border-color:#5b6b7d;border-style:dotted;border-left-width:8px}.t-held{border-color:var(--bad);border-left-width:8px;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fdf3f2 10px,#fdf3f2 20px)}
+.t-confirmed{border-color:var(--ok);border-left-width:8px}.t-needs_review{border-color:var(--dec);border-left-width:8px;border-style:solid}.t-estimate{border-color:#b36b00;border-style:dashed;border-left:8px solid #b36b00}.t-listing{border-color:#5b6b7d;border-style:dotted;border-left:8px solid #5b6b7d}.t-held{border-color:var(--bad);border-left-width:8px;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fdf3f2 10px,#fdf3f2 20px)}
 .money{font-weight:700;font-size:var(--t-xl)}.money.estimate::before{content:"about ";font-weight:500;font-size:var(--t-md)}.money.held{text-decoration:line-through;color:#5a2a26}
 .controls{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5);align-items:end;margin:var(--s3) 0}
 .seg{display:flex;flex-wrap:wrap;gap:var(--s2);border:0;padding:0;margin:0}.seg legend{font-size:var(--t-sm);color:var(--mut);padding:0;margin-bottom:var(--s1)}
@@ -94,7 +94,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <div id="live" class="vh" role="status" aria-live="polite"></div>
 <main id="main" tabindex="-1">
 <section class="hero" aria-labelledby="promise">
-<h2 id="promise" style="font-size:var(--t-3xl);line-height:1.15;margin-top:0">See where your Amazon fees changed, and why.</h2>
+<h2 id="promise" class="hero-h">See where your Amazon fees changed, and why.</h2>
 <p class="lead">Load your own settlement report. In about a minute you get a short list of fee problems, each with the arithmetic, the exact rows in your file, and what it does not prove. You do not need a spreadsheet.</p>
 <ol class="steps"><li><b>Add your files.</b> One is required. Others unlock more checks.</li><li><b>Check.</b> The page tells you if a file has a problem before it starts.</li><li><b>Read the results.</b> Biggest problems first, with a next step for each.</li></ol>
 <div class="card" id="netcard"><div class="privacy"><span class="badge b-ok">Stays on this page</span><span>Your files are not uploaded.</span></div>
@@ -126,6 +126,7 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <div class="drop" id="drop-rulepack"><input type="file" id="rulepack" accept=".json,application/json,text/plain" aria-labelledby="t-rulepack"></div>
 <ul class="files" id="list-rulepack" aria-live="polite"></ul></div>
 </div>
+<details class="card" id="limits"><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Limits for one check</summary><ul id="limits-list" class="small"></ul><p class="small mut" id="limits-note"></p></details>
 <p><button type="button" id="demo" class="alt">Try with SYNTHETIC demo data</button> <span class="small mut">Made-up numbers, so you can see the results first.</span></p>
 <p class="small"><a href="methodology.html">How each check works, its sources, and what it cannot show</a></p>
 </section>
