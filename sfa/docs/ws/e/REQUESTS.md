@@ -1,24 +1,19 @@
-# Workstream E: requests to other owners
+# Workstream E: requests to other owners (status at integration 72e89ed)
 
-1. **C (src/runtime/worker-core.js), B (declared parsing).** The page now sends the dimensions file as bytes (per the runtime protocol). `worker-core.js` decodes it to text and passes the text to `runAudit` as `declared`, but the engine iterates `declared` as a parsed list (`{sku, longest, median, shortest, dimUnit, weight, weightUnit}`). Result today: D3 (dimension mismatch) and D9 silently do not run after the redesign, while the page lists them as "will run". Needed: the worker core (or ingest) must call the declared-dimensions parser on the decoded text, with the 5,000-row cap disclosed as a note. The page's own validation checks the seven column names and warns about blank cells.
-2. **I (src/index.js facade).** Web still imports `src/engine.js`, `src/parse.js`, `src/export.js`, `src/rulepack.js` (legacy facades) for validation and the evidence pack. Switch to the facade once it exports `parseSettlement`, `parseFeePreview`, `validatePack`, `evidencePack`, `clean`, `csvRow`.
-3. **D (src/report).** `web/ui/exports.js` is a transitional exporter. It adds the group column, group subtotals from `report.totals`, and the folder layout. When `src/report` ships the `sfa-evidence.v2` bundle (manifest, hashes, report.json), switch the Download button to it and delete `web/ui/exports.js` and `web/ui/zip.js`.
-4. **A / F (gate).** The page reads `claimState` and `report.totals.byCurrency` and `reasons[]`. Until they exist it falls back to v1 flags and shows counts only, with the engine's single total labelled "upper bound at most". In v1 output D4 (Fee Preview estimate) has `claimable: true` and is inside `totalsByCurrency`, which is why the page does not show that figure as confirmed money. D4 should be `estimate_only` or `needs_review`, decided by A and F.
-5. **I (tests).** `window.__report` and `window.__netAfterLoad` are removed from the shipped page (security finding S-1, S-8). `test/ui.test.js` (frozen v1) asserts both and fails. It needs its two assertions removed, and the live counter assertions replaced. `test/e-web/ui-states.test.js` covers the same ground without hooks.
-6. **G (web/demo).** `app.js` imports `gen/generate.js` for the demo. Replace with `web/demo/**` when it exists.
-7. **I (CSP).** No change needed. The page uses inline `<style>` only, same-origin module scripts, and a same-origin module worker.
+Closed since the first version of this file (checked against the code on 72e89ed, not assumed):
+- Declared dimensions: `src/runtime/worker-core.js` now calls the declared parser and holds the run with the parser's own reason if the file cannot be read.
+- Facade and evidence pack: the page builds the bundle with `buildBundle` and reads `exportView` from `src/report`. `web/ui/exports.js` and `web/ui/zip.js` are gone.
+- Gate: the page reads `claimState`, `filingState`, `summaryOf` and `totals` from the report. The v1 fallback to a single upper-bound total is not used.
+- `window.__report` and `window.__netAfterLoad` are removed from the page. No test of mine asserts them.
+- submitState and blocked money (old item 8): replaced by the filing axis, which the report owns.
+- Demo bundle integrity (old item 9): the demo builds a bundle on 72e89ed.
+- Coverage panel (old item 10) and methodology page (old item 11): done.
 
-## 8. submitState and blocked money (architect)
-The UI needs these exact names before it can show the second axis:
-- per finding: submitState ("ready" | "blocked") and submitBlockers[] (each with a code and a seller-readable sentence from the engine)
-- per currency in totals.byCurrency: the blocked amount of the claimable money, and the blockers that cause it, so the page can print "claimable X, of which Y is blocked until Z" without adding anything itself.
-Until these exist the page will say submit-readiness is unknown and will not imply claimable money is ready to claim.
-
-## 9. Demo audit fails the bundle's own integrity check (engine/report owners)
-On the synthetic demo, buildBundle refuses: D1 finding 1 cites rows that add to 507.60 but the reversal lines are not cited, and D4 finding 2 states 479.40 against cited rows adding to 507.60. The page shows "Downloads were not built" and lists the issues. This is correct behaviour for the page. Someone must make D1/D4 cite their reversal rows (or fix D4), and the gate must write report.totals.
-
-## 10. Coverage per run
-Done: the page renders the engine's canonical coverage.run, coverage.packs and coverage.perRule (7ee7bc2). Absent coverage prints that the run did not say which tables or checks it used. Unknown dispositions are counted, never listed as used or checked. The page uses no coverage shape of its own.
-
-## 11. web/methodology.html (closed)
-Main extended E's scope to this file. The privacy sentence and the Amazon-publishing sentence are fixed, and the no-verdict sweep now covers it.
+Still open:
+1. **Engine (windows.js, lines about 147-148).** The engine composes the seller's chosen window source into its own `basis` and `windowNote`. The page prints the report's `deadline.sourceNote` as a quoted block and does not read those two fields. The engine should stop composing seller-chosen text into its own sentences.
+2. **Engine, one report-owned sentence.** In the demo the finding's "Why it appeared" ends with a lower-case fragment, "still at the new level in the last row of the file", printed as its own line. The page prints it verbatim. The wording belongs to the report or engine.
+3. **B (settlement parser).** Eight documented Flat File V2 columns are deliberately unhandled: settlement-start-date, settlement-end-date, deposit-date, merchant-order-id, adjustment-id, fulfillment-id, merchant-order-item-id, promotion-id. They are named, with reasons, in `test/e-web/settlement-columns-published-format.test.js`. Please confirm each decision. `posted-date` is used only as the fallback for a blank or unreadable `posted-date-time`.
+4. **I (src/index.js, web/demo).** `web/app.js` still imports `gen/generate.js` for the demo, marked with a TODO for `web/demo/**`, which is empty.
+5. **F (test/f-safety).** Three reds (C11, S6.3 sku, S6.3 currency) are present on a clean checkout of integration 3fb9c24. They are not caused by the page.
+6. **Legacy `test/ui.test.js` (frozen v1).** It asserted the removed `window` hooks. It should be removed or rewritten by I.
+7. **CSP.** No change needed.

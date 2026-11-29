@@ -1,6 +1,8 @@
 # Settlement Fee Auditor v2: UX
 
-Owner: workstream E. Status: implemented in `web/index.html`, `web/app.js`, `web/ui/*`. Tested in a real browser at 390 px (phone) and 1280 px (desktop) by `test/e-web/ui-states.test.js`.
+Owner: workstream E. Status: implemented in `web/index.html`, `web/app.js`, `web/ui/*`, frozen at integration 72e89ed. Tested in a real browser at 390 px (phone) and 1280 px (desktop) by `test/e-web/` (32 tests). Screenshots in this round come from the real worker and the real report layer, not a stand-in.
+
+**Architecture rule.** The page owns placement, not words or figures. It builds one export view (`exportView(report, book, {generatedAt})`) with the same instant the bundle uses, and reads only that. Labels, sentences, route labels, the In short card, Next step, Timing and totals are the engine's and the report layer's, printed verbatim. The page never recomputes a total, never adds across currencies, and fails closed with a card if the view cannot be built. A value that came from the seller's file goes into prose only through `web/ui/token.js` (`proseToken`: a plain token as it is, otherwise "<kind> N"). The seller's file name appears only in the chooser.
 
 ## 1. Principle
 
@@ -8,9 +10,9 @@ The seller never leaves with only a number. For every finding they can answer fo
 
 Honesty rules that the layout enforces, not just the wording:
 
-1. Money is shown in four groups that are never added together: Confirmed arithmetic, Needs your decision, Estimate, Held. Suspicions carry no figure. The page never adds money itself: totals come from the engine (`report.totals.byCurrency`) and are shown per currency. While the engine still returns the old shape (no `claimState`), the page shows counts only, plus the engine's single total labelled "upper bound at most, can include estimates, not a refund".
+1. Two axes, never mixed. The claim state of a finding (Arithmetic on your rows, needs review, estimate, held and so on, from `claimState`) and the filing axis, which is what you can do about it: **Has a stated claim route**, **Held**, **No claim route stated**, **Past your window**. The In short card shows the four filing groups per currency from `summaryOf`. They are the same money grouped, nothing is counted twice, and none of it means Amazon owes money. Suspicions carry no figure. Totals come from the report (`totals.byCurrency`), per currency, and are never added across currencies. Money with no currency is printed from `totals.heldNoCurrency.text`. The words "ready" and "claimable" are not used in seller text. An empty group says only "No findings in this group.".
 2. Estimates look different at a glance: dashed border, "≈" in the badge, "about" before the amount, never in the same tile as confirmed money.
-3. Held findings are hatched, the amount is struck through and labelled "not counted", and a red "Read this first" block comes before everything else.
+3. Held findings are hatched, the amount is struck through and labelled "not counted", and a red "Read this first" block comes before everything else. Held is the seller's state: nothing says Amazon blocked anything.
 4. Every finding card shows "What this does not prove" and "Formula" on its face, not behind a click.
 5. Nothing is rounded for effect. Amounts are the engine's two-decimal figures. No headline mixes groups or currencies.
 6. The page says it does not prove that Amazon owes money, in the results summary and in the footer.
@@ -46,7 +48,7 @@ Real stages from the runtime (`read, decode, parse, rules, gate`), a native `<pr
 Order, top to bottom, focus lands on the results heading:
 1. Heading with the finding count.
 2. **Read this first** (red, only if data-quality problems exist).
-3. **What this file shows:** four group tiles plus Suspicion and Held, each with count, per-currency engine total where one exists, and a one-sentence meaning. Then the upper-bound sentence and "Nothing here shows that Amazon owes you money."
+3. **In short:** four filing tiles (Has a stated claim route, Held, No claim route stated, Past your window), each with a count, the per-currency figure from the report where one exists ("None" when empty, "not stated" when missing, never 0 for missing), and a one-sentence meaning. Under them: the report's headline line per currency, its deadline line, the held-no-currency text and the footer sentence, all verbatim.
 4. **Biggest problems first:** up to three findings (confirmed, then decisions, then estimates), each with an Open button.
 5. **All findings:** sort (Amount, Importance, Confidence, First posted), filter by group, SKU search, live count.
 6. **Download your evidence.**
@@ -54,10 +56,10 @@ Order, top to bottom, focus lands on the results heading:
 Sorting: Amount is absolute size. Importance is group order (confirmed, decision, estimate, suspicion, held) then amount. Confidence is the engine's confidence label, most solid first.
 
 ### 2.7 Drill-down (a finding)
-Face: number, group badge, "Needs human review (n)" badge, title, amount, Why it appeared, Formula, rule and first posted date and row count and confidence, the review reasons (list), What this does not prove, Next step, the two download links. "Show the rows, assumptions and downloads" opens the underlying rows: reference (file name and line number), posted date, SKU, description, quantity, amount, order id; the first 20 rows with "Showing 20 of N" and a pointer to the evidence file for the rest; then assumptions and any deadline from the window the seller typed.
+Face: number, claim-state badge, filing badge where the report gives one, title, amount, the report's route label (`routeLabel`, verbatim, under the title; when no route is stated the label is the report's neutral one and the page adds no label of its own), Why it appeared, Formula, rule and first posted date and row count and confidence, review reasons, What this does not prove, then **Next step, What to ask for, Attach, Timing and Before sending, all printed from `nextStep(f, ctx)`** with the same context the bundle uses, so the page and `report.md` cannot disagree (`next-step-agreement.test.js`). A deadline comes from the export view only. The window source the seller chose is shown as the report's quoted `sourceNote` block. The download links appear only for files that exist in the bundle: `evidence-N.csv` always, `case-text-N.txt` and `submission-N.csv` only when the finding has a verified route. "Show the rows, assumptions and downloads" opens the underlying rows: reference (file name and line number), posted date, SKU, description, quantity, amount, order id; the first 20 rows with "Showing 20 of N" and a pointer to the evidence file for the rest; then assumptions and any deadline from the window the seller typed.
 
 ### 2.8 Exports
-One organised ZIP (`fee-evidence.zip`): README.txt, report.md, findings.csv, `evidence/NN-RULE-sku/evidence.csv` and `case-text.txt` per finding. Also standalone report.md, findings.csv, and per-finding evidence-N.csv and case-text-N.txt (same numbering as the ZIP). findings.csv has a Group column and separate subtotal rows; it never has a combined total. Spreadsheet formulas in text are neutralised by the shared `csvCell`.
+One store-only ZIP, `sfa-evidence.zip`, built by `buildBundle` in `src/report/bundle.js` (the page has no exporter of its own): findings.csv, next-steps.csv, report.md, report.json, `evidence-N.csv` per finding, `case-text-N.txt` and `submission-N.csv` only for findings with a verified route, and MANIFEST.txt with a SHA-256 of every file here and of every file uploaded. The same files are offered one by one. If the bundle cannot be built the page says so and lists the integrity issues instead of offering partial downloads. Links are made with `URL.createObjectURL` on an anchor with `download` and nothing else.
 
 ### 2.9 Empty and error states
 | State | What the seller sees |
@@ -71,6 +73,9 @@ One organised ZIP (`fee-evidence.zip`): README.txt, report.md, findings.csv, `ev
 | No summary row | Warning at add time, findings Held |
 | Run refused by the engine (duplicate upload) | "The check did not run" with the message, no results |
 | No findings | "Nothing crossed the checks that ran. This does not mean there are no errors", and a pointer to what was not checked |
+| Empty filing group | "No findings in this group." and nothing else (`empty-buckets.test.js`, with and without a window) |
+| Unverified store (for example ES or DE) | The report's route label and "no filing step is given here". No case-text or submission link (`engine-demo-fixture.test.js`) |
+| Seller file text in an error | A fixed sentence ("could not be read. See file N."), never the file's own text |
 
 ### 2.10 Mobile layout
 Single column under 720 px. Steps and file boxes stack. Tiles stack. Row tables become stacked cards (each cell shows its column name). The run bar is sticky at the bottom. All targets are at least 44 px high. No horizontal scrolling (tested).
@@ -110,10 +115,12 @@ Group is never colour alone: each has a glyph and a word (✓ Confirmed arithmet
 - **Contrast:** table above. Text 4.5:1 or better, non-text 3:1 or better. Forced-colors styles keep borders.
 - **Motion:** no animation is required. Under `prefers-reduced-motion: reduce` all transitions and smooth scrolling are off.
 - **Targets:** at least 44 px on buttons, radios and inputs (36 px for small inline buttons, with spacing).
-- **Language:** `lang="en"`. Plain words, short sentences, no jargon without a gloss. String externalisation to `web/i18n/` is not done yet.
+- **Language:** `lang="en"`. Plain words, short sentences, no jargon without a gloss. String externalisation to `web/i18n/` is parked and not started.
 
 ## 5. What is not done
-- Real-file testing: none, synthetic only.
+- Real-file testing: none. No real Amazon file was available. Fixtures are our own demo output (`engine-demo-report.json`, labelled as such), a hand-built red-team settlement file, and `amazon-flat-file-v2-published-format.txt`, built from the column list on the Amazon SP-API page (see the header of `settlement-columns-published-format.test.js`). None of them is a seller report.
+- Window source: the engine composes the seller's window source into its own basis text; the page prints the report's `sourceNote` instead. That is an engine-side change to finish.
+- The word list for the settlement-column parser: 8 documented columns are deliberately unhandled (named in the test). Engine owners should confirm them.
 - Cancel is a worker terminate (the engine has no in-run progress), so the progress bar inside the "rules" stage has no sub-progress.
-- Screen-reader testing was done by structure (landmarks, names, live regions) in the browser, not with a screen reader.
+- No human screen-reader pass has been done. Checks were by structure (landmarks, names, live regions) in the browser, not with a screen reader.
 - Right-to-left and other languages: not started.
