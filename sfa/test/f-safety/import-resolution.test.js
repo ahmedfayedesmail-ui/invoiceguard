@@ -20,8 +20,8 @@ const allExports = (file, seen = new Set()) => {
   for (const rel of star(src)) for (const n of allExports(resolve(dirname(file), rel), seen)) s.add(n);
   return s;
 };
-const webJs = walk(ROOT + 'web').filter((f) => f.endsWith('.js'));
-test('S8.1 every named import in web/ resolves to a real export (dead-page tripwire)', { skip: !webJs.length && 'unverified: no web/ on this tree' }, () => {
+const webJs = [...walk(ROOT + 'web'), ...walk(ROOT + 'src')].filter((f) => /\.(m?js)$/.test(f));
+test('S8.1 every named import in web/ and src/ resolves to a real export (dead-page tripwire)', { skip: !webJs.length && 'unverified: no web/ on this tree' }, () => {
   const bad = [];
   for (const f of webJs) {
     const src = readFileSync(f, 'utf8');
@@ -33,8 +33,15 @@ test('S8.1 every named import in web/ resolves to a real export (dead-page tripw
   }
   assert.deepEqual(bad, []);
 });
-test('S8.2 the checker sees a name that is not exported', () => {
-  assert.ok(!allExports(ROOT + 'test/f-safety/helpers.js').has('definitelyNotExportedByAnything'));
+const scan = (src, have) => [...src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0].trim()).filter((n) => n && !have.has(n)));
+test('S8.2 control: the checker goes red on a missing name, single-line and multi-line, and not on a present one', () => {
+  const have = new Set(['present']);
+  assert.deepEqual(scan("import { present } from './x.js';", have), []);
+  assert.deepEqual(scan("import { present, gone } from './x.js';", have), ['gone']);
+  assert.deepEqual(scan("import {\n  present,\n  gone2 as g,\n} from '../y.js';", have), ['gone2']);
+});
+test('S8.2b scope includes the page module claim.js and src/report/state.js when they exist', () => {
+  for (const rel of ['web/ui/claim.js', 'src/report/state.js']) if (existsSync(ROOT + rel)) assert.ok(webJs.includes(ROOT + rel), rel);
 });
 const STATE = ROOT + 'src/report/state.js';
 test('S8.3 src/report/state.js exports the filing names and none of the retired submit names', { skip: !existsSync(STATE) && 'unverified: no src/report/state.js on this tree' }, () => {
