@@ -1,0 +1,50 @@
+// MANIFEST.txt: the file that makes the bundle checkable by someone else. It lists the SHA-256 of
+// every file in the bundle and of every file the seller uploaded, so a number in report.md can be
+// matched back to the exact bytes it came from.
+import { TOOL } from './version.js';
+import { clean } from './text.js';
+
+export function manifestText({ generatedAt, report, files, inputs, integrity, totals }) {
+  const L = [];
+  L.push(`${TOOL.name} ${TOOL.version} - evidence bundle`);
+  L.push(`format: ${TOOL.format}`);
+  L.push(`generatedAt: ${generatedAt}`);
+  L.push(`report: schemaVersion ${report?.schemaVersion ?? 2}, ok ${report?.ok !== false}, ${(report?.findings ?? []).length} finding(s)`);
+  L.push(`currencies: ${Object.keys(totals?.byCurrency ?? {}).join(', ') || 'none'}`);
+  L.push('');
+  L.push('FILES IN THIS BUNDLE (SHA-256 of the exact bytes stored in the zip)');
+  for (const f of files) L.push(`  ${f.sha256}  ${String(f.bytes.length).padStart(8)}  ${f.name}`);
+  L.push('  MANIFEST.txt is not listed here: it is this file, and it contains the hashes of the others.');
+  L.push('');
+  L.push('FILES YOU UPLOADED (SHA-256 of the bytes this audit read)');
+  if (!(inputs ?? []).length) L.push('  none');
+  for (const i of inputs ?? []) L.push(`  ${i.sha256}  ${String(i.bytes).padStart(8)}  ${String(i.lines).padStart(7)} lines  ${clean(i.source, 40)}/${clean(i.fileName, 200)}`);
+  L.push('');
+  L.push('INTEGRITY CHECK BEFORE EXPORT');
+  const fatal = (integrity?.issues ?? []).filter((i) => i.severity === 'fatal');
+  const warn = (integrity?.issues ?? []).filter((i) => i.severity === 'warn');
+  L.push(`  fatal: ${fatal.length}  warnings: ${warn.length}`);
+  for (const i of [...fatal, ...warn]) L.push(`  - [${i.code}] ${clean(i.text, 400)}`);
+  L.push('');
+  L.push('REPRODUCIBILITY OF EACH FIGURE');
+  const reps = integrity?.reproduction ?? [];
+  if (!reps.length) L.push('  no finding carries a money figure');
+  for (const r of reps) L.push(`  - finding ${r.rank} (${r.rule}): ${r.status}${r.declared != null ? `, stated ${r.declared}` : ''}${r.recomputed != null ? `, rebuilt ${r.recomputed}` : ''}. ${clean(r.note, 300)}`);
+  L.push('');
+  L.push('HOW TO CHECK THIS BUNDLE');
+  L.push('  1. Unzip it. Every file is stored, not compressed, so the bytes are exactly what was hashed.');
+  L.push('  2. Hash each file (sha256sum <file>) and compare with the line above.');
+  L.push('  3. Hash the settlement file you still have and compare it with FILES YOU UPLOADED.');
+  L.push('  4. If both match, every row quoted in evidence-<n>.csv is the row at that line number in that file.');
+  L.push('');
+  L.push('COLUMN RULE FOR evidence-<n>.csv');
+  L.push('  The first three columns are always source, file_name, line. After them come the cells of that');
+  L.push('  line, under the column names of the file it came from. A finding that cites more than one file');
+  L.push('  has one block per file, each starting with its own header row, separated by one blank line.');
+  L.push('  A cell that would start a formula in a spreadsheet is prefixed with an apostrophe; that is the');
+  L.push('  only change ever made to a quoted cell, and it keeps the value from being executed.');
+  L.push('');
+  L.push('What this does not prove: this does not prove Amazon owes you money. The bundle is evidence');
+  L.push('built from the seller\'s own files, with the limits of each finding stated next to it.');
+  return L.join('\n') + '\n';
+}

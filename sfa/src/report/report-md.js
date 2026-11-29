@@ -1,0 +1,150 @@
+// report.md: the human-readable version of the same numbers, in the same order, with the claim
+// state on every finding and the next step next to it. Deterministic: it prints generatedAt when
+// the caller passes one, and never reads the clock itself.
+import { mdText, dataText, skuText } from './text.js';
+import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
+import { resolveTotals } from './totals.js';
+import { formatMinor, groupMinor, toMinor } from './money.js';
+import { nextStep } from './next-step.js';
+import { submissionSummary } from './submission.js';
+import { refsOf, refsLabel } from './sources.js';
+
+const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
+
+export function reportMarkdown(report, opts = {}) {
+  const L = [];
+  const tool = opts.tool ?? 'Settlement Fee Auditor';
+  const version = opts.version ? ` ${opts.version}` : '';
+  const findings = Array.isArray(report?.findings) ? report.findings : [];
+  const resolved = opts.totals ?? resolveTotals(report ?? {});
+  const h = report?.health ?? { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], blindSpots: [], dictionary: '' };
+
+  L.push('# Settlement fee audit: evidence report', '');
+  L.push(`Built by ${tool}${version} from the files you uploaded. Nothing was sent anywhere, and nothing was stored.`);
+  if (opts.generatedAt) L.push(`Generated at: ${opts.generatedAt}`);
+  if (opts.fileNames?.length) L.push(`Files used: ${opts.fileNames.map((n) => mdText(n, 120)).join(', ')}`);
+  L.push('');
+
+  if (report?.dataQuality?.length) {
+    L.push('## Read this first: problems with your file', '');
+    for (const d of report.dataQuality) L.push('- ' + mdText(d, 700));
+    L.push('');
+  }
+
+  if (report?.ok === false) {
+    L.push('## The audit did not run', '');
+    L.push(mdText(report.message ?? 'No reason was given.', 500), '');
+    L.push('No finding was produced, so this bundle contains no evidence about individual rows. Fix the input and run again.', '');
+  }
+
+  L.push('## Totals, one currency at a time', '');
+  const currencies = Object.keys(resolved.byCurrency);
+  if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
+  for (const cur of currencies) {
+    const b = resolved.byCurrency[cur];
+    const blockedCodes = Object.keys(b.claimable?.blockedBy ?? {});
+    const blockedNote = b.claimable?.blocked?.minor
+      ? `, of which ${formatMinor(b.claimable.blocked.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}`
+      : '';
+    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+  }
+  if (currencies.length) L.push('- Amounts are added in whole minor units within one currency. Two currencies are never added together, and nothing is converted.', '');
+  for (const x of resolved.excluded) {
+    L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${mdText(x.id ?? 'a finding', 120)}: ${mdText(x.why, 240)}`);
+  }
+  if (resolved.note) L.push('- ' + mdText(resolved.note, 600));
+  if (opts.totalsSource) L.push(`- Totals source: ${opts.totalsSource}`);
+  L.push('- ' + NOT_REFUND, '');
+
+  if (report?.ok !== false) {
+    L.push('## Findings', '');
+    if (!findings.length) {
+      L.push('No findings. That does not mean there are no errors: read what could not be checked below.', '');
+    }
+    findings.forEach((f, i) => {
+      const rank = i + 1;
+      const state = claimStateOf(f);
+      const reasons = reasonCodesOf(f);
+      const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
+      L.push(`### ${rank}. ${mdText(dataText(f.title, 300), 300)}`, '');
+      L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
+      L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
+      if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
+      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})`.trim());
+      if (typeof f.extraMoney === 'number') L.push(`- Estimate: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (never counted as claimable)`.trim());
+      if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
+      if (f.units != null) L.push(`- Units affected: ${f.units}`);
+      if (f.orders != null) L.push(`- Orders affected: ${f.orders}`);
+      L.push(`- Confidence: ${mdText(f.confidence ?? '', 80)}`);
+      L.push(`- Formula: ${mdText(f.formula, 700)}`);
+      L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} line(s)${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
+      L.push(`- Next step: ${mdText(next.action, 400)}`);
+      if (next.claimType) L.push(`- What to ask for: ${mdText(next.claimType, 120)}`);
+      if (next.attach.length) L.push(`- Attach: ${mdText(next.attach.join('; '), 400)}`);
+      L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
+      if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
+      if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
+      for (const line of submissionSummary(f, { rank, asOf: opts.asOf })) L.push('- ' + mdText(line, 700));
+      L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
+      L.push('');
+    });
+
+    if (report.explained?.length) { L.push('## Seen but not flagged', ''); for (const e of report.explained) L.push('- ' + mdText(e.text, 500)); L.push(''); }
+    if (report.unchecked?.length) {
+      L.push('## What could not be checked', '');
+      for (const u of report.unchecked.slice(0, 200)) L.push(`- ${u.rule} ${mdText(u.sku ?? '', 80)}: ${mdText(u.reason, 300)}`);
+      if (report.unchecked.length > 200) L.push(`- ... and ${report.unchecked.length - 200} more line(s) held`);
+      L.push('');
+    }
+  }
+
+  L.push('## Report health', '');
+  L.push(`- Rules run: ${(h.rulesRun ?? []).join(', ') || 'none'}`);
+  for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(n.reason, 400)}`);
+  for (const n of h.rejected ?? []) L.push(`- File ${n.file + 1} rejected: ${mdText(n.message, 300)}`);
+  for (const n of h.notes ?? []) L.push('- ' + mdText(n, 300));
+  for (const n of h.blindSpots ?? []) L.push('- Blind spot: ' + mdText(n, 300));
+  if (h.dictionary) L.push(`- Line dictionary: ${mdText(h.dictionary, 120)}`);
+  L.push('');
+
+  if (opts.files?.length) {
+    L.push('## What is in this bundle', '');
+    for (const f of opts.files) L.push(`- ${f.name}: ${mdText(f.what ?? '', 200)}`);
+    L.push('- MANIFEST.txt: the SHA-256 of every file here and of every file you uploaded, so each number can be matched back to the exact file it came from.', '');
+  }
+
+  if (opts.reproduction?.length) {
+    const exact = opts.reproduction.filter((r) => r.status === 'exact').length;
+    const uncited = opts.reproduction.filter((r) => r.status === 'needs_uncited_rows');
+    L.push('## Reproducibility of the numbers', '');
+    L.push(`- ${exact} of ${opts.reproduction.length} finding(s) rebuild exactly from the rows they cite plus the inputs they state.`);
+    for (const r of uncited) L.push(`- Finding ${r.rank} (${r.rule}): the figure also needs rows it does not cite. ${mdText(r.note, 300)}`);
+    const other = opts.reproduction.filter((r) => !['exact', 'needs_uncited_rows'].includes(r.status));
+    for (const r of other) L.push(`- Finding ${r.rank} (${r.rule}): ${r.status}. ${mdText(r.note, 240)}`);
+    L.push('');
+  }
+
+  L.push('## What to send, in order', '');
+  const claimable = findings.map((f, i) => ({ rank: i + 1, f })).filter((x) => claimStateOf(x.f) === 'claimable');
+  L.push('1. findings.csv: the list. Every row states whether it is claimable, needs a person to decide, or is only an estimate.');
+  if (claimable.length) {
+    const first = claimable[0];
+    L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (rule ${mdText(first.f.rule, 20)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
+    L.push(`3. case-text-${first.rank}.txt: paste this into the claim description for finding ${first.rank}; it carries the same figure and its limits.`);
+    if (claimable.length > 1) L.push(`   The other claimable findings are ${claimable.slice(1).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv and case-text-<n>.txt.`);
+  } else {
+    L.push('2. Nothing here is claimable as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
+  }
+  L.push('4. report.md: this file, if a reviewer asks how a figure was reached or what was not checked.');
+  L.push('5. report.json: only if you are handing the bundle to a program; it carries the same numbers for a machine.');
+  L.push('6. MANIFEST.txt: keep it with the bundle. It is how anyone checks that no file changed after export.', '');
+
+  L.push('## How to use this bundle', '');
+  L.push('- findings.csv is the list; report.md is this file; report.json is the same data for a program.');
+  L.push('- evidence-<n>.csv quotes the original line from your own file for every row a finding is built on, under that file\'s own column names.');
+  L.push('- submission-<n>.csv is the checklist for that claim type: what Amazon publishes as required, what this bundle already contains, what you must supply, and what no seller file can produce, each cited to its source.');
+  L.push('- case-text-<n>.txt is paste-ready text for one finding, with the formula and its limits.');
+  L.push('- MANIFEST.txt carries the hashes. Anyone can check that a file was not changed after it was exported.');
+  L.push('- ' + NOT_REFUND, '');
+  return L.join('\n');
+}
