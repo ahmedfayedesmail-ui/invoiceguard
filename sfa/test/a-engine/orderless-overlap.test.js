@@ -67,6 +67,7 @@ function bigFile(counts, carriedIndex, credits = false) {
   counts.forEach(([c, fee]) => { for (let k = 0; k < c; k++, n++) { const day = new Date(Date.UTC(2025, 0, 1) + Math.floor(n / 10) * 864e5).toISOString().slice(0, 10); const oid = '111-' + String(n).padStart(7, '0') + '-0000001';
     for (const t of [tpl, tplFee]) { const d = [...t]; d[I('settlement-id')] = '97100000099'; d[I('order-id')] = oid; d[I('posted-date')] = day; d[I('posted-date-time')] = day + ' 12:00:00 UTC'; d[I('order-item-code')] = String(7000000 + n); d[I('currency')] = n === carriedIndex ? '' : 'USD'; if (t === tplFee) d[I('amount')] = String(-fee); total += Number(d[I('amount')]); rows.push(d.join('\t')); }
     if (credits && fee === 10) { const d = [...tplFee]; d[I('settlement-id')] = '97100000099'; d[I('order-id')] = oid; d[I('transaction-type')] = 'Refund'; d[I('posted-date')] = day; d[I('posted-date-time')] = day + ' 12:00:00 UTC'; d[I('order-item-code')] = String(7000000 + n); d[I('amount')] = '0.01'; d[I('currency')] = n === credits ? '' : 'USD'; total += 0.01; rows.push(d.join('\t')); } } });
+  sum[I('settlement-start-date')] = '2025-01-01 00:00:00 UTC'; sum[I('settlement-end-date')] = '2025-12-31 23:59:59 UTC'; sum[I('deposit-date')] = '2026-01-02 00:00:00 UTC'; // the period covers every generated line
   sum[I('settlement-id')] = '97100000099'; sum[I('total-amount')] = total.toFixed(2);
   return [L[0], sum.join('\t'), ...rows].join('\n') + '\n';
 }
