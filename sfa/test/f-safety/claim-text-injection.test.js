@@ -125,7 +125,7 @@ test('C14 hostile SKU text appears in no id or label column and no manifest line
   assert.deepEqual(hits, [], 'files that carry the text outside the evidence rows');
 });
 
-test('C15 hostile SKU text is not in the prose of report.md or any case text when the findings are held out of the totals (unreliable file): the "held out of every total" and "Kept out of every total" lines use the safe id', { todo: WAIT9 || 'OPEN S-21 (D): blindspots.js:83 and report-md.js:69 print the raw finding id for held-out findings' }, async () => {
+test('C15 hostile SKU text is not in the prose of report.md or any case text when the findings are held out of the totals (unreliable file): the "held out of every total" and "Kept out of every total" lines use the safe id', { todo: WAIT9 }, async () => {
   if (WAIT9) return; const hd = g.files[0].split('\n')[0].split('\t'); const TT = hd.indexOf('total-amount');
   const bad = g.files.map((t, fi) => (fi ? t : t.split('\n').map((l, i) => { if (!i || !l) return l; const c = l.split('\t'); if (c[TT]) c[TT] = String(Number(c[TT]) + 5); return c.join('\t'); }).join('\n'))).map((t) => t.replaceAll('SYN-SKU-002', INJ));
   const report = runAudit({ settlements: bad }); const book = new R.SourceBook(bad.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })));

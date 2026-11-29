@@ -91,7 +91,7 @@ test('S2.2 browser: after loading hostile files and exporting, nothing is stored
     assert.equal(await page.$('#out img, #out script, #out iframe'), null);
     // Changed with E's UI (08:31, a legitimate refinement, not a weakening): the file chooser lists the seller's own chosen files ("Ready: <name>", "Remove <name>"). That list is the chooser, not a result. The name must never be in the results, the report or any export (checked below), so the page is checked with the chooser list removed.
     const outside = await page.evaluate(() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('.nm, [aria-label^="Remove "]').forEach((e) => e.remove()); return c.outerHTML; });
-    assert.ok(!outside.includes('SECRETFILE') && !outside.includes(FNAME), 'the file name appears in the page outside the file chooser list');
+    { const at = outside.indexOf('SECRETFILE'); assert.ok(at < 0 && !outside.includes(FNAME), 'the file name appears in the page outside the file chooser list: ' + JSON.stringify(outside.slice(Math.max(0, at - 160), at + 80))); }
     assert.ok(!(await page.$eval('#out', (e) => e.innerHTML)).includes('SECRETFILE'), 'the file name appears in the results');
     // exports: read every blob the page made
     const blobs = await page.evaluate(async () => Promise.all(window.__blobs.map((b) => b.text())));

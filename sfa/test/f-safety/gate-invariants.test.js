@@ -70,12 +70,15 @@ const gmut = (fn) => gg.files.map((t, fi) => (fi !== 0 ? t : t.split('\n').map((
 const FULL = { 'all rules': gg.files, 'file does not add up': gmut((c) => { if (c[gT]) c[gT] = String(Number(c[gT]) + 5); }), 'no summary total': gmut((c) => { c[gT] = ''; }) };
 const CLOSED = new Set(['ESTIMATE_ONLY', 'HELD_REFERRAL_CATEGORY', 'HELD_LOW_BASELINE', 'LISTING_ONLY', 'NEEDS_REVIEW', 'ZERO_AMOUNT', 'UNRELIABLE_FILE', 'UNVERIFIED_FILE']);
 test('G6 an estimate_only finding carries no charge figure in money (D4 would otherwise sit next to D1 and the evidence bundle refuses to build)', { todo: WAIT4 }, () => {
-  if (WAIT4) return; const report = runAudit(fullInput(gg.files));
-  for (const f of report.findings) if (f.claimState === 'estimate_only') assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`);
+  const report = runAudit(fullInput(gg.files)); // no early return: a deferral that returns early reports a PASS it did not earn
+  let seen = 0;
+  for (const f of report.findings) if (f.claimState === 'estimate_only') { seen++; assert.ok(!(typeof f.money === 'number' && Number.isFinite(f.money)), `${f.id}: estimate_only with money=${f.money}`); }
+  // Without this the test passes on a tree where the engine sets no claimState at all, which is a pass that proves nothing.
+  assert.ok(seen > 0, 'no finding carries claimState estimate_only on this tree, so this test proves nothing yet');
 });
 for (const [label, files] of Object.entries(FULL)) {
   test(`G4 every reason code the gate emits reaches findings.csv, report.md, case text and report.json (${label})`, { todo: WAIT4 }, async () => {
-    if (WAIT4) return; const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
+    const R = await import('../../src/report/index.js'); const report = runAudit(fullInput(files)); assert.ok(report.findings.length >= 3, 'fixture should produce several findings');
     const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })).concat(gg.feePreview ? [{ source: 'fee_preview', fileName: 'fee-preview.txt', text: gg.feePreview }] : []));
     const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
     const csv = get('findings.csv'), md = get('report.md'), json = get('report.json');
@@ -87,7 +90,7 @@ for (const [label, files] of Object.entries(FULL)) {
         assert.ok(md.includes(r.code) || md.includes(r.text) || md.includes(f.claimState), `${f.id}: reason ${r.code} is not conveyed in report.md`); } });
   });
   test(`G5 no finding is unclaimable without a stated reason; reasons are from the closed set and carry text (${label})`, { todo: WAIT4 }, () => {
-    if (WAIT4) return; const report = runAudit(fullInput(files)); const seen = new Set();
+    const report = runAudit(fullInput(files)); const seen = new Set();
     for (const f of report.findings) { assert.ok(Array.isArray(f.reasons), f.id + ': no reasons array');
       if (f.claimState !== 'claimable') assert.ok(f.reasons.length > 0, `${f.id} is ${f.claimState} and the seller is told nothing`);
       for (const r of f.reasons) { assert.ok(CLOSED.has(r.code), 'code outside the closed set: ' + r.code); assert.ok(typeof r.text === 'string' && r.text.length > 20, r.code + ' has no text'); seen.add(r.code); }
