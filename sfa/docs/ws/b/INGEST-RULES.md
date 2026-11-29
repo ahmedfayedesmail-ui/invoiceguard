@@ -6,6 +6,7 @@ Code: `src/ingest/` (decode, reader, dates, numbers, settlement, feepreview, dec
 - BOMs for UTF-8, UTF-16LE, UTF-16BE are honoured. UTF-16 without BOM is detected from NUL byte pattern.
 - Strict UTF-8 first. If invalid, fall back to Windows-1252 with `guessed:true` and issue `ENCODING_FALLBACK_1252`. Never produce U+FFFD for a decodable file. Amazon's own sample guide says nothing fixed about encoding (grade A source 588), so this is a guess and is reported.
 - Possible Shift-JIS (JP) and mojibake are flagged (`ENCODING_MAYBE_SHIFT_JIS`, `MOJIBAKE_SUSPECT`), not converted.
+- Japanese (Shift_JIS / Windows-31J) is REFUSED with the named error `ENCODING_JAPANESE`, not parsed. Detection counts hiragana, katakana and kanji byte pairs (leads 82, 83, 88-9F) in the bytes that failed strict UTF-8; 10 or more flags it. Western European Windows-1252 files do not trigger it (tested). It needs the caller to pass the `decodeBytes` result as `opts.decode` to `parseSettlement`; a caller that passes only text cannot be told. If the seller confirms the encoding (`decodeBytes(bytes, {encoding:'shift_jis'})`, not guessed) the file is read normally. Detection is a heuristic, not verified against a real Japanese file (none used).
 - When the encoding was guessed, SKUs with non-ASCII characters are not trusted for matching (note in `notes`).
 
 ## Reader (reader.js)

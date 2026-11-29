@@ -153,3 +153,21 @@ test('reconciliation: ok, mismatch, duplicate collapse, cut-off last line, NUL r
   const cut = parseSettlement(file(SUMH, base).trimEnd() + '\nS1\tx'); assert.equal(cut.stats.truncated, true);
   assert.equal(parseSettlement('s\u0000e\u0000t\u0000\n').error, 'ENCODING');
 });
+
+test('Japanese Shift_JIS settlement is refused with a named reason, never parsed as mojibake', () => {
+  const head = Buffer.from('settlement-id\tamount-type\tamount-description\tamount\tsku\n', 'latin1');
+  const jp = Buffer.from([0x82, 0xA0, 0x82, 0xA2, 0x83, 0x41, 0x8A, 0xBF, 0x8E, 0x9A]); // hiragana, katakana, kanji in Shift_JIS
+  const rowb = Buffer.concat([Buffer.from('S\t', 'latin1'), jp, Buffer.from('\t', 'latin1'), jp, Buffer.from('\t1000\tSKU\n', 'latin1')]);
+  const bytes = Buffer.concat([head, ...Array(30).fill(rowb)]);
+  const d = decodeBytes(bytes); assert.ok(d.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS'));
+  const r = parseSettlement(d.text, { decode: d }); assert.equal(r.ok, false); assert.equal(r.error, 'ENCODING_JAPANESE');
+  assert.equal(describeSettlement(r)[0].code, 'REFUSED_ENCODING_JAPANESE');
+  // the seller confirms the encoding: decoded as Shift_JIS, not guessed, and read normally
+  const c = decodeBytes(bytes, { encoding: 'shift_jis' }); assert.equal(c.guessed, false); assert.ok(c.text.includes('あいア漢字'));
+  assert.equal(parseSettlement(c.text, { decode: c }).ok, true);
+});
+test('German Windows-1252 file is not mistaken for Shift_JIS', () => {
+  const rows = Array(60).fill({ ...base, sku: 'Käse-Würfel-ö' }); const d = decodeBytes(Buffer.from(file(...rows), 'latin1'));
+  assert.equal(d.encoding, 'windows-1252'); assert.equal(d.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS'), false);
+  assert.equal(parseSettlement(d.text, { decode: d }).ok, true);
+});

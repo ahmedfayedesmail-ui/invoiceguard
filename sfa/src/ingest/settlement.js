@@ -28,6 +28,7 @@ export function parseSettlement(text, opts = {}) {
   if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' };
   text = stripBom(text);
   if (text.slice(0, 4000).includes('\u0000')) return { ok: false, error: 'ENCODING', message: 'The file looks like it was saved in a different text encoding (it contains null characters). Open the file you downloaded from Amazon without re-saving it, or save it as UTF-8 text.' };
+  if (opts.decode && Array.isArray(opts.decode.issues) && opts.decode.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS') && opts.decode.guessed) return { ok: false, error: 'ENCODING_JAPANESE', message: 'This file looks like a Japanese settlement report saved as Shift_JIS (Windows-31J). Japanese files are not read automatically, because guessing the encoding would turn SKUs and descriptions into wrong characters. Open the report as downloaded, save it as UTF-8 text without changing anything else, and add it again.' };
   const replacementChars = (text.match(/\uFFFD/g) || []).length;
   const head = text.slice(0, 2000).trimStart();
   if (head.startsWith('<?xml') || head.startsWith('<')) return { ok: false, error: 'OLD_FORMAT_XML', message: 'This looks like the old XML settlement report. Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };

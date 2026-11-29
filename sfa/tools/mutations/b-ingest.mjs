@@ -26,4 +26,5 @@ export default [
   { id: 216, m: ['B declared: row cap off', 'src/ingest/declared.js', 'if (t.records.length - 1 > lim.maxRows) return', 'if (false) return'] },
   { id: 217, m: ['B detect: removed XML not recognised', 'src/ingest/detect.js', "trimmed.startsWith('<?xml')", 'false'] },
   { id: 218, m: ['B summary: shifted lines no longer reported', 'src/ingest/summary.js', "add('LINES_NOT_READ_SHIFTED', t.longLine,", "add('LINES_NOT_READ_SHIFTED', 0,"] },
+  { id: 219, m: ['B Shift_JIS refusal off', 'src/ingest/settlement.js', "i.code === 'ENCODING_MAYBE_SHIFT_JIS') && opts.decode.guessed", "i.code === 'ENCODING_MAYBE_SHIFT_JIS') && false"] },
 ];

@@ -14,10 +14,11 @@ function utf16Guess(u) {
   return null;
 }
 
-/** Counts bytes that look like Shift_JIS lead+trail pairs. Used only to warn that Windows-1252 may be the wrong guess. */
+/** Counts STRONG Shift_JIS lead+trail pairs: hiragana (82), katakana (83) and kanji (88-9F) leads. E0-EA leads are left out on purpose, because
+ * they are also a-umlaut/e-grave style letters in Windows-1252, so Western European files would be misread as Japanese. */
 function sjisPairs(u) {
   let p = 0; const n = Math.min(u.length, 20000);
-  for (let i = 0; i < n - 1; i++) { const a = u[i]; if ((a >= 0x81 && a <= 0x9f) || (a >= 0xe0 && a <= 0xfc)) { const b = u[i + 1]; if ((b >= 0x40 && b <= 0x7e) || (b >= 0x80 && b <= 0xfc)) { p++; i++; } } }
+  for (let i = 0; i < n - 1; i++) { const a = u[i]; if (a === 0x82 || a === 0x83 || (a >= 0x88 && a <= 0x9f)) { const b = u[i + 1]; if ((b >= 0x40 && b <= 0x7e) || (b >= 0x80 && b <= 0xfc)) { p++; i++; } } }
   return p;
 }
 
@@ -46,7 +47,7 @@ export function decodeBytes(buf, opts = {}) {
       catch {
         const d = td('windows-1252', false); text = d.decode(body); encoding = 'windows-1252'; guessed = true;
         issues.push({ code: 'ENCODING_FALLBACK_1252', message: 'The file is not valid UTF-8. It was decoded as Windows-1252, which is a guess. Accented letters in SKUs and names may be wrong. Matching on SKUs with non-ASCII characters is not trusted unless the encoding is confirmed.' });
-        if (sjisPairs(body) >= 20) issues.push({ code: 'ENCODING_MAYBE_SHIFT_JIS', message: 'The bytes also look like Shift_JIS (Japanese marketplaces). Windows-1252 may be the wrong guess. Choose the encoding explicitly.' });
+        if (sjisPairs(body) >= 10) issues.push({ code: 'ENCODING_MAYBE_SHIFT_JIS', message: 'The bytes also look like Shift_JIS (Japanese marketplaces). Windows-1252 may be the wrong guess. Choose the encoding explicitly.' });
       }
     }
     if (bom) issues.push({ code: 'BOM_STRIPPED', message: 'A ' + bom + ' byte order mark was removed.' });
