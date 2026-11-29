@@ -407,36 +407,12 @@
      "refsTotal": 26
     },
     {
-     "id": "D7:Miscellaneous adjustment:2026-09-29",
-     "rule": "D7",
-     "money": 15,
-     "units": null,
-     "firstDay": "2026-09-29",
-     "refsTotal": 1
-    },
-    {
-     "id": "D6:SYN-SKU-004:2026-09-17",
+     "id": "D6:SYN-SKU-001:2026-09-17",
      "rule": "D6",
-     "money": 7.51,
-     "units": 77,
+     "money": 2.15,
+     "units": 46,
      "firstDay": "2026-09-17",
-     "refsTotal": 39
-    },
-    {
-     "id": "D6:SYN-SKU-003:2026-09-18",
-     "rule": "D6",
-     "money": 4.95,
-     "units": 78,
-     "firstDay": "2026-09-18",
-     "refsTotal": 38
-    },
-    {
-     "id": "D8:SYN-000-0000105:FBAPerUnitFulfillmentFee:17",
-     "rule": "D8",
-     "money": 3.95,
-     "units": null,
-     "firstDay": "2026-09-23",
-     "refsTotal": 2
+     "refsTotal": 24
     },
     {
      "id": "D6:SYN-SKU-002:2026-09-18",
@@ -447,12 +423,44 @@
      "refsTotal": 30
     },
     {
-     "id": "D6:SYN-SKU-001:2026-09-17",
+     "id": "D6:SYN-SKU-003:2026-09-18",
      "rule": "D6",
-     "money": 2.15,
-     "units": 46,
+     "money": 4.95,
+     "units": 78,
+     "firstDay": "2026-09-18",
+     "refsTotal": 38
+    },
+    {
+     "id": "D6:SYN-SKU-004:2026-09-17",
+     "rule": "D6",
+     "money": 7.51,
+     "units": 77,
      "firstDay": "2026-09-17",
-     "refsTotal": 24
+     "refsTotal": 39
+    },
+    {
+     "id": "D7:FuelAndLogisticsSurcharge:2026-09-17",
+     "rule": "D7",
+     "money": 60.54,
+     "units": null,
+     "firstDay": "2026-09-17",
+     "refsTotal": 131
+    },
+    {
+     "id": "D7:Miscellaneous adjustment:2026-09-29",
+     "rule": "D7",
+     "money": 15,
+     "units": null,
+     "firstDay": "2026-09-29",
+     "refsTotal": 1
+    },
+    {
+     "id": "D8:SYN-000-0000105:FBAPerUnitFulfillmentFee:17",
+     "rule": "D8",
+     "money": 3.95,
+     "units": null,
+     "firstDay": "2026-09-23",
+     "refsTotal": 2
     }
    ]
   },
@@ -582,20 +590,12 @@
      "refsTotal": 36
     },
     {
-     "id": "D7:Miscellaneous adjustment:2026-09-22",
-     "rule": "D7",
-     "money": 15,
-     "units": null,
-     "firstDay": "2026-09-22",
-     "refsTotal": 1
-    },
-    {
-     "id": "D6:SYN-SKU-004:2026-09-14",
+     "id": "D6:SYN-SKU-001:2026-09-13",
      "rule": "D6",
-     "money": 6.62,
+     "money": 3.32,
      "units": null,
-     "firstDay": "2026-09-14",
-     "refsTotal": 40
+     "firstDay": "2026-09-13",
+     "refsTotal": 38
     },
     {
      "id": "D6:SYN-SKU-002:2026-09-13",
@@ -614,12 +614,28 @@
      "refsTotal": 31
     },
     {
-     "id": "D6:SYN-SKU-001:2026-09-13",
+     "id": "D6:SYN-SKU-004:2026-09-14",
      "rule": "D6",
-     "money": 3.32,
+     "money": 6.62,
+     "units": null,
+     "firstDay": "2026-09-14",
+     "refsTotal": 40
+    },
+    {
+     "id": "D7:FuelAndLogisticsSurcharge:2026-09-13",
+     "rule": "D7",
+     "money": 68.76,
      "units": null,
      "firstDay": "2026-09-13",
-     "refsTotal": 38
+     "refsTotal": 164
+    },
+    {
+     "id": "D7:Miscellaneous adjustment:2026-09-22",
+     "rule": "D7",
+     "money": 15,
+     "units": null,
+     "firstDay": "2026-09-22",
+     "refsTotal": 1
     }
    ]
   },
@@ -726,6 +742,14 @@
      "units": 58,
      "firstDay": "2026-09-17",
      "refsTotal": 28
+    },
+    {
+     "id": "D7:FuelAndLogisticsSurcharge:2026-09-17",
+     "rule": "D7",
+     "money": 30.7,
+     "units": null,
+     "firstDay": "2026-09-17",
+     "refsTotal": 95
     },
     {
      "id": "D7:Miscellaneous adjustment:2026-09-29",
@@ -894,12 +918,12 @@
    ],
    "expected": [
     {
-     "id": "D6:SYN-SKU-003:2026-09-25",
+     "id": "D6:SYN-SKU-001:2026-09-17",
      "rule": "D6",
-     "money": 1.62,
+     "money": 0.79,
      "units": null,
-     "firstDay": "2026-09-25",
-     "refsTotal": 27
+     "firstDay": "2026-09-17",
+     "refsTotal": 25
     },
     {
      "id": "D6:SYN-SKU-002:2026-09-20",
@@ -910,12 +934,12 @@
      "refsTotal": 21
     },
     {
-     "id": "D6:SYN-SKU-001:2026-09-17",
+     "id": "D6:SYN-SKU-003:2026-09-25",
      "rule": "D6",
-     "money": 0.79,
+     "money": 1.62,
      "units": null,
-     "firstDay": "2026-09-17",
-     "refsTotal": 25
+     "firstDay": "2026-09-25",
+     "refsTotal": 27
     },
     {
      "id": "D6:SYN-SKU-004:2026-09-17",
@@ -924,6 +948,14 @@
      "units": null,
      "firstDay": "2026-09-17",
      "refsTotal": 16
+    },
+    {
+     "id": "D7:FuelAndLogisticsSurcharge:2026-09-17",
+     "rule": "D7",
+     "money": 28.73,
+     "units": null,
+     "firstDay": "2026-09-17",
+     "refsTotal": 89
     }
    ]
   },

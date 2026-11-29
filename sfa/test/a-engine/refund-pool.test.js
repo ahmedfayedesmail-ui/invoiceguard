@@ -49,3 +49,12 @@ test('pair: a charge and its full reversal present together is netted once: the 
   const f = d1(runAudit({ settlements: [tsv([...L, ...cr])] }))[0];
   assert.equal(f.money, 3.5, 'the reversed 0.50 is not claimed twice'); assert.equal(f.reversalNetted, 0.5);
 });
+
+test('an unrecognised fee description never vanishes: D7 lists its lines with count and signed amount, as a listing, in no claimable total, with no blame wording', () => {
+  const r = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'HOS', 0, 1, 1, { desc: 'Totally Unknown Fee Name' }))] });
+  assert.equal(d1(r).length, 0);
+  const f = r.findings.find((x) => x.rule === 'D7'); assert.ok(f, 'D7 lists the lines');
+  assert.match(f.title, /^14 line\(s\)/); assert.equal(f.netAmount, -46); assert.equal(f.claimState, 'listing_only'); assert.equal(f.money, null);
+  assert.equal(r.totals.byCurrency.EUR?.claimable, undefined);
+  assert.ok(!/you (did|made|should)|your fault|wrong|mistake/i.test(JSON.stringify([f.title, f.formula, f.reasons])));
+});

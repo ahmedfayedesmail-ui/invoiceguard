@@ -55,6 +55,9 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
   emit({ stage: 'gate', rulesDone });
 
+  { // Finding ids must be unique. Two series of one SKU in different marketplaces or currencies can otherwise produce the same id; the id then names the currency and marketplace.
+    const seen = new Map(); for (const f of findings) seen.set(f.id, (seen.get(f.id) ?? 0) + 1);
+    const used = new Set(); for (const f of findings) { if (seen.get(f.id) > 1) { const base = `${f.id}:${f.currency ?? ''}:${f.marketplace ?? ''}`; let id = base, n = 2; while (used.has(id)) id = `${base}:${n++}`; f.id = id; } used.add(f.id); } }
   const { totalsByCurrency, totals } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
   const coverage = buildCoverage(c, findings, (f) => f.claimState); health.coverage = { ...health.coverage, ...coverage };
