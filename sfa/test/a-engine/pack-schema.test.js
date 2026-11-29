@@ -96,3 +96,13 @@ test('file-controlled values in seller-read text are plain tokens or a positiona
   for (const m of hostile.health.coverage.marketplaces) assert.match(m, /^[A-Za-z0-9._:-]{1,64}$|^marketplace \d+$/); assert.ok(!hostile.health.coverage.marketplaces.some((m) => /[<>]/.test(m)));
   for (const c of r.health.coverage.currencies) assert.match(c, /^[A-Za-z0-9._:-]{1,64}$|^currency \d+$/);
 });
+
+test('D7 title prints a plain description as-is and a non-token one as a positional reference, whatever the file order', () => {
+  const s = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
+  const hostile = s.replace(/FBAPerUnitFulfillmentFee/g, 'Fee <script>x</script> ; rm').replace(/ItemFees/g, 'ItemFees');
+  const r = runAudit({ settlements: [hostile] });
+  const t = r.findings.filter((f) => f.rule === 'D7').map((f) => f.title);
+  assert.ok(t.length, 'a D7 listing exists');
+  for (const x of t) assert.ok(!/[<>;]/.test(x), x);
+  assert.ok(t.some((x) => /"description 1"/.test(x)), t.join(' | '));
+});
