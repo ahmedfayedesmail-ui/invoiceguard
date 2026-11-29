@@ -12,7 +12,7 @@ Honesty rules that the layout enforces, not just the wording:
 
 1. Two axes, never mixed. The claim state of a finding (Arithmetic on your rows, needs review, estimate, held and so on, from `claimState`) and the filing axis, which is what you can do about it: **Has a stated claim route**, **Held**, **No claim route stated**, **Past your window**. The In short card shows the four filing groups per currency from `summaryOf`. They are the same money grouped, nothing is counted twice, and none of it means Amazon owes money. Suspicions carry no figure. Totals come from the report (`totals.byCurrency`), per currency, and are never added across currencies. Money with no currency is printed from `totals.heldNoCurrency.text`. The words "ready" and "claimable" are not used in seller text. An empty group says only "No findings in this group.".
 2. Estimates look different at a glance: dashed border, "≈" in the badge, "about" before the amount, never in the same tile as confirmed money.
-3. Held findings are hatched, the amount is struck through and labelled "not counted", and a red "Read this first" block comes before everything else. Held is the seller's state: nothing says Amazon blocked anything.
+3. Held findings are hatched, the amount is struck through and labelled "not counted", and a red "Read this first" block comes before everything else. A held finding is the seller's state: nothing says Amazon blocked anything.
 4. Every finding card shows "What this does not prove" and "Formula" on its face, not behind a click.
 5. Nothing is rounded for effect. Amounts are the engine's two-decimal figures. No headline mixes groups or currencies.
 6. The page says it does not prove that Amazon owes money, in the results summary and in the footer.
@@ -48,7 +48,7 @@ Real stages from the runtime (`read, decode, parse, rules, gate`), a native `<pr
 Order, top to bottom, focus lands on the results heading:
 1. Heading with the finding count.
 2. **Read this first** (red, only if data-quality problems exist).
-3. **In short:** four filing tiles (Has a stated claim route, Held, No claim route stated, Past your window), each with a count, the per-currency figure from the report where one exists ("None" when empty, "not stated" when missing, never 0 for missing), and a one-sentence meaning. Under them: the report's headline line per currency, its deadline line, the held-no-currency text and the footer sentence, all verbatim.
+3. **In short. What this file shows:** one card (`#readout`). Its group tiles (`#group-tiles`, each with `data-group` and `data-count`) count findings by what the file supports; the counts add up to the heading. Groups with no findings collapse into one line (`#group-empty`, "No findings in: ..."), never empty tiles. Findings held for a bad file get their own tile, "File problem: do not use yet". Below it, "By claim route" (`#summary`) regroups the same money by filing route; the filing tile is "Route held". With zero findings the card opens with one sentence (`#no-findings`), no alarm colour. Figures are read from the report per currency ("None" when empty, "not stated" when missing, never added across currencies).
 4. **Biggest problems first:** up to three findings (confirmed, then decisions, then estimates), each with an Open button.
 5. **All findings:** sort (Amount, Importance, Confidence, First posted), filter by group, SKU search, live count.
 6. **Download your evidence.**
