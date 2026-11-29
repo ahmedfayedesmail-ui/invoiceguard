@@ -1,5 +1,6 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
 import { parseSettlement, describeSettlement } from '../../ingest/index.js';
+import { plainToken } from '../shared.js';
 
 export const AGGREGATE_MAX_BYTES = 60e6;
 /** UTF-8 size of a string in bytes (the unit the page counts), without allocating a copy. Lone surrogates count 3 like TextEncoder's replacement. */
@@ -51,7 +52,7 @@ export function loadFiles(c) {
   const all = []; // rows with file index
   const seenBefore = new Map(), usedFromBefore = new Map(), dropped = {};
   // One limit for a seller, counted in UTF-8 bytes like the page: the summed size of all files is capped like a single file (60 MB is about 330k rows and about 440 MB of heap), with the same refusal.
-  if (files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
+  if (files.reduce((n, t) => n + utf8Bytes(t), 0) > AGGREGATE_MAX_BYTES || files.some((t) => utf8Bytes(t) > AGGREGATE_MAX_BYTES)) { health.rejected.push({ file: null, error: 'TOO_LARGE', message: `${files.length > 1 ? 'Your files add up' : 'This file is'} ${(files.reduce((n, t) => n + utf8Bytes(t), 0) / 1e6).toFixed(1)} MB. The limit is ${AGGREGATE_MAX_BYTES / 1e6} MB. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` }); return { files: [], all, badFiles, unverifiedFiles, overlap: [] }; }
   const parsed = files.map((text, fi) => parseSettlement(text, { maxRows: p.maxRows, ...(decodes[fi] ? { decode: decodes[fi] } : {}) }));
   const { effective, overlap } = crossFile(parsed);
   files.forEach((text, fi) => {
@@ -70,7 +71,7 @@ export function loadFiles(c) {
       if (st.replacementChars) dq.push(`${F}: ${st.replacementChars} character(s) could not be decoded (the file may not be UTF-8 text). Text such as SKUs or descriptions may be wrong, so matches can be missed.`);
       if (st.truncated) dq.push(`${F}: the file looks cut off or too large. Only the part that was read is checked.`);
       const rec = effective[fi] ?? r.reconcile; const bad = rec.filter((x) => x.status === 'mismatch');
-      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x) => `${x.settlementId}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
+      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x, i) => `${plainToken(x.settlementId, 'settlement ' + (i + 1))}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
       const col = rec.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${st.collapsedDuplicates} exact duplicate line(s) were removed because the settlement only adds up to its stated total without them.`);
       const ns = rec.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${ns.length} settlement(s) have no readable summary total, so completeness could not be checked.`);
       const covered = rec.length > 0 && rec.every((x) => x.splitAcrossFiles && x.status === 'ok'); // summary row lives in another file of the same settlement
@@ -88,7 +89,7 @@ export function loadFiles(c) {
     }
     for (const [k, n] of mine) seenBefore.set(k, (seenBefore.get(k) ?? 0) + n);
     usedFromBefore.clear();
-    if (dropped[fi]) health.dataQuality.push(`file ${fi + 1}: ${dropped[fi]} order line(s) also appear in an earlier file (same order, item, description, date and amount) and were counted once.`);
   });
+  { const nDup = Object.values(dropped).reduce((s, n) => s + (n || 0), 0); if (nDup) health.dataQuality.push(`${nDup} order line(s) also appear in another file you uploaded (same order, item, description, date and amount) and were counted once.`); }
   return { files, all, badFiles, unverifiedFiles, overlap };
 }

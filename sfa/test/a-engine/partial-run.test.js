@@ -21,7 +21,7 @@ test('all files good: partial is false and no file is listed as not read', () =>
   assert.equal(r.partial, false); assert.deepEqual(r.filesNotRead, []);
 });
 test('validateReport accepts all seven claim states end to end, advisory included', () => {
-  const mk = (id, proposal, money) => ({ id, rule: proposal === 'advisory' ? 'FR001' : 'D1', proposal, money, currency: 'EUR', refs: [], refsFiles: [], formula: 'x + y', doesNotProve: 'z', title: id });
+  const mk = (id, proposal, money) => ({ id, rule: proposal === 'advisory' ? 'FR001' : 'D1', proposal, money, currency: 'EUR', refs: [], refsFiles: [], formula: 'x + y', doesNotProve: 'z', title: id, confidence: 'depends on your numbers' });
   const findings = [mk('a', 'claim', 3), mk('b', 'review', 2), mk('c', 'estimate', 1), mk('d', 'listing', 1), mk('e', 'advisory', 4)];
   const out = applyGate({ input: {}, health: { dataQuality: [] }, findings, unchecked: [], badFiles: [], unverifiedFiles: [] });
   const bad = new Set(); // unreliable_file / unverified_file come from the file checks

@@ -29,7 +29,7 @@ export function parseSettlement(text, opts = {}) {
   const notes = [];
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0; const fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'EMPTY', message: 'The file is empty.' };
-  if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: 'The file is larger than the supported size.' };
+  if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: `This file is ${(text.length / 1e6).toFixed(1)} MB. The limit is ${lim.maxBytes / 1e6} MB. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` };
   text = stripBom(text);
   if (text.slice(0, 4000).includes('\u0000')) return { ok: false, error: 'ENCODING', message: 'The file looks like it was saved in a different text encoding (it contains null characters). Open the file you downloaded from Amazon without re-saving it, or save it as UTF-8 text.' };
   if (opts.decode && Array.isArray(opts.decode.issues) && opts.decode.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS') && opts.decode.guessed) return { ok: false, error: 'ENCODING_JAPANESE', message: 'This file looks like a Japanese settlement report saved as Shift_JIS (Windows-31J). Japanese files are not read automatically, because guessing the encoding would turn SKUs and descriptions into wrong characters. Open the report as downloaded, save it as UTF-8 text without changing anything else, and add it again.' };
@@ -65,7 +65,7 @@ export function parseSettlement(text, opts = {}) {
   const dataLines = end - 1;
   let truncated = false;
   if (dataLines > lim.maxRows && opts.overCap === 'truncate') { truncated = true; end = 1 + lim.maxRows; notes.push(`Only the first ${lim.maxRows} data rows were read.`); } // legacy engine behaviour, only via the parse.js facade
-  else if (dataLines > lim.maxRows) return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has ${dataLines} data lines. The supported maximum is ${lim.maxRows} per file. It was not read, so nothing is half-checked. Split it by settlement period or remove the extra lines.`, dataLines, maxRows: lim.maxRows };
+  else if (dataLines > lim.maxRows) return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has ${dataLines} data lines. The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.`, dataLines, maxRows: lim.maxRows };
   // a final record that is shorter than the header is a cut-off download
   const lastCells = end > 1 ? recs[end - 1].cells : [];
   let cutLast = false;

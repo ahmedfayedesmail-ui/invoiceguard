@@ -1,6 +1,6 @@
 // Engine orchestration. Rules run in one fixed order; each rule returns its own findings, explained, unchecked and health lines,
 // merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
-import { DEFAULTS, NOT_PROVE, RunMedian } from './shared.js';
+import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList } from './shared.js';
 import { DICTIONARY_SOURCE } from '../dictionary.js';
 import { loadFiles } from './derive/load.js';
 import { deriveFeeLines } from './derive/fee-lines.js';
@@ -58,12 +58,19 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   emit({ stage: 'gate', rulesDone });
 
   applyClaimWindows(c);
+  { // Finding ids must be unique. Two series of one SKU in different marketplaces or currencies can otherwise produce the same id; the id then names the currency and marketplace.
+    const seen = new Map(); for (const f of findings) seen.set(f.id, (seen.get(f.id) ?? 0) + 1);
+    const used = new Set(); for (const f of findings) { if (seen.get(f.id) > 1) { const base = `${f.id}:${f.currency ?? ''}:${f.marketplace ?? ''}`; let id = base, n = 2; while (used.has(id)) id = `${base}:${n++}`; f.id = id; } used.add(f.id); } }
+  for (const f of findings) { // see unlinkedReversals in derive/fee-lines.js: a positive fee line we could not link might reduce this figure
+    if (f.rule !== 'D1' && f.rule !== 'D4') continue;
+    const u = (c.unlinkedReversals ?? []).filter((x) => x.cur === (f.currency ?? '') && (!x.mkt || !f.marketplace || sameStore(x.mkt, f.marketplace)) && (!x.sku || x.sku === f.sku));
+    if (u.length) f.unlinkedReversals = { count: u.length, amount: r2(u.reduce((s, x) => s + x.amount, 0)), refs: u.slice(0, 10).map((x) => ({ file: x.file, line: x.line, amount: x.amount })) };
+  }
   const { totalsByCurrency, totals } = applyGate(c);
-  health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
+  health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: plainList(c.mkts, 'marketplace'), currencies: plainList(c.curs, 'currency') };
   const coverage = buildCoverage(c, findings, (f) => f.claimState); health.coverage = { ...health.coverage, ...coverage };
   const filesNotRead = health.rejected.filter((x) => x.file != null).map((x) => ({ file: x.file, error: x.error })); const filesAudited = health.files.map((x) => x.file);
   // Rows a parsed file could not read are lost data too: counted per file with reasons, and they make the run partial.
-  const rowsSkippedByFile = health.files.map((f) => { const s = f.skipped ?? {}; const total = (s.badAmount || 0) + (s.badDate || 0) + (s.ambiguousDate || 0) + (s.shortLine || 0) + (s.longLine || 0); return total ? { file: f.file, ...s, total } : null; }).filter(Boolean);
-  const rowsSkipped = rowsSkippedByFile.reduce((a, x) => a + x.total, 0);
+  const { rowsSkipped, rowsSkippedByFile } = coverage; // computed once, in buildCoverage
   return { ok: true, partial: filesNotRead.length > 0 || rowsSkipped > 0, rowsSkipped, rowsSkippedByFile, blindSpots: health.blindSpots, encodings: health.encodings ?? [], ingestSummary: health.ingest ?? [], filesAudited, filesNotRead, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, coverage, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totals, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
 }

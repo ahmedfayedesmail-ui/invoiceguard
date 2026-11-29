@@ -1,4 +1,4 @@
-// Red team acceptance scenarios: the controls and every scenario already fixed must pass. Grow FIXED as scenarios are closed; never edit the checks.
+// Red team acceptance scenarios. The controls and every scenario in FIXED must pass; a scenario id joins FIXED when its fix lands. scenarios.mjs is the red team's file and its content is pinned by redteam-pin.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS } from './redteam/scenarios.mjs';

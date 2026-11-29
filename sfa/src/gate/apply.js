@@ -19,14 +19,29 @@ const BASE_REASON = {
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
 };
 
+/** Stable codes for the confidence label. The report branches on the code; the label is presentation. */
+export const CONFIDENCE_CODES = { 'listing only': 'listing_only', 'estimate-based': 'estimate_based', 'pattern': 'pattern', 'verify baseline first': 'verify_baseline', 'consistent': 'consistent', 'limited': 'limited', 'depends on your numbers': 'own_numbers', 'depends on your inputs': 'own_inputs', 'depends on your numbers and the rule pack': 'own_numbers_and_pack' };
 /** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
 function decide(f) {
   const reasons = [];
   let state = STATE[f.proposal] ?? 'needs_review';
-  const base = BASE_REASON[f.rule]?.[f.proposal]; if (base) reasons.push({ code: base[0], text: base[1] });
+  let base = BASE_REASON[f.rule]?.[f.proposal];
+  // Two different facts, two messages, never blame wording: the description is outside our list (our gap), or the line type is known and no check covers it yet (a coverage gap).
+  if (f.rule === 'D7' && f.listingKind === 'known_line_not_checkable') base = ['LISTING_ONLY', 'This is a fee line type we know, but the line does not carry what the fee checks need (a SKU, a quantity or a date). It is listed with its amount and was not checked.'];
+  else if (f.rule === 'D7' && f.listingKind === 'known_not_audited') base = ['LISTING_ONLY', 'This is a line type we know. No check in this version covers it, so it was listed with its amount and not audited.'];
+  else if (f.rule === 'D7') base = ['LISTING_ONLY', 'This description is not one of the line types we know. That is a gap in our list. It is listed with its amount so you can look at it.'];
+  if (base) reasons.push({ code: base[0], text: base[1] });
   // Holds proposed by derive stages (e.g. a scheduled fee change whose scope the file cannot show): never claimable, and the stage's own reason replaces the rule's generic one.
   if (f.holds?.length) { if (state === 'claimable' || state === 'needs_review') state = 'needs_review'; reasons.length = 0; for (const h of f.holds) reasons.push({ code: 'NEEDS_REVIEW', text: String(h.text) }); }
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
+  // A figure with no currency is not money anyone can claim. The file had no currency column or a blank one: hold it, keep the figure visible, never print it as "null", never add it to a total.
+  if (!/^[A-Z]{3}$/.test(String(f.currency ?? ''))) { f.currency = null; if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null) reasons.push({ code: 'HELD_CURRENCY_UNKNOWN', text: 'The file has no currency for these lines, so the figure cannot be stated as money in any currency. It is listed for review and is in no total.' }); }
+  // 'unspecified' means a rule proposed a finding with a confidence label the gate has no code for. The gate does not guess: it is the least confident code, and a claimable finding that carries it is held for review.
+  f.confidenceCode = CONFIDENCE_CODES[f.confidence] ?? 'unspecified';
+  if (f.confidenceCode === 'unspecified' && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_CONFIDENCE_UNSPECIFIED', text: 'This finding carries no recognised confidence label, so it is held for review and not counted as claimable.' }); }
+  // Money derived from a rate pack of ours is never claimable: the packs are not proven complete against Amazon's own schedule. Whatever a rule proposes, the gate holds it.
+  if (f.packId && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_PACK_DERIVED', text: 'This figure comes from a rate table of ours, not from your own files, so it is shown for review and is not counted as claimable.' }); }
+  if (f.unlinkedReversals && state === 'claimable') { state = 'needs_review'; reasons.push({ code: 'HELD_UNLINKED_REVERSAL', text: `${f.unlinkedReversals.count} positive fulfilment fee line(s) (${f.unlinkedReversals.amount.toFixed(2)} in total) have no order-id, so they cannot be linked to the charge they reverse. If they reverse part of this amount, the figure is too high. They were not netted. Check them before claiming.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
   // Signed direction on every finding. netAmount: negative = an amount charged to the seller, positive = a credit to the seller. D7 and D8 send their own (signed sum of the lines).
@@ -51,6 +66,7 @@ export function applyGate(c) {
   const minor = {};
   const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { claim: 0, claimN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
   for (const f of findings) {
+    if (f.currency == null) continue;
     if (f.claimState === 'claimable' && f.money) bump(f.currency, 'claim', toMinor(f.money, f.currency));
     else if (f.claimState === 'needs_review' && (f.money ?? f.extraMoney)) bump(f.currency, 'review', toMinor(f.money ?? f.extraMoney, f.currency));
     else if (f.claimState === 'estimate_only' && f.extraMoney) bump(f.currency, 'est', toMinor(f.extraMoney, f.currency));
@@ -60,5 +76,5 @@ export function applyGate(c) {
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
     put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, note: 'claimable is the money of findings the gate set claimable. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. What a seller must still gather before filing is report-side knowledge, not stated here.' } };
+  return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
 }

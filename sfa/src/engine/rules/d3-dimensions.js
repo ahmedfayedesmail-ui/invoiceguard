@@ -1,6 +1,6 @@
 // D3: dimensions or weight in the Fee Preview versus the seller's declared values. Also queues tier crossings for D9.
 import { r2, r4, median, NOT_PROVE } from '../shared.js';
-import { tierOf } from '../../rulepack.js';
+import { tierOf, feeOf } from '../../rulepack.js';
 
 export function runD3(c) {
   const { p, input, fee, preview, prevBy, ambigPrev, packV, tierCross } = c;
@@ -22,11 +22,11 @@ export function runD3(c) {
       const rel = (a, b) => Math.abs(a - b) / b * 100; const diffs = [];
       const names = ['longest', 'median', 'shortest'];
       dsort.forEach((v, i) => { const e = rel(fsort[i], v); if (e > p.dimTolPct) diffs.push(`${names[i]} side: Fee Preview ${r2(fsort[i])} cm, yours ${r2(v)} cm`); });
-      if (packV?.ok) { const tf = tierOf(packV.pack, fl, fw), td = tierOf(packV.pack, dl, dw); if (!tf || !td) unchecked.push({ rule: 'D9', sku, reason: 'The dimensions are outside every tier in the loaded rule pack, so no tier could be named.' }); else if (tf.name !== td.name) tierCross.push({ sku, tf, td }); }
+      if (packV?.ok) { const tf = tierOf(packV.pack, fl, fw), td = tierOf(packV.pack, dl, dw); if (!tf || !td) unchecked.push({ rule: 'D9', sku, reason: 'The dimensions are outside every tier in the loaded rule pack, so no tier could be named.' }); else { const ff = feeOf(tf, fw), df = feeOf(td, dw); if (ff == null || df == null) unchecked.push({ rule: 'D9', sku, reason: 'A weight band that holds this item inside its tier is missing from the loaded rule pack, so its fee was not named and nothing was estimated.' }); else if (tf.name !== td.name) tierCross.push({ sku, tf, td, ff, df, store: pr.store ?? '' }); } }
       const we = rel(fw, dw); if (we > p.dimTolPct) diffs.push(`weight: Fee Preview ${r4(fw)} kg, yours ${r4(dw)} kg`);
       if (diffs.length) {
         const bigger = fw > dw || fsort[0] > dsort[0];
-        findings.push({ id: `D3:${sku}`, rule: 'D3', kind: 'dimension_mismatch', sku, firstDay: null, currency: null, money: null, units: null, title: `${sku}: Amazon's dimensions or weight differ from yours`, formula: diffs.join('; ') + `. Tolerance ${p.dimTolPct}%.`, confidence: 'depends on your numbers', direction: bigger ? 'Amazon larger than yours (can raise the fee tier)' : 'Amazon smaller than yours', refs: [], refsTotal: 0, refsTruncated: false, doesNotProve: NOT_PROVE.D3, assumptions: ['Your declared values are taken as true.', 'A size tier or weight band can only be named if a dated tier table is loaded. None is loaded, so no money figure is given.'], proposal: 'review', linkedFees: c.findings.filter((f) => f.sku === sku && (f.rule === 'D1' || f.rule === 'D4')).map((f) => f.id) });
+        findings.push({ id: `D3:${sku}`, marketplace: pr.store || null, rule: 'D3', kind: 'dimension_mismatch', sku, firstDay: null, currency: null, money: null, units: null, title: `${sku}: Amazon's dimensions or weight differ from yours`, formula: diffs.join('; ') + `. Tolerance ${p.dimTolPct}%.` + (pr.store ? ` Amazon's figures are from the Fee Preview row for ${pr.store}.` : ''), confidence: 'depends on your numbers', direction: bigger ? 'Amazon larger than yours (can raise the fee tier)' : 'Amazon smaller than yours', refs: [], refsTotal: 0, refsTruncated: false, doesNotProve: NOT_PROVE.D3, assumptions: ['Your declared values are taken as true.', 'A size tier or weight band can only be named if a dated tier table is loaded. None is loaded, so no money figure is given.'], proposal: 'review', linkedFees: c.findings.filter((f) => f.sku === sku && (f.rule === 'D1' || f.rule === 'D4')).map((f) => f.id) });
       }
     }
   } else if (preview) health.rulesNotRun.push({ rules: ['D3'], reason: 'No declared dimensions were provided.' });

@@ -39,4 +39,15 @@ export const netExcess = (x, base) => Math.max(0, x.q * (x.unit - base) - x.refA
 export function refList(rows, file, max) { const all = rows.map((r) => ({ file: r.file ?? file, line: r.line })); return all.length > max ? { refs: all.slice(0, max), refsTotal: all.length, refsTruncated: true } : { refs: all, refsTotal: all.length, refsTruncated: false }; }
 
 /** The reversal lines a finding netted off: unique file+line, amount as written in the file. Single source for D (report/reproduce) to read, so there is one matcher. */
-export function reversalRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refRows ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push({ file: r.file, line: r.line, amount: r.amount }); } } return { reversalRows: all.slice(0, max), reversalRowsTotal: all.length, reversalRowsTruncated: all.length > max }; }
+/** The refund lines (kind 'refund') of the order items behind a finding's rows, as data: { file, line, amount, kind, transactionType }. */
+export function refundRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refundRowsAll ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push(r); } } return { refundRows: all.slice(0, max), refundRowsTotal: all.length, refundRowsTruncated: all.length > max }; }
+export function reversalRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refRows ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push({ file: r.file, line: r.line, amount: r.amount, kind: r.kind, amountType: r.amountType }); } } return { reversalRows: all.slice(0, max), reversalRowsTotal: all.length, reversalRowsTruncated: all.length > max }; }
+
+/** Marketplace identity from a name: the Amazon domain inside it (for example amazon.de), or '' when none can be read. */
+export const storeDomain = (s) => (String(s ?? '').toLowerCase().match(/amazon\.[a-z]{2,3}(?:\.[a-z]{2})?/) ?? [''])[0];
+/** True unless both names read as an Amazon domain and the domains differ. A name we cannot read is never treated as a different marketplace. */
+export const sameStore = (a, b) => { const x = storeDomain(a), y = storeDomain(b); return !x || !y || x === y; };
+
+/** A file-controlled value printed in prose is a plain token ([A-Za-z0-9._:-], at most 64) printed as-is, or it is not printed and a positional reference stands in. No sanitise-and-truncate. */
+export const plainToken = (v, ref) => (typeof v === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(v) ? v : ref);
+export const plainList = (arr, noun) => arr.map((v, i) => plainToken(v, `${noun} ${i + 1}`));

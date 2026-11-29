@@ -13,8 +13,8 @@ test('S-5 a declared input that is not a list is ignored with a data quality lin
   const r = runAudit({ settlements: g.files, declared: { a: 1 } });
   assert.equal(r.ok, true); assert.ok(r.dataQuality.some((x) => /declared dimensions were not a list/.test(x)));
 });
-test('aggregate cap: several files each under the limit but summing over it are refused with the single-file wording', () => {
+test('aggregate cap: several files each under the limit but summing over it are refused with the the size, the limit and what to do', () => {
   assert.equal(AGGREGATE_MAX_BYTES, 60e6);
   const big = 'a'.repeat(25e6); const r = runAudit({ settlements: [big, big, big] });
-  assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE'); assert.equal(r.message, 'The file is larger than the supported size.');
+  assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE'); assert.match(r.message, /^Your files add up \d+\.\d MB\. The limit is 60 MB\. Nothing was checked, and nothing was cut off silently\. Split the report into smaller date ranges/);
 });

@@ -19,6 +19,8 @@ export function score(report, g, tolPct = 1, tolAbs = 0.02, dateTol = 0, atLeast
   report.findings.forEach((f, i) => {
     const isConf = f.confidence === 'consistent'; if (isConf) res.confident++;
     if (used.has('f' + i)) return;
+    // A D7 listing of lines the dictionary does not recognise is not a claim and not a fault verdict: it keeps money visible when no fee rule can run on it (changed 2026-11-29 with the D7 fee-line rule; disclosed).
+    if (f.rule === 'D7' && (f.claimState === 'listing_only' || f.claimable === false)) return;
     // a finding is only a false positive if no ledger entry of that rule matches it
     const ok = g.ledger.some((l) => l.detectableBy.includes(f.rule) && matches(f, l, f.rule));
     if (!ok) { inc(res.fp, f.rule); res.fpList.push(f.id); if (isConf) res.confidentFp++; }
