@@ -38,9 +38,13 @@ for (const [name, spec] of Object.entries(SCENARIOS)) {
       assert.equal(Number(em), Number(v), `page and export disagree on claimable money in ${cur}`);
     }
   });
-  // Open until A's gate round lands: the engine still emits the v1 shape (no claimState per finding, no totals.byCurrency), which the page treats as a legacy report.
+  // isLegacyReport has two halves: totals.byCurrency missing, or any finding without a claimState. Which half is live depends on the
+  // scenario: a report with no findings satisfies [].every(...) vacuously, so only the totals half can fail there. The assertion below
+  // makes that explicit - if this scenario ever gains a finding it starts covering both halves, and the assertion fails so the comment
+  // cannot quietly become wrong.
   test(`PIPE-V2 ${name}: the engine emits the v2 shape (claimState on every finding, totals.byCurrency) so the page is not in legacy mode`, () => {
     const report = runAudit({ settlements: generate(spec).files });
     assert.equal(isLegacyReport(report), false, 'the page would treat the engine output as a legacy report');
+    if (name === 'clean') assert.equal(report.findings.length, 0, 'the clean scenario is the no-findings case, so it covers the totals.byCurrency half only; the claimState half is covered by the scenarios that produce findings');
   });
 }

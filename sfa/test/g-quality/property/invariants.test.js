@@ -116,3 +116,7 @@ test('B6 (fixed by D report rewrite, verified on the integrated tree) the case t
     for (const f of r.findings) { if (f.claimable || f.money == null) continue; n++; const t = evidencePack(r, f, input.settlements).text; assert.ok(!/Calculated difference/.test(t), `[seed ${s}] ${f.id} (claimable=${f.claimable}) prints a calculated difference`); } }
   assert.ok(n > 0, 'no non-claimable finding with a money figure was generated');
 });
+
+test('B1 (fixed by A gate round 2, verified on the integrated tree) no estimate enters a claimable total: D4 is labelled "estimate-based" and must not be claimable or summed', () => {
+  each((s) => { const { input } = scenarioFor(s); const r = runAudit(input); const v = invariants(r, input, { open: true }).filter((x) => x.startsWith('I10')); assert.deepEqual(v, [], v.slice(0, 3).join(' | ')); });
+});
