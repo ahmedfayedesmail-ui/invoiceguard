@@ -104,7 +104,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       // 6 a file that does not add up: held state is obvious and nothing is counted
       await fresh(); const lines = g.files[g.files.length - 1].split('\n'); const cut = W('cut.txt', lines.slice(0, Math.floor(lines.length * 0.4)).join('\n') + '\n');
       await up('#settle', ...g.files.slice(0, -1).map((t, i) => W(`ok${i}.txt`, t)), cut); assert.match(await txt('#list-settle'), /Does NOT add up|cut off/i); await shot('11-file-warning', '#slot-settle');
-      await page.click('#run'); await page.waitForSelector('#dq', { timeout: 30000 }); assert.match(await txt('#dq'), /Read this first/); assert.match(await txt('#dq'), /do NOT add up/);
+      await page.click('#run'); await page.waitForSelector('#dq', { timeout: 30000 }); assert.match(await txt('#dq'), /Read this first/); assert.match(await txt('#dq'), /does? NOT add up/);
       const heldCards = await page.$$eval('#findings article.t-held', (a) => a.length); assert.ok(heldCards >= 1, 'held findings are marked'); assert.match(await txt('#readout'), /Held: do not use yet/); await shot('12-held-results', '#out');
       // 7 no summary row
       await fresh(); const nosum = g.files[0].split('\n').filter((l, i) => { if (i === 0) return true; const c = l.split('\t'); return c[12] || c[13] || c[14]; }).join('\n');
