@@ -63,6 +63,7 @@ export function euLayer(finding, market, opts = {}) {
     if (types.length > 1) lines.push(`Window for ${t}:`);
     // The caveat comes first, so no number is read before it. Each candidate then names its source and its weakness in the one line.
     lines.push('We have not confirmed your deadline for this claim. Check Seller Central before you file or drop it.');
+    lines.push(windowBlock(c, null)[0]);
     for (const x of c) {
       const kind = x.sourceKind || 'a source we could not classify';
       lines.push(`${x.otherStore ? `Amazon.${String(x.sourceStore).toLowerCase()}, not your store: ` : ''}${x.text} (${kind}, ${x.sourceDate}). This is not a confirmed Amazon deadline. ${x.source}`.trim());

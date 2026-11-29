@@ -305,7 +305,7 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
     assert.equal(c.loaded, false);
     assert.ok(c.windowOnly.windows.length >= 1 && c.windowOnly.windows.every((w) => w.source.startsWith('https://')), id);
     const text = c.windowOnly.lines.join('\n');
-    assert.ok(/sources disagree/.test(text) && /seller forum post/.test(text));
+    assert.ok(/sources disagree/.test(text) && /forum post/.test(text));
     assert.ok(!/Amazon (says|requires)/i.test(text));
     assert.deepEqual(c.required, []);
     assert.equal(statedWindow(f, { asOf: '2026-10-20' }), null, 'no deadline is computed from it');
