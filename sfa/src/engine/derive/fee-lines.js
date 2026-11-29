@@ -1,0 +1,41 @@
+// derive/fee-lines: currencies, marketplaces, FBA fee charge rows with quantity and reversal pool, per SKU+description series, rename notes.
+import { classify } from '../../dictionary.js';
+
+export function deriveFeeLines(c) {
+  const { p, health, all, files } = c;
+  const curs = [...new Set(all.map((x) => x.currency).filter(Boolean))];
+  if (curs.length > 1) health.notes.push('More than one currency in the files (' + curs.join(', ') + '). Each rule runs per currency; amounts are never added across currencies.');
+  const mkts = [...new Set(all.map((x) => x.marketplace).filter(Boolean))];
+  // sibling quantity for fee rows lacking their own
+  const itemQty = new Map(); for (const x of all) if (x.desc === 'Principal' && x.qty && x.orderId) itemQty.set(x.orderId + '|' + x.orderItemCode + '|' + x.currency, x.qty);
+  let noQty = 0;
+  const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
+  const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
+  const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
+  for (const x of all) if (x.orderId && x.amount > 0 && /refund|reversal/i.test(x.type) && classify(x.amountType, x.desc) === 'fba_fee') refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount);
+  const fee = []; // FBA fee charge rows
+  for (const x of all) {
+    const cls = classify(x.amountType, x.desc); x.cls = cls;
+    if (cls !== 'fba_fee' || !charge(x) || !x.sku) continue;
+    const q = x.qty ?? itemQty.get(x.orderId + '|' + x.orderItemCode + '|' + x.currency) ?? null;
+    if (!q) { noQty++; continue; }
+    if (x.t == null) { continue; }
+    const ch = -x.amount, rf = refundPool.get(rkey(x)) ?? 0, used = Math.min(rf, ch); if (used > 0) refundPool.set(rkey(x), rf - used);
+    fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used });
+  }
+  if (noQty) health.notes.push(`${noQty} FBA fee line(s) had no quantity on the line or on a matching item line and were excluded from per-unit checks.`);
+  const undated = all.filter((x) => x.cls === 'fba_fee' && charge(x) && x.sku && x.t == null).length;
+  if (undated) health.notes.push(`${undated} FBA fee line(s) had no readable posting date and were excluded from time-based checks.`);
+
+  const series = new Map();
+  for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + x.currency; if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
+  for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || a.file - b.file || a.line - b.line);
+
+  // description renames: series are keyed by SKU + description, so a rename splits the history
+  const renameNotes = new Map(); { const bySku = new Map();
+    for (const [k, arr] of series) { const [sku, desc, cur] = k.split('\u0000'); const kk = sku + '\u0000' + cur; if (!bySku.has(kk)) bySku.set(kk, []); bySku.get(kk).push({ sku, desc, first: arr[0].t, last: arr[arr.length - 1].t, fd: arr[0].day, ld: arr[arr.length - 1].day }); }
+    for (const list of bySku.values()) for (const A of list) for (const B of list) if (A !== B && A.last < B.first && (B.first - A.last) / 86400000 <= p.renameMaxGapDays) {
+      const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.`;
+      renameNotes.set(A.sku, [...(renameNotes.get(A.sku) ?? []), t]); health.dataQuality.push(t); } }
+  return { curs, mkts, charge, fee, series, renameNotes };
+}

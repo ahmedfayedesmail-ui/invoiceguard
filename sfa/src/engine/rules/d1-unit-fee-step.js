@@ -1,0 +1,20 @@
+// D1: per-unit FBA fee stepped up on one SKU. Pure: returns findings, never decides claimability totals.
+import { r2, r4, within, fmt, refList, NOT_PROVE } from '../shared.js';
+
+export function runD1(c) {
+  const { p, fee, renameNotes, upSteps, globalMembers } = c;
+  const health = { rulesRun: [], rulesNotRun: [], dataQuality: [], notes: [] }, findings = [], explained = [], unchecked = [];
+  health.rulesRun.push('D1');
+  for (const s of upSteps) {
+    if (globalMembers.has(s)) continue;
+    const rows = s.seg.rows; const grossMoney = rows.reduce((a, x) => a + x.q * (x.unit - s.prev.level), 0); const money = rows.reduce((a, x) => a + x.q * (x.unit - s.prev.level) * (1 - x.refFrac), 0); const refLines = rows.filter((x) => x.refFrac > 0).length; const refAmt = rows.reduce((a, x) => a + x.refAmt, 0); const lowBase = s.prev.level < p.baselineMinRatioPct / 100 * s.seg.level;
+    const units = rows.reduce((a, x) => a + x.q, 0); const closed = s.next && s.next.level < s.seg.level && within(s.next.level, s.prev.level, p);
+    const lastDay = rows[rows.length - 1].day;
+    findings.push({ id: `D1:${s.sku}:${s.firstDay}`, rule: 'D1', kind: 'sku_fee_step', sku: s.sku, firstDay: s.firstDay, lastDay, currency: s.cur, feeLine: s.desc, units, orders: new Set(rows.map((x) => x.orderId)).size, baselinePerUnit: r4(s.prev.level), newPerUnit: r4(s.seg.level), deltaPerUnit: r4(s.seg.level - s.prev.level), money: r2(money), title: `${s.sku}: ${s.desc} per unit went from ${fmt(s.prev.level)} to ${fmt(s.seg.level)} on ${s.firstDay}`, formula: `sum over ${rows.length} fee line(s) of units x (per-unit fee charged - earlier per-unit fee ${fmt(s.prev.level)}) = ${fmt(money, s.cur)} over ${units} unit(s)`, confidence: lowBase ? 'verify baseline first' : rows.length >= 2 * p.minRun ? 'consistent' : 'limited', status: closed ? 'fee went back to the earlier level on ' + s.next.rows[0].day : 'still at the new level in the last row of the file', ...refList(rows, rows[0].file, p.maxRefs), refsFiles: [...new Set(rows.map((x) => x.file))], doesNotProve: NOT_PROVE.D1, assumptions: ['Per-unit fee = fee amount / quantity from the line or its item line.', 'The earlier level is taken from at least ' + p.minBase + ' earlier lines.'], claimable: !lowBase });
+    const F = findings[findings.length - 1];
+    if (refLines) { F.grossMoney = r2(grossMoney); F.refundLines = refLines; F.formula += `. Fee reversals found in the file for ${refLines} of these line(s) (${fmt(refAmt, s.cur)}) were deducted (before deduction: ${fmt(grossMoney, s.cur)}).`; F.assumptions.push('Fee reversals are matched by order, item, SKU and fee description, and deducted up to the amount charged.'); }
+    if (lowBase) { F.baselineWarning = true; F.assumptions.push(`The earlier per-unit fee (${fmt(s.prev.level)}) is under ${p.baselineMinRatioPct}% of the new level (${fmt(s.seg.level)}). A near-zero earlier fee can come from a promotion, a rounding line or a different fee structure, so verify what the earlier level was before you rely on this amount. Not counted in totals.`); }
+    if (renameNotes.has(s.sku)) F.assumptions.push(...renameNotes.get(s.sku));
+  }
+  return { findings, explained, unchecked, health };
+}

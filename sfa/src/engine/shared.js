@@ -1,0 +1,36 @@
+// Shared helpers and constants for the engine modules. Moved verbatim from the v1 engine.js (no behavior change).
+export const DEFAULTS = { minBase: 3, minRun: 3, stepPct: 5, stepAbs: 0.10, levelTolPct: 1, levelTolAbs: 0.02, refStepPts: 1.0, priceBandPct: 10, dimTolPct: 5, previewTolPct: 5, previewTolAbs: 0.10, globalMinSkus: 3, globalSharePct: 50, globalSpreadPts: 5, maxRefs: 2000, baselineMinRatioPct: 10, renameMaxGapDays: 100, surchargeTolAbs: 0.011 };
+/** Running median with two heaps: add is O(log n), median is O(1). The old code re-sorted the whole segment for every row. */
+export class RunMedian {
+  constructor() { this.lo = []; this.hi = []; } // lo: max-heap (smaller half), hi: min-heap (larger half)
+  static up(h, k, cmp) { while (k > 0) { const q = (k - 1) >> 1; if (cmp(h[k], h[q])) { [h[k], h[q]] = [h[q], h[k]]; k = q; } else break; } }
+  static down(h, k, cmp) { for (;;) { let m = k; const l = 2 * k + 1, r = l + 1; if (l < h.length && cmp(h[l], h[m])) m = l; if (r < h.length && cmp(h[r], h[m])) m = r; if (m === k) break; [h[k], h[m]] = [h[m], h[k]]; k = m; } }
+  push(h, v, cmp) { h.push(v); RunMedian.up(h, h.length - 1, cmp); }
+  pop(h, cmp) { const t = h[0], last = h.pop(); if (h.length) { h[0] = last; RunMedian.down(h, 0, cmp); } return t; }
+  add(x) {
+    const gt = (a, b) => a > b, lt = (a, b) => a < b;
+    if (!this.lo.length || x <= this.lo[0]) this.push(this.lo, x, gt); else this.push(this.hi, x, lt);
+    if (this.lo.length > this.hi.length + 1) this.push(this.hi, this.pop(this.lo, gt), lt);
+    else if (this.hi.length > this.lo.length) this.push(this.lo, this.pop(this.hi, lt), gt);
+  }
+  median() { const n = this.lo.length + this.hi.length; if (!n) return NaN; return n % 2 ? this.lo[0] : (this.lo[0] + this.hi[0]) / 2; }
+}
+export const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 10000) / 10000;
+export const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+export const within = (a, b, p) => Math.abs(a - b) <= Math.max(p.levelTolAbs, Math.abs(b) * p.levelTolPct / 100);
+export const isStep = (a, b, p) => Math.abs(a - b) >= Math.max(p.stepAbs, Math.abs(b) * p.stepPct / 100);
+export const fmt = (n, cur) => (n < 0 ? '-' : '') + Math.abs(r2(n)).toFixed(2) + (cur ? ' ' + cur : '');
+
+export const NOT_PROVE = {
+  D1: 'This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. Only your own measurement and Amazon\'s answer can settle that. It shows what the rows in your file say.',
+  D9: 'This does not show which tier is right or that Amazon used the tier you see in the Fee Preview when it charged you. It compares two tiers computed from a table you loaded. If the table or your measurements are wrong, so is this result. The amount is an estimate, not a charge found in the file.',
+  D2: 'This does not show why the fee changed for all items, nor that the change is correct. It only shows that most items changed on the same day by a similar amount, which looks like a general rate change rather than one item\'s data.',
+  D3: 'This does not show which value is right. It compares the dimensions or weight in Amazon\'s Fee Preview with the numbers you entered. If your numbers are wrong, so is this result.',
+  D4: 'This does not show an error. The Fee Preview is an estimate that can be up to 72 hours old and may use data different from what was applied when your orders were charged.',
+  D5: 'This does not show why the rate changed. Referral rates depend on category and price band, and this check only sees the price and commission in your file. It does not show a refund is due.',
+  D6: 'This does not show the surcharge was wrong. The rate and start date are numbers you entered, and they have not been checked by this tool.',
+  D7: 'This does not show that a line is wrong. It only lists lines it could not classify or could not link to an order or SKU.',
+  D8: 'This does not show a duplicate charge. Two identical lines can be legitimate, for example two shipments. It only shows that every field in the file is the same.',
+};
+
+export function refList(rows, file, max) { const all = rows.map((r) => ({ file: r.file ?? file, line: r.line })); return all.length > max ? { refs: all.slice(0, max), refsTotal: all.length, refsTruncated: true } : { refs: all, refsTotal: all.length, refsTruncated: false }; }
