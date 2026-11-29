@@ -29,7 +29,7 @@ test('the report and the manifest say plainly that an always-wrong fee is an est
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
   for (const n of ['report.md', 'MANIFEST.txt']) {
     const t = new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
-    assert.ok(/always wrong, with no step in its history, is shown as an estimate and never as claimable money/.test(t), `${n} does not say it`);
+    assert.ok(/always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files/.test(t), `${n} does not say it`);
     assert.ok(/not computed/.test(t));
   }
 });

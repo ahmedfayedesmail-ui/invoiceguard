@@ -104,9 +104,9 @@ export function caseText(report, finding, book, opts = {}) {
   const extra = typeof finding.extraMoney === 'number' ? formatMinor(toMinor(finding.extraMoney, finding.currency), finding.currency) : null;
   const canClaim = claimLanguageAllowed(finding, state);
   if (canClaim && money) t.push(`Calculated difference: ${money} ${finding.currency ?? ''}`.trim());
-  else if (money) t.push(`Amount in question, not claimable as it stands (${state}): ${money} ${finding.currency ?? ''}${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim()) ? `, ${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim())}` : ''}`.trim());
+  else if (money) t.push(`Amount in question, not money we can point to in your files as it stands (${state}): ${money} ${finding.currency ?? ''}${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim()) ? `, ${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim())}` : ''}`.trim());
   else if (extra && state === 'advisory') t.push(`Cost observation, not an amount to claim (advisory): ${extra} ${finding.currency ?? ''}`.trim());
-  else if (extra) t.push(`Estimate, not claimable (${state}): ${extra} ${finding.currency ?? ''}`.trim());
+  else if (extra) t.push(`Estimate, not money we can point to in your files (${state}): ${extra} ${finding.currency ?? ''}`.trim());
   else t.push('Money figure: none calculated for this finding.');
   const refl = referralStatement(finding, finding.marketplace);
   if (refl) v.push(`Referral category: ${refl}`);

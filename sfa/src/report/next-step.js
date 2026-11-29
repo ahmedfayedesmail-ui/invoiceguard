@@ -115,7 +115,7 @@ export function nextStep(finding, ctx = {}) {
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const canClaim = claimLanguageAllowed(finding, state);
-  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
+  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not money we can point to in your files): ${estimate}.` : '') : money ? `Amount in question, not money we can point to in your files as it stands: ${money}.` : estimate ? `Amount in question, not money we can point to in your files as it stands: ${estimate}.` : '';
 
   const paste = [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,

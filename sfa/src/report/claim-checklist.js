@@ -114,7 +114,7 @@ const ROUTE_ONLY_IF = 'That route applies only to fees charged on inaccurate wei
 export const CONDITIONAL = {
   D1: `The fee for this SKU changed on the date shown, and we cannot tell from your settlement file why. If Amazon changed the weight or dimensions and you believe its values are wrong, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
   D3: `Your declared dimensions differ from the Fee Preview row for this SKU. If you believe your own figures are right, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
-  D9: `This is an estimate, not a claimable amount. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
+  D9: `This is an estimate, not an amount we can point to in your files. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
 };
 export function claimChecklist(finding, opts = {}) {
   const f = finding ?? {};

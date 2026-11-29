@@ -43,7 +43,7 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('  The hashes are for catching accidents and partial edits, and for tying the report to one input.');
   L.push('');
   L.push('WHAT A TOTAL OF ZERO CAN MEAN');
-  L.push('  A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
+  L.push('  A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   L.push('');
   L.push('COLUMN RULE FOR evidence-<n>.csv');
   L.push('  The first three columns are always source, file_name, line. After them come the cells of that');

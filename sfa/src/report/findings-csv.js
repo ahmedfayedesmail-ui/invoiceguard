@@ -93,10 +93,10 @@ export function findingsCsv(report, opts = {}) {
       row.currency = cur;
       row[col] = formatMinor(b[bucket].minor, cur);
       row.title = bucket === 'claimable'
-        ? `Total of claimable findings in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')})`
+        ? `Total of findings with money we can point to in your files, in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')})`
         : bucket === 'needsReview'
-          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to claimable`
-          : `Total of estimates in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to claimable`;
+          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to the money we can point to in your files`
+          : `Total of estimates in ${cur} (${b[bucket].count} ${nounFor(b[bucket].count, 'finding')}); never added to the money we can point to in your files`;
       if (pInfo.partial) row.title += ' | ' + pInfo.sentence;
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
@@ -109,7 +109,7 @@ export function findingsCsv(report, opts = {}) {
           if (!b.filing[part].minor && !b.filing[part].count) continue;
           // The parts of the claimable total sit in their own column, never in total_claimable: summing total_claimable counts the money once.
           r.part_of_claimable = formatMinor(b.filing[part].minor, cur);
-          r.title = `Part of the claimable total above: ${label} in ${cur} (${b.filing[part].count} ${nounFor(b.filing[part].count, 'finding')}). Not added to it.${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
+          r.title = `Part of the total above (money we can point to in your files): ${label} in ${cur} (${b.filing[part].count} ${nounFor(b.filing[part].count, 'finding')}). Not added to it.${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
           r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
           r.file_data_quality = dq;
           out.push(csvRow(FINDINGS_HEADER.map((h) => r[h])));

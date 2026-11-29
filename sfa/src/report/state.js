@@ -9,10 +9,10 @@ export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unre
 export const STATE_TEXT = {
   claimable: 'arithmetic on rows of a file that is complete and adds up',
   needs_review: 'arithmetic on your rows, but a condition needs a person to decide before the figure is used',
-  estimate_only: 'an estimate that needs a table you load; never added to claimable totals',
+  estimate_only: 'an estimate that needs a table you load; never added to the money we can point to in your files',
   unreliable_file: 'the file these rows come from does not add up to its own total, so nothing from it is counted',
   unverified_file: 'no readable summary total, so completeness of the file could not be checked',
-  listing_only: 'listed for review; no claimable figure by design',
+  listing_only: 'listed for review; no money figure by design',
   advisory: 'a cost observation, not money to recover; shown as cost and never counted in any total',
 };
 export const IN_TOTALS = new Set(['claimable', 'needs_review', 'estimate_only']);

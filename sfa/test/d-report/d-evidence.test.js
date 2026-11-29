@@ -82,7 +82,7 @@ test('case text carries the formula, the rows, the state and the limits, and say
     assert.ok(text.includes(`Claim state: ${claimStateOf(f)}`), f.id);
     const claimable = claimStateOf(f) === 'claimable';
     assert.equal(text.includes('Calculated difference:'), claimable, `wrong money wording for ${f.id} (${claimStateOf(f)})`);
-    if (!claimable && typeof f.money === 'number') assert.ok(text.includes('not claimable as it stands'), f.id);
+    if (!claimable && typeof f.money === 'number') assert.ok(text.includes('not money we can point to in your files as it stands'), f.id);
     assert.ok(text.includes('Next step: '), f.id);
   }
 });
