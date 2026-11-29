@@ -37,9 +37,12 @@ test('a rule with no stated claim requirement is not held and says the requireme
     assert.ok(!n.blockers.some((b) => /HELD_CLAIM_CHECKLIST_MISSING/.test(b)), `${rule}: a limit on what we know is not a block`);
     if (rule === 'D4') assert.equal(claimChecklist(f).windowOnly ?? null, null, `${rule} ${f.marketplace}: no window or document list is borrowed where none is published`);
     if (rule !== 'D5') {
-      assert.match(n.checklist.note, /The claim requirements for this finding are not stated here: we could not find a documented way to claim it\./);
-      assert.match(n.checklist.note, /a limit on what we know, not a finding that the charge is fine/);
-    } else assert.match(n.checklist.note, /We could not find an Amazon page that describes a claim route for this in your store\./);
+      if (f.marketplace === 'ES') assert.match(n.checklist.note, /We have not verified how to file this on the ES marketplace/);
+      else {
+        assert.match(n.checklist.note, /The claim requirements for this finding are not stated here: we could not find a documented way to claim it\./);
+        assert.match(n.checklist.note, /a limit on what we know, not a finding that the charge is fine/);
+      }
+    } else assert.match(n.checklist.note, /We have not verified how to file this on the ES marketplace/);
   }
 });
 
@@ -72,7 +75,7 @@ test('no D1 to D9 output names an ID to obtain, in any marketplace', () => {
   }
 });
 
-test('ES and DE get the dimensions policy route and no US figure, list or help-page claim; the DE scope conflict is stated, not settled', () => {
+test('ES and DE: no route, document list, action or attach list for the whole finding; one line says we have not verified how to file it', () => {
   const textOf = (rule, marketplace) => {
     const f = finding({ rule, marketplace });
     const n = nextStep(f, { rank: 1 });
@@ -84,33 +87,13 @@ test('ES and DE get the dimensions policy route and no US figure, list or help-p
       assert.ok(!/90 days|Monthly Storage Fees|GL7U4JFSDXUTQAJ|sellercentral\.amazon\.com|Selling Partner Support|matching fee report|Aged Inventory/i.test(text), `${rule} ${marketplace} carries US claim-form text`);
       assert.ok(!reasonCodesOf(f).some((r) => r.code === 'HELD_CLAIM_REPORT_MISSING'), `${rule} ${marketplace} is held for a US report`);
       assert.equal(n.statedWindow, null, `${rule} ${marketplace}: a deadline was computed`);
-      assert.ok(/does not state a deadline that we could find, and we could not read Amazon's help pages/.test(text), `${rule} ${marketplace}: the unconfirmed-deadline sentence is missing`);
-      assert.ok(/Confirm (the deadline )?in Seller Central/.test(text));
-      assert.ok(!/Amazon (does not|doesn't) (offer|state|have)|login|log in|logged in|blog/i.test(text), `${rule} ${marketplace}: an unsupported claim about Amazon's pages`);
+      assert.ok(text.includes(`We have not verified how to file this on the ${marketplace} marketplace`), `${rule} ${marketplace}: the honest line is missing`);
+      assert.ok(!/remeasure|erneut messen|Where to open this claim|What to ask for|Attach from this bundle|The form asks for|Documents:|appeal/i.test(text), `${rule} ${marketplace}: a route, action or list is printed`);
+      assert.equal(n.claimType, null); assert.deepEqual(n.attach, []); assert.deepEqual(n.attachBySeller, []);
+      assert.match(text, /We have not confirmed a deadline for this claim/, `${rule} ${marketplace}: the unconfirmed-deadline sentence is missing`);
     }
   }
-  const es = textOf('D3', 'ES').text;
-  assert.match(es, /effective 5 May 2026, covering the UK, FR, IT and ES stores\) says you can appeal Amazon's measurement with the 'Remeasure FBA products and confirm fees' request: type 'remeasure' in the Seller Central search bar and follow the widget/);
-  assert.match(es, /We found no Amazon page that states a deadline or what to attach for a fee refund in Spain\. Confirm in Seller Central\./);
-  const de = textOf('D3', 'DE').text;
-  assert.match(de, /Produkt mit Versand durch Amazon erneut messen und Gebühren bestätigen/);
-  assert.match(de, /type 'erneut messen'/);
-  assert.match(de, /registered business address in Germany/);
-  assert.match(de, /we could not confirm which one applies to your account/);
-  assert.match(de, /Neither document settles a seller registered outside Germany on amazon\.de/);
-  assert.ok(/Remeasure FBA products and confirm fees/.test(de), 'both published policies are named, neither is picked');
-  // the seller reads report.md: the route and the unconfirmed deadline are there too
-  for (const m of ['ES', 'DE']) {
-    const f = finding({ rule: 'D3', marketplace: m });
-    const md = reportMarkdown({ ok: true, findings: [f] }, {});
-    assert.match(md, /type '(remeasure|erneut messen)'/, `${m}: report.md lacks the route`);
-    assert.match(md, /does not state a deadline that we could find/, `${m}: report.md lacks the deadline sentence`);
-    assert.ok(!/90 days/.test(md), `${m}: report.md carries the US window`);
-  }
-  // the referral rule in ES and DE stays a limit, not a route
-  for (const m of ['ES', 'DE']) assert.match(claimChecklist(finding({ rule: 'D5', marketplace: m, category: 'Home' })).note, /We could not find an Amazon page that describes a claim route for this in your store\./);
 });
-
 
 test('what the seller must attach comes from the researched checklist, and it is never our data dressed as evidence', () => {
   const d3 = attachFor(finding({ rule: 'D3' }));
@@ -286,8 +269,8 @@ test('a Spanish or German finding never gets a US checklist, and a tape-measure 
     for (const rule of ['D1', 'D3', 'D5', 'D9']) {
       const f = finding({ rule, marketplace, category: 'Home' });
       const c = claimChecklist(f);
-      if (rule === 'D5') assert.equal(c.loaded, false, `${rule} on ${marketplace}`);
-      else assert.ok(/^(es|de)-dimensions-certification-policy$/.test(c.id), `${rule} on ${marketplace} got ${c.id}`);
+      assert.equal(c.loaded, false, `${rule} on ${marketplace}`);
+      assert.equal(c.id, null, `${rule} on ${marketplace} got a pack`);
       assert.deepEqual(c.required, []);
       const next = nextStep(f, { rank: 1 });
       const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
@@ -322,10 +305,7 @@ test('a ready figure in a store with no confirmed deadline says so in the same b
   for (const m of ['ES', 'DE']) {
     const f = finding({ marketplace: m });
     const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
-    const head = md.split('\n').find((l) => /^- EUR: .*you can ask Amazon about/.test(l));
-    assert.ok(head, `${m}: no ready headline`);
-    const at = md.indexOf(head);
-    assert.match(md.slice(at, at + 900), sent, `${m}: the ready figure is not followed by the deadline sentence`);
+    assert.ok(!md.split('\n').some((l) => /^- EUR: .*you can ask Amazon about/.test(l)), `${m}: a store with no verified route shows money as something to ask about`);
     assert.match(caseText({ ok: true, findings: [f] }, { ...f, filingState: 'ready', deadlineUnconfirmed: true }, null, { rank: 1 }), sent);
   }
   const us = finding({ marketplace: 'US', reasons: [] });

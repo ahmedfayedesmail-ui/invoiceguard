@@ -5,7 +5,8 @@
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
 import { dataText, skuText, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { claimChecklist, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
+import { EU_STORES } from './eu.js';
+import { marketOf, EU_UNVERIFIED, claimChecklist, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -81,6 +82,7 @@ export function nextStep(finding, ctx = {}) {
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
   const reasons = reasonCodesOf(finding);
   const map = ACTIONS[finding.rule] ?? null;
+  const mk = marketOf(finding, ctx); const eu = !!mk && EU_STORES.includes(mk);
   const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
   // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
   // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
@@ -89,6 +91,7 @@ export function nextStep(finding, ctx = {}) {
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
   for (const item of attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists })) if (!attach.includes(item)) attach.push(item);
+  if (mk && EU_STORES.includes(mk)) attach.length = 0; // no attach list for a store with no verified route
 
   const d = finding.deadline;
   let deadline = null;
@@ -102,7 +105,7 @@ export function nextStep(finding, ctx = {}) {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
-  const action = map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
+  const action = eu ? EU_UNVERIFIED(mk) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
   const blockers = [];
   const stateBlocker = BLOCKERS[state];
   if (stateBlocker) blockers.push(stateBlocker);
@@ -128,16 +131,16 @@ export function nextStep(finding, ctx = {}) {
   const paste = [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,
     figure,
-    map ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
-    map ? `Attached: ${map.needs}.` : '',
+    map && !eu ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
+    map && !eu ? `Attached: ${map.needs}.` : '',
     state === 'claimable' ? '' : `State: ${state} (${STATE_TEXT[state] ?? ''}).`,
   ].filter(Boolean).join(' ');
 
   return {
-    claimType: map?.claimType ?? null,
+    claimType: eu ? null : map?.claimType ?? null,
     action,
     attach,
-    needs: map?.needs ?? null,
+    needs: eu ? null : map?.needs ?? null,
     deadline,
     deadlineText,
     blockers,
@@ -146,7 +149,7 @@ export function nextStep(finding, ctx = {}) {
     stateText: STATE_TEXT[state] ?? '',
     checklist,
     conflict,
-    attachBySeller: attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists }),
+    attachBySeller: eu ? [] : attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists }),
     statedWindow: statedWindow(finding, { checklist, asOf: ctx.asOf }),
     duplicateWarning: duplicateClaimWarning(checklist),
     reimbursedCheck: reimbursedCheck(),
