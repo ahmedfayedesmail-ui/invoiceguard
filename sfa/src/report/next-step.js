@@ -141,6 +141,6 @@ export function nextStep(finding, ctx = {}) {
     statedWindow: statedWindow(finding, { checklist, asOf: ctx.asOf }),
     duplicateWarning: duplicateClaimWarning(checklist),
     reimbursedCheck: reimbursedCheck(),
-    basis: [`rule ${finding.rule ?? 'unknown'}`, `claim state ${state}`, finding.deadline?.basis ? 'claim window entered by the seller' : 'no claim window in the data'],
+    basis: [`rule ${finding.rule ?? 'unknown'}`, `state ${state}`, finding.deadline?.basis ? 'window entered by the seller' : 'no window entered'],
   };
 }

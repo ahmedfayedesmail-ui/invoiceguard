@@ -28,6 +28,7 @@ export function preflight(report, book, opts = {}) {
   if (opts.requireGeneratedAt && !opts.generatedAt) issues.push(issue('fatal', 'NO_GENERATED_AT', 'The export was asked for without a generatedAt value; exports never read the clock.'));
 
   const seen = new Set();
+  let unreadableCurrency = 0;
   const reproduction = [];
   findings.forEach((f, i) => {
     const rank = i + 1;
@@ -48,7 +49,13 @@ export function preflight(report, book, opts = {}) {
     const hasExtra = typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney);
     if (state === 'estimate_only' && hasMoney) issues.push(issue('fatal', 'ESTIMATE_IN_CLAIMABLE', `${where} is an estimate but carries a charge figure in the money field. An estimate must never sit in a claimable column.`, { findingId: f.id }));
     if (state === 'claimable' && !hasMoney) issues.push(issue('fatal', 'CLAIMABLE_WITHOUT_MONEY', `${where} is claimable but has no money figure, so a total would silently miss it.`, { findingId: f.id }));
-    if ((state === 'claimable' || state === 'needs_review') && hasMoney && !f.currency) issues.push(issue('fatal', 'MONEY_WITHOUT_CURRENCY', `${where} has money but no currency, so it cannot be placed in a currency total.`, { findingId: f.id }));
+    // A currency that is not three capital letters cannot place the money in a total. Claimable money must never be in that state (a total would miss it).
+    // Any other state is the gate's hold: the bundle is still built, the finding is listed as held, and totals.heldNoCurrency says the money is in no total.
+    // The check below makes sure the gate counted every such finding, so building never misstates money.
+    if (hasMoney && !/^[A-Z]{3}$/.test(String(f.currency ?? ''))) {
+      unreadableCurrency++;
+      if (state === 'claimable') issues.push(issue('fatal', 'MONEY_WITHOUT_CURRENCY', `${where} is claimable but its currency could not be read, so it cannot be placed in a currency total.`, { findingId: f.id }));
+    }
 
     const refs = refsOf(f, book);
     if (refs.length === 0 && state !== 'listing_only' && f.rule !== 'D3') issues.push(issue('warn', 'NO_REFS', `${where} cites no rows, so its figure cannot be traced to a line.`, { findingId: f.id }));
@@ -76,5 +83,10 @@ export function preflight(report, book, opts = {}) {
   for (const m of filingSplitMismatches(totals)) issues.push(issue('fatal', 'FILING_SPLIT_LOST', m.text, { currency: m.currency }));
   if (!totals.gate) issues.push(issue('warn', 'TOTALS_DERIVED', 'The report carries no gate totals, so the totals in this bundle were built from the findings. They follow the same rule, but the gate owns totals.'));
 
+  if (unreadableCurrency > 0) {
+    const stated = totals.heldNoCurrency?.count ?? 0;
+    if (totals.gate && stated < unreadableCurrency) issues.push(issue('fatal', 'HELD_NO_CURRENCY_NOT_COUNTED', `${unreadableCurrency} ${unreadableCurrency === 1 ? 'finding has' : 'findings have'} a money figure with a currency that could not be read, but the totals count ${stated} as held, so the totals would not say that money is left out.`));
+    else issues.push(issue('warn', 'MONEY_CURRENCY_UNREADABLE_HELD', `${unreadableCurrency} ${unreadableCurrency === 1 ? 'finding has' : 'findings have'} a money figure with a currency that could not be read. It is held and in no total.`));
+  }
   return { ok: !issues.some((i) => i.severity === 'fatal'), issues, totals, reproduction };
 }

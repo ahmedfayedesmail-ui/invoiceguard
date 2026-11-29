@@ -102,6 +102,8 @@ const SHAPE = [
   ["citation.js", "/^https:\\/\\/[A-Za-z0-9.-]{1,120}(?:\\/[A-Za-z0-9._~\\/-]{0,200})?$/", "shape check on an address from the finding's own pack citation"],
   ["citation.js", "===:ours", "the engine's periodEndSource code (a value)"],
   ["citation.js", "===:amazon_stated", "the engine's periodEndSource code (a value)"],
+  ["text.js", "===:sku", "internal label for which finding field is being replaced (a value this module sets itself)"],
+  ["integrity.js", "/^[A-Z]{3}$/", "shape check: a currency is three capital letters"],
   ["totals.js", "/^[A-Z]{3}$/", "shape check: a currency is three capital letters"],
   ["bundle.js", "===:loaded", "routeStatus code set by view.js (a value)"],
   ["state.js", "===:limited", "the engine's confidence code (a value)"],

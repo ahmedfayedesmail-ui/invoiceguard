@@ -54,9 +54,12 @@ export function blindSpotsOf(report, opts = {}) {
     const rules = (n?.rules ?? []).join('+') || 'unknown';
     out.push(spot(`RULE_NOT_RUN:${rules}`, 'medium', `Rule${(n?.rules ?? []).length > 1 ? 's' : ''} ${rules} did not run.`, n?.reason ?? 'No reason was given.', unlockFor(n)));
   }
-  for (const u of r.unchecked ?? []) {
-    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + u.sku : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${u?.sku ? ` for SKU ${u.sku}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u)));
-  }
+  // The SKU of a held rule prints only when it is a plain token; anything else is "SKU N" by position. The code never carries the SKU: it carries the position.
+  (r.unchecked ?? []).forEach((u, ui) => {
+    const sref = `SKU ${ui + 1}`;
+    const shown = u?.sku ? tok(String(u.sku), sref) : null;
+    out.push(spot(`HELD:${u?.rule ?? '?'}${u?.sku ? ':' + (ui + 1) : ''}`, 'medium', `${u?.rule ?? 'A rule'} was held${shown ? ` for ${shown === sref ? sref : `SKU ${shown}`}` : ''}.`, u?.reason ?? 'No reason was given.', unlockFor(u)));
+  });
   (h.files ?? []).forEach((f, i) => {
     const label = fileLabel(f?.file ?? i);
     const s = f?.skipped ?? {};
