@@ -1,4 +1,5 @@
 // File validation before analysis. Pure functions over text. Every rejection says what the file is, what is wrong, and what to do next.
+import { plural } from './plural.js';
 import { parseSettlement, parseFeePreview } from '../../src/parse.js';
 import { sniffKind, KIND_NAME } from './model.js';
 import { proseToken, proseTokens } from './token.js';
@@ -23,9 +24,9 @@ export function validateSettlement(text) {
   const cur = [...new Set(r.rows.map((x) => x.currency).filter(Boolean))], mk = [...new Set(r.rows.map((x) => x.marketplace).filter(Boolean))];
   const warnings = []; const st = r.stats;
   const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
-  if (sk) warnings.push(`${sk} line(s) could not be fully read (unreadable amount ${st.badAmount}, unreadable date ${st.badDate}, ambiguous day/month date ${st.ambiguousDate}, too short ${st.shortLine}). Unreadable amounts are left out of every check.`);
+  if (sk) warnings.push(`${plural(sk, 'line')} could not be fully read (unreadable amount ${st.badAmount}, unreadable date ${st.badDate}, ambiguous day/month date ${st.ambiguousDate}, too short ${st.shortLine}). Unreadable amounts are left out of every check.`);
   if (st.truncated) warnings.push('The file looks cut off or very large. Only the part that was read is checked.');
-  if (st.replacementChars) warnings.push(`${st.replacementChars} character(s) could not be decoded. SKUs or descriptions may be wrong.`);
+  if (st.replacementChars) warnings.push(`${plural(st.replacementChars, 'character')} could not be decoded. SKUs or descriptions may be wrong.`);
   let sum = 'ok'; const bad = r.reconcile.filter((x) => x.status === 'mismatch'), none = r.reconcile.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total');
   if (!r.reconcile.length) { sum = 'none'; warnings.push('This file has no summary row with a total, so the page cannot check that no rows are missing. Findings from it will be held and not counted.'); }
   else if (bad.length) { sum = 'mismatch'; warnings.push(...bad.map((b) => `Does NOT add up: ${proseToken(b.settlementId, 'settlement', Math.max(0, r.reconcile.indexOf(b)))} lines add to ${b.actual ?? '?'} but the file states ${b.expected ?? '?'}. Findings from this file will be marked not reliable and left out of every total.`)); }
@@ -41,7 +42,7 @@ export function validatePreview(text) {
   const warnings = [];
   if (!r.columnsPresent.includes('expected-fulfillment-fee-per-unit') && !r.columnsPresent.includes('expected-domestic-fulfilment-fee-per-unit')) warnings.push('No expected-fee column was found, so the charged-fee check cannot run.');
   if (!r.rows.length) return reject('This Fee Preview file has no rows', 'The header was read but no SKU lines follow it.', 'Download the Fee Preview report again.');
-  if (r.badRows) warnings.push(`${r.badRows} line(s) had no SKU and were ignored.`);
+  if (r.badRows) warnings.push(`${plural(r.badRows, 'line')} had no SKU and were ignored.`);
   return { ok: true, kind: 'feepreview', rows: r.rows.length, skus: new Set(r.rows.map((x) => x.sku)).size, currencies: [...new Set(r.rows.map((x) => x.currency).filter(Boolean))], currenciesShown: proseTokens([...new Set(r.rows.map((x) => x.currency).filter(Boolean))], 'currency'), warnings, level: warnings.length ? 'warn' : 'ok' };
 }
 
@@ -59,7 +60,7 @@ export function validateDeclared(text) {
   if (body.length > 5000) warnings.push(`Only the first 5,000 of ${body.length} SKUs are used.`);
   const rows = used.map((l) => { const c = l.split(sep); const g = (n) => (c[idx(n)] ?? '').trim(); return Object.fromEntries(DECL.map((k) => [k, g(k)])); });
   const blank = rows.filter((r) => !r.sku || DECL.some((k) => r[k] === '')).length;
-  if (blank) warnings.push(`${blank} row(s) have an empty cell. Those SKUs will be listed as not checked.`);
+  if (blank) warnings.push(`${plural(blank, 'row')} have an empty cell. Those SKUs will be listed as not checked.`);
   if (!rows.length) return reject('This file has a header but no rows', 'No SKU lines follow the first line.', 'Add one row per SKU.');
   return { ok: true, kind: 'declared', rows: rows.length, parsed: rows, warnings, level: warnings.length ? 'warn' : 'ok' };
 }

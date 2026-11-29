@@ -1,4 +1,5 @@
 // Settlement Fee Auditor v2: the page. No network, no storage. All text from files goes through textContent / clean().
+import { plural } from './ui/plural.js';
 import { decodeBytes } from '../src/parse.js';
 import { clean } from '../src/report/text.js';
 import { SourceBook } from '../src/report/sources.js';
@@ -10,7 +11,7 @@ import { progressText } from './ui/progress.js';
 import { proseToken } from './ui/token.js';
 import { coverageEl } from './ui/coverage.js';
 import { summaryEl, filingBadge, filingBlockersEl, filingActive } from './ui/filing.js';
-import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
+import { routeLoaded, submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
@@ -33,11 +34,11 @@ const readFile = async (f, cap = BUDGET.maxFileBytes) => { if (f.size > cap) { c
 
 // ---- slot rendering ----
 const chip = (cls, name, meta, lines, onRemove, title) => el('li', { class: 'file ' + cls },
-  el('div', { class: 'row' }, el('div', {}, el('div', { class: 'nm' }, (cls === 'ok' ? 'Ready: ' : cls === 'warn' ? 'Ready, with a warning: ' : cls === 'bad' ? 'Cannot use: ' : 'Reading: ') + clean(name, 80)), meta ? el('div', { class: 'meta' }, meta) : null),
+  el('div', { class: 'row' }, el('div', {}, el('div', { class: 'nm' }, (cls === 'ok' ? 'Read: ' : cls === 'warn' ? 'Read, with a warning: ' : cls === 'bad' ? 'Cannot use: ' : 'Reading: ') + clean(name, 80)), meta ? el('div', { class: 'meta' }, meta) : null),
     onRemove ? el('button', { type: 'button', class: 'alt sm', 'aria-label': 'Remove ' + clean(name, 80), onclick: onRemove }, 'Remove') : null),
   title ? el('p', { class: 'small', style: null }, el('b', {}, title)) : null, lines.length ? el('ul', {}, lines.map((l) => el('li', {}, l))) : null);
 const rejectChip = (name, v) => chip('bad', name, null, [`Why: ${v.why}`, `What to do: ${v.next}`], null, v.title);
-const infoMeta = (i) => i.kind === 'settlement' ? [`${num(i.settlements)} settlement(s)`, `${num(i.rows)} lines read`, i.from ? `${proseToken(String(i.from), 'date', 0)} to ${proseToken(String(i.to), 'date', 1)}` : null, (i.currenciesShown ?? []).join(', ') || null, (i.marketplacesShown ?? []).join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${(i.currenciesShown ?? []).length ? ' · ' + i.currenciesShown.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source ? proseToken(String(i.source), 'source', 0) : 'none named'} · reviewed ${i.reviewedOn ? proseToken(String(i.reviewedOn), 'date', 0) : '?'} · expires ${i.expiresOn ? proseToken(String(i.expiresOn), 'date', 1) : '?'} · ${i.tiers} tier(s)`;
+const infoMeta = (i) => i.kind === 'settlement' ? [`${plural(num(i.settlements), 'settlement')}`, `${num(i.rows)} lines read`, i.from ? `${proseToken(String(i.from), 'date', 0)} to ${proseToken(String(i.to), 'date', 1)}` : null, (i.currenciesShown ?? []).join(', ') || null, (i.marketplacesShown ?? []).join(', ') || null].filter(Boolean).join(' · ') : i.kind === 'feepreview' ? `${num(i.rows)} rows · ${num(i.skus)} SKUs${(i.currenciesShown ?? []).length ? ' · ' + i.currenciesShown.join(', ') : ''}` : i.kind === 'declared' ? `${num(i.rows)} SKUs` : `Source: ${i.source ? proseToken(String(i.source), 'source', 0) : 'none named'} · reviewed ${i.reviewedOn ? proseToken(String(i.reviewedOn), 'date', 0) : '?'} · expires ${i.expiresOn ? proseToken(String(i.expiresOn), 'date', 1) : '?'} · ${plural(i.tiers, 'tier')}`;
 const sumLine = (i) => i.sum === 'ok' ? 'Adds up to the total written in the file.' : null;
 let rejections = { settle: [], preview: null, declared: null, rulepack: null };
 function renderSlots() {
@@ -71,7 +72,7 @@ function renderPlan() {
   const ready = state.settlements.length > 0; const btn = $('#run');
   btn.setAttribute('aria-disabled', ready ? 'false' : 'true'); btn.textContent = ready ? `Check my fees (${state.settlements.length} settlement file${state.settlements.length > 1 ? 's' : ''})` : 'Check my fees';
   const held = state.infos.filter((i) => i.sum !== 'ok').length; const totalBytes = state.infos.reduce((a, i) => a + (i.bytes ?? 0), 0);
-  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${held} file(s) will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Ready to check your files.') : 'Add a settlement report to begin.';
+  $('#run-hint').textContent = ready ? (totalBytes > BUDGET.maxTotalBytes ? `Your files add up to ${fmtBytes(totalBytes)}, over the ${fmtBytes(BUDGET.maxTotalBytes)} limit. The check will be held. Remove a file or split the work.` : held ? `${plural(held, 'file')} will be checked but their findings will be held, because the file does not add up or cannot be verified.` : 'Ready to check your files.') : 'Add a settlement report to begin.';
 }
 function afterChange() { renderSlots(); renderPlan(); }
 document.querySelectorAll('#adv input').forEach((i) => i.addEventListener('input', () => { invalidateRun(); clearResults(); renderPlan(); }));
@@ -207,7 +208,7 @@ function show(report, settlements, meta = {}) {
   const num_ = new Map(orderByCurrency(report.findings).map((f, i) => [f, i + 1])); // the same numbers as evidence-N.csv in the download
   let TOTALS = null; try { TOTALS = resolveTotals(report); } catch { /* totals stay unstated */ }
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
-  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title); { const dq0 = dataQualityView(report, rnames()); if (dq0.partial) out.append(el('div', { class: 'card t-held', id: 'partial-note', role: 'alert' }, el('p', {}, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.'))); }
+  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${plural(report.findings.length, 'finding')} in ${plural(settlements.length, 'file')}` : 'No findings'); out.append(title); { const dq0 = dataQualityView(report, rnames()); if (dq0.partial) out.append(el('div', { class: 'card t-held', id: 'partial-note', role: 'alert' }, el('p', {}, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.'))); }
   { const sm = summaryEl(report); if (sm) out.append(sm); }
   // readout: groups kept apart, engine totals only
   const specs = [];
@@ -215,11 +216,11 @@ function show(report, settlements, meta = {}) {
     const t = S.tiers[k];
     if (k === 'confirmed' && filingActive(report)) continue; // the four filing figures replace the ready/blocked split
     if (k === 'confirmed' && t.split) {
-      specs.push({ cls: 't-confirmed', label: 'Ready to submit', money: cellsText(t.split.ready.cells), count: t.split.ready.count, meaning: 'Arithmetic on your own rows, and nothing blocks submitting. It is not a refund and Amazon decides.' });
-      specs.push({ cls: 't-blockedc', label: 'Claimable, but blocked from submitting', money: cellsText(t.split.blocked.cells), count: t.split.blocked.count, meaning: 'The arithmetic holds, but something must be added before this can be submitted. Never counted as ready.' });
+      specs.push({ cls: 't-confirmed', label: 'Nothing holds it', money: cellsText(t.split.ready.cells), count: t.split.ready.count, meaning: 'Arithmetic on your own rows, and nothing blocks submitting. It is not a refund and Amazon decides.' });
+      specs.push({ cls: 't-blockedc', label: 'Held until something is added', money: cellsText(t.split.blocked.cells), count: t.split.blocked.count, meaning: 'The arithmetic holds, but something must be added before this can be submitted. Never counted with the amount nothing holds.' });
       continue;
     }
-    specs.push({ cls: 't-' + k, label: TIERS[k].label, money: (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
+    specs.push({ cls: 't-' + k, label: TIERS[k].label, money: filingActive(report) ? null : (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
   }
   const tiles = specs.map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : x.count ? `${x.count} finding${x.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (x.money ? `${x.count} finding${x.count > 1 ? 's' : ''}. ` : x.count ? '' : 'Nothing in this group. ') + x.meaning)));
   const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
@@ -238,7 +239,7 @@ function show(report, settlements, meta = {}) {
   let sortMode = 'money', tierFilter = 'all', q = '';
   const draw = () => {
     let l = sortFindings(report.findings, sortMode); if (tierFilter !== 'all') l = l.filter((f) => tierOf(f) === tierFilter); if (q) l = l.filter((f) => (f.sku ?? '').toLowerCase().includes(q) || f.title.toLowerCase().includes(q));
-    list.replaceChildren(...l.map((f) => findingCard(f, num_.get(f), report, settlements))); count.textContent = `Showing ${l.length} of ${report.findings.length} finding(s).`;
+    list.replaceChildren(...l.map((f) => findingCard(f, num_.get(f), report, settlements))); count.textContent = `Showing ${l.length} of ${plural(report.findings.length, 'finding')}.`;
   };
   const seg = (name, legend, opts, cur, on) => el('fieldset', { class: 'seg' }, el('legend', {}, legend), opts.map(([v, t]) => { const i = el('input', { type: 'radio', name, value: v }); if (v === cur) i.checked = true; i.addEventListener('change', () => on(v)); return el('label', {}, i, el('span', {}, t)); }));
   if (report.findings.length) {
@@ -263,7 +264,7 @@ function show(report, settlements, meta = {}) {
   if (report.unchecked.length) out.append(el('details', { class: 'card' }, el('summary', {}, `What could not be checked (${report.unchecked.length})`), el('ul', {}, report.unchecked.slice(0, 100).map((u) => el('li', { class: 'small' }, `${u.rule} ${clean(u.sku ?? '', 80)}: ${clean(u.reason, 300)}`))), report.unchecked.length > 100 ? el('p', { class: 'small mut' }, `And ${report.unchecked.length - 100} more (all are in report.md).`) : null));
   const h = report.health;
   out.append(el('details', { class: 'card' }, el('summary', {}, 'Report health and files read'), el('ul', { class: 'small' }, [`Rules run: ${h.rulesRun.join(', ')}`, ...h.rulesNotRun.map((n) => `Not run (${n.rules.join(', ')}): ${clean(n.reason, 300)}`), ...h.rejected.map((n) => `File ${n.file + 1} rejected: ${clean(n.message, 300)}`), ...h.notes.map((n) => clean(n, 300)), ...h.blindSpots.map((n) => 'Blind spot: ' + clean(n, 300)), `Line dictionary: ${h.dictionary}`].map((t) => el('li', {}, t)))));
-  const t = $('#results-title'); t.focus(); t.scrollIntoView({ block: 'start' }); say(`Check finished. ${report.findings.length} finding(s): ${S.tiers.confirmed.count} confirmed, ${S.tiers.needs_review.count} need your decision, ${S.tiers.estimate.count} estimates, ${S.tiers.listing.count} suspicions, ${S.tiers.held.count} held.`);
+  const t = $('#results-title'); t.focus(); t.scrollIntoView({ block: 'start' }); say(`Check finished. ${plural(report.findings.length, 'finding')}: ${S.tiers.confirmed.count} confirmed, ${S.tiers.needs_review.count} need your decision, ${S.tiers.estimate.count} estimates, ${S.tiers.listing.count} suspicions, ${S.tiers.held.count} held.`);
 }
 
 function rowsTable(f, settlements) {
@@ -274,7 +275,7 @@ function rowsTable(f, settlements) {
   const tb = el('table', { class: 'stack' }, el('thead', {}, el('tr', {}, ['Reference', ...cols].map((c) => el('th', { scope: 'col' }, c)))));
   const body = el('tbody');
   for (const r of shown) { const ls = lines(r.file), head = (ls[0] ?? '').split('\t').map((x) => x.trim().toLowerCase()), cells = (ls[r.line - 1] ?? '').split('\t'); const ref = `${clean(rnames()[r.file] ?? 'file ' + (r.file + 1), 40)}, line ${r.line}`; body.append(el('tr', {}, el('td', { 'data-h': 'Reference' }, ref), cols.map((c) => el('td', { 'data-h': c }, clean(cells[head.indexOf(c)] ?? '', 80))))); }
-  tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${f.refsTotal} row(s). ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
+  tb.append(body); wrap.append(tb, el('p', { class: 'small mut' }, `Showing ${shown.length} of ${plural(f.refsTotal, 'row')}. ${f.refsTotal > shown.length ? 'All rows are in the evidence file. ' : ''}Line numbers are the physical lines of your file (line 1 is the header).`));
   return wrap;
 }
 
@@ -283,19 +284,19 @@ function findingCard(f, n, report, settlements) {
   const rows = el('div'); const det = el('details', {}, el('summary', {}, 'Show the rows, assumptions and downloads'), rows);
   det.addEventListener('toggle', () => { if (!det.open || rows.childNodes.length) return;
     rows.append(el('h4', {}, `Underlying rows (${f.refsTotal})`), rowsTable(f, settlements), f.assumptions?.length ? el('div', {}, el('h4', {}, 'Assumptions'), el('ul', { class: 'small' }, f.assumptions.map((a) => el('li', {}, clean(a, 300))))) : null,
-      f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} ${f.deadline.windowPassed ? '(your window has passed)' : '(' + f.deadline.daysLeft + ' day(s) left), from the window you entered'}. This tool does not know Amazon's real window. ${clean(f.deadline.basis, 300)}`) : null,
+      f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} ${f.deadline.windowPassed ? '(your window has passed)' : '(' + plural(f.deadline.daysLeft, 'day') + ' left), from the window you entered'}. This tool does not know Amazon's real window. ${clean(f.deadline.basis, 300)}`) : null,
       ); });
   // downloads must exist without opening the details (stable names, same numbering as the zip)
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
   const cl = checklistEl(f, n, BOOK);
   return el('article', { class: 'card finding t-' + t, id: 'f-' + n, tabindex: '-1', 'aria-labelledby': 'ft-' + n },
-    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
+    el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f, routeLoaded(f, n, BOOK)) ?? submitBadge(f), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
-    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${confidenceText(f)}`),
+    el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${plural(f.refsTotal, 'row')}. ${confidenceText(f)}`),
     f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
-    f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} ${f.deadline.windowPassed ? '(your window has passed)' : '(' + f.deadline.daysLeft + ' day(s) left), from the window you entered'}. This tool does not know Amazon's real window.`) : null,
+    f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} ${f.deadline.windowPassed ? '(your window has passed)' : '(' + plural(f.deadline.daysLeft, 'day') + ' left), from the window you entered'}. This tool does not know Amazon's real window.`) : null,
     f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),

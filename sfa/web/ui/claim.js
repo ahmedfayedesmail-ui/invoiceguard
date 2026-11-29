@@ -1,5 +1,6 @@
 // Submission checklist, submit badge, blocked-money lines and "what this audit did not check".
 // Everything here is read from the report and from src/report. This file adds no money and decides no status.
+import { plural } from './plural.js';
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
@@ -17,7 +18,7 @@ export const cellsText = (cells) => { const e = Object.entries(cells ?? {}).filt
 const BLOCKER_SENTENCE = { // plain next step per blocker code; unknown codes fall back to the engine's own text
   HELD_CLAIM_ID_MISSING: 'Get the Transaction Item ID for this order. Your settlement file does not contain it. The case text says where to find it.',
   HELD_CLAIM_ATTACH: 'Attach the items listed under "You must get this" below. Only you can supply them.',
-  NOT_CLAIMABLE: 'This is not a claimable amount, so there is nothing to submit yet. Read the reason shown on this card.',
+  NOT_CLAIMABLE: 'This is not an amount you can claim, so there is nothing to submit yet. Read the reason shown on this card.',
 };
 export const blockerSentence = (b) => BLOCKER_SENTENCE[b.code] ?? (clean(b.text, 300) || 'Something must be added before this case can be submitted. Open the checklist below.');
 
@@ -31,7 +32,7 @@ export function submitBadge(f) {
 export function blockerList(f) {
   const bl = submitBlockersOf(f); if (submitStateOf(f) !== 'blocked' || !bl.length) return null;
   return el('div', { class: 'blockers', role: 'group', 'aria-label': 'What blocks submitting' }, el('p', {}, el('b', {}, 'Cannot be submitted until you do this:')), el('ul', {}, bl.map((b) => el('li', {}, blockerSentence(b)))),
-    el('p', { class: 'small mut' }, 'The amount above is still the arithmetic on your rows. Being blocked does not change it, and it does not mean it is ready to claim.'));
+    el('p', { class: 'small mut' }, 'The amount above is still the arithmetic on your rows. Being blocked does not change it, and it does not mean it can be claimed.'));
 }
 
 const ST = {
@@ -39,6 +40,8 @@ const ST = {
   [STATUS.MISSING]: { cls: 'cl-missing', mark: '✗', head: 'You must get this' },
   [STATUS.ACTION_REQUIRED]: { cls: 'cl-action', mark: '→', head: 'You must do this' },
 };
+/** True when the checklist found published requirements for this finding, false when it did not, null when it could not be built. */
+export function routeLoaded(f, rank, book) { try { return !!submissionChecklist(f, { rank, book }).loaded; } catch { return null; } }
 /** Amazon's published asks for one finding. Missing first, then actions, then what is already covered, then what only Amazon can supply. */
 export function checklistEl(f, rank, book) {
   let sub; try { sub = submissionChecklist(f, { rank, book }); } catch { return el('p', { class: 'small err' }, 'The submission checklist could not be built for this finding. Read Amazon\'s claim form before sending.'); }
@@ -47,7 +50,7 @@ export function checklistEl(f, rank, book) {
   const group = (s) => { const L = by(s); if (!L.length) return null; return el('section', { class: 'cl-group ' + ST[s].cls }, el('h5', {}, `${ST[s].mark} ${ST[s].head} (${L.length})`),
     el('ul', {}, L.map((r) => el('li', {}, el('p', { class: 'req' }, el('span', { class: 'vh' }, ST[s].head + ': '), clean(r.requirement, 400)), s === STATUS.PRESENT ? el('p', { class: 'small mut' }, clean(r.detail, 300) + (r.evidence ? ` (${r.evidence})` : '')) : el('p', { class: 'small' }, el('b', {}, 'What to do: '), clean(r.action, 400)), r.source ? el('p', { class: 'small mut' }, 'Amazon source: ', clean(r.source, 200)) : null)))); };
   return el('div', { class: 'checklist' }, el('h4', {}, 'What Amazon asks for, and what you still need'),
-    el('p', { class: 'small' }, `${clean(sub.claimType, 120)}. ${sub.requirements.length} published item(s): ${sub.counts.missing} to get, ${sub.counts.action_required} to do, ${sub.counts.present} already covered.`),
+    el('p', { class: 'small' }, `${clean(sub.claimType, 120)}. ${plural(sub.requirements.length, 'published item')}: ${sub.counts.missing} to get, ${sub.counts.action_required} to do, ${sub.counts.present} already covered.`),
     group(STATUS.MISSING), group(STATUS.ACTION_REQUIRED), group(STATUS.PRESENT),
     sub.amazonDecides?.length ? el('section', { class: 'cl-group cl-amazon' }, el('h5', {}, '☎ Only Amazon can supply this (' + sub.amazonDecides.length + ')'), el('p', { class: 'small' }, 'No file of yours can contain these. Ask Seller Support to read its own record.'), el('ul', {}, sub.amazonDecides.map((d) => el('li', {}, clean(d.text, 300))))) : null,
     el('p', { class: 'small mut' }, 'This lists what Amazon\'s published requirements ask for. It does not say the claim will be accepted.'));
@@ -61,8 +64,8 @@ export function claimableLines(report) {
     const r = c.ready, k = c.blocked, show = (x) => minorText(x.minor, cur);
     const named = [...new Set((report.findings ?? []).filter((f) => String(f.currency ?? '').toUpperCase() === cur && claimStateOf(f) === 'claimable' && submitStateOf(f) === 'blocked').flatMap((f) => submitBlockersOf(f).map(blockerSentence)))];
     const until = k && k.minor > 0 && named.length ? ', until: ' + named.join(' ') : '';
-    const head = c.total && Number.isSafeInteger(c.total.minor) ? `${cur}: ${show(c.total)} claimable, of which ${k ? show(k) : 'an unstated part'} is blocked${until}. ${r ? show(r) : 'An unstated part'} has nothing blocking it.` : null; // total is the gate's own cell, never added here
-    out.push(head ?? `${cur}: ready to submit ${r ? show(r) : 'not stated'}. Claimable but blocked ${k ? show(k) : 'not stated'}${until}${k && k.minor === 0 ? ' (nothing is blocked)' : ''}. These are two separate figures.`);
+    const head = c.total && Number.isSafeInteger(c.total.minor) ? `${cur}: ${show(c.total)} is the amount the gate lets you ask Amazon about, of which ${k ? show(k) : 'an unstated part'} is held${until}. ${r ? show(r) : 'An unstated part'} has nothing holding it.` : null; // total is the gate's own cell, never added here
+    out.push(head ?? `${cur}: nothing holds ${r ? show(r) : 'a part that was not stated'}. Held until something is added: ${k ? show(k) : 'not stated'}${until}${k && k.minor === 0 ? ' (nothing is held)' : ''}. These are two separate figures.`);
   }
   // A currency that has findings but no totals entry means its summary total could not be read. Never shown as 0.00.
   const missing = [...new Set((report?.findings ?? []).map((f) => String(f.currency ?? '').toUpperCase()).filter((c) => c && !Object.hasOwn(by, c)))];
@@ -75,7 +78,7 @@ export function blindSpotsEl(report) {
   const raw = report?.health?.blindSpots ?? report?.blindSpots;
   if (!Array.isArray(raw)) return el('div', { class: 'card', id: 'blind' }, el('h3', {}, 'What this audit did not check'), el('p', { class: 'small' }, 'This engine version does not list its gaps. Assume it checked only what the plan above said would run, and that anything else was not looked at.'));
   const rules = report?.health?.rulesRun, notRun = report?.health?.rulesNotRun;
-  const ran = Array.isArray(rules) ? `Checked: ${rules.length} rule(s) ran.` : '';
+  const ran = Array.isArray(rules) ? `Checked: ${plural(rules.length, 'rule')} ran.` : '';
   const head = `What this audit did not check (${raw.length})`;
   return el('details', { class: 'card', id: 'blind', open: raw.length > 0 }, el('summary', {}, head),
     ran ? el('p', { class: 'small' }, ran + (Array.isArray(notRun) && notRun.length ? ` Not run: ${notRun.length}.` : '')) : null,

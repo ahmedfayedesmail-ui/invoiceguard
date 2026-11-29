@@ -3,6 +3,7 @@
 // coverage.packs[] { id, disposition, usedBy[], validFrom, validTo, reason }
 // coverage.perRule: D1..D9, each { ran, reasonNotRun, examined, flagged, clean }  (object keyed by rule id, or an array with an id)
 // The list is the engine's, per run. This file never reads a pack folder and never infers a check from the findings. Absent coverage is stated as absent.
+import { plural } from './plural.js';
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 const NO_REASON = 'No reason was given, so treat it as not checked.';
@@ -30,7 +31,7 @@ export function coverageEl(report) {
   return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'), head ? el('p', { id: 'coverage-run' }, head) : null,
     packs ? [group('Fee tables used', used.map(packLi)), group('Fee tables not used, and why', notUsed.map(packLi))] : el('p', { class: 'small' }, 'Which fee tables were used was not stated.'),
     rl ? [group('Checks that ran', ran.map(ranLi)), group('Checks skipped, and why', skipped.map(skipLi))] : el('p', { class: 'small' }, 'Which checks ran was not stated.'),
-    unknownP + unknownR > 0 ? el('p', { class: 'small' }, `${unknownP + unknownR} item(s) came with a status this page does not recognise, so they are not listed as used or checked.`) : null,
+    unknownP + unknownR > 0 ? el('p', { class: 'small' }, `${plural(unknownP + unknownR, 'item')} came with a status this page does not recognise, so they are not listed as used or checked.`) : null,
     ran.length ? el('p', { class: 'small', id: 'coverage-note' }, 'Not flagged does not mean correct.') : null,
     el('p', { class: 'small mut' }, 'This is a list of what was looked at, not a statement about what is right.'));
 }

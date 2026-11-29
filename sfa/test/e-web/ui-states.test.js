@@ -67,7 +67,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
 
       // 5 good file: validated before run, then progress, then results
       const files = g.files.map((t, i) => W(`s${i}.txt`, t));
-      await up('#settle', ...files); const L = await txt('#list-settle'); assert.match(L, /Ready:/); assert.match(L, /Adds up to the total written in the file/); assert.equal(await runBtnState(), 'false');
+      await up('#settle', ...files); const L = await txt('#list-settle'); assert.match(L, /Read:/); assert.match(L, /Adds up to the total written in the file/); assert.equal(await runBtnState(), 'false');
       await up('#preview', prev); await up('#declared', W('decl.csv', 'sku,longest,median,shortest,dimUnit,weight,weightUnit\nSYN-SKU-005,28,20,7,cm,0.8,kg\n'));
       const plan = await txt('#plan'); assert.match(plan, /Charged fee against Fee Preview/); await shot('06-files-ready');
       await page.click('#run'); await page.waitForSelector('#progress, #results-title', { timeout: 5000 }); if (await page.$('#progress')) await shot('07-progress', '#out');

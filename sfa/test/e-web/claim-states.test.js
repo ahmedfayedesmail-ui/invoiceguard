@@ -44,12 +44,12 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     assert.match(by('RDY-1').badge, /Nothing blocks submitting/); assert.equal(by('RDY-1').blockers, null);
     assert.match(by('BLK-1').badge, /Cannot be submitted yet/);
     assert.match(by('BLK-1').blockers, /Transaction Item ID/); assert.match(by('BLK-1').blockers, /Attach the items/); assert.match(by('BLK-1').blockers, /does not change it/);
-    assert.match(by('HHLD-1'.replace('HHLD', 'HLD')).badge, /Cannot be submitted yet/); assert.match(by('HLD-1').blockers, /not a claimable amount/);
+    assert.match(by('HHLD-1'.replace('HHLD', 'HLD')).badge, /Cannot be submitted yet/); assert.match(by('HLD-1').blockers, /not an amount you can claim/);
     for (const x of r.per) { assert.ok(x.checklist.length > 40, x.id + ' has a checklist'); assert.doesNotMatch(x.checklist.replace(/does not say the claim will be accepted/, ''), /will be accepted|guarantee/i); }
     const o = r.out;
     assert.equal(o.both.ready, '3.00 EUR'); assert.equal(o.both.blocked, '2.40 EUR'); assert.equal(o.both.review, '20.40 EUR'); assert.equal(o.both.est, null); assert.equal(o.both.sum, false, 'ready and blocked are never added');
-    assert.match(o.both.lines[0], /ready to submit 3\.00 EUR\. Claimable but blocked 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);
-    assert.match(o.withTotal.lines[0], /5\.40 EUR claimable, of which 2\.40 EUR is blocked, until: .*3\.00 EUR has nothing blocking/);
+    assert.match(o.both.lines[0], /nothing holds 3\.00 EUR\. Held until something is added: 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);
+    assert.match(o.withTotal.lines[0], /5\.40 EUR is the amount the gate lets you ask Amazon about, of which 2\.40 EUR is held, until: .*3\.00 EUR has nothing holding it/);
     assert.match(o.noCur.lines.join(' '), /EUR: no total is shown.*not a zero/);
     assert.equal(o.dq.partial.state, 'problems'); assert.equal(o.dq.partial.partial, true); assert.match(o.dq.partial.notes[0], /mine-b\.txt was not checked\. The file looks like it was saved in a different text encoding/); assert.match(o.dq.partial.runNotes[1], /null characters/);
     assert.equal(o.dq.clean.state, 'clean'); assert.equal(o.dq.unsaid.state, 'unsaid', 'absent dataQuality is never read as clean'); assert.equal(o.dq.text.state, 'problems');
@@ -57,7 +57,7 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     assert.equal(o.enc.unknown.state, 'clean'); assert.equal(o.enc.unknown.encodingUnknown, true); assert.equal(o.enc.unknown.notes.length, 0, 'a null encoding is not claimed as fine or as a problem here');
     assert.equal(o.enc.partial.partial, true); assert.match(o.enc.partial.notes[0], /mine-b\.txt was not checked/);
     assert.ok(o.ing.has && o.ing.text.includes(o.ing.sentence), 'the parser sentence is shown word for word'); assert.match(o.ing.text, /mine-a\.txt/); assert.equal(o.ing.none, null, 'no ingestSummary means no invented notes');
-    assert.equal(o.noClaim.ready, null); assert.equal(o.noClaim.review, '20.40 EUR'); assert.match(o.noClaim.lines[0] ?? 'nothing blocked', /nothing is blocked|nothing blocked/);
+    assert.equal(o.noClaim.ready, null); assert.equal(o.noClaim.review, '20.40 EUR'); assert.match(o.noClaim.lines[0] ?? 'nothing blocked', /nothing is held|nothing is blocked|nothing blocked/);
     assert.equal(o.onlyEst.est, '15.00 EUR'); assert.equal(o.onlyEst.ready, null); assert.equal(o.onlyEst.review, null);
     assert.match(r.noState, /not stated/);
   } finally { await browser.close(); server.close(); }

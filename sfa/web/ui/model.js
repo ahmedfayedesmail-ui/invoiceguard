@@ -1,5 +1,6 @@
 // Pure presentation model for Settlement Fee Auditor v2. No DOM, no I/O, no network.
 // It never changes an engine number. It only groups, orders and explains what the engine returned.
+import { plural } from './plural.js';
 import { validatePack } from '../../src/rulepack.js';
 import { clean } from '../../src/export.js';
 
@@ -31,8 +32,8 @@ export function amountOf(f) {
 }
 const CONF_RANK = { consistent: 0, limited: 1, 'estimate-based': 2, 'depends on your inputs': 2, 'depends on your numbers': 2, 'depends on your numbers and the rule pack': 2, pattern: 3, 'listing only': 3, 'verify baseline first': 3 };
 export const confidenceRank = (f) => (f.unreliable || f.unverified ? 9 : CONF_RANK[f.confidence] ?? 5);
-export const CONFIDENCE_WORDS = { consistent: 'Steady: the same level held across many lines', limited: 'Limited: few lines support this', 'estimate-based': 'Estimate-based', pattern: 'Pattern only', 'listing only': 'Listing only', 'verify baseline first': 'Verify the earlier fee first', 'depends on your inputs': 'Depends on the numbers you typed', 'depends on your numbers': 'Depends on your own measurements', 'depends on your numbers and the rule pack': 'Depends on your measurements and the rule pack' };
-export const confidenceText = (f) => (f.unreliable ? 'Not reliable: the file does not add up' : f.unverified ? 'Not claimable: completeness was not checked' : CONFIDENCE_WORDS[f.confidence] ?? clean(f.confidence, 80));
+export const CONFIDENCE_WORDS = { consistent: 'Confidence: steady. The same level held across many lines.', limited: 'Confidence: limited. Few lines support this.', 'estimate-based': 'Confidence: estimate-based.', pattern: 'Confidence: pattern only.', 'listing only': 'Confidence: listing only.', 'verify baseline first': 'Confidence: verify the earlier fee first.', 'depends on your inputs': 'Confidence: depends on the numbers you typed.', 'depends on your numbers': 'Confidence: depends on your own measurements.', 'depends on your numbers and the rule pack': 'Confidence: depends on your measurements and the rule pack.' };
+export const confidenceText = (f) => (f.unreliable ? 'Confidence: not reliable. The file does not add up.' : f.unverified ? 'Confidence: not established. Whether the file is complete was not checked.' : CONFIDENCE_WORDS[f.confidence] ?? 'Confidence: ' + clean(f.confidence, 80) + '.');
 
 const abs = (a) => (a ? Math.abs(a.value) : -1);
 /** Sort modes: money (largest amount first), importance (group, then amount), confidence (most solid first, then amount), date (earliest first posted). */
@@ -90,7 +91,7 @@ export function explain(f) {
   const cur = f.currency ?? '', m = (v) => moneyText(v, cur);
   const sku = clean(f.sku ?? '', 80);
   switch (f.rule) {
-    case 'D1': return { why: `For ${sku}, the fee Amazon charged per unit was about ${m(f.baselinePerUnit)} in the earlier lines and about ${m(f.newPerUnit)} from ${f.firstDay} onward. That is ${m(f.deltaPerUnit)} more per unit, on ${f.units} unit(s) in ${f.orders} order(s).`, next: 'Check the size and weight Amazon holds for this product. If they look right, ask Seller Support how this fee was calculated, and attach the case text and the evidence file.' };
+    case 'D1': return { why: `For ${sku}, the fee Amazon charged per unit was about ${m(f.baselinePerUnit)} in the earlier lines and about ${m(f.newPerUnit)} from ${f.firstDay} onward. That is ${m(f.deltaPerUnit)} more per unit, on ${plural(f.units, 'unit')} in ${plural(f.orders, 'order')}.`, next: 'Check the size and weight Amazon holds for this product. If they look right, ask Seller Support how this fee was calculated, and attach the case text and the evidence file.' };
     case 'D4': return { why: `The latest charged fee for ${sku} is ${m(f.newPerUnit)} per unit. The Fee Preview you loaded expects ${m(f.baselinePerUnit)}. The gap is ${m(f.deltaPerUnit)} per unit.`, next: 'Download a fresh Fee Preview (it can be up to 72 hours old) and run the check again. If the gap stays, ask Seller Support which figure applies.' };
     case 'D5': return { why: `For ${sku}, commission divided by item price moved to a new level from ${f.firstDay} while the item price stayed in a similar range. ${clean(f.title, 200)}.`, next: 'Check the product category and price band for this SKU. Referral rates depend on both. If neither changed, ask Seller Support about the rate.' };
     case 'D3': return { why: `The Fee Preview dimensions or weight for ${sku} differ from the ones you entered by more than the tolerance.`, next: 'Measure the packed item again. If your numbers are right, ask Amazon to review the dimensions on the listing. If Amazon is right, correct your own file.' };

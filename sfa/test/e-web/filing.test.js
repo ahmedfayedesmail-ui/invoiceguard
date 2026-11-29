@@ -41,9 +41,15 @@ for (const mode of ['with', 'without']) test(`filing summary (shape from D's con
     const sm = await page.$eval('#summary', (e) => e.textContent);
     for (const w of ['Has a stated claim route', 'Held', 'No route found', 'Past your window']) assert.ok(sm.includes(w), w);
     assert.ok(sm.includes('you can ask Amazon about') && !/worth (chasing|pursuing)/i.test(sm)); assert.ok(!/\bready\b/i.test(sm), 'the word ready is not in the summary: ' + sm);
-    assert.match(sm, /0\.00/, 'a genuine zero inside a present block prints as zero'); assert.match(sm, /12\.34/);
+    assert.match(sm, /No findings/, 'a part with no findings says so'); assert.ok(!/0\.00/.test(sm), 'and shows no money figure for it'); assert.match(sm, /12\.34/);
     const badges = await page.$$eval('[data-filing]', (e) => e.map((x) => x.getAttribute('data-filing') + ':' + x.textContent));
-    assert.ok(badges.some((b) => b === 'ready:Has a stated claim route') && badges.some((b) => b === 'past_window:Past your window'), badges.join('|'));
+    assert.ok(badges.some((b) => b === 'ready:Route not confirmed on this page') && badges.some((b) => b === 'past_window:Past your window'), badges.join('|'));
+    // Badge and route paragraph agree for every finding card (stand-in filingState values, not a live engine run).
+    const cards = await page.$$eval('article.finding', (a) => a.map((c) => ({ badge: c.querySelector('[data-filing]')?.textContent ?? null, routeHead: c.querySelector('.checklist h4')?.textContent ?? '' })));
+    assert.ok(cards.length > 0);
+    for (const c of cards) { const loaded = /still need/.test(c.routeHead);
+      if (c.badge === 'Has a stated claim route' || c.badge === 'Held') assert.ok(loaded, 'route label beside a route that did not load: ' + JSON.stringify(c));
+      if (!loaded) assert.ok(c.badge !== 'Has a stated claim route' && c.badge !== 'Held', JSON.stringify(c)); }
     assert.ok(!(await page.$('#claimlines')), 'the older ready/blocked lines are gone when the filing block is present');
   } finally { await browser.close(); server.close(); }
 });
