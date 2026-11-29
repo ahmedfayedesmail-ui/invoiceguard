@@ -62,3 +62,6 @@ test('a duplicate in one currency does not hold the other currency, and the reve
   assert.ok((e2.holds ?? []).some((h) => /identical lines/i.test(h.text)), 'EUR duplicated is held');
   assert.ok(!(u2.holds ?? []).some((h) => /identical lines/i.test(h.text)), 'USD clean is not held');
 });
+
+// Known limit (QA B): near-duplicates (same order, item, amount and quantity, but another posting day) are not detected. They can be real separate charges, so we do not guess; D1 may claim them. Listed in the PR.
+test.todo('near-duplicate fee rows that differ only in posting day: decide whether a hold is safe (known limit, see PR)');
