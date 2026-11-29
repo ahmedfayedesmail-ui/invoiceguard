@@ -110,3 +110,16 @@ Request: set `grossMoney` on D4 the way D1 does, or cite the reversal lines that
 4. `coverage.belowThreshold.byCurrency.<CUR> {minor, count}`: the total of differences that fell below the reporting threshold. Absent prints as "not stated". A has said no such sum exists yet; D must not estimate it.
 5. D1 calendar field: `calendar.state` plus a code per cause. D renders the engine's text for that code verbatim and adds no fee-step wording of its own. A strong sentence only if the amount matches a published cell; otherwise "may be that change, but the amount does not match any published fee we hold".
 6. Held-reason codes: name the reason codes for a held fee step so D can assert them exactly.
+
+## To R (claim-data.js, eu-data.js): fields instead of wording
+
+D reads these from the sentence text today. A control made of prose stops working when the prose is reworded, so each needs a field.
+
+1. `windowConflict: boolean` on a checklist pack. Today claim-checklist.js `windowConflicts` tests whether the window text starts with "conflict".
+2. A tag on the rejection reason that says a second claim for the same charge is declined (for example `rejections[].kind = 'duplicate_claim'`). Today `duplicateClaimWarning` searches the rejection text for three phrases.
+3. `anchorInSettlement: boolean` per window anchor. Today windows.js `anchorInSettlement` searches the anchor text for "posted-date" and "not in a settlement".
+
+## To A: signals instead of wording
+
+1. `health.rulesNotRun[].whatWouldUnlockIt` (optional string). D prints it verbatim; without it D prints one generic sentence and no longer guesses an unlock from the reason text.
+2. `reversalRows` (already requested). D deletes the refund/reversal and fee-basis text matching in comparison.js once it lands.

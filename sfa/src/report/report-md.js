@@ -5,7 +5,7 @@ import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { exportView } from './view.js';
 import { mdText, dataText, skuText, titleText, idToken } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
+import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
@@ -22,7 +22,7 @@ import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js'
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
-export const EU_FEE_NAMES = 'Amazon does not publish the fee names for your store, and this tool has not yet seen a real file from it. Amazon publishes no list of the description values used in settlement files for any European store, so this tool knows no European fee spelling. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
+export const EU_FEE_NAMES = 'This tool has not yet seen a real settlement file from your store, and it knows no fee spelling used in one. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
   report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const L = [];
@@ -85,15 +85,13 @@ export function reportMarkdown(report, opts = {}) {
   for (const cur of currencies) {
     const b = resolved.byCurrency[cur];
     const sm = smry.byCurrency[cur];
-    L.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the finding(s) you can ask Amazon about: ${sm.deadline.text}`);
     summary.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the finding(s) you can ask Amazon about: ${sm.deadline.text}`);
+    if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those finding(s): ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
-  L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
-  if (currencies.length) L.push('- Amounts are added in whole minor units within one currency. Two currencies are never added together, and nothing is converted.', '');
+  if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
+  if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');
   if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with what each figure does not prove, are further down.', '');
   for (const x of resolved.excluded) {
     L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
@@ -125,7 +123,7 @@ export function reportMarkdown(report, opts = {}) {
       { const cl2 = calendarLine(f); if (cl2) L.push(`- Fee calendar: ${mdText(cl2, 700)}`); }
       { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
-      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionOf(f) ? `, ${directionOf(f) === 'charged' ? 'an amount charged to you' : 'an amount credited to you'}${typeof f.netAmount === 'number' ? `; the lines net to ${formatMinor(toMinor(f.netAmount, f.currency), f.currency)} ${f.currency ?? ''}` : ''}` : ''}`.trim());
+      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim()) ? `, ${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim())}` : ''}`.trim());
       if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'never counted as claimable'})`.trim());
       if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
       if (f.units != null) L.push(`- Units affected: ${f.units}`);
@@ -140,7 +138,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
-      for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) L.push('- ' + mdText(line, 700));
+      for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) if (line !== next.action) L.push('- ' + mdText(line, 700));
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');
     });
@@ -155,8 +153,10 @@ export function reportMarkdown(report, opts = {}) {
   }
 
   L.push('## Report health', '');
-  L.push(`- Rules run: ${(h.rulesRun ?? []).join(', ') || 'none'}`);
-  for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(dataText(n.reason, 400), 400)}`);
+  // What ran and what did not is printed once, under "What was read", when the engine's coverage says it per rule.
+  const perRuleShown = Array.isArray(report?.coverage?.perRule) && report.coverage.perRule.length > 0;
+  if (!perRuleShown) L.push(`- Rules run: ${(h.rulesRun ?? []).join(', ') || 'none'}`);
+  if (!perRuleShown) for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(dataText(n.reason, 400), 400)}`);
   for (const n of h.rejected ?? []) L.push(`- File ${n.file + 1} rejected: ${mdText(dataText(n.message, 300), 300)}`);
   for (const n of h.notes ?? []) L.push('- ' + mdText(dataText(n, 300), 300));
   for (const n of h.blindSpots ?? []) L.push('- Blind spot: ' + mdText(dataText(n, 300), 300));

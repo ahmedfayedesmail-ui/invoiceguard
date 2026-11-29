@@ -29,7 +29,7 @@ test('a missing transaction-type column and a fee type that cannot be computed b
   const fee = spots.find((b) => /per-unit fees cannot be computed/.test(b.what));
   assert.ok(fee && fee.why && fee.whatWouldUnlockIt);
   const tier = spots.find((b) => b.code === 'RULE_NOT_RUN:D9');
-  assert.ok(tier && /size-tier table/.test(tier.why) && /tier table/i.test(tier.whatWouldUnlockIt));
+  assert.ok(tier && /size-tier table/.test(tier.why) && tier.whatWouldUnlockIt === 'Fix the cause named above and run the audit again.', 'the unlock sentence never reads the reason text for a phrase');
   for (const b of spots) for (const k of ['code', 'severity', 'what', 'why', 'whatWouldUnlockIt']) assert.ok(String(b[k]).length > 0, `${b.code} lacks ${k}`);
 
   const json = reportJson(report, { generatedAt: GEN_AT, book: undefined });
@@ -47,7 +47,7 @@ test('a real run with no Fee Preview and no tier table reports what did not run,
   const { reportAll, sources } = fixture();
   const noPreview = runAudit({ settlements: sources.filter((s) => s.source === 'settlement').map((s) => s.text) });
   const spots = blindSpotsOf(noPreview);
-  assert.ok(spots.some((b) => /RULE_NOT_RUN:D3\+D4/.test(b.code) && /No Fee Preview file/.test(b.why) && /Fee Preview/.test(b.whatWouldUnlockIt)), spots.map((b) => b.code).join(','));
+  assert.ok(spots.some((b) => /RULE_NOT_RUN:D3\+D4/.test(b.code) && /No Fee Preview file/.test(b.why)), spots.map((b) => b.code).join(','));
   assert.ok(spots.some((b) => b.code.startsWith('FEE_NAMES_UNOFFICIAL')));
   const b = await buildBundle(noPreview, { generatedAt: GEN_AT, sources: sources.filter((s) => s.source === 'settlement') });
   const files = Object.fromEntries(readZip(b.zip).map((e) => [e.name, new TextDecoder().decode(e.bytes)]));
@@ -79,4 +79,15 @@ test('a crafted reason cannot carry a link or markup into the section', () => {
   const md = reportMarkdown(report, {});
   assert.ok(!/evil\.invalid/.test(md) && !/<img/.test(md));
   assert.ok(!/evil\.invalid/.test(JSON.stringify(blindSpotsOf(report))));
+});
+
+test('no blind spot or unlock sentence is chosen by a phrase in seller-facing text', () => {
+  // The engine's own unlock field is used verbatim; without one the generic sentence is used, whatever the reason says.
+  const a = blindSpotsOf({ ...base, health: { files: [], rulesRun: [], notes: [], dictionary: 'anything at all', dataQuality: [], coverage: {}, rejected: [], blindSpots: [], rulesNotRun: [{ rules: ['D9'], reason: 'No tier table.', whatWouldUnlockIt: 'Load X.' }, { rules: ['D3'], reason: 'No Fee Preview file was provided.' }] } });
+  assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D9').whatWouldUnlockIt, 'Load X.');
+  assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D3').whatWouldUnlockIt, 'Fix the cause named above and run the audit again.');
+  // The fee-name limit follows the dictionary field being named, not its wording, and never attributes anything to Amazon.
+  const f1 = a.find((b) => b.code === 'FEE_NAMES_UNOFFICIAL'); assert.ok(f1, 'the blind spot switched itself off on a reworded dictionary line');
+  assert.ok(!/Amazon/.test(f1.what + f1.why + f1.whatWouldUnlockIt), 'a claim about Amazon is attributed here');
+  assert.ok(!blindSpotsOf({ ...base, health: { ...a && base.health, dictionary: '' } }).some((b) => b.code === 'FEE_NAMES_UNOFFICIAL'));
 });

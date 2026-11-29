@@ -50,7 +50,7 @@ test('ES SAFE-T gets the sourced pack, DE FBA dimensions get the single-source p
 
 test('blind spots name the missing EU document list and the disagreeing windows', async () => {
   const { blindSpotsOf } = await import('../../src/report/blindspots.js');
-  const spots = blindSpotsOf({ findings: [{ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'ES', claimable: true }, { rule: 'D8', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES', claimable: true }] }, {});
+  const spots = blindSpotsOf({ findings: [{ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'ES', claimable: true, money: 1 }, { rule: 'D8', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES', claimable: true, money: 1 }] }, {});
   const codes = spots.map((b) => b.code).join(' ');
   assert.match(codes, /EU_NO_PUBLISHED_DOCUMENT_LIST:ES/);
   assert.match(codes, /CLAIM_WINDOW_UNVERIFIED:ES:D8/);

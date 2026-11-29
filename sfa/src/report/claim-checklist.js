@@ -43,7 +43,7 @@ const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reim
 /** The researched window text says CONFLICT when Amazon's own sources disagree. */
 export const windowConflicts = (checklist) => /^conflict/i.test(String(checklist?.window ?? '').trim());
 
-const marketOf = (f, opts) => {
+export const marketOf = (f, opts = {}) => {
   const m = opts.marketplace ?? f?.marketplace ?? null;
   // A marketplace is printed in prose, so it is a plain short token or it is not a marketplace we can name: null reads as "could not be told".
   return m && /^[A-Za-z]{2,3}$/.test(String(m)) ? String(m).toUpperCase() : null;
@@ -53,7 +53,15 @@ const marketOf = (f, opts) => {
  * (marketplace, rule) -> pack. A pack is returned only when it was researched for the finding's own
  * marketplace. `why` says plainly why nothing is returned, so the case never shows a borrowed list.
  */
+export const EU_UNVERIFIED = (market) => `We have not verified how to file this on the ${market} marketplace, so no filing step is given here.`;
 function findChecklist(finding, opts) {
+  const r = findChecklistInner(finding, opts);
+  const market = marketOf(finding ?? {}, opts);
+  // A store with no verified route: the pack is research, and a route printed is an instruction a seller acts on. Only the window candidates stay.
+  if (market && EU_STORES.includes(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
+  return r;
+}
+function findChecklistInner(finding, opts) {
   const f = finding ?? {};
   const data = opts.checklists ?? CLAIM_CHECKLISTS;
   const list = Array.isArray(data) ? data : Array.isArray(data?.checklists) ? data.checklists : Object.values(data ?? {});
@@ -104,7 +112,8 @@ export function claimChecklist(finding, opts = {}) {
       checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
-      note: `${found.why} ${NOT_STATED} Read the claim form before sending.`,
+      // A finding with no money figure is a list to review: no sentence about money or a claim form is attached to it.
+      note: found.eu || typeof f.money !== 'number' ? found.why : `${found.why} ${NOT_STATED} Read the claim form before sending.`,
     };
   }
   return {

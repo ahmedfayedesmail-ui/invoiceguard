@@ -13,6 +13,10 @@ test('D1, D3 and D9 print the conditional sentence, no claim type, and no "publi
   for (const m of ['US', 'ES', 'DE']) for (const rule of ['D1', 'D3', 'D9']) {
     const f = finding({ rule, marketplace: m, claimable: rule === 'D1' });
     const cl = claimChecklist(f, { marketplace: m });
+    if (m !== 'US') { // no verified route in ES and DE: no conditional route sentence either
+      assert.equal(cl.loaded, false); const t = reportMarkdown({ ok: true, findings: [f], totalsByCurrency: { EUR: 11 } }, {});
+      assert.ok(!t.includes(CONDITIONAL[rule]) && !/remeasure/i.test(t), `${rule} ${m}: a route is printed`); continue;
+    }
     assert.ok(cl.loaded, `vacuous: ${rule} ${m} has no route`);
     assert.equal(cl.title, '', `${rule} ${m}: a claim type is printed`);
     assert.equal(cl.conditional, CONDITIONAL[rule]);

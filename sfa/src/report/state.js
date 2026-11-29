@@ -132,8 +132,26 @@ export const filingBlockerCodes = (finding) => filingBlockersOf(finding).map((b)
  * definition a charge say so (an overcharge or a duplicate charge). Anything else says nothing rather than guess.
  */
 export function directionOf(f) {
+  // The engine states it (netDirection, with the signed netAmount). Use that first; 'zero' and 'not_stated' say nothing, and no guess is made.
+  const nd = f?.netDirection;
+  if (nd === 'charged') return 'charged';
+  if (nd === 'credit' || nd === 'credited') return 'credited';
+  if (nd === 'zero' || nd === 'not_stated') return null;
   const n = f?.netAmount;
   if (typeof n === 'number' && Number.isFinite(n) && n !== 0) return n < 0 ? 'charged' : 'credited';
   if (['D1', 'D4', 'D5', 'D8'].includes(f?.rule) && typeof f?.money === 'number' && f.money > 0) return 'charged';
   return null;
+}
+
+/**
+ * The direction in words, and what the lines in the file add up to, without a minus sign: a sign in a sentence reads as a loss
+ * when it is a charge. One function for report.md and the case text.
+ */
+export function directionClause(f, fmt) {
+  const d = directionOf(f);
+  if (!d) return '';
+  const n = f?.netAmount;
+  const word = d === 'charged' ? 'an amount charged to you' : 'an amount credited to you';
+  if (typeof n !== 'number' || !Number.isFinite(n) || n === 0) return word;
+  return `${word}; in your file these lines add up to ${d === 'charged' ? 'charges' : 'credits'} of ${fmt(Math.abs(n))} in total`;
 }
