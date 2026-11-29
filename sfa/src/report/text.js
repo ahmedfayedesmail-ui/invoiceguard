@@ -49,7 +49,8 @@ export function csvTable(header, rows) {
   return [csvRow(header), ...rows.map((r) => csvRow(header.map((h) => r[h])))].join('\n') + '\n';
 }
 
-const MD_SPECIAL = /[\\`*_{}[\]()#+!|~]/g;
+// Only what can start markup in the middle of a line. Parentheses, braces, # + and ! cannot (a link needs [ and ], which stay escaped), so they stay readable.
+const MD_SPECIAL = /[\\`*_[\]|~]/g;
 const mdEscape = (c) => '\\' + c;
 
 /**

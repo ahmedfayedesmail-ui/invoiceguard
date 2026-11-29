@@ -15,7 +15,9 @@ test('coverage prints counts, neutral file names, dictionary fee types only, and
   assert.match(md, /## What was read/);
   assert.match(md, /Files read: 1 \(settlement-1\.txt: 1234\)/);
   assert.match(md, /Posted dates on the rows read: 2026-09-01 to 2026-10-30/);
-  assert.match(md, /Check ran: D2 \(account-wide fee change\): 40 SKUs examined; 0 flagged\. Not flagged does not mean correct\./);
+  assert.match(md, /Check ran: D2 \(account-wide fee change\): 40 SKUs examined; 0 flagged\./);
+  assert.equal((md.match(/does not show that the charges it looked at were correct/g) ?? []).length, 1, 'the caution is said once, above the list of checks');
+  assert.ok(!/Not flagged does not mean correct/.test(md), 'the caution is not repeated on every check line');
   assert.match(md, /Check ran: D3 \(dimension or weight mismatch\): not counted for this rule;/);
   assert.ok(!/D3[^\n]*\b0 examined/.test(md), 'a null count printed as zero');
   assert.match(md, /Check did not run: D6 \(surcharge\): No surcharge rate was entered\./);

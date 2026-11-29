@@ -108,10 +108,11 @@ export function coverageLines(report, book) {
   for (const p of c.packs.filter((x) => x.disposition === 'selected')) L.push(`- Fee table used: ${pk(p)}${p.usedBy.length ? `, by ${p.usedBy.join(', ')}` : ''}.`);
   for (const p of c.packs.filter((x) => x.disposition !== 'selected')) L.push(`- Fee table not used: ${pk(p)}.${p.reason ? ` ${p.reason}` : ' No reason was given.'}`);
   const ran = c.perRule.filter((r) => r.ran); const skipped = c.perRule.filter((r) => !r.ran);
+  if (ran.some((r) => r.flagged != null)) L.push('- A check that flagged nothing does not show that the charges it looked at were correct.');
   for (const r of ran) {
     const ex = r.examined != null ? `${r.examined} ${r.unit}`.trim() + ' examined' : 'not counted for this rule';
     const fl = r.flagged != null ? `${r.flagged} flagged.` : 'flagged count not stated.';
-    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}${r.flagged != null ? ' Not flagged does not mean correct.' : ''}`);
+    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState && !/^nothing flagged\.?$/i.test(r.engineState.trim()) ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}`);
   }
   for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);
   return L;

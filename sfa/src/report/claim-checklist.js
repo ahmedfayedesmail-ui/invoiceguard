@@ -112,7 +112,8 @@ export function claimChecklist(finding, opts = {}) {
       checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
-      note: found.eu ? found.why : `${found.why} ${NOT_STATED} Read the claim form before sending.`,
+      // A finding with no money figure is a list to review: no sentence about money or a claim form is attached to it.
+      note: found.eu || typeof f.money !== 'number' ? found.why : `${found.why} ${NOT_STATED} Read the claim form before sending.`,
     };
   }
   return {

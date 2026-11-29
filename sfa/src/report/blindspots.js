@@ -93,6 +93,8 @@ export function blindSpotsOf(report, opts = {}) {
   // Claim steps: a marketplace the research does not cover, and windows the sources disagree about.
   const noClaim = new Map(); const conflicts = new Map(); const euGaps = new Map();
   for (const f of findings) {
+    // A finding with no money figure has no claim to take steps for: it never gets a claim-steps hold.
+    if (typeof f?.money !== 'number') continue;
     if (f?.claimable === false && !['D1', 'D3', 'D4', 'D5', 'D6', 'D9', 'D8', 'D2', 'D7'].includes(f?.rule)) continue;
     const c = claimChecklist(f, { marketplace: opts.marketplace ?? f?.marketplace, checklists: opts.checklists });
     if (!c.loaded) {
