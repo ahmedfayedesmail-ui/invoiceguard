@@ -81,5 +81,8 @@ export default [
   { id: 158, m: ['a pack that no rule used is reported as selected', 'src/engine/derive/coverage.js', "disposition: used ? 'selected' :", "disposition: 'selected' ? 'selected' :"] },
   { id: 159, m: ['D6 drops its fee-basis rows', 'src/engine/rules/d6-surcharge.js', "rule: 'D6', ...basisOf(pos), kind:", "rule: 'D6', kind:"] },
   { id: 160, m: ['the gate emits a code that is not in the constant (HELD_PACK_DERIVED removed from the set)', 'src/gate/apply.js', "'HELD_LOW_BASELINE', 'HELD_PACK_DERIVED', ", "'HELD_LOW_BASELINE', "] },
+  { id: 161, m: ['the D1 limit text is a literal, not the parameter in force', 'src/engine/derive/coverage.js', 'must last at least ${p.minRun} rows to count', 'must last at least 3 rows to count'] },
+  { id: 162, m: ['D5 loses its hold-only limit', 'src/engine/derive/coverage.js', 'can only hold a change for review', 'can hold a change for review'] },
+  { id: 163, m: ['figures with an invalid currency are no longer counted as held', 'src/gate/apply.js', 'noCurrency++; continue; }', 'continue; }'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

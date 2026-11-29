@@ -68,10 +68,10 @@ export function applyGate(c) {
   for (const f of findings) decide(f);
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
   // Totals in integer minor units. Currency comes from file data: own-property define, never assignment (S-3).
-  const minor = {};
+  const minor = {}; let noCurrency = 0;
   const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { claim: 0, claimN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
   for (const f of findings) {
-    if (f.currency == null) continue;
+    if (f.currency == null) { if (f.money != null || f.extraMoney != null) noCurrency++; continue; } // a figure whose currency is not a three-letter code is held and counted here, never added to any currency
     if (f.claimState === 'claimable' && f.money) bump(f.currency, 'claim', toMinor(f.money, f.currency));
     else if (f.claimState === 'needs_review' && (f.money ?? f.extraMoney)) bump(f.currency, 'review', toMinor(f.money ?? f.extraMoney, f.currency));
     else if (f.claimState === 'estimate_only' && f.extraMoney) bump(f.currency, 'est', toMinor(f.extraMoney, f.currency));
@@ -81,5 +81,5 @@ export function applyGate(c) {
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
     put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
+  return { totalsByCurrency, totals: { byCurrency, heldNoCurrency: { count: noCurrency }, note: 'Claimable is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in that figure. Nothing here is added together across those groups or across currencies.' } };
 }
