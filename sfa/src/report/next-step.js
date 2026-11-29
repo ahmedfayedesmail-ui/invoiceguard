@@ -133,7 +133,6 @@ export function nextStep(finding, ctx = {}) {
     figure,
     map && !eu ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
     map && !eu ? `Attached: ${map.needs}.` : '',
-    state === 'claimable' ? '' : `State: ${state} (${STATE_TEXT[state] ?? ''}).`,
   ].filter(Boolean).join(' ');
 
   return {

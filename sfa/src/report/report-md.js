@@ -140,7 +140,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Timing: ${mdText(next.deadlineText, 400)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
-      for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) L.push('- ' + mdText(line, 700));
+      for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) if (line !== next.action) L.push('- ' + mdText(line, 700));
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');
     });
