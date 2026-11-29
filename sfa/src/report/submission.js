@@ -159,7 +159,7 @@ export function submissionSummary(finding, opts = {}) {
   const sub = opts.submission ?? submissionChecklist(finding, opts);
   if (!sub.loaded) {
     const out = [dataText(sub.note ?? 'No researched claim pack covers this case.', 700)];
-    if (sub.windowOnly) out.push(`Window as sourced for this marketplace: ${dataText(sub.windowOnly.window, 600)}`);
+    if (sub.windowOnly?.lines?.length) for (const l of sub.windowOnly.lines) out.push(dataText(l, 900));
     return out;
   }
   const out = [`Claim type: ${dataText(sub.claimType, 200)} (pack ${sub.packId}). ${sub.requirements.length} published requirement(s): ${sub.counts.present} already in this bundle, ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`];

@@ -98,7 +98,7 @@ test('the four misclassifications the red team found stay missing', () => {
 test('seller_action is its own status and advice has no row at all', () => {
   const sub = submissionChecklist(finding({ checklistId: 'us-safet-seller-fulfilled' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
   assert.ok(sub.requirements.some((r) => r.status === STATUS.ACTION_REQUIRED));
-  const ref = submissionChecklist(finding({ rule: 'D5' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
+  const ref = submissionChecklist(finding({ rule: 'D5', category: 'Home', marketplace: 'US' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
   const pack = CLAIM_CHECKLISTS.find((c) => c.id === 'us-referral-fee-overcharge');
   const advice = pack.requiredProducedBy.filter((p) => p.producedBy === 'advice').length;
   assert.equal(ref.requirements.filter((r) => r.kind === 'required').length, pack.required.length - advice);

@@ -9,6 +9,7 @@
 // requirement.
 import { clean } from './text.js';
 import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
+import { euLayer, EU_STORES, surchargeLines } from './eu.js';
 
 /**
  * Which researched checklist governs an engine rule, for the marketplace it was researched in.
@@ -32,17 +33,6 @@ export const PACK_MARKETS = {
   'us-inbound-shipment-discrepancy': 'US',
   'us-removal-order-discrepancy': 'US',
   'us-safet-seller-fulfilled': 'US',
-};
-
-/**
- * Sourced EU windows for the three claim types where R found an EU source. They are a window only:
- * the document list was NOT researched for EU and is never borrowed from the US pack. Source:
- * docs/research/claim-applicability.md (branch feat/sfa-v2-rules @0e96447), staff forum posts.
- */
-export const EU_WINDOW_ONLY = {
-  'us-fba-warehouse-lost-damaged': { markets: ['ES', 'DE'], window: '60 days from the loss being reported (UK and Spanish staff posts dated 2024-10-10 and 2025-01-15; may be superseded). EU lost items are reimbursed automatically from 2025-01-15, so a manual claim is only for items not auto-reimbursed.', sources: ['https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4'] },
-  'us-fba-customer-return-not-received': { markets: ['ES', 'DE'], window: '45 to 105 days after the refund or replacement. This is not the US window of 60 days to 18 months.', sources: ['https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4'] },
-  'us-removal-order-discrepancy': { markets: ['ES', 'DE'], window: 'in-transit loss: 15 to 75 days from shipment creation; other removal claims: 60 days from delivery. Removals stay manual in the EU.', sources: ['https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df', 'https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4'] },
 };
 
 /** Identifiers an Amazon claim form asks for that a settlement file does not contain, with the
@@ -75,16 +65,19 @@ function findChecklist(finding, opts) {
   const f = finding ?? {};
   const data = opts.checklists ?? CLAIM_CHECKLISTS;
   const list = Array.isArray(data) ? data : Array.isArray(data?.checklists) ? data.checklists : Object.values(data ?? {});
-  const id = f.checklistId ?? RULE_TO_CHECKLIST[f.rule] ?? null;
+  const id = f.checklistId ?? (f.rule === 'D5' && !String(f.category ?? '').trim() ? null : RULE_TO_CHECKLIST[f.rule]) ?? null;
   const market = marketOf(f, opts);
+  if (!id && f.rule === 'D6' && market) return { pack: null, market, windowOnly: { market, lines: surchargeLines(market), flags: [] }, why: 'A fuel and logistics surcharge is a published change, not a claim type.' };
   if (!id) return { pack: null, market, why: `No researched claim checklist covers rule ${f.rule ?? 'unknown'} yet: this finding is not one of the claim types the research has a pack for.` };
   const pack = list.find((c) => c?.id === id) ?? null;
   if (!pack) return { pack: null, market, id, why: 'The researched pack for this case is not loaded.' };
   const packMarket = PACK_MARKETS[id] ?? String(pack.marketplace ?? '').slice(0, 2).toUpperCase();
   if (!market) return { pack: null, market, id, why: 'The marketplace of these rows could not be told, so no checklist is shown. The researched checklists are for the US only.' };
   if (market !== packMarket) {
-    const eu = EU_WINDOW_ONLY[id];
-    if (eu && eu.markets.includes(market)) return { pack: null, market, id, windowOnly: { window: eu.window, sources: eu.sources }, why: `Claim steps for ${market} are only partly researched: a window is sourced, the document list has not been researched for this marketplace.` };
+    if (EU_STORES.includes(market)) {
+      const eu = euLayer({ ...f, checklistId: id }, market, opts);
+      return { pack: null, market, id, windowOnly: eu, why: `Claim steps for ${market} come only from what was found for that store, shown below. The researched US checklist is not shown here.` };
+    }
     return { pack: null, market, id, why: `Claim steps not researched for this marketplace (${market}). The researched checklist is for ${packMarket} and is not shown here.` };
   }
   return { pack, market, id };
@@ -104,7 +97,7 @@ export function claimChecklist(finding, opts = {}) {
       loaded: false, id: null, title: '', route: '', window: '', windowConflict: false,
       required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
-      windowOnly: found.windowOnly ? { window: clean(found.windowOnly.window, 600), sources: found.windowOnly.sources.map((x) => clean(x, 300)) } : null,
+      windowOnly: found.windowOnly ?? null,
       note: `${found.why} No requirement from the claim form is stated here. Read the claim form before sending.`,
     };
   }
