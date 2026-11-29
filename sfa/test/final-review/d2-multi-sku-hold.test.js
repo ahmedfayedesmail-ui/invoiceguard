@@ -14,7 +14,7 @@ test('control: no repeats, the multi-SKU D2 finding has no duplicate-line hold',
   const f = d2(go(null)); assert.equal(f.length, 1); assert.deepEqual(f[0].skus, ['EA', 'EB', 'EC', 'ED']);
   assert.ok(!(f[0].holds ?? []).some((h) => h.dupLines));
 });
-test('identical repeats on one of the four SKUs hold the whole multi-SKU finding', () => {
-  const f = d2(go('B')); assert.equal(f.length, 1);
+for (const k of ['A', 'B', 'C', 'D']) test(`identical repeats on SKU E${k} alone hold the whole multi-SKU finding (first, middle and last position)`, () => {
+  const f = d2(go(k)); assert.equal(f.length, 1);
   assert.ok((f[0].holds ?? []).some((h) => h.dupLines), 'held through the skus list');
 });

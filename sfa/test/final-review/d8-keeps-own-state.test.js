@@ -8,6 +8,8 @@ test('D8 reports the duplicates and carries no duplicate-line hold and its own r
   const r = runAudit({ settlements: [tsv(lines(), { mk: 'Amazon.de' })] });
   const d8 = r.findings.filter((f) => f.rule === 'D8'); assert.ok(d8.length > 0, 'D8 exists');
   for (const f of d8) {
+    assert.equal(f.claimState, 'listing_only'); assert.equal(f.claimable, false);
+    assert.ok((f.reasons ?? []).some((x) => x.code === 'LISTING_ONLY'), 'D8 keeps its own reason code');
     assert.ok(!(f.holds ?? []).some((h) => h.dupLines), 'no dupLines hold on D8');
     assert.ok(!(f.reasons ?? []).some((x) => /may count the repeats as separate charges/.test(x.text)), 'reason is not the hold text');
   }
