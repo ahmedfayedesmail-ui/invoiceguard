@@ -1,5 +1,6 @@
 // Pure presentation model for Settlement Fee Auditor v2. No DOM, no I/O, no network.
 // It never changes an engine number. It only groups, orders and explains what the engine returned.
+import { proseToken } from './token.js';
 import { plural } from './plural.js';
 import { validatePack } from '../../src/rulepack.js';
 import { clean } from '../../src/export.js';
@@ -80,27 +81,26 @@ export function reviewFlags(f, report) {
   if (t === 'listing') r.push('No amount is claimed. Decide whether these lines are legitimate.');
   if (f.rule === 'D3' || f.rule === 'D6') r.push('This compares against numbers you entered. If they are wrong, so is this.');
   if (f.refsTruncated) r.push(`Only the first ${f.refs.length} of ${f.refsTotal} rows are listed in the evidence file.`);
-  if (f.windowNote) r.push(clean(f.windowNote, 400));
-  if (f.deadline?.windowPassed) r.push('The window you entered has passed for the first posted date. Ask Amazon whether later rows still count.');
   if (report && report.reliable === false && t !== 'held' && !f.reasons?.length) r.push('Another file you loaded does not add up. Check the "Read this first" notice.');
   return r;
 }
 
 /** Plain-language "why did this appear" and "next step". Wording only. No claim that Amazon erred or owes anything. */
-export function explain(f) {
+/** Why it appeared. The next step is the export's (src/report/next-step.js), printed by the page as given: this function writes none. */
+export function explain(f, rank = 1) {
   const cur = f.currency ?? '', m = (v) => moneyText(v, cur);
-  const sku = clean(f.sku ?? '', 80);
+  const sku = f.sku ? proseToken(f.sku, 'SKU', rank - 1) : ''; // a plain token as it is, otherwise "SKU n"
   switch (f.rule) {
-    case 'D1': return { why: `For ${sku}, the fee Amazon charged per unit was about ${m(f.baselinePerUnit)} in the earlier lines and about ${m(f.newPerUnit)} from ${f.firstDay} onward. That is ${m(f.deltaPerUnit)} more per unit, on ${plural(f.units, 'unit')} in ${plural(f.orders, 'order')}.`, next: 'Check the size and weight Amazon holds for this product. If they look right, ask Seller Support how this fee was calculated, and attach the case text and the evidence file.' };
-    case 'D4': return { why: `The latest charged fee for ${sku} is ${m(f.newPerUnit)} per unit. The Fee Preview you loaded expects ${m(f.baselinePerUnit)}. The gap is ${m(f.deltaPerUnit)} per unit.`, next: 'Download a fresh Fee Preview (it can be up to 72 hours old) and run the check again. If the gap stays, ask Seller Support which figure applies.' };
-    case 'D5': return { why: `For ${sku}, commission divided by item price moved to a new level from ${f.firstDay} while the item price stayed in a similar range. ${clean(f.title, 200)}.`, next: 'Check the product category and price band for this SKU. Referral rates depend on both. If neither changed, ask Seller Support about the rate.' };
-    case 'D3': return { why: `The Fee Preview dimensions or weight for ${sku} differ from the ones you entered by more than the tolerance.`, next: 'Measure the packed item again. If your numbers are right, ask Amazon to review the dimensions on the listing. If Amazon is right, correct your own file.' };
-    case 'D2': return { why: `Several SKUs changed fee on the same day by a similar percentage (${f.firstDay}). That looks like a general change, not one item.`, next: 'Look for an Amazon fee-change notice for that date. This is listed for information only.' };
-    case 'D6': return { why: `Using the rate, start date and source you typed, the surcharge lines for ${sku} differ from what the rate would give.`, next: 'Re-read the source you cited and confirm the rate and start date. Then compare with the lines in the evidence file.' };
-    case 'D7': return { why: 'These lines have a description this tool does not know, or no order or SKU to link them to.', next: 'Open the rows below and decide whether each is a known adjustment. Ask Seller Support only about lines you cannot explain.' };
-    case 'D8': return { why: 'Two or more lines are identical in every field of the file.', next: 'Check whether they are two real events (for example two shipments). If not, ask Seller Support about the repeated line.' };
-    case 'D9': return { why: `The Fee Preview dimensions put ${sku} in a different size tier than your own measurements, using the rule pack you loaded.`, next: 'Check the rule pack source and your measurements. The amount is an estimate and not a charge in your file.' };
-    default: return { why: 'The engine flagged this pattern in your file.', next: 'Read the formula and rows, then decide if it needs a question to Amazon.' };
+    case 'D1': return { why: `For ${sku}, the fee Amazon charged per unit was about ${m(f.baselinePerUnit)} in the earlier lines and about ${m(f.newPerUnit)} from ${f.firstDay} onward. That is ${m(f.deltaPerUnit)} more per unit, on ${plural(f.units, 'unit')} in ${plural(f.orders, 'order')}.` };
+    case 'D4': return { why: `The latest charged fee for ${sku} is ${m(f.newPerUnit)} per unit. The Fee Preview you loaded expects ${m(f.baselinePerUnit)}. The gap is ${m(f.deltaPerUnit)} per unit.` };
+    case 'D5': return { why: `For ${sku}, commission divided by item price moved to a new level from ${f.firstDay} while the item price stayed in a similar range. ${clean(f.title, 200)}.` };
+    case 'D3': return { why: `The Fee Preview dimensions or weight for ${sku} differ from the ones you entered by more than the tolerance.` };
+    case 'D2': return { why: `Several SKUs changed fee on the same day by a similar percentage (${f.firstDay}). That looks like a general change, not one item.` };
+    case 'D6': return { why: `Using the rate, start date and source you typed, the surcharge lines for ${sku} differ from what the rate would give.` };
+    case 'D7': return { why: 'These lines have a description this tool does not know, or no order or SKU to link them to.' };
+    case 'D8': return { why: 'Two or more lines are identical in every field of the file.' };
+    case 'D9': return { why: `The Fee Preview dimensions put ${sku} in a different size tier than your own measurements, using the rule pack you loaded.` };
+    default: return { why: 'The engine flagged this pattern in your file.' };
   }
 }
 

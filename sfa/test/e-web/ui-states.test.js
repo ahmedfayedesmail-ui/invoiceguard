@@ -73,7 +73,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       await page.click('#run'); await page.waitForSelector('#progress, #results-title', { timeout: 5000 }); if (await page.$('#progress')) await shot('07-progress', '#out');
       await page.waitForSelector('#readout', { timeout: 30000 });
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'results-title', 'focus moves to the results heading');
-      const ro = await txt('#readout'); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /Arithmetic on your rows/); assert.match(ro, /Estimate/); assert.match(ro, /Suspicion to review/);
+      const ro = await txt('#readout'); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.ok(await page.$('#summary'), 'the In short card (summaryOf) carries the money split'); assert.match(ro, /Estimate/); assert.match(ro, /Suspicion to review/);
       await shot('08-results', '#out');
       // honesty: every finding carries the does-not-prove line, a formula and a next step; estimate cards are structurally separate
       const cards = await page.$$eval('#findings article', (as) => as.map((a) => ({ cls: a.className, t: a.textContent })));
@@ -95,7 +95,7 @@ for (const [vname, view] of Object.entries(VIEWS)) {
         assert.ok(hrefs.includes('next-steps.csv'), 'next steps download');
         // submission-N.csv exists only for a finding with a researched route (bundle.js hasSubmission). The page links it exactly when the card shows a loaded route.
         const subs = await page.$$eval('article.finding', (a) => a.map((c) => ({ n: c.id.slice(2), loaded: /still need/.test(c.querySelector('.checklist h4')?.textContent ?? '') })));
-        for (const c of subs) assert.equal(hrefs.includes('submission-' + c.n + '.csv'), c.loaded, 'submission link vs route for finding ' + c.n); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.match(await txt('#f-1 .head'), /submit/i, 'second axis badge');
+        for (const c of subs) assert.equal(hrefs.includes('submission-' + c.n + '.csv'), c.loaded, 'submission link vs route for finding ' + c.n); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.ok(await page.$('#f-1 .head [data-filing]'), 'the filing-axis badge sits on a claimable finding');
         await page.click('#zipbtn'); await new Promise((r) => setTimeout(r, 1200)); const { readdirSync } = await import('node:fs'); assert.ok(readdirSync(dl).includes('sfa-evidence.zip'), 'zip downloaded: ' + readdirSync(dl));
         writeFileSync(process.env.SFA_ZIP_OUT || dir + '/out.zip', readFileSync(dl + '/sfa-evidence.zip'));
       }

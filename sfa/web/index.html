@@ -144,11 +144,11 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <p class="small mut">These numbers are not built into this version. Enter them with where you found them. A check runs only when every box for it is filled.</p>
 <h4>Surcharge</h4>
 <div class="grid"><div><label for="s-pat">Surcharge line text (words in the line description)</label><input type="text" id="s-pat" maxlength="100"></div><div><label for="s-rate">Surcharge rate, %</label><input type="number" id="s-rate" step="0.01" min="0" max="100" inputmode="decimal"></div>
-<div><label for="s-start">Surcharge starts (date)</label><input type="date" id="s-start"></div><div><label for="s-src">Where this rate comes from (link or document name)</label><input type="text" id="s-src" maxlength="200"></div></div>
+<div><label for="s-start">Surcharge starts (date)</label><input type="date" id="s-start"></div><div><label for="s-src">Where this rate comes from</label><select id="s-src"><option value="">Choose one</option><option>Amazon Seller Central page</option><option>Amazon fee notice</option><option>Amazon Seller Support reply</option><option>Something else</option></select></div></div>
 <p class="hint err" id="s-msg" aria-live="polite"></p>
 <h4>Claim window</h4>
 <div class="grid"><div><label for="w-days">Claim window you were told, days</label><input type="number" id="w-days" min="1" max="3650" inputmode="numeric"></div><div><label for="w-asof">Window as of (date)</label><input type="date" id="w-asof"></div>
-<div><label for="w-src">Where this window comes from</label><input type="text" id="w-src" maxlength="200"></div></div>
+<div><label for="w-src">Where this window comes from</label><select id="w-src"><option value="">Choose one</option><option>Amazon Seller Central page</option><option>Amazon notice</option><option>Amazon Seller Support reply</option><option>Something else</option></select></div></div>
 <p class="hint err" id="w-msg" aria-live="polite"></p>
 </details></div></section>
 
