@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseSettlement, decodeBytes } from '../../src/ingest/index.js';
+import { parseSettlement, decodeBytes, describeSettlement } from '../../src/ingest/index.js';
 import { runAudit } from '../../src/engine/index.js';
 const D = new URL('./fixtures/', import.meta.url);
 const load = (f) => { const d = decodeBytes(readFileSync(new URL(f, D))); return { d, r: parseSettlement(d.text, { decode: d }) }; };
@@ -30,13 +30,35 @@ test('f6 two settlements, two currencies in one file read per row', () => {
 test('f2 currency on every row: detail money has a currency', () => {
   const { r } = load('f2-us-currency-every-row.tsv'); assert.ok(r.rows.every((x) => x.currency === 'USD'));
 });
-// KNOWN GAP (public third-party sample, unverified): currency only on the summary row. Today detail rows get null and are held.
-// This pins today's behaviour so a fix has to flip it deliberately. It is a finding, not a fix.
-test('f1 KNOWN GAP: summary-row-only currency leaves detail rows null (held, counted), summary currency is read', () => {
+// Currency carry (design approved by the parent). Unverified whether real files look like f1.
+test('f1 summary-row-only currency: blank detail rows take the settlement currency, counted and disclosed', () => {
   const { r } = load('f1-us-summary-currency-only.tsv');
-  assert.ok(r.rows.every((x) => x.currency === null)); assert.equal(r.summaries[0].currency, 'USD');
+  assert.ok(r.rows.every((x) => x.currency === 'USD')); assert.equal(r.stats.currencyCarriedRows, 7);
+  assert.ok(describeSettlement(r).some((x) => x.code === 'CURRENCY_CARRIED_FROM_SETTLEMENT' && x.count === 7));
   const a = runAudit({ settlements: [decodeBytes(readFileSync(new URL('f1-us-summary-currency-only.tsv', D))).text] });
-  assert.ok(a.findings.every((x) => x.currency === null)); // nothing is priced in a currency; D7 line carries no currency
+  assert.ok(a.findings.every((x) => x.currency === 'USD'));
+});
+const hdr = readFileSync(new URL('f2-us-currency-every-row.tsv', D), 'utf8').split('\n')[0].split('\t');
+const mk = (rows) => hdr.join('\t') + '\n' + rows.map((o) => hdr.map((h) => o[h] ?? '').join('\t')).join('\n') + '\n';
+const sum = (id, cur, tot) => ({ 'settlement-id': id, 'settlement-start-date': '2025-10-01 00:00:00 UTC', 'settlement-end-date': '2025-10-14 00:00:00 UTC', 'deposit-date': '2025-10-16 00:00:00 UTC', 'total-amount': tot, currency: cur });
+const det = (id, cur, amt) => ({ 'settlement-id': id, currency: cur, 'transaction-type': 'Order', 'order-id': '111-0000001-0000001', 'marketplace-name': 'Amazon.com', 'amount-type': 'ItemFees', 'amount-description': 'Commission', amount: amt, 'posted-date': '2025-10-03', 'posted-date-time': '2025-10-03 10:00:00 UTC', sku: 'S1', 'quantity-purchased': '1' });
+test('carry conflict: two valid currencies in one settlement leave blank rows held', () => {
+  const r = parseSettlement(mk([sum('7', 'USD', '-3.00'), det('7', '', '-1.00'), det('7', 'EUR', '-2.00')]), {});
+  assert.equal(r.rows[0].currency, null); assert.equal(r.stats.currencyCarryConflictRows, 1); assert.equal(r.stats.currencyCarriedRows, 0);
+  assert.ok(describeSettlement(r).some((x) => x.code === 'CURRENCY_CARRY_CONFLICT'));
+});
+test('no cross-settlement carry: settlement 8 has no currency anywhere, settlement 9 does', () => {
+  const r = parseSettlement(mk([sum('9', 'GBP', '-1.00'), det('9', '', '-1.00'), det('8', '', '-5.00')]), {});
+  assert.equal(r.rows.find((x) => x.settlementId === '9').currency, 'GBP'); assert.equal(r.rows.find((x) => x.settlementId === '8').currency, null); assert.equal(r.stats.currencyCarryNoSourceRows, 1);
+});
+test('no summary row: blank rows are carried only from sibling rows of the same settlement', () => {
+  const r = parseSettlement(mk([det('5', 'USD', '-1.00'), det('5', '', '-2.00')]), {});
+  assert.deepEqual(r.rows.map((x) => x.currency), ['USD', 'USD']);
+  const r2 = parseSettlement(mk([det('6', '', '-2.00')]), {}); assert.equal(r2.rows[0].currency, null);
+});
+test('an unreadable (non-blank, not ABC) currency is never replaced by the carry', () => {
+  const r = parseSettlement(mk([sum('4', 'USD', '-1.00'), det('4', 'usd1', '-1.00')]), {});
+  assert.equal(r.rows[0].currency, null); assert.equal(r.stats.currencyCarriedRows, 0);
 });
 test('f5 identifier columns by type: FBAFees shipment id in order-id does not create an order finding', () => {
   const a = runAudit({ settlements: [decodeBytes(readFileSync(new URL('f5-identifier-columns-by-type.tsv', D))).text] });

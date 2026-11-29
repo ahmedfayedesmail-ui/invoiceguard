@@ -114,6 +114,12 @@ export function parseSettlement(text, opts = {}) {
     keys.push(i);
   }
   stats.badCurrencyRows = badCur.row; stats.badCurrencySummaryRows = badCur.summary;
+  // Currency carry (W1). Some public samples show the currency only on the settlement summary row. A detail row whose currency cell is BLANK takes the currency of its own settlement-id, only when exactly one distinct valid code appears among that settlement's non-blank rows and summary rows in this file. Two or more codes: stay held. Never across settlements or files. Every carried row is counted.
+  { const codes = new Map(); const add1 = (id, c) => { if (!c) return; let t = codes.get(id); if (!t) codes.set(id, t = new Set()); t.add(c); };
+    for (const r of rows) add1(r.settlementId, r.currency); for (const sm of summaries) add1(sm.settlementId, sm.currency);
+    stats.currencyCarriedRows = 0; stats.currencyCarryConflictRows = 0; stats.currencyCarryNoSourceRows = 0;
+    rows.forEach((r, ix) => { if (r.currency) return; if (String(g(recs[keys[ix]].cells, 'currency') ?? '').trim() !== '') return; const t = codes.get(r.settlementId);
+      if (!t) stats.currencyCarryNoSourceRows++; else if (t.size === 1) { r.currency = [...t][0]; stats.currencyCarriedRows++; } else stats.currencyCarryConflictRows++; }); }
   stats.rowsNotRead = stats.longLine + stats.shortLine + stats.badAmount; stats.rowsWithoutDate = stats.badDate + stats.ambiguousDate;
   { let n = 0, tx = 0; const seen = new Map(); const parts = new Map(); const txSeen = new Map(); for (const r of rows) { if (!classifyPairDetailed(r.amountType, r.desc).known) { n++; const k = r.amountType + ' | ' + r.desc; seen.set(k, (seen.get(k) ?? 0) + 1); parts.set(k, [r.amountType, r.desc]); } if (r.type && !isKnownTransactionType(r.type)) { tx++; txSeen.set(r.type, (txSeen.get(r.type) ?? 0) + 1); } }
     stats.unknownValueRows = n; stats.unknownPairs = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pair, count]) => ({ pair, amountType: parts.get(pair)[0], desc: parts.get(pair)[1], count })); stats.unknownPairKinds = seen.size; stats.unknownTransactionTypeRows = tx; stats.unknownTransactionTypeKinds = txSeen.size; stats.unknownTransactionTypes = [...txSeen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([value, count]) => ({ value, count })); }
