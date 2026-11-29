@@ -1,0 +1,7 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+94000000001	2025-03-01 00:00:00 UTC	2025-03-14 00:00:00 UTC	2025-03-17 00:00:00 UTC	17.00	GBP																		
+94000000001					GBP	Order	204-0000001-0000001				Amazon.co.uk	ItemPrice	Principal	20.00	AFN	2025-03-05	2025-03-05 09:00:00 UTC	9000000001			UK-1	1	
+94000000001					GBP	Order	204-0000001-0000001				Amazon.co.uk	ItemFees	Commission	-3.00	AFN	2025-03-05	2025-03-05 09:00:00 UTC	9000000001			UK-1	1	
+94000000002	2025-03-01 00:00:00 UTC	2025-03-14 00:00:00 UTC	2025-03-17 00:00:00 UTC	17.00	EUR																		
+94000000002					EUR	Order	028-0000002-0000002				Amazon.de	ItemPrice	Principal	20.00	AFN	2025-03-05	2025-03-05 09:00:00 UTC	9000000002			DE-1	1	
+94000000002					EUR	Order	028-0000002-0000002				Amazon.de	ItemFees	Commission	-3.00	AFN	2025-03-05	2025-03-05 09:00:00 UTC	9000000002			DE-1	1	
