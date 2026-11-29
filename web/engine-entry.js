@@ -4,6 +4,7 @@ import { planUpload } from '../src/manual.js';
 import { verifyBuyer } from '../src/verify.js';
 import { readiness, missingFields } from '../src/rules.js';
 import { buildInvoice } from '../src/invoice.js';
+import { documentDuty, orderFromShipment, cannotReason } from '../src/duty.js';
 import { renderPdf } from '../src/pdf.js';
 
 const stmt = { get: () => undefined, all: () => [], run: () => ({}) };
@@ -19,9 +20,15 @@ export async function analyze(text, { country = 'ES', useDeliveryAddress = false
   for (const s of plan.shipments) {
     const reasons = [];
     if (s.buyerVat) { const chk = await verifyBuyer(stubDb, sellerFor(s, country), s, null, {}); if (chk.hold) reasons.push(chk.hold.reason); }
+    // The duty decides which document the order needs, in the browser exactly as on the server, so a
+    // simplified invoice is never measured against the full-invoice set. A rule that cannot decide
+    // holds the order and says so; it never reports a defect.
+    const duty = documentDuty(orderFromShipment(s, sellerFor(s, country)));
     if (!rd.ok) reasons.push(rd.reason);
+    else if (duty.mapped && !duty.decided) reasons.push(cannotReason(duty));
+    else if (duty.mapped && duty.required === false) reasons.push(`No invoice is due for this order under ${duty.law} law.`);
     else {
-      const doc = buildInvoice(stubDb, sellerFor(s, country), s, { date: new Date(), number: 'PREVIEW' });
+      const doc = buildInvoice(stubDb, sellerFor(s, country), s, { date: new Date(), number: 'PREVIEW', duty });
       const miss = missingFields(doc, country).filter(k => !/^seller\./.test(k));
       if (miss.length) reasons.push(`Invoice would miss required fields: ${miss.join(', ')}`);
     }

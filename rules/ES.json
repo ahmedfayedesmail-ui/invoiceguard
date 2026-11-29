@@ -4,29 +4,131 @@
   "marketplace_id": "A1RKKUPIHCS9HS",
   "review_every_days": 90,
   "coverage": "partial",
+  "documentTypes": {
+    "full": "ES-INV-CONTENT",
+    "simplified": "ES-INV-CONTENT-SIMPLIFIED"
+  },
   "rules": [
+    {
+      "id": "ES-INV-DOC-TYPE",
+      "topic": "document-type",
+      "text": "A Spanish seller may use a simplified invoice instead of a full one only where the VAT-included amount is 400 EUR or less (art. 4.1.a), where a rectificativa has to be issued (art. 4.1.b), or, for a retail sale to a final consumer, where the VAT-included amount is 3.000 EUR or less (art. 4.2.a). The law refuses the retail label to goods that, by their objective characteristics, packaging, presentation or state of preservation, are mainly for business or professional use (art. 4.2.a). A simplified invoice is barred whatever the amount for intra-EU supplies of goods, the art. 68.Tres.a) supplies, operations where the buyer invoices under the reverse charge, and the art. 2.3.b) b') cases (art. 4.4). Above the ceilings, and outside those cases, the full invoice of art. 6 is required.",
+      "authority": "law",
+      "gate": true,
+      "status": "verified",
+      "verified_on": "2026-11-29",
+      "source": {
+        "title": "BOE, Real Decreto 1619/2012, arts. 4.1, 4.2, 4.4, 6 and 7",
+        "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
+      },
+      "machine": {
+        "documentTypes": [
+          "full",
+          "simplified"
+        ],
+        "amountTest": "vatIncluded",
+        "currency": "EUR",
+        "ceilings": {
+          "general": 400,
+          "retail": 3000
+        },
+        "cases": {
+          "ESD-01": {
+            "document": "simplified",
+            "basis": "RD 1619/2012 art. 4.1.a"
+          },
+          "ESD-02": {
+            "document": "simplified",
+            "basis": "RD 1619/2012 art. 4.2.a"
+          },
+          "ESD-03": {
+            "document": "full",
+            "basis": "RD 1619/2012 art. 4.2 read with art. 6"
+          },
+          "ESD-04": {
+            "document": "full",
+            "basis": "RD 1619/2012 art. 4.1.a and 4.2.a read with art. 6"
+          },
+          "ESD-05": {
+            "document": "full",
+            "basis": "RD 1619/2012 art. 4.2.a, second sentence"
+          },
+          "ESD-06": {
+            "document": "full",
+            "basis": "RD 1619/2012 art. 4.4.a with art. 25 LIVA"
+          },
+          "ESD-07": {
+            "document": "full",
+            "basis": "RD 1619/2012 art. 4.4.b, c and d"
+          },
+          "ESD-08": {
+            "document": "simplified",
+            "basis": "RD 1619/2012 art. 4.1.b"
+          },
+          "ESD-09": {
+            "document": null,
+            "basis": "RD 1619/2012 art. 7.1"
+          }
+        },
+        "bars": {
+          "intra-eu-goods": {
+            "case": "ESD-06",
+            "basis": "RD 1619/2012 art. 4.4.a with art. 25 LIVA"
+          },
+          "art-68-tres-a": {
+            "case": "ESD-07",
+            "basis": "RD 1619/2012 art. 4.4.b"
+          },
+          "reverse-charge-by-buyer": {
+            "case": "ESD-07",
+            "basis": "RD 1619/2012 art. 4.4.c"
+          },
+          "art-2-3-b-b": {
+            "case": "ESD-07",
+            "basis": "RD 1619/2012 art. 4.4.d"
+          }
+        },
+        "series": {
+          "full": "A",
+          "simplified": "S",
+          "rectificativa": "R"
+        },
+        "separateSeriesPerDocumentType": true
+      },
+      "anchors": [
+        "cuando su importe no exceda de 400 euros, impuesto sobre el valor añadido incluido",
+        "no exceda de 3.000 euros, impuesto sobre el valor añadido incluido",
+        "no podrá expedirse factura simplificada por las siguientes operaciones",
+        "no se reputarán ventas al por menor las que tengan por objeto bienes que, por sus características objetivas"
+      ],
+      "notes": "Duty map read from the BOE consolidated text on 2026-11-29. Art. 4.2 also lists other operation types (home delivery, hospitality and so on) that the engine does not model; only the retail limb 4.2.a is used, so the engine never widens the simplified route on an unread limb. The rectificativa question (art. 4.1.b allows a simplified rectificativa with no amount cap, while practice mirrors the corrected document) is recorded as open and not decided: a correction inherits the type of the document it corrects."
+    },
     {
       "id": "ES-INV-NUMBERING",
       "topic": "numbering",
-      "text": "Invoice numbering within each series must be consecutive. Corrective invoices (rectificativas) must be issued in their own specific series.",
+      "text": "Invoice numbering within each series must be consecutive (art. 6.1.a). Rectificativas go in their own specific series (art. 6.1.a, no. 2). Where a seller issues both full and simplified invoices for operations in the same calendar year, separate series are mandatory for the two kinds (art. 7.1.a).",
       "authority": "law",
       "gate": true,
       "status": "verified",
       "verified_on": "2026-11-25",
       "source": {
-        "title": "BOE, Real Decreto 1619/2012, art. 6.1.a",
+        "title": "BOE, Real Decreto 1619/2012, arts. 6.1.a and 7.1.a",
         "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
       },
       "machine": {
+        "numberRequired": true,
         "gapless": true,
         "rectificativaOwnSeries": true,
+        "separateSeriesPerDocumentType": true,
         "series": {
-          "invoice": "A",
+          "full": "A",
+          "simplified": "S",
           "rectificativa": "R"
         }
       },
       "anchors": [
-        "La numeración de las facturas dentro de cada serie será correlativa"
+        "La numeración de las facturas dentro de cada serie será correlativa",
+        "será obligatoria la expedición mediante series separadas de unas y otras"
       ]
     },
     {
@@ -42,6 +144,7 @@
         "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
       },
       "machine": {
+        "documentType": "full",
         "required": [
           "number",
           "issueDate",
@@ -64,7 +167,50 @@
       "anchors": [
         "precio unitario sin Impuesto",
         "Domicilio, tanto del obligado a expedir factura"
-      ]
+      ],
+      "notes": "The full-invoice set of art. 6.1. A document of another type is never checked against this set: see ES-INV-CONTENT-SIMPLIFIED."
+    },
+    {
+      "id": "ES-INV-CONTENT-SIMPLIFIED",
+      "topic": "content",
+      "text": "A simplified invoice must show: number and series, issue date, the operation date or advance-payment date when it differs, the issuer's tax ID and name, identification of the goods or services, the rate applied, the total consideration, and on a rectificativa the express reference to the rectified invoice and to what changed. It does not need the buyer's name, the buyer's tax ID, either address, or the unit price per line. Those four are exactly what art. 6 requires on a full invoice: a simplified invoice is not a defective full invoice.",
+      "authority": "law",
+      "gate": true,
+      "status": "verified",
+      "verified_on": "2026-11-29",
+      "source": {
+        "title": "BOE, Real Decreto 1619/2012, art. 7.1",
+        "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
+      },
+      "machine": {
+        "documentType": "simplified",
+        "required": [
+          "number",
+          "issueDate",
+          "seller.name",
+          "seller.nif",
+          "lines",
+          "totals"
+        ],
+        "lineRequired": [
+          "description",
+          "rate"
+        ],
+        "buyerVatRequiredWhenExemptIntraEU": true,
+        "exemptNoteRequired": true,
+        "mayOmit": [
+          "buyer.name",
+          "buyer.vat",
+          "buyer.address",
+          "seller.address",
+          "lines[].unitExcl"
+        ]
+      },
+      "anchors": [
+        "las facturas simplificadas y sus copias contendrán los siguientes datos o requisitos",
+        "así como el nombre y apellidos, razón o denominación social completa del obligado a su expedición"
+      ],
+      "notes": "The reduced set of art. 7.1. An exempt intra-EU supply cannot be documented by a simplified invoice at all (art. 4.4.a), so the buyer-VAT flag here only ever fires on a document that is already barred."
     },
     {
       "id": "ES-INV-DEADLINE",

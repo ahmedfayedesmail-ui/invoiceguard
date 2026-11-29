@@ -1,5 +1,6 @@
 import { resolveLangs } from './lang.js';
 import { nextNumber } from './db.js';
+import { seriesFor, numberRequired } from './duty.js';
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const sum = (a) => r2(a.reduce((x, y) => x + y, 0));
 
@@ -49,12 +50,18 @@ function paymentOf(pf, date) {
   if (pf.recoveryIndemnity) p.recoveryIndemnity = pf.recoveryIndemnity;
   return p;
 }
-export function buildInvoice(db, seller, s, { date = new Date(), number } = {}) {
+export function buildInvoice(db, seller, s, { date = new Date(), number, duty = null } = {}) {
   let pf = {}; try { pf = JSON.parse(seller.profile || '{}') || {}; } catch { pf = {}; }
   const lines = linesFromShipment(s);
   const totals = totalsOf(lines);
+  // The document type and the governing Member State are per-document facts carried from the duty
+  // decision (src/duty.js). No duty decision means the full invoice, which is what this engine has
+  // always issued.
+  const documentType = duty?.documentType ?? 'full';
+  const governingLaw = duty?.law ?? seller.country ?? 'ES';
+  const series = seriesFor(governingLaw, documentType, 'invoice');
   return {
-    type: 'invoice', langs: resolveLangs(seller.invoice_lang ?? 'auto', seller.country ?? 'ES', s.billing.country), buyerCountry: s.billing.country, series: 'A', number: number ?? nextNumber(db, seller.id, 'A', date), issueDate: date.toISOString().slice(0, 10),
+    type: 'invoice', documentType, governingLaw, series, numberShown: numberRequired(governingLaw, documentType), langs: resolveLangs(seller.invoice_lang ?? 'auto', seller.country ?? 'ES', s.billing.country), buyerCountry: s.billing.country, number: number ?? nextNumber(db, seller.id, series, date), issueDate: date.toISOString().slice(0, 10),
     operationDate: s.shipmentDate ? s.shipmentDate.slice(0, 10) : null, orderId: s.orderId, shippingId: s.shippingId, currency: s.currency, poNumber: s.poNumber,
     seller: { name: seller.name, nif: seller.nif, address: seller.address, ...(pf.registrationNo ? { registrationNo: pf.registrationNo } : {}) },
     ...(hasPayment(pf) ? { payment: paymentOf(pf, date) } : {}),
@@ -86,8 +93,14 @@ export function buildRectificativa(db, seller, original, { mode, reason, changes
   }
   const totals = totalsOf(lines);
   const buyerChanged = JSON.stringify(corrected.buyer) !== JSON.stringify(original.buyer);
+  // A correction mirrors the type of the document it corrects and stays in the rectificativa series.
+  // (Art. 4.1.b would permit a simplified rectificativa with no amount cap while practice mirrors the
+  // corrected document; the research records that as an open question, so the engine mirrors and
+  // does not decide it.)
+  const documentType = original.documentType ?? 'full';
+  const governingLaw = original.governingLaw ?? seller.country ?? 'ES';
   return {
-    type: 'rectificativa', langs: resolveLangs(seller.invoice_lang ?? 'auto', seller.country ?? 'ES', original.buyerCountry ?? countryCodeOf(original.buyer.address?.at?.(-1))), buyerCountry: original.buyerCountry ?? countryCodeOf(original.buyer.address?.at?.(-1)), mode, series: 'R', number: number ?? nextNumber(db, seller.id, 'R', date), issueDate: date.toISOString().slice(0, 10),
+    type: 'rectificativa', documentType, governingLaw, numberShown: true, langs: resolveLangs(seller.invoice_lang ?? 'auto', seller.country ?? 'ES', original.buyerCountry ?? countryCodeOf(original.buyer.address?.at?.(-1))), buyerCountry: original.buyerCountry ?? countryCodeOf(original.buyer.address?.at?.(-1)), mode, series: seriesFor(governingLaw, documentType, 'rectificativa'), number: number ?? nextNumber(db, seller.id, seriesFor(governingLaw, documentType, 'rectificativa'), date), issueDate: date.toISOString().slice(0, 10),
     operationDate: original.operationDate, orderId: original.orderId, shippingId: original.shippingId, currency: original.currency, poNumber: original.poNumber,
     seller: { ...original.seller, ...(changes.seller ?? {}) }, buyer: corrected.buyer, lines, totals, vatNote: original.vatNote,
     rectifies: { number: original.number, issueDate: original.issueDate, reason, buyerChanged, previousBuyer: buyerChanged ? original.buyer : null, sellerChanged: !!changes.seller && JSON.stringify({ ...original.seller, ...changes.seller }) !== JSON.stringify(original.seller), previousSeller: changes.seller ? original.seller : null },

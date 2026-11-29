@@ -37,6 +37,19 @@ export function radarAlerts(db, seller, now = new Date()) {
   }
   return fresh;
 }
+// ---------- the invoice duty, independent of Amazon ----------
+/**
+ * The recorded duty of every order: which document the governing Member State requires, or that no
+ * invoice is due, or that the engine could not decide. This is the only view of the B2C half of the
+ * duty, because Amazon's Invoice Defect Rate covers business orders only.
+ */
+export function dutyStates(db, seller, limit = 200) {
+  const rows = db.prepare(`SELECT key, order_id, buyer, country, total, buyer_status, state, document_type, law, case_id, basis, note, question, decided, required, at
+    FROM duty_states WHERE seller_id=? ORDER BY at DESC LIMIT ?`).all(seller.id, limit);
+  const counts = rows.reduce((a, r) => { a[r.state] = (a[r.state] ?? 0) + 1; return a; }, {});
+  return { states: rows, counts, source: 'the invoice duty of the governing Member State, computed from the order and the rule pack, never from the Amazon Invoice Defect Rate' };
+}
+
 export const listAlerts = (db, seller, limit = 50) => { ensureFeatureTables(db); return db.prepare('SELECT key, level, at FROM alerts WHERE seller_id=? ORDER BY at DESC LIMIT ?').all(seller.id, limit); };
 
 // ---------- 2. Setup wizard ----------

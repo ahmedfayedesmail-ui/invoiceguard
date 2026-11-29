@@ -4,7 +4,89 @@
   "marketplace_id": "A1PA6795UKMFR9",
   "review_every_days": 90,
   "coverage": "partial",
+  "documentTypes": {
+    "full": "DE-INV-CONTENT",
+    "kleinbetrag": "DE-INV-CONTENT-KLEINBETRAG"
+  },
   "rules": [
+    {
+      "id": "DE-INV-DOC-TYPE",
+      "topic": "document-type",
+      "text": "An invoice is obligatory, within six months of the supply, for a supply to another entrepreneur for their business and for a supply to a legal person that is not an entrepreneur (para. 14(2) s.2 no.1 and no.2 UStG). A supply to a consumer carries no obligation at all: the seller is entitled to invoice, not required (para. 14(2) s.1). A Kleinbetragsrechnung is available for an invoice whose total does not exceed 250 EUR, and only that amount condition applies, but it is unavailable at any amount for supplies under paras. 3c, 6a and 13b (para. 33 UStDV). Where the recipient owes the tax under para. 13b and the seller has no German establishment, or the supply is declared in an OSS in another Member State, the invoicing rules of the seller's Member State govern instead of paras. 14(1) to (6) (para. 14(7) s.1 and s.3).",
+      "authority": "law",
+      "gate": true,
+      "status": "verified",
+      "verified_on": "2026-11-29",
+      "source": {
+        "title": "UStG paras. 14(2) and 14(7), UStDV para. 33",
+        "url": "https://www.gesetze-im-internet.de/ustg_1980/__14.html"
+      },
+      "machine": {
+        "documentTypes": [
+          "full",
+          "kleinbetrag"
+        ],
+        "dutyTrigger": "recipient",
+        "amountTest": "invoiceTotal",
+        "currency": "EUR",
+        "kleinbetragCeiling": 250,
+        "kleinbetragBars": {
+          "3c": {
+            "basis": "para. 33 s.3 UStDV with para. 3c UStG"
+          },
+          "6a": {
+            "basis": "para. 33 s.3 UStDV with para. 6a UStG"
+          },
+          "13b": {
+            "basis": "para. 33 s.3 UStDV with para. 13b UStG"
+          }
+        },
+        "cases": {
+          "DED-01": {
+            "document": "full",
+            "required": true,
+            "basis": "UStG para. 14(2) s.2 no.1"
+          },
+          "DED-02": {
+            "document": "full",
+            "required": true,
+            "basis": "UStG para. 14(2) s.2 no.2"
+          },
+          "DED-03": {
+            "document": null,
+            "required": false,
+            "basis": "UStG para. 14(2) s.1"
+          },
+          "DED-04": {
+            "document": "kleinbetrag",
+            "basis": "UStDV para. 33 s.1"
+          },
+          "DED-06": {
+            "document": "full",
+            "basis": "UStDV para. 33 s.3"
+          },
+          "DED-07": {
+            "document": null,
+            "basis": "UStG para. 14(7) s.1"
+          },
+          "DED-08": {
+            "document": null,
+            "basis": "UStG para. 14(7) s.3"
+          }
+        },
+        "series": {
+          "full": "A",
+          "kleinbetrag": "K",
+          "rectificativa": "R"
+        },
+        "separateSeriesPerDocumentType": false
+      },
+      "anchors": [
+        "für eine Leistung an einen anderen Unternehmer für dessen Unternehmen",
+        "ist er berechtigt, eine Rechnung auszustellen"
+      ],
+      "notes": "Duty map read from gesetze-im-internet.de on 2026-11-29 (para. 14 UStG, para. 14a UStG, para. 33 UStDV). Two items stay open: para. 14(7) s.1 points to the Member State where the seller is established, which assumes EU establishment, so a seller established outside the EU is not covered; and whether a German FBA sale dispatched from Germany to a German consumer falls outside para. 3c is inference from the text, not a read holding. The engine treats the ship-from country as the test and says so."
+    },
     {
       "id": "DE-INV-DEADLINE",
       "topic": "deadline",
@@ -117,6 +199,7 @@
       },
       "text": "An invoice must show: full name and address of supplier and recipient, the supplier's tax number or VAT ID, issue date, a unique sequential invoice number, quantity and commercial description, the time of the supply (the calendar month is enough, para. 31(4) UStDV), the net amount split by tax rate and exemption, the tax rate and tax amount or a note that an exemption applies (para. 14(4) UStG, numbers 1 to 8).",
       "machine": {
+        "documentType": "full",
         "required": [
           "number",
           "issueDate",
@@ -166,6 +249,79 @@
       "anchors": [
         "Es müssen nur die fehlenden oder unzutreffenden Angaben",
         "spezifisch und eindeutig auf die Rechnung bezogen"
+      ]
+    },
+    {
+      "id": "DE-INV-CONTENT-KLEINBETRAG",
+      "topic": "content",
+      "gate": true,
+      "authority": "law",
+      "status": "verified",
+      "verified_on": "2026-11-29",
+      "source": {
+        "title": "UStDV para. 33 (Rechnungen über Kleinbeträge)",
+        "url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html"
+      },
+      "text": "A Kleinbetragsrechnung must show at least: the supplier's full name and full address, the issue date, the quantity and type of the goods or the scope and nature of the other supply, and the consideration with the tax on it in one sum plus the rate applied or, where exempt, a note that the supply is exempt (para. 33 UStDV). It may leave out the recipient's name and address, the seller's tax number or VAT ID, the invoice number, the time of supply, the net amount split by rate, the separate tax amount and the retention note.",
+      "machine": {
+        "documentType": "kleinbetrag",
+        "required": [
+          "seller.name",
+          "seller.address",
+          "issueDate",
+          "lines",
+          "totals"
+        ],
+        "lineRequired": [
+          "description",
+          "qty"
+        ],
+        "rateOrExemptionNote": true,
+        "mayOmit": [
+          "number",
+          "operationDate",
+          "buyer.name",
+          "buyer.address",
+          "seller.nif",
+          "totals.excl",
+          "totals.vat"
+        ]
+      },
+      "anchors": [
+        "deren Gesamtbetrag 250 Euro nicht übersteigt",
+        "gelten nicht für Rechnungen über Leistungen im Sinne der §§ 3c, 6a und 13b"
+      ]
+    },
+    {
+      "id": "DE-INV-NUMBERING",
+      "topic": "numbering",
+      "gate": true,
+      "authority": "law",
+      "status": "verified",
+      "verified_on": "2026-11-29",
+      "source": {
+        "title": "UStG para. 14(4) no.4, UStDV para. 33",
+        "url": "https://www.gesetze-im-internet.de/ustg_1980/__14.html"
+      },
+      "text": "An invoice must carry a sequential number with one or more numbering series, assigned once by the issuer, and it must be unique (para. 14(4) no.4 UStG). German law expressly permits several series and imposes no duty to separate them by document type, so there is no German counterpart to the Spanish separate-series rule. A Kleinbetragsrechnung needs no number at all (para. 33 UStDV), so no numbering check may be asserted over a set that contains one.",
+      "machine": {
+        "numberRequired": true,
+        "unique": true,
+        "seriesAllowed": "one_or_more",
+        "separateSeriesPerDocumentType": false,
+        "rectificativaOwnSeries": false,
+        "gapless": false,
+        "typesWithoutNumber": [
+          "kleinbetrag"
+        ],
+        "series": {
+          "full": "A",
+          "kleinbetrag": "K",
+          "rectificativa": "R"
+        }
+      },
+      "anchors": [
+        "fortlaufende Nummer mit einer oder mehreren Zahlenreihen"
       ]
     }
   ]

@@ -85,17 +85,59 @@ export function gate(db, sellerCountry, scope = 'issue', now = new Date(), packs
 export const gateReason = (g) => `Rule pack on hold: ${g.holds.map(h => `${h.id} (${h.why})`).join('; ')}. Review it in the Rules tab.`;
 
 const get = (o, path) => path.split('.').reduce((a, k) => a?.[k], o);
-/** Check an invoice document against the issuer country's content rule. Returns a list of missing items. */
-export function missingFields(doc, sellerCountry = 'ES', packs = PACKS) {
-  const rule = packs[sellerCountry]?.rules.find(r => r.id.endsWith('-INV-CONTENT') && r.machine); if (!rule) return [];
-  const m = rule.machine, out = [];
-  for (const k of m.required) { const v = get(doc, k); if (v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'string' && !v.trim())) out.push(k); }
-  for (const [i, l] of (doc.lines ?? []).entries()) for (const k of m.lineRequired ?? []) if (l[k] == null || l[k] === '') out.push(`lines[${i}].${k}`);
+
+/**
+ * The document type a document carries. A document with no type is read as a full invoice: that is
+ * the only type this engine has ever issued, so treating it as full keeps the check on our own
+ * documents instead of silently passing them.
+ */
+export const documentTypeOf = (doc) => (typeof doc?.documentType === 'string' && doc.documentType.trim() ? doc.documentType.trim().toLowerCase() : 'full');
+
+/**
+ * The content rule for one document type. The pack maps type -> rule id (pack.documentTypes); a pack
+ * that does not map the type falls back to the conventional rule id suffix. No rule means no check:
+ * a simplified invoice is never measured against the full-invoice set, which is the false-defect
+ * this split exists to remove.
+ */
+export function contentRule(pack, documentType = 'full') {
+  if (!pack) return null;
+  const mapped = pack.documentTypes?.[documentType];
+  if (mapped) return pack.rules.find(r => r.id === mapped) ?? null;
+  const suffix = { full: '-INV-CONTENT', simplified: '-INV-CONTENT-SIMPLIFIED', kleinbetrag: '-INV-CONTENT-KLEINBETRAG' }[documentType];
+  return suffix ? (pack.rules.find(r => r.id.endsWith(suffix) && r.machine?.required) ?? null) : null;
+}
+
+/**
+ * Check a document against the content rule for its own document type.
+ * Returns the defects it can prove, and says out loud where it cannot decide instead of reporting a
+ * defect: a rule that cannot decide stays silent.
+ */
+export function contentDefects(doc, sellerCountry = 'ES', packs = PACKS) {
+  const type = documentTypeOf(doc), pack = packs[sellerCountry], out = { documentType: type, rule: null, defects: [], cannotDecide: [] };
+  const rule = contentRule(pack, type);
+  if (!rule) { out.cannotDecide.push(`no ${type} invoice-content rule is written for ${sellerCountry}, so this document was not checked`); return out; }
+  out.rule = rule.id;
+  const m = rule.machine ?? {}, missing = [];
+  for (const k of m.required ?? []) { const v = get(doc, k); if (v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'string' && !v.trim())) missing.push(k); }
+  for (const [i, l] of (doc.lines ?? []).entries()) for (const k of m.lineRequired ?? []) if (l[k] == null || l[k] === '') missing.push(`lines[${i}].${k}`);
   const exemptIntra = m.buyerVatRequiredWhenExemptIntraEU && doc.totals?.vat === 0 && !(doc.buyer?.vat ?? '').startsWith(sellerCountry) && !doc.buyer?.vat;
-  if (exemptIntra) out.push('buyer.vat (required for exempt intra-EU supplies)');
-  for (const k of m.requiredWhenBuyerCountry?.[doc.buyerCountry] ?? []) { const v = get(doc, k); if (v == null || String(v).trim() === '') out.push(k); }
-  if (m.exemptNoteRequired && doc.totals?.vat === 0 && doc.totals?.excl > 0 && !doc.vatNote?.text && !doc.vatNote) out.push('vatNote (reference to the exemption)');
+  if (exemptIntra) missing.push('buyer.vat (required for exempt intra-EU supplies)');
+  for (const k of m.requiredWhenBuyerCountry?.[doc.buyerCountry] ?? []) { const v = get(doc, k); if (v == null || String(v).trim() === '') missing.push(k); }
+  if (m.exemptNoteRequired && doc.totals?.vat === 0 && doc.totals?.excl > 0 && !doc.vatNote?.text && !doc.vatNote) missing.push('vatNote (reference to the exemption)');
+  if (m.rateOrExemptionNote && !(doc.lines ?? []).some(l => l.rate != null) && !doc.vatNote) missing.push('lines[].rate or vatNote (the rate applied, or the exemption note)');
+  out.defects = missing;
+  // A rectificativa must identify the document it corrects and say what changed, on either type.
+  if (doc.type === 'rectificativa') {
+    const rc = pack?.rules.find(r => r.machine?.mustIdentifyOriginal || r.machine?.mustReferenceOriginal);
+    if (rc && !doc.rectifies?.number) out.defects.push('rectifies.number (the reference to the corrected invoice)');
+    if (rc?.machine?.mustStateReason && !doc.rectifies?.reason) out.defects.push('rectifies.reason (what changed)');
+  }
   return out;
+}
+
+/** Check an invoice document against the content rule for its document type. Returns a list of missing items. */
+export function missingFields(doc, sellerCountry = 'ES', packs = PACKS) {
+  return contentDefects(doc, sellerCountry, packs).defects;
 }
 
 /** Legal issue deadline for a B2B invoice: the last day before day N of the month after the operation. */

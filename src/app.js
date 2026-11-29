@@ -458,6 +458,7 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
       if (p === '/api/export.zip') { try { const x = await F.buildExport(db, seller, body.from, body.to); res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="invoices-${body.from}-to-${body.to}.zip"`, 'x-count': String(x.count) }); return res.end(x.zip); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (p === '/api/export/external') { try { return json(res, 200, F.addExternalDoc(db, seller, body)); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (p === '/api/buyer/message') return json(res, 200, F.buyerMessage(String(body.orderId ?? ''), body.country));
+      if (p === '/api/duty') return json(res, 200, F.dutyStates(db, seller));
       if (p === '/api/b2c') { try { return json(res, 200, F.convertToConsumerInvoice(db, seller, String(body.key), seller.email ?? seller.name)); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (p === '/api/watch') return json(res, 200, F.watchReport(db, seller));
       if (p === '/api/watch/add') { try { return json(res, 200, F.watchAdd(db, seller, body.vat, body.label)); } catch (e) { return json(res, 400, { error: e.message }); } }

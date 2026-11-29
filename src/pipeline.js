@@ -4,6 +4,7 @@ import { buildInvoice, buildRectificativa } from './invoice.js';
 import { verifyBuyer, hasOverride } from './verify.js';
 import { buyerCountryCheck } from './features.js';
 import { gate, gateReason, missingFields, correctionWindowOk, readiness } from './rules.js';
+import { documentDuty, orderFromShipment, seriesFor, dutyStateOf, cannotReason } from './duty.js';
 import { renderPdf } from './pdf.js';
 import { logEvent, appendAudit, tx, txImm, allocateNumber, nextAttemptSeq } from './db.js';
 import { createHash } from 'node:crypto';
@@ -23,6 +24,31 @@ export function upsertShipment(db, sellerId, s, status, reason = null) {
   db.prepare(`INSERT INTO shipments (seller_id,key,order_id,shipping_id,buyer_vat,buyer,country,total,vat,shipment_date,due_at,status,reason,raw,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(seller_id,key) DO UPDATE SET status=excluded.status, reason=excluded.reason, raw=excluded.raw, updated_at=excluded.updated_at`)
     .run(sellerId, s.key, s.orderId, s.shippingId, s.buyerVat, s.buyerCompany, s.shipCountry, s.incl, s.vat, s.shipmentDate, due, status, reason, JSON.stringify(s), new Date().toISOString());
+}
+
+/**
+ * Record the invoice duty of one order, keyed by the order's shipment key. It is computed from the
+ * order's own data and the governing Member State's rules, never from an Amazon verdict, so the B2C
+ * half of the duty exists even though the Invoice Defect Rate does not cover it. Nothing is issued
+ * from here; the state is evidence a seller can read.
+ */
+export function recordDuty(db, seller, s, duty, out = null) {
+  const st = dutyStateOf(duty);
+  const prev = db.prepare('SELECT state, document_type FROM duty_states WHERE seller_id=? AND key=?').get(seller.id, s.key);
+  const b = (v) => (v === null || v === undefined ? null : (v ? 1 : 0));
+  db.prepare(`INSERT INTO duty_states (seller_id,key,order_id,buyer,country,total,buyer_status,state,document_type,law,rule,case_id,basis,note,question,decided,required,at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(seller_id,key) DO UPDATE SET buyer_status=excluded.buyer_status, state=excluded.state, document_type=excluded.document_type,
+      law=excluded.law, rule=excluded.rule, case_id=excluded.case_id, basis=excluded.basis, note=excluded.note, question=excluded.question,
+      decided=excluded.decided, required=excluded.required, at=excluded.at`)
+    .run(seller.id, s.key, s.orderId ?? null, s.buyerCompany ?? null, s.shipCountry ?? null, s.incl ?? null, duty?.buyerStatus ?? null,
+      st.state, st.documentType ?? null, st.law ?? null, duty?.rule ?? null, duty?.caseId ?? null, duty?.basis ?? null, st.note ?? null, st.question ?? null,
+      b(duty?.decided), b(duty?.required), new Date().toISOString());
+  if (!prev || prev.state !== st.state || prev.document_type !== (st.documentType ?? null)) {
+    logEvent(db, seller.id, 'duty_recorded', { key: s.key, state: st.state, documentType: st.documentType ?? null, case: duty?.caseId ?? null, law: st.law ?? null });
+  }
+  if (out) { out.duty = out.duty ?? {}; out.duty[st.state] = (out.duty[st.state] ?? 0) + 1; }
+  return st;
 }
 
 /** One pass over a VIDR report text. Pure with respect to Amazon: upload goes through the `api` object. */
@@ -54,6 +80,14 @@ export async function processReport(db, seller, reportText, { api, validate = va
     // an in-flight attempt - old information causing a new financial upload.
     const staleDoc = staleDocForReport(db, seller, s, reportSeq);
     if (staleDoc) { logStaleRow(db, seller, s, staleDoc, reportSeq); out.skipped++; continue; }
+    // The invoice duty is a per-order fact, recorded for every shipment row, business or consumer:
+    // Amazon's Invoice Defect Rate covers business orders only, so the B2C half of the Spanish duty
+    // (and the German no-duty case) has no other source. Nothing is issued from here.
+    let duty = null;
+    if (s.transactionType === 'SHIPMENT' && !s.unknownTxFormat && !s.isCorrection && !s.isCorrectedTx) {
+      duty = documentDuty(orderFromShipment(s, seller));
+      recordDuty(db, seller, s, duty, out);
+    }
     if (!needsInvoice(s)) { out.skipped++; continue; }
     out.detected++;
     const existing = db.prepare('SELECT status FROM shipments WHERE seller_id=? AND key=?').get(seller.id, s.key);
@@ -75,7 +109,14 @@ export async function processReport(db, seller, reportText, { api, validate = va
       const country = seller.country ?? 'ES', rd = readiness(country, 'issue'), g = rd.ok ? gate(db, country, 'issue', now) : { ok: false, holds: [] };
       if (!rd.ok) { upsertShipment(db, seller.id, s, 'held', rd.reason); logEvent(db, seller.id, 'held', { key: s.key, reason: rd.reason }); out.held.push({ key: s.key, orderId: s.orderId, reason: rd.reason }); continue; }
       if (!g.ok) { const reason = gateReason(g); upsertShipment(db, seller.id, s, 'held', reason); logEvent(db, seller.id, 'held', { key: s.key, reason, rules: g.holds.map(h => h.id) }); out.held.push({ key: s.key, orderId: s.orderId, reason }); continue; }
-      const miss = missingFields(buildInvoice(db, seller, s, { date: now, number: 'PREVIEW' }), country);
+      // The duty decides which document this order needs and which Member State's rules govern it.
+      // A rule that cannot decide holds the shipment and says so: it never reports a defect.
+      if (duty?.mapped) {
+        if (!duty.decided) { const reason = cannotReason(duty); upsertShipment(db, seller.id, s, 'held', reason); logEvent(db, seller.id, 'held', { key: s.key, reason, rule: duty.rule, case: duty.caseId }); out.held.push({ key: s.key, orderId: s.orderId, reason }); continue; }
+        if (duty.required === false) { const reason = `No invoice is due for this order under ${duty.law} law: ${duty.reason}`; upsertShipment(db, seller.id, s, 'held', reason); logEvent(db, seller.id, 'held', { key: s.key, reason, rule: duty.rule, case: duty.caseId }); out.held.push({ key: s.key, orderId: s.orderId, reason }); continue; }
+        if (duty.documentType !== 'full') { const reason = `The duty for this order points to a ${duty.documentType} document, and this upload path issues full invoices only. Nothing was issued.`; upsertShipment(db, seller.id, s, 'held', reason); logEvent(db, seller.id, 'held', { key: s.key, reason, rule: duty.rule }); out.held.push({ key: s.key, orderId: s.orderId, reason }); continue; }
+      }
+      const miss = missingFields(buildInvoice(db, seller, s, { date: now, number: 'PREVIEW', duty }), country);
       if (miss.length) { const reason = `Invoice would miss required fields: ${miss.join(', ')}`; upsertShipment(db, seller.id, s, 'held', reason); logEvent(db, seller.id, 'held', { key: s.key, reason }); out.held.push({ key: s.key, orderId: s.orderId, reason }); continue; }
     }
     // The upload target is the store the order was placed on (the report's marketplace column).
@@ -101,10 +142,11 @@ export async function processReport(db, seller, reportText, { api, validate = va
         txImm(db, () => {
           row = db.prepare("SELECT number, json FROM invoices WHERE seller_id=? AND shipment_key=? AND kind='invoice' ORDER BY issued_at DESC LIMIT 1").get(seller.id, s.key);
           if (row) { inv = JSON.parse(row.json); return; }
-          const number = allocateNumber(db, seller.id, 'A', now);
-          inv = buildInvoice(db, seller, s, { date: now, number });
-          db.prepare('INSERT INTO invoices (seller_id,number,shipment_key,kind,issued_at,total,vat,json,feed_id,upload_status) VALUES (?,?,?,?,?,?,?,?,?,?)')
-            .run(seller.id, inv.number, s.key, 'invoice', now.toISOString(), inv.totals.incl, inv.totals.vat, JSON.stringify(inv), null, 'pending'); appendAudit(db, seller.id, 'invoice', inv.number, inv);
+          const series = seriesFor(duty?.law ?? seller.country ?? 'ES', duty?.documentType ?? 'full', 'invoice');
+          const number = allocateNumber(db, seller.id, series, now);
+          inv = buildInvoice(db, seller, s, { date: now, number, duty });
+          db.prepare('INSERT INTO invoices (seller_id,number,shipment_key,kind,issued_at,total,vat,json,feed_id,upload_status,document_type,governing_law) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+            .run(seller.id, inv.number, s.key, 'invoice', now.toISOString(), inv.totals.incl, inv.totals.vat, JSON.stringify(inv), null, 'pending', inv.documentType, inv.governingLaw); appendAudit(db, seller.id, 'invoice', inv.number, inv);
         });
       } catch (e) {
         if (!/UNIQUE/i.test(e.message)) throw e;
@@ -498,13 +540,14 @@ export async function issueRectificativa(db, seller, originalNumber, opts, { api
         const dup = db.prepare("SELECT number, upload_status FROM invoices WHERE seller_id=? AND rectifies=? AND kind='rectificativa' AND dedupe_key=? AND upload_status <> 'rejected' ORDER BY issued_at DESC LIMIT 1").get(seller.id, originalNumber, dedupe);
         if (dup) throw new Error(`This exact correction already exists as ${dup.number} (${['pending', 'ready'].includes(dup.upload_status) ? 'waiting in Ready to upload' : dup.upload_status}). A repeated submission does not issue a second document - review or upload the existing one. Nothing new was issued.`);
       }
-      const number = allocateNumber(db, seller.id, 'R', opts.now ?? new Date());
+      const rectLaw = original.governingLaw ?? country, rectType = original.documentType ?? 'full';
+      const number = allocateNumber(db, seller.id, seriesFor(rectLaw, rectType, 'rectificativa'), opts.now ?? new Date());
       rect = buildRectificativa(db, seller, original, { ...opts, number });
       if (rect.warnings.length) throw new Error(rect.warnings[0]);
       // Local record FIRST, upload second: Amazon must never hold a document we have no record of,
       // and the R series stays gapless even when the upload fails (waits as 'pending').
-      db.prepare('INSERT INTO invoices (seller_id,number,shipment_key,kind,rectifies,issued_at,total,vat,json,feed_id,upload_status,tx_id,dedupe_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(seller.id, rect.number, opts.recordKey ?? row.shipment_key, 'rectificativa', originalNumber, new Date().toISOString(), rect.totals.incl, rect.totals.vat, JSON.stringify(rect), null, manual ? 'ready' : 'pending', opts.transactionId ?? null, dedupe);
+      db.prepare('INSERT INTO invoices (seller_id,number,shipment_key,kind,rectifies,issued_at,total,vat,json,feed_id,upload_status,tx_id,dedupe_key,document_type,governing_law) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(seller.id, rect.number, opts.recordKey ?? row.shipment_key, 'rectificativa', originalNumber, new Date().toISOString(), rect.totals.incl, rect.totals.vat, JSON.stringify(rect), null, manual ? 'ready' : 'pending', opts.transactionId ?? null, dedupe, rect.documentType, rect.governingLaw);
       appendAudit(db, seller.id, 'rectificativa', rect.number, rect);
       logEvent(db, seller.id, 'rectificativa', { number: rect.number, rectifies: originalNumber });
     });

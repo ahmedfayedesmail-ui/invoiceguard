@@ -66,6 +66,16 @@ export function openDb(file = ':memory:') {
   // atomic claim takes the next number; every VIDR report snapshots the current number at request
   // time; a verdict whose snapshot is older than the document's current attempt is stale.
   try { db.exec('ALTER TABLE invoices ADD COLUMN attempt_seq INTEGER'); } catch { /* column exists */ }
+  // The document type (full / simplified / kleinbetrag) and the Member State whose invoicing rules
+  // govern the document are per-document facts, decided in src/duty.js and carried on the record so
+  // content and numbering are always checked against the right rule set.
+  try { db.exec('ALTER TABLE invoices ADD COLUMN document_type TEXT'); } catch { /* column exists */ }
+  try { db.exec('ALTER TABLE invoices ADD COLUMN governing_law TEXT'); } catch { /* column exists */ }
+  // The invoice duty per order, independent of Amazon: the Spanish B2C half of the duty is invisible
+  // to the Invoice Defect Rate, which covers business orders only, so it gets its own record.
+  db.exec(`CREATE TABLE IF NOT EXISTS duty_states (seller_id TEXT, key TEXT, order_id TEXT, buyer TEXT, country TEXT, total REAL,
+    buyer_status TEXT, state TEXT, document_type TEXT, law TEXT, rule TEXT, case_id TEXT, basis TEXT, note TEXT, question TEXT,
+    decided INTEGER, required INTEGER, at TEXT, PRIMARY KEY (seller_id, key))`);
   db.exec('CREATE TABLE IF NOT EXISTS seq_counters (seller_id TEXT PRIMARY KEY, n INTEGER)');
   db.exec('CREATE TABLE IF NOT EXISTS report_gens (seller_id TEXT PRIMARY KEY, n INTEGER)'); // round-17: one generation per report, independent of attempts
   // Backfill: attempts that predate this column are all OLDER than any report requested from now

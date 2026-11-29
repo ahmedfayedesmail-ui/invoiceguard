@@ -107,8 +107,8 @@ var require_base64_js = __commonJS({
       }
       return arr;
     }
-    function tripletToBase64(num2) {
-      return lookup[num2 >> 18 & 63] + lookup[num2 >> 12 & 63] + lookup[num2 >> 6 & 63] + lookup[num2 & 63];
+    function tripletToBase64(num3) {
+      return lookup[num3 >> 18 & 63] + lookup[num3 >> 12 & 63] + lookup[num3 >> 6 & 63] + lookup[num3 & 63];
     }
     function encodeChunk(uint8, start, end) {
       var tmp;
@@ -3027,7 +3027,7 @@ var require_pdfkit_standalone = __commonJS({
               }
             }
             class PDFRadialGradient extends PDFGradient {
-              constructor(doc, x1, y1, r1, x2, y2, r24) {
+              constructor(doc, x1, y1, r1, x2, y2, r25) {
                 super(doc);
                 this.doc = doc;
                 this.x1 = x1;
@@ -3035,7 +3035,7 @@ var require_pdfkit_standalone = __commonJS({
                 this.r1 = r1;
                 this.x2 = x2;
                 this.y2 = y2;
-                this.r2 = r24;
+                this.r2 = r25;
               }
               shader(fn) {
                 return this.doc.ref({
@@ -3252,8 +3252,8 @@ var require_pdfkit_standalone = __commonJS({
               linearGradient(x1, y1, x2, y2) {
                 return new PDFLinearGradient$1(this, x1, y1, x2, y2);
               },
-              radialGradient(x1, y1, r1, x2, y2, r24) {
-                return new PDFRadialGradient$1(this, x1, y1, r1, x2, y2, r24);
+              radialGradient(x1, y1, r1, x2, y2, r25) {
+                return new PDFRadialGradient$1(this, x1, y1, r1, x2, y2, r25);
               },
               pattern(bbox, xStep, yStep, stream2) {
                 return new PDFTilingPattern$1(this, bbox, xStep, yStep, stream2);
@@ -3837,18 +3837,18 @@ var require_pdfkit_standalone = __commonJS({
                 this.bezierCurveTo(x, y + c, x + c, y, x + r, y);
                 return this.closePath();
               },
-              ellipse(x, y, r1, r24) {
-                if (r24 == null) {
-                  r24 = r1;
+              ellipse(x, y, r1, r25) {
+                if (r25 == null) {
+                  r25 = r1;
                 }
                 x -= r1;
-                y -= r24;
+                y -= r25;
                 const ox = r1 * KAPPA;
-                const oy = r24 * KAPPA;
+                const oy = r25 * KAPPA;
                 const xe = x + r1 * 2;
-                const ye = y + r24 * 2;
+                const ye = y + r25 * 2;
                 const xm = x + r1;
-                const ym = y + r24;
+                const ym = y + r25;
                 this.moveTo(x, ym);
                 this.bezierCurveTo(x, ym - oy, xm - ox, y, xm, y);
                 this.bezierCurveTo(xm + ox, y, xe, ym - oy, xe, ym);
@@ -4331,8 +4331,8 @@ udieresis     yacute         thorn          ydieresis`.split(/\s+/);
                 return name in STANDARD_FONTS;
               }
             }
-            const toHex = function(num2) {
-              return `0000${num2.toString(16)}`.slice(-4);
+            const toHex = function(num3) {
+              return `0000${num3.toString(16)}`.slice(-4);
             };
             class EmbeddedFont extends PDFFont {
               constructor(document2, font, id) {
@@ -8305,9 +8305,9 @@ end`);
             get2 = Reflect.get;
           } else {
             get2 = function get3(target, property, receiver) {
-              var base = (0, _superPropBase).default(target, property);
-              if (!base) return;
-              var desc = Object.getOwnPropertyDescriptor(base, property);
+              var base2 = (0, _superPropBase).default(target, property);
+              if (!base2) return;
+              var desc = Object.getOwnPropertyDescriptor(base2, property);
               if (desc.get) {
                 return desc.get.call(receiver || target);
               }
@@ -8771,10 +8771,10 @@ end`);
             set = Reflect.set;
           } else {
             set = function set2(target, property, value, receiver) {
-              var base = (0, _superPropBase).default(target, property);
+              var base2 = (0, _superPropBase).default(target, property);
               var desc;
-              if (base) {
-                desc = Object.getOwnPropertyDescriptor(base, property);
+              if (base2) {
+                desc = Object.getOwnPropertyDescriptor(base2, property);
                 if (desc.set) {
                   desc.set.call(receiver, value);
                   return true;
@@ -10087,8 +10087,8 @@ end`);
           }
           return arr;
         }
-        function tripletToBase64(num2) {
-          return lookup[num2 >> 18 & 63] + lookup[num2 >> 12 & 63] + lookup[num2 >> 6 & 63] + lookup[num2 & 63];
+        function tripletToBase64(num3) {
+          return lookup[num3 >> 18 & 63] + lookup[num3 >> 12 & 63] + lookup[num3 >> 6 & 63] + lookup[num3 & 63];
         }
         function encodeChunk(uint8, start, end) {
           var tmp;
@@ -17032,7 +17032,7 @@ end`);
           var low;
           var mask;
           var next;
-          var base = null;
+          var base2 = null;
           var base_index = 0;
           var end;
           var count = new utils.Buf16(MAXBITS + 1);
@@ -17090,16 +17090,16 @@ end`);
             }
           }
           if (type === CODES) {
-            base = extra = work;
+            base2 = extra = work;
             end = 19;
           } else if (type === LENS) {
-            base = lbase;
+            base2 = lbase;
             base_index -= 257;
             extra = lext;
             extra_index -= 257;
             end = 256;
           } else {
-            base = dbase;
+            base2 = dbase;
             extra = dext;
             end = -1;
           }
@@ -17122,7 +17122,7 @@ end`);
               here_val = work[sym];
             } else if (work[sym] > end) {
               here_op = extra[extra_index + work[sym]];
-              here_val = base[base_index + work[sym]];
+              here_val = base2[base_index + work[sym]];
             } else {
               here_op = 32 + 64;
               here_val = 0;
@@ -17327,7 +17327,7 @@ end`);
           var stree = desc.stat_desc.static_tree;
           var has_stree = desc.stat_desc.has_stree;
           var extra = desc.stat_desc.extra_bits;
-          var base = desc.stat_desc.extra_base;
+          var base2 = desc.stat_desc.extra_base;
           var max_length = desc.stat_desc.max_length;
           var h;
           var n, m;
@@ -17352,8 +17352,8 @@ end`);
             }
             s.bl_count[bits]++;
             xbits = 0;
-            if (n >= base) {
-              xbits = extra[n - base];
+            if (n >= base2) {
+              xbits = extra[n - base2];
             }
             f = tree[n * 2];
             s.opt_len += f * (bits + xbits);
@@ -32561,10 +32561,10 @@ end`);
                 return positions;
               }
               positionCluster(glyphs, positions, clusterStart, clusterEnd) {
-                let base = glyphs[clusterStart];
-                let baseBox = base.cbox.copy();
-                if (base.codePoints.length > 1)
-                  baseBox.minX += (base.codePoints.length - 1) * baseBox.width / base.codePoints.length;
+                let base2 = glyphs[clusterStart];
+                let baseBox = base2.cbox.copy();
+                if (base2.codePoints.length > 1)
+                  baseBox.minX += (base2.codePoints.length - 1) * baseBox.width / base2.codePoints.length;
                 let xOffset = -positions[clusterStart].xAdvance;
                 let yOffset = 0;
                 let yGap = this.font.unitsPerEm / 16;
@@ -35535,7 +35535,7 @@ end`);
                   glyphs.splice(i2++, 0, g);
                   end++;
                 }
-                let base = end;
+                let base2 = end;
                 let limit = start;
                 let hasReph = false;
                 if (indicConfig.rephPos !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Ra_To_Become_Reph && features.rphf && start + 3 <= end && (indicConfig.rephMode === "Implicit" && !$88aa30158a161372$var$isJoiner(glyphs[start + 2]) || indicConfig.rephMode === "Explicit" && glyphs[start + 2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.ZWJ)) {
@@ -35547,13 +35547,13 @@ end`);
                   if ($88aa30158a161372$var$wouldSubstitute(g.slice(0, 2), "rphf") || indicConfig.rephMode === "Explicit" && $88aa30158a161372$var$wouldSubstitute(g, "rphf")) {
                     limit += 2;
                     while (limit < end && $88aa30158a161372$var$isJoiner(glyphs[limit])) limit++;
-                    base = start;
+                    base2 = start;
                     hasReph = true;
                   }
                 } else if (indicConfig.rephMode === "Log_Repha" && glyphs[start].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.Repha) {
                   limit++;
                   while (limit < end && $88aa30158a161372$var$isJoiner(glyphs[limit])) limit++;
-                  base = start;
+                  base2 = start;
                   hasReph = true;
                 }
                 switch (indicConfig.basePos) {
@@ -35564,26 +35564,26 @@ end`);
                       let info = glyphs[--i2].shaperInfo;
                       if ($88aa30158a161372$var$isConsonant(glyphs[i2])) {
                         if (info.position !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Below_C && (info.position !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Post_C || seenBelow)) {
-                          base = i2;
+                          base2 = i2;
                           break;
                         }
                         if (info.position === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Below_C) seenBelow = true;
-                        base = i2;
+                        base2 = i2;
                       } else if (start < i2 && info.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.ZWJ && glyphs[i2 - 1].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.H) break;
                     } while (i2 > limit);
                     break;
                   }
                   case "First":
-                    base = start;
-                    for (let i2 = base + 1; i2 < end; i2++) if ($88aa30158a161372$var$isConsonant(glyphs[i2])) glyphs[i2].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Below_C;
+                    base2 = start;
+                    for (let i2 = base2 + 1; i2 < end; i2++) if ($88aa30158a161372$var$isConsonant(glyphs[i2])) glyphs[i2].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Below_C;
                 }
-                if (hasReph && base === start && limit - base <= 2) hasReph = false;
-                for (let i1 = start; i1 < base; i1++) {
+                if (hasReph && base2 === start && limit - base2 <= 2) hasReph = false;
+                for (let i1 = start; i1 < base2; i1++) {
                   let info = glyphs[i1].shaperInfo;
                   info.position = Math.min($76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Pre_C, info.position);
                 }
-                if (base < end) glyphs[base].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C;
-                for (let i2 = base + 1; i2 < end; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) {
+                if (base2 < end) glyphs[base2].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C;
+                for (let i2 = base2 + 1; i2 < end; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) {
                   for (let j = i2 + 1; j < end; j++) if ($88aa30158a161372$var$isConsonant(glyphs[j])) {
                     glyphs[j].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Final_C;
                     break;
@@ -35593,7 +35593,7 @@ end`);
                 if (hasReph) glyphs[start].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Ra_To_Become_Reph;
                 if (plan.isOldSpec) {
                   let disallowDoubleHalants = plan.unicodeScript !== "Malayalam";
-                  for (let i2 = base + 1; i2 < end; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.H) {
+                  for (let i2 = base2 + 1; i2 < end; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.H) {
                     let j;
                     for (j = end - 1; j > i2; j--) {
                       if ($88aa30158a161372$var$isConsonant(glyphs[j]) || disallowDoubleHalants && glyphs[j].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.H) break;
@@ -35619,8 +35619,8 @@ end`);
                     }
                   } else if (info.position !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.SMVD) lastPos = info.position;
                 }
-                let last = base;
-                for (let i4 = base + 1; i4 < end; i4++) {
+                let last = base2;
+                for (let i4 = base2 + 1; i4 < end; i4++) {
                   if ($88aa30158a161372$var$isConsonant(glyphs[i4])) {
                     for (let j = last + 1; j < i4; j++) if (glyphs[j].shaperInfo.position < $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.SMVD) glyphs[j].shaperInfo.position = glyphs[i4].shaperInfo.position;
                     last = i4;
@@ -35632,29 +35632,29 @@ end`);
                 );
                 glyphs.splice(start, arr.length, ...arr);
                 for (let i5 = start; i5 < end; i5++) if (glyphs[i5].shaperInfo.position === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C) {
-                  base = i5;
+                  base2 = i5;
                   break;
                 }
                 for (let i6 = start; i6 < end && glyphs[i6].shaperInfo.position === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Ra_To_Become_Reph; i6++) glyphs[i6].features.rphf = true;
                 let blwf = !plan.isOldSpec && indicConfig.blwfMode === "Pre_And_Post";
-                for (let i7 = start; i7 < base; i7++) {
+                for (let i7 = start; i7 < base2; i7++) {
                   glyphs[i7].features.half = true;
                   if (blwf) glyphs[i7].features.blwf = true;
                 }
-                for (let i8 = base + 1; i8 < end; i8++) {
+                for (let i8 = base2 + 1; i8 < end; i8++) {
                   glyphs[i8].features.abvf = true;
                   glyphs[i8].features.pstf = true;
                   glyphs[i8].features.blwf = true;
                 }
                 if (plan.isOldSpec && plan.unicodeScript === "Devanagari") {
-                  for (let i2 = start; i2 + 1 < base; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.Ra && glyphs[i2 + 1].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.H && (i2 + 1 === base || glyphs[i2 + 2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.ZWJ)) {
+                  for (let i2 = start; i2 + 1 < base2; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.Ra && glyphs[i2 + 1].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.H && (i2 + 1 === base2 || glyphs[i2 + 2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.ZWJ)) {
                     glyphs[i2].features.blwf = true;
                     glyphs[i2 + 1].features.blwf = true;
                   }
                 }
                 let prefLen = 2;
-                if (features.pref && base + prefLen < end)
-                  for (let i9 = base + 1; i9 + prefLen - 1 < end; i9++) {
+                if (features.pref && base2 + prefLen < end)
+                  for (let i9 = base2 + 1; i9 + prefLen - 1 < end; i9++) {
                     let g = [
                       glyphs[i9].copy(),
                       glyphs[i9 + 1].copy()
@@ -35680,36 +35680,36 @@ end`);
               let features = font._layoutEngine.engine.GSUBProcessor.features;
               for (let start = 0, end = $88aa30158a161372$var$nextSyllable(glyphs, 0); start < glyphs.length; start = end, end = $88aa30158a161372$var$nextSyllable(glyphs, start)) {
                 let tryPref = !!features.pref;
-                let base = start;
-                for (; base < end; base++) if (glyphs[base].shaperInfo.position >= $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C) {
-                  if (tryPref && base + 1 < end) {
-                    for (let i2 = base + 1; i2 < end; i2++) if (glyphs[i2].features.pref) {
+                let base2 = start;
+                for (; base2 < end; base2++) if (glyphs[base2].shaperInfo.position >= $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C) {
+                  if (tryPref && base2 + 1 < end) {
+                    for (let i2 = base2 + 1; i2 < end; i2++) if (glyphs[i2].features.pref) {
                       if (!(glyphs[i2].substituted && glyphs[i2].isLigated && !glyphs[i2].isMultiplied)) {
-                        base = i2;
-                        while (base < end && $88aa30158a161372$var$isHalantOrCoeng(glyphs[base])) base++;
-                        glyphs[base].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.BASE_C;
+                        base2 = i2;
+                        while (base2 < end && $88aa30158a161372$var$isHalantOrCoeng(glyphs[base2])) base2++;
+                        glyphs[base2].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.BASE_C;
                         tryPref = false;
                       }
                       break;
                     }
                   }
-                  if (plan.unicodeScript === "Malayalam") for (let i2 = base + 1; i2 < end; i2++) {
+                  if (plan.unicodeScript === "Malayalam") for (let i2 = base2 + 1; i2 < end; i2++) {
                     while (i2 < end && $88aa30158a161372$var$isJoiner(glyphs[i2])) i2++;
                     if (i2 === end || !$88aa30158a161372$var$isHalantOrCoeng(glyphs[i2])) break;
                     i2++;
                     while (i2 < end && $88aa30158a161372$var$isJoiner(glyphs[i2])) i2++;
                     if (i2 < end && $88aa30158a161372$var$isConsonant(glyphs[i2]) && glyphs[i2].shaperInfo.position === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Below_C) {
-                      base = i2;
-                      glyphs[base].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C;
+                      base2 = i2;
+                      glyphs[base2].shaperInfo.position = $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C;
                     }
                   }
-                  if (start < base && glyphs[base].shaperInfo.position > $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C) base--;
+                  if (start < base2 && glyphs[base2].shaperInfo.position > $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Base_C) base2--;
                   break;
                 }
-                if (base === end && start < base && glyphs[base - 1].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.ZWJ) base--;
-                if (base < end) while (start < base && glyphs[base].shaperInfo.category & ($76a40fa3f66cc629$export$a513ea61a7bee91c.N | $76a40fa3f66cc629$export$ca9599b2a300afc)) base--;
-                if (start + 1 < end && start < base) {
-                  let newPos = base === end ? base - 2 : base - 1;
+                if (base2 === end && start < base2 && glyphs[base2 - 1].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.ZWJ) base2--;
+                if (base2 < end) while (start < base2 && glyphs[base2].shaperInfo.category & ($76a40fa3f66cc629$export$a513ea61a7bee91c.N | $76a40fa3f66cc629$export$ca9599b2a300afc)) base2--;
+                if (start + 1 < end && start < base2) {
+                  let newPos = base2 === end ? base2 - 2 : base2 - 1;
                   if (plan.unicodeScript !== "Malayalam" && plan.unicodeScript !== "Tamil") {
                     while (newPos > start && !(glyphs[newPos].shaperInfo.category & ($76a40fa3f66cc629$export$a513ea61a7bee91c.M | $76a40fa3f66cc629$export$ca9599b2a300afc))) newPos--;
                     if ($88aa30158a161372$var$isHalantOrCoeng(glyphs[newPos]) && glyphs[newPos].shaperInfo.position !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Pre_M) {
@@ -35719,7 +35719,7 @@ end`);
                   if (start < newPos && glyphs[newPos].shaperInfo.position !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Pre_M) {
                     for (let i2 = newPos; i2 > start; i2--) if (glyphs[i2 - 1].shaperInfo.position === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Pre_M) {
                       let oldPos = i2 - 1;
-                      if (oldPos < base && base <= newPos) base--;
+                      if (oldPos < base2 && base2 <= newPos) base2--;
                       let tmp = glyphs[oldPos];
                       glyphs.splice(oldPos, 0, ...glyphs.splice(oldPos + 1, newPos - oldPos));
                       glyphs[newPos] = tmp;
@@ -35733,27 +35733,27 @@ end`);
                   let found = false;
                   if (rephPos !== $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.After_Post) {
                     newRephPos = start + 1;
-                    while (newRephPos < base && !$88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) newRephPos++;
-                    if (newRephPos < base && $88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) {
-                      if (newRephPos + 1 < base && $88aa30158a161372$var$isJoiner(glyphs[newRephPos + 1])) newRephPos++;
+                    while (newRephPos < base2 && !$88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) newRephPos++;
+                    if (newRephPos < base2 && $88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) {
+                      if (newRephPos + 1 < base2 && $88aa30158a161372$var$isJoiner(glyphs[newRephPos + 1])) newRephPos++;
                       found = true;
                     }
                     if (!found && rephPos === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.After_Main) {
-                      newRephPos = base;
+                      newRephPos = base2;
                       while (newRephPos + 1 < end && glyphs[newRephPos + 1].shaperInfo.position <= $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.After_Main) newRephPos++;
                       found = newRephPos < end;
                     }
                     if (!found && rephPos === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.After_Sub) {
-                      newRephPos = base;
+                      newRephPos = base2;
                       while (newRephPos + 1 < end && !(glyphs[newRephPos + 1].shaperInfo.position & ($76a40fa3f66cc629$export$1a1f61c9c4dd9df0.Post_C | $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.After_Post | $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.SMVD))) newRephPos++;
                       found = newRephPos < end;
                     }
                   }
                   if (!found) {
                     newRephPos = start + 1;
-                    while (newRephPos < base && !$88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) newRephPos++;
-                    if (newRephPos < base && $88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) {
-                      if (newRephPos + 1 < base && $88aa30158a161372$var$isJoiner(glyphs[newRephPos + 1])) newRephPos++;
+                    while (newRephPos < base2 && !$88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) newRephPos++;
+                    if (newRephPos < base2 && $88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) {
+                      if (newRephPos + 1 < base2 && $88aa30158a161372$var$isJoiner(glyphs[newRephPos + 1])) newRephPos++;
                       found = true;
                     }
                   }
@@ -35761,23 +35761,23 @@ end`);
                     newRephPos = end - 1;
                     while (newRephPos > start && glyphs[newRephPos].shaperInfo.position === $76a40fa3f66cc629$export$1a1f61c9c4dd9df0.SMVD) newRephPos--;
                     if ($88aa30158a161372$var$isHalantOrCoeng(glyphs[newRephPos])) {
-                      for (let i2 = base + 1; i2 < newRephPos; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) newRephPos--;
+                      for (let i2 = base2 + 1; i2 < newRephPos; i2++) if (glyphs[i2].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) newRephPos--;
                     }
                   }
                   let reph = glyphs[start];
                   glyphs.splice(start, 0, ...glyphs.splice(start + 1, newRephPos - start));
                   glyphs[newRephPos] = reph;
-                  if (start < base && base <= newRephPos) base--;
+                  if (start < base2 && base2 <= newRephPos) base2--;
                 }
-                if (tryPref && base + 1 < end) {
-                  for (let i2 = base + 1; i2 < end; i2++) if (glyphs[i2].features.pref) {
+                if (tryPref && base2 + 1 < end) {
+                  for (let i2 = base2 + 1; i2 < end; i2++) if (glyphs[i2].features.pref) {
                     if (glyphs[i2].isLigated && !glyphs[i2].isMultiplied) {
-                      let newPos = base;
+                      let newPos = base2;
                       if (plan.unicodeScript !== "Malayalam" && plan.unicodeScript !== "Tamil") {
                         while (newPos > start && !(glyphs[newPos - 1].shaperInfo.category & ($76a40fa3f66cc629$export$a513ea61a7bee91c.M | $76a40fa3f66cc629$export$ca9599b2a300afc))) newPos--;
                         if (newPos > start && glyphs[newPos - 1].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) {
                           let oldPos2 = i2;
-                          for (let j = base + 1; j < oldPos2; j++) if (glyphs[j].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) {
+                          for (let j = base2 + 1; j < oldPos2; j++) if (glyphs[j].shaperInfo.category === $76a40fa3f66cc629$export$a513ea61a7bee91c.M) {
                             newPos--;
                             break;
                           }
@@ -35790,7 +35790,7 @@ end`);
                       let tmp = glyphs[oldPos];
                       glyphs.splice(newPos + 1, 0, ...glyphs.splice(newPos, oldPos - newPos));
                       glyphs[newPos] = tmp;
-                      if (newPos <= base && base < oldPos) base++;
+                      if (newPos <= base2 && base2 < oldPos) base2++;
                     }
                     break;
                   }
@@ -37524,11 +37524,11 @@ end`);
                           let numBlends = stack.pop();
                           let numOperands = numBlends * blendVector.length;
                           let delta = stack.length - numOperands;
-                          let base = delta - numBlends;
+                          let base2 = delta - numBlends;
                           for (let i2 = 0; i2 < numBlends; i2++) {
-                            let sum2 = stack[base + i2];
+                            let sum2 = stack[base2 + i2];
                             for (let j = 0; j < blendVector.length; j++) sum2 += blendVector[j] * stack[delta++];
-                            stack[base + i2] = sum2;
+                            stack[base2 + i2] = sum2;
                           }
                           while (numOperands--) stack.pop();
                           break;
@@ -42578,11 +42578,11 @@ end`);
           }
           function uint8ToBase64(uint8) {
             var i2, extraBytes = uint8.length % 3, output = "", temp, length;
-            function encode(num2) {
-              return lookup.charAt(num2);
+            function encode(num3) {
+              return lookup.charAt(num3);
             }
-            function tripletToBase64(num2) {
-              return encode(num2 >> 18 & 63) + encode(num2 >> 12 & 63) + encode(num2 >> 6 & 63) + encode(num2 & 63);
+            function tripletToBase64(num3) {
+              return encode(num3 >> 18 & 63) + encode(num3 >> 12 & 63) + encode(num3 >> 6 & 63) + encode(num3 & 63);
             }
             for (i2 = 0, length = uint8.length - extraBytes; i2 < length; i2 += 3) {
               temp = (uint8[i2] << 16) + (uint8[i2 + 1] << 8) + uint8[i2 + 2];
@@ -42647,14 +42647,14 @@ end`);
             var gPO = (typeof Reflect === "function" ? Reflect.getPrototypeOf : Object.getPrototypeOf) || ([].__proto__ === Array.prototype ? function(O) {
               return O.__proto__;
             } : null);
-            function addNumericSeparator(num2, str) {
-              if (num2 === Infinity || num2 === -Infinity || num2 !== num2 || num2 && num2 > -1e3 && num2 < 1e3 || $test.call(/e/, str)) {
+            function addNumericSeparator(num3, str) {
+              if (num3 === Infinity || num3 === -Infinity || num3 !== num3 || num3 && num3 > -1e3 && num3 < 1e3 || $test.call(/e/, str)) {
                 return str;
               }
               var sepRegex = /[0-9](?=(?:[0-9]{3})+(?![0-9]))/g;
-              if (typeof num2 === "number") {
-                var int = num2 < 0 ? -$floor(-num2) : $floor(num2);
-                if (int !== num2) {
+              if (typeof num3 === "number") {
+                var int = num3 < 0 ? -$floor(-num3) : $floor(num3);
+                if (int !== num3) {
                   var intStr = String(int);
                   var dec = $slice.call(str, intStr.length + 1);
                   return $replace.call(intStr, sepRegex, "$&_") + "." + $replace.call($replace.call(dec, /([0-9]{3})/g, "$&_"), /_$/, "");
@@ -47246,12 +47246,12 @@ end`);
         ]);
         var code_tree = new Tree();
         var lengths = new Uint8Array(288 + 32);
-        function tinf_build_bits_base(bits, base, delta, first) {
+        function tinf_build_bits_base(bits, base2, delta, first) {
           var i2, sum2;
           for (i2 = 0; i2 < delta; ++i2) bits[i2] = 0;
           for (i2 = 0; i2 < 30 - delta; ++i2) bits[i2 + delta] = i2 / delta | 0;
           for (sum2 = first, i2 = 0; i2 < 30; ++i2) {
-            base[i2] = sum2;
+            base2[i2] = sum2;
             sum2 += 1 << bits[i2];
           }
         }
@@ -47270,16 +47270,16 @@ end`);
           for (i2 = 0; i2 < 32; ++i2) dt.trans[i2] = i2;
         }
         var offs = new Uint16Array(16);
-        function tinf_build_tree(t, lengths2, off, num2) {
+        function tinf_build_tree(t, lengths2, off, num3) {
           var i2, sum2;
           for (i2 = 0; i2 < 16; ++i2) t.table[i2] = 0;
-          for (i2 = 0; i2 < num2; ++i2) t.table[lengths2[off + i2]]++;
+          for (i2 = 0; i2 < num3; ++i2) t.table[lengths2[off + i2]]++;
           t.table[0] = 0;
           for (sum2 = 0, i2 = 0; i2 < 16; ++i2) {
             offs[i2] = sum2;
             sum2 += t.table[i2];
           }
-          for (i2 = 0; i2 < num2; ++i2) {
+          for (i2 = 0; i2 < num3; ++i2) {
             if (lengths2[off + i2]) t.trans[offs[lengths2[off + i2]]++] = i2;
           }
         }
@@ -47292,17 +47292,17 @@ end`);
           d.tag >>>= 1;
           return bit;
         }
-        function tinf_read_bits(d, num2, base) {
-          if (!num2)
-            return base;
+        function tinf_read_bits(d, num3, base2) {
+          if (!num3)
+            return base2;
           while (d.bitcount < 24) {
             d.tag |= d.source[d.sourceIndex++] << d.bitcount;
             d.bitcount += 8;
           }
-          var val = d.tag & 65535 >>> 16 - num2;
-          d.tag >>>= num2;
-          d.bitcount -= num2;
-          return val + base;
+          var val = d.tag & 65535 >>> 16 - num3;
+          d.tag >>>= num3;
+          d.bitcount -= num3;
+          return val + base2;
         }
         function tinf_decode_symbol(d, t) {
           while (d.bitcount < 24) {
@@ -47324,7 +47324,7 @@ end`);
         }
         function tinf_decode_trees(d, lt, dt) {
           var hlit, hdist, hclen;
-          var i2, num2, length;
+          var i2, num3, length;
           hlit = tinf_read_bits(d, 5, 257);
           hdist = tinf_read_bits(d, 5, 1);
           hclen = tinf_read_bits(d, 4, 4);
@@ -47334,27 +47334,27 @@ end`);
             lengths[clcidx[i2]] = clen;
           }
           tinf_build_tree(code_tree, lengths, 0, 19);
-          for (num2 = 0; num2 < hlit + hdist; ) {
+          for (num3 = 0; num3 < hlit + hdist; ) {
             var sym = tinf_decode_symbol(d, code_tree);
             switch (sym) {
               case 16:
-                var prev = lengths[num2 - 1];
+                var prev = lengths[num3 - 1];
                 for (length = tinf_read_bits(d, 2, 3); length; --length) {
-                  lengths[num2++] = prev;
+                  lengths[num3++] = prev;
                 }
                 break;
               case 17:
                 for (length = tinf_read_bits(d, 3, 3); length; --length) {
-                  lengths[num2++] = 0;
+                  lengths[num3++] = 0;
                 }
                 break;
               case 18:
                 for (length = tinf_read_bits(d, 7, 11); length; --length) {
-                  lengths[num2++] = 0;
+                  lengths[num3++] = 0;
                 }
                 break;
               default:
-                lengths[num2++] = sym;
+                lengths[num3++] = sym;
                 break;
             }
           }
@@ -48001,24 +48001,24 @@ end`);
         }
         function $43d7963e56408b24$export$7d1258ebb7625a0d(codePoint) {
           let val = $43d7963e56408b24$var$trie.get(codePoint);
-          let num2 = val & $43d7963e56408b24$var$NUMBER_MASK;
-          if (num2 === 0) return null;
-          else if (num2 <= 50) return num2 - 1;
-          else if (num2 < 480) {
-            const numerator = (num2 >> 4) - 12;
-            const denominator = (num2 & 15) + 1;
+          let num3 = val & $43d7963e56408b24$var$NUMBER_MASK;
+          if (num3 === 0) return null;
+          else if (num3 <= 50) return num3 - 1;
+          else if (num3 < 480) {
+            const numerator = (num3 >> 4) - 12;
+            const denominator = (num3 & 15) + 1;
             return numerator / denominator;
-          } else if (num2 < 768) {
-            val = (num2 >> 5) - 14;
-            let exp = (num2 & 31) + 2;
+          } else if (num3 < 768) {
+            val = (num3 >> 5) - 14;
+            let exp = (num3 & 31) + 2;
             while (exp > 0) {
               val *= 10;
               exp--;
             }
             return val;
           } else {
-            val = (num2 >> 2) - 191;
-            let exp = (num2 & 3) + 1;
+            val = (num3 >> 2) - 191;
+            let exp = (num3 & 3) + 1;
             while (exp > 0) {
               val *= 60;
               exp--;
@@ -48414,26 +48414,26 @@ end`);
                   return formatError(value);
                 }
               }
-              var base = "", array = false, braces = ["{", "}"];
+              var base2 = "", array = false, braces = ["{", "}"];
               if (isArray(value)) {
                 array = true;
                 braces = ["[", "]"];
               }
               if (isFunction(value)) {
                 var n = value.name ? ": " + value.name : "";
-                base = " [Function" + n + "]";
+                base2 = " [Function" + n + "]";
               }
               if (isRegExp(value)) {
-                base = " " + RegExp.prototype.toString.call(value);
+                base2 = " " + RegExp.prototype.toString.call(value);
               }
               if (isDate(value)) {
-                base = " " + Date.prototype.toUTCString.call(value);
+                base2 = " " + Date.prototype.toUTCString.call(value);
               }
               if (isError(value)) {
-                base = " " + formatError(value);
+                base2 = " " + formatError(value);
               }
               if (keys.length === 0 && (!array || value.length == 0)) {
-                return braces[0] + base + braces[1];
+                return braces[0] + base2 + braces[1];
               }
               if (recurseTimes < 0) {
                 if (isRegExp(value)) {
@@ -48452,7 +48452,7 @@ end`);
                 });
               }
               ctx.seen.pop();
-              return reduceToSingleString(output, base, braces);
+              return reduceToSingleString(output, base2, braces);
             }
             function formatPrimitive(ctx, value) {
               if (isUndefined(value))
@@ -48555,7 +48555,7 @@ end`);
               }
               return name + ": " + str;
             }
-            function reduceToSingleString(output, base, braces) {
+            function reduceToSingleString(output, base2, braces) {
               var numLinesEst = 0;
               var length = output.reduce(function(prev, cur) {
                 numLinesEst++;
@@ -48563,9 +48563,9 @@ end`);
                 return prev + cur.replace(/\u001b\[\d\d?m/g, "").length + 1;
               }, 0);
               if (length > 60) {
-                return braces[0] + (base === "" ? "" : base + "\n ") + " " + output.join(",\n  ") + " " + braces[1];
+                return braces[0] + (base2 === "" ? "" : base2 + "\n ") + " " + output.join(",\n  ") + " " + braces[1];
               }
-              return braces[0] + base + " " + output.join(", ") + " " + braces[1];
+              return braces[0] + base2 + " " + output.join(", ") + " " + braces[1];
             }
             function isArray(ar) {
               return Array.isArray(ar);
@@ -49262,7 +49262,89 @@ var DE_default = {
   marketplace_id: "A1PA6795UKMFR9",
   review_every_days: 90,
   coverage: "partial",
+  documentTypes: {
+    full: "DE-INV-CONTENT",
+    kleinbetrag: "DE-INV-CONTENT-KLEINBETRAG"
+  },
   rules: [
+    {
+      id: "DE-INV-DOC-TYPE",
+      topic: "document-type",
+      text: "An invoice is obligatory, within six months of the supply, for a supply to another entrepreneur for their business and for a supply to a legal person that is not an entrepreneur (para. 14(2) s.2 no.1 and no.2 UStG). A supply to a consumer carries no obligation at all: the seller is entitled to invoice, not required (para. 14(2) s.1). A Kleinbetragsrechnung is available for an invoice whose total does not exceed 250 EUR, and only that amount condition applies, but it is unavailable at any amount for supplies under paras. 3c, 6a and 13b (para. 33 UStDV). Where the recipient owes the tax under para. 13b and the seller has no German establishment, or the supply is declared in an OSS in another Member State, the invoicing rules of the seller's Member State govern instead of paras. 14(1) to (6) (para. 14(7) s.1 and s.3).",
+      authority: "law",
+      gate: true,
+      status: "verified",
+      verified_on: "2026-11-29",
+      source: {
+        title: "UStG paras. 14(2) and 14(7), UStDV para. 33",
+        url: "https://www.gesetze-im-internet.de/ustg_1980/__14.html"
+      },
+      machine: {
+        documentTypes: [
+          "full",
+          "kleinbetrag"
+        ],
+        dutyTrigger: "recipient",
+        amountTest: "invoiceTotal",
+        currency: "EUR",
+        kleinbetragCeiling: 250,
+        kleinbetragBars: {
+          "3c": {
+            basis: "para. 33 s.3 UStDV with para. 3c UStG"
+          },
+          "6a": {
+            basis: "para. 33 s.3 UStDV with para. 6a UStG"
+          },
+          "13b": {
+            basis: "para. 33 s.3 UStDV with para. 13b UStG"
+          }
+        },
+        cases: {
+          "DED-01": {
+            document: "full",
+            required: true,
+            basis: "UStG para. 14(2) s.2 no.1"
+          },
+          "DED-02": {
+            document: "full",
+            required: true,
+            basis: "UStG para. 14(2) s.2 no.2"
+          },
+          "DED-03": {
+            document: null,
+            required: false,
+            basis: "UStG para. 14(2) s.1"
+          },
+          "DED-04": {
+            document: "kleinbetrag",
+            basis: "UStDV para. 33 s.1"
+          },
+          "DED-06": {
+            document: "full",
+            basis: "UStDV para. 33 s.3"
+          },
+          "DED-07": {
+            document: null,
+            basis: "UStG para. 14(7) s.1"
+          },
+          "DED-08": {
+            document: null,
+            basis: "UStG para. 14(7) s.3"
+          }
+        },
+        series: {
+          full: "A",
+          kleinbetrag: "K",
+          rectificativa: "R"
+        },
+        separateSeriesPerDocumentType: false
+      },
+      anchors: [
+        "f\xFCr eine Leistung an einen anderen Unternehmer f\xFCr dessen Unternehmen",
+        "ist er berechtigt, eine Rechnung auszustellen"
+      ],
+      notes: "Duty map read from gesetze-im-internet.de on 2026-11-29 (para. 14 UStG, para. 14a UStG, para. 33 UStDV). Two items stay open: para. 14(7) s.1 points to the Member State where the seller is established, which assumes EU establishment, so a seller established outside the EU is not covered; and whether a German FBA sale dispatched from Germany to a German consumer falls outside para. 3c is inference from the text, not a read holding. The engine treats the ship-from country as the test and says so."
+    },
     {
       id: "DE-INV-DEADLINE",
       topic: "deadline",
@@ -49375,6 +49457,7 @@ var DE_default = {
       },
       text: "An invoice must show: full name and address of supplier and recipient, the supplier's tax number or VAT ID, issue date, a unique sequential invoice number, quantity and commercial description, the time of the supply (the calendar month is enough, para. 31(4) UStDV), the net amount split by tax rate and exemption, the tax rate and tax amount or a note that an exemption applies (para. 14(4) UStG, numbers 1 to 8).",
       machine: {
+        documentType: "full",
         required: [
           "number",
           "issueDate",
@@ -49425,6 +49508,79 @@ var DE_default = {
         "Es m\xFCssen nur die fehlenden oder unzutreffenden Angaben",
         "spezifisch und eindeutig auf die Rechnung bezogen"
       ]
+    },
+    {
+      id: "DE-INV-CONTENT-KLEINBETRAG",
+      topic: "content",
+      gate: true,
+      authority: "law",
+      status: "verified",
+      verified_on: "2026-11-29",
+      source: {
+        title: "UStDV para. 33 (Rechnungen \xFCber Kleinbetr\xE4ge)",
+        url: "https://www.gesetze-im-internet.de/ustdv_1980/__33.html"
+      },
+      text: "A Kleinbetragsrechnung must show at least: the supplier's full name and full address, the issue date, the quantity and type of the goods or the scope and nature of the other supply, and the consideration with the tax on it in one sum plus the rate applied or, where exempt, a note that the supply is exempt (para. 33 UStDV). It may leave out the recipient's name and address, the seller's tax number or VAT ID, the invoice number, the time of supply, the net amount split by rate, the separate tax amount and the retention note.",
+      machine: {
+        documentType: "kleinbetrag",
+        required: [
+          "seller.name",
+          "seller.address",
+          "issueDate",
+          "lines",
+          "totals"
+        ],
+        lineRequired: [
+          "description",
+          "qty"
+        ],
+        rateOrExemptionNote: true,
+        mayOmit: [
+          "number",
+          "operationDate",
+          "buyer.name",
+          "buyer.address",
+          "seller.nif",
+          "totals.excl",
+          "totals.vat"
+        ]
+      },
+      anchors: [
+        "deren Gesamtbetrag 250 Euro nicht \xFCbersteigt",
+        "gelten nicht f\xFCr Rechnungen \xFCber Leistungen im Sinne der \xA7\xA7 3c, 6a und 13b"
+      ]
+    },
+    {
+      id: "DE-INV-NUMBERING",
+      topic: "numbering",
+      gate: true,
+      authority: "law",
+      status: "verified",
+      verified_on: "2026-11-29",
+      source: {
+        title: "UStG para. 14(4) no.4, UStDV para. 33",
+        url: "https://www.gesetze-im-internet.de/ustg_1980/__14.html"
+      },
+      text: "An invoice must carry a sequential number with one or more numbering series, assigned once by the issuer, and it must be unique (para. 14(4) no.4 UStG). German law expressly permits several series and imposes no duty to separate them by document type, so there is no German counterpart to the Spanish separate-series rule. A Kleinbetragsrechnung needs no number at all (para. 33 UStDV), so no numbering check may be asserted over a set that contains one.",
+      machine: {
+        numberRequired: true,
+        unique: true,
+        seriesAllowed: "one_or_more",
+        separateSeriesPerDocumentType: false,
+        rectificativaOwnSeries: false,
+        gapless: false,
+        typesWithoutNumber: [
+          "kleinbetrag"
+        ],
+        series: {
+          full: "A",
+          kleinbetrag: "K",
+          rectificativa: "R"
+        }
+      },
+      anchors: [
+        "fortlaufende Nummer mit einer oder mehreren Zahlenreihen"
+      ]
     }
   ]
 };
@@ -49436,29 +49592,131 @@ var ES_default = {
   marketplace_id: "A1RKKUPIHCS9HS",
   review_every_days: 90,
   coverage: "partial",
+  documentTypes: {
+    full: "ES-INV-CONTENT",
+    simplified: "ES-INV-CONTENT-SIMPLIFIED"
+  },
   rules: [
+    {
+      id: "ES-INV-DOC-TYPE",
+      topic: "document-type",
+      text: "A Spanish seller may use a simplified invoice instead of a full one only where the VAT-included amount is 400 EUR or less (art. 4.1.a), where a rectificativa has to be issued (art. 4.1.b), or, for a retail sale to a final consumer, where the VAT-included amount is 3.000 EUR or less (art. 4.2.a). The law refuses the retail label to goods that, by their objective characteristics, packaging, presentation or state of preservation, are mainly for business or professional use (art. 4.2.a). A simplified invoice is barred whatever the amount for intra-EU supplies of goods, the art. 68.Tres.a) supplies, operations where the buyer invoices under the reverse charge, and the art. 2.3.b) b') cases (art. 4.4). Above the ceilings, and outside those cases, the full invoice of art. 6 is required.",
+      authority: "law",
+      gate: true,
+      status: "verified",
+      verified_on: "2026-11-29",
+      source: {
+        title: "BOE, Real Decreto 1619/2012, arts. 4.1, 4.2, 4.4, 6 and 7",
+        url: "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
+      },
+      machine: {
+        documentTypes: [
+          "full",
+          "simplified"
+        ],
+        amountTest: "vatIncluded",
+        currency: "EUR",
+        ceilings: {
+          general: 400,
+          retail: 3e3
+        },
+        cases: {
+          "ESD-01": {
+            document: "simplified",
+            basis: "RD 1619/2012 art. 4.1.a"
+          },
+          "ESD-02": {
+            document: "simplified",
+            basis: "RD 1619/2012 art. 4.2.a"
+          },
+          "ESD-03": {
+            document: "full",
+            basis: "RD 1619/2012 art. 4.2 read with art. 6"
+          },
+          "ESD-04": {
+            document: "full",
+            basis: "RD 1619/2012 art. 4.1.a and 4.2.a read with art. 6"
+          },
+          "ESD-05": {
+            document: "full",
+            basis: "RD 1619/2012 art. 4.2.a, second sentence"
+          },
+          "ESD-06": {
+            document: "full",
+            basis: "RD 1619/2012 art. 4.4.a with art. 25 LIVA"
+          },
+          "ESD-07": {
+            document: "full",
+            basis: "RD 1619/2012 art. 4.4.b, c and d"
+          },
+          "ESD-08": {
+            document: "simplified",
+            basis: "RD 1619/2012 art. 4.1.b"
+          },
+          "ESD-09": {
+            document: null,
+            basis: "RD 1619/2012 art. 7.1"
+          }
+        },
+        bars: {
+          "intra-eu-goods": {
+            case: "ESD-06",
+            basis: "RD 1619/2012 art. 4.4.a with art. 25 LIVA"
+          },
+          "art-68-tres-a": {
+            case: "ESD-07",
+            basis: "RD 1619/2012 art. 4.4.b"
+          },
+          "reverse-charge-by-buyer": {
+            case: "ESD-07",
+            basis: "RD 1619/2012 art. 4.4.c"
+          },
+          "art-2-3-b-b": {
+            case: "ESD-07",
+            basis: "RD 1619/2012 art. 4.4.d"
+          }
+        },
+        series: {
+          full: "A",
+          simplified: "S",
+          rectificativa: "R"
+        },
+        separateSeriesPerDocumentType: true
+      },
+      anchors: [
+        "cuando su importe no exceda de 400 euros, impuesto sobre el valor a\xF1adido incluido",
+        "no exceda de 3.000 euros, impuesto sobre el valor a\xF1adido incluido",
+        "no podr\xE1 expedirse factura simplificada por las siguientes operaciones",
+        "no se reputar\xE1n ventas al por menor las que tengan por objeto bienes que, por sus caracter\xEDsticas objetivas"
+      ],
+      notes: "Duty map read from the BOE consolidated text on 2026-11-29. Art. 4.2 also lists other operation types (home delivery, hospitality and so on) that the engine does not model; only the retail limb 4.2.a is used, so the engine never widens the simplified route on an unread limb. The rectificativa question (art. 4.1.b allows a simplified rectificativa with no amount cap, while practice mirrors the corrected document) is recorded as open and not decided: a correction inherits the type of the document it corrects."
+    },
     {
       id: "ES-INV-NUMBERING",
       topic: "numbering",
-      text: "Invoice numbering within each series must be consecutive. Corrective invoices (rectificativas) must be issued in their own specific series.",
+      text: "Invoice numbering within each series must be consecutive (art. 6.1.a). Rectificativas go in their own specific series (art. 6.1.a, no. 2). Where a seller issues both full and simplified invoices for operations in the same calendar year, separate series are mandatory for the two kinds (art. 7.1.a).",
       authority: "law",
       gate: true,
       status: "verified",
       verified_on: "2026-11-25",
       source: {
-        title: "BOE, Real Decreto 1619/2012, art. 6.1.a",
+        title: "BOE, Real Decreto 1619/2012, arts. 6.1.a and 7.1.a",
         url: "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
       },
       machine: {
+        numberRequired: true,
         gapless: true,
         rectificativaOwnSeries: true,
+        separateSeriesPerDocumentType: true,
         series: {
-          invoice: "A",
+          full: "A",
+          simplified: "S",
           rectificativa: "R"
         }
       },
       anchors: [
-        "La numeraci\xF3n de las facturas dentro de cada serie ser\xE1 correlativa"
+        "La numeraci\xF3n de las facturas dentro de cada serie ser\xE1 correlativa",
+        "ser\xE1 obligatoria la expedici\xF3n mediante series separadas de unas y otras"
       ]
     },
     {
@@ -49474,6 +49732,7 @@ var ES_default = {
         url: "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
       },
       machine: {
+        documentType: "full",
         required: [
           "number",
           "issueDate",
@@ -49496,7 +49755,50 @@ var ES_default = {
       anchors: [
         "precio unitario sin Impuesto",
         "Domicilio, tanto del obligado a expedir factura"
-      ]
+      ],
+      notes: "The full-invoice set of art. 6.1. A document of another type is never checked against this set: see ES-INV-CONTENT-SIMPLIFIED."
+    },
+    {
+      id: "ES-INV-CONTENT-SIMPLIFIED",
+      topic: "content",
+      text: "A simplified invoice must show: number and series, issue date, the operation date or advance-payment date when it differs, the issuer's tax ID and name, identification of the goods or services, the rate applied, the total consideration, and on a rectificativa the express reference to the rectified invoice and to what changed. It does not need the buyer's name, the buyer's tax ID, either address, or the unit price per line. Those four are exactly what art. 6 requires on a full invoice: a simplified invoice is not a defective full invoice.",
+      authority: "law",
+      gate: true,
+      status: "verified",
+      verified_on: "2026-11-29",
+      source: {
+        title: "BOE, Real Decreto 1619/2012, art. 7.1",
+        url: "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696"
+      },
+      machine: {
+        documentType: "simplified",
+        required: [
+          "number",
+          "issueDate",
+          "seller.name",
+          "seller.nif",
+          "lines",
+          "totals"
+        ],
+        lineRequired: [
+          "description",
+          "rate"
+        ],
+        buyerVatRequiredWhenExemptIntraEU: true,
+        exemptNoteRequired: true,
+        mayOmit: [
+          "buyer.name",
+          "buyer.vat",
+          "buyer.address",
+          "seller.address",
+          "lines[].unitExcl"
+        ]
+      },
+      anchors: [
+        "las facturas simplificadas y sus copias contendr\xE1n los siguientes datos o requisitos",
+        "as\xED como el nombre y apellidos, raz\xF3n o denominaci\xF3n social completa del obligado a su expedici\xF3n"
+      ],
+      notes: "The reduced set of art. 7.1. An exempt intra-EU supply cannot be documented by a simplified invoice at all (art. 4.4.a), so the buyer-VAT flag here only ever fires on a document that is already barred."
     },
     {
       id: "ES-INV-DEADLINE",
@@ -50281,23 +50583,46 @@ function readiness(country, scope = "issue", packs = PACKS) {
   return r ? { ok: true, rule: r.id, methods: r.machine.methods, amountChanges: r.machine.amountChanges !== false } : { ok: false, reason: `The ${country} pack has no verified correction rule yet, so corrections are held instead of guessed.` };
 }
 var get = (o, path) => path.split(".").reduce((a, k) => a?.[k], o);
-function missingFields(doc, sellerCountry = "ES", packs = PACKS) {
-  const rule = packs[sellerCountry]?.rules.find((r) => r.id.endsWith("-INV-CONTENT") && r.machine);
-  if (!rule) return [];
-  const m = rule.machine, out = [];
-  for (const k of m.required) {
-    const v = get(doc, k);
-    if (v == null || v === "" || Array.isArray(v) && !v.length || typeof v === "string" && !v.trim()) out.push(k);
+var documentTypeOf = (doc) => typeof doc?.documentType === "string" && doc.documentType.trim() ? doc.documentType.trim().toLowerCase() : "full";
+function contentRule(pack, documentType = "full") {
+  if (!pack) return null;
+  const mapped = pack.documentTypes?.[documentType];
+  if (mapped) return pack.rules.find((r) => r.id === mapped) ?? null;
+  const suffix = { full: "-INV-CONTENT", simplified: "-INV-CONTENT-SIMPLIFIED", kleinbetrag: "-INV-CONTENT-KLEINBETRAG" }[documentType];
+  return suffix ? pack.rules.find((r) => r.id.endsWith(suffix) && r.machine?.required) ?? null : null;
+}
+function contentDefects(doc, sellerCountry = "ES", packs = PACKS) {
+  const type = documentTypeOf(doc), pack = packs[sellerCountry], out = { documentType: type, rule: null, defects: [], cannotDecide: [] };
+  const rule = contentRule(pack, type);
+  if (!rule) {
+    out.cannotDecide.push(`no ${type} invoice-content rule is written for ${sellerCountry}, so this document was not checked`);
+    return out;
   }
-  for (const [i2, l] of (doc.lines ?? []).entries()) for (const k of m.lineRequired ?? []) if (l[k] == null || l[k] === "") out.push(`lines[${i2}].${k}`);
+  out.rule = rule.id;
+  const m = rule.machine ?? {}, missing = [];
+  for (const k of m.required ?? []) {
+    const v = get(doc, k);
+    if (v == null || v === "" || Array.isArray(v) && !v.length || typeof v === "string" && !v.trim()) missing.push(k);
+  }
+  for (const [i2, l] of (doc.lines ?? []).entries()) for (const k of m.lineRequired ?? []) if (l[k] == null || l[k] === "") missing.push(`lines[${i2}].${k}`);
   const exemptIntra = m.buyerVatRequiredWhenExemptIntraEU && doc.totals?.vat === 0 && !(doc.buyer?.vat ?? "").startsWith(sellerCountry) && !doc.buyer?.vat;
-  if (exemptIntra) out.push("buyer.vat (required for exempt intra-EU supplies)");
+  if (exemptIntra) missing.push("buyer.vat (required for exempt intra-EU supplies)");
   for (const k of m.requiredWhenBuyerCountry?.[doc.buyerCountry] ?? []) {
     const v = get(doc, k);
-    if (v == null || String(v).trim() === "") out.push(k);
+    if (v == null || String(v).trim() === "") missing.push(k);
   }
-  if (m.exemptNoteRequired && doc.totals?.vat === 0 && doc.totals?.excl > 0 && !doc.vatNote?.text && !doc.vatNote) out.push("vatNote (reference to the exemption)");
+  if (m.exemptNoteRequired && doc.totals?.vat === 0 && doc.totals?.excl > 0 && !doc.vatNote?.text && !doc.vatNote) missing.push("vatNote (reference to the exemption)");
+  if (m.rateOrExemptionNote && !(doc.lines ?? []).some((l) => l.rate != null) && !doc.vatNote) missing.push("lines[].rate or vatNote (the rate applied, or the exemption note)");
+  out.defects = missing;
+  if (doc.type === "rectificativa") {
+    const rc = pack?.rules.find((r) => r.machine?.mustIdentifyOriginal || r.machine?.mustReferenceOriginal);
+    if (rc && !doc.rectifies?.number) out.defects.push("rectifies.number (the reference to the corrected invoice)");
+    if (rc?.machine?.mustStateReason && !doc.rectifies?.reason) out.defects.push("rectifies.reason (what changed)");
+  }
   return out;
+}
+function missingFields(doc, sellerCountry = "ES", packs = PACKS) {
+  return contentDefects(doc, sellerCountry, packs).defects;
 }
 
 // src/invoice.js
@@ -50306,13 +50631,13 @@ init_buffer_shim();
 // src/lang.js
 init_buffer_shim();
 var LANGS = { es: "Spanish", en: "English", de: "German", fr: "French", it: "Italian", nl: "Dutch" };
-var K = ["FACTURA RECTIFICATIVA", "FACTURA", "N\xBA:", "Fecha:", "Fecha de operaci\xF3n:", "EMISOR", "CLIENTE", "RECTIFICA A", "Descripci\xF3n", "Cant.", "P. unit.", "IVA %", "Base", "Cuota", "Base imponible", "IVA", "TOTAL", "Pedido Amazon:", "Motivo:", "sustituci\xF3n", "diferencias"];
+var K = ["FACTURA RECTIFICATIVA", "FACTURA", "N\xBA:", "Fecha:", "Fecha de operaci\xF3n:", "EMISOR", "CLIENTE", "RECTIFICA A", "Descripci\xF3n", "Cant.", "P. unit.", "IVA %", "Base", "Cuota", "Base imponible", "IVA", "TOTAL", "Pedido Amazon:", "Motivo:", "sustituci\xF3n", "diferencias", "FACTURA SIMPLIFICADA", "Importe", "IVA incluido"];
 var T = {
-  en: ["CORRECTED INVOICE", "INVOICE", "No.:", "Date:", "Operation date:", "SUPPLIER", "CUSTOMER", "CORRECTS", "Description", "Qty", "Unit price", "VAT %", "Net", "VAT", "Net total", "VAT", "TOTAL", "Amazon order:", "Reason:", "by substitution", "by differences"],
-  de: ["BERICHTIGTE RECHNUNG", "RECHNUNG", "Nr.:", "Datum:", "Leistungsdatum:", "AUSSTELLER", "KUNDE", "BERICHTIGT RECHNUNG", "Beschreibung", "Menge", "Einzelpreis", "USt %", "Netto", "USt", "Nettobetrag", "USt", "GESAMT", "Amazon-Bestellung:", "Grund:", "durch Ersatz", "durch Differenzen"],
-  fr: ["FACTURE RECTIFICATIVE", "FACTURE", "N\xB0:", "Date:", "Date de l'op\xE9ration:", "\xC9METTEUR", "CLIENT", "RECTIFIE", "Description", "Qt\xE9", "Prix unit.", "TVA %", "Base", "TVA", "Total HT", "TVA", "TOTAL", "Commande Amazon:", "Motif:", "par substitution", "par diff\xE9rences"],
-  it: ["FATTURA RETTIFICATIVA", "FATTURA", "N.:", "Data:", "Data dell'operazione:", "EMITTENTE", "CLIENTE", "RETTIFICA", "Descrizione", "Q.t\xE0", "Prezzo unit.", "IVA %", "Imponibile", "IVA", "Imponibile totale", "IVA", "TOTALE", "Ordine Amazon:", "Motivo:", "per sostituzione", "per differenze"],
-  nl: ["CORRECTIEFACTUUR", "FACTUUR", "Nr.:", "Datum:", "Datum van de handeling:", "LEVERANCIER", "KLANT", "CORRIGEERT", "Omschrijving", "Aantal", "Stukprijs", "BTW %", "Netto", "BTW", "Totaal excl. BTW", "BTW", "TOTAAL", "Amazon-bestelling:", "Reden:", "door vervanging", "door verschillen"]
+  en: ["CORRECTED INVOICE", "INVOICE", "No.:", "Date:", "Operation date:", "SUPPLIER", "CUSTOMER", "CORRECTS", "Description", "Qty", "Unit price", "VAT %", "Net", "VAT", "Net total", "VAT", "TOTAL", "Amazon order:", "Reason:", "by substitution", "by differences", "SIMPLIFIED INVOICE", "Amount", "VAT included"],
+  de: ["BERICHTIGTE RECHNUNG", "RECHNUNG", "Nr.:", "Datum:", "Leistungsdatum:", "AUSSTELLER", "KUNDE", "BERICHTIGT RECHNUNG", "Beschreibung", "Menge", "Einzelpreis", "USt %", "Netto", "USt", "Nettobetrag", "USt", "GESAMT", "Amazon-Bestellung:", "Grund:", "durch Ersatz", "durch Differenzen", "VEREINFACHTE RECHNUNG", "Betrag", "inkl. USt"],
+  fr: ["FACTURE RECTIFICATIVE", "FACTURE", "N\xB0:", "Date:", "Date de l'op\xE9ration:", "\xC9METTEUR", "CLIENT", "RECTIFIE", "Description", "Qt\xE9", "Prix unit.", "TVA %", "Base", "TVA", "Total HT", "TVA", "TOTAL", "Commande Amazon:", "Motif:", "par substitution", "par diff\xE9rences", "FACTURE SIMPLIFI\xC9E", "Montant", "TVA incluse"],
+  it: ["FATTURA RETTIFICATIVA", "FATTURA", "N.:", "Data:", "Data dell'operazione:", "EMITTENTE", "CLIENTE", "RETTIFICA", "Descrizione", "Q.t\xE0", "Prezzo unit.", "IVA %", "Imponibile", "IVA", "Imponibile totale", "IVA", "TOTALE", "Ordine Amazon:", "Motivo:", "per sostituzione", "per differenze", "FATTURA SEMPLIFICATA", "Importo", "IVA inclusa"],
+  nl: ["CORRECTIEFACTUUR", "FACTUUR", "Nr.:", "Datum:", "Datum van de handeling:", "LEVERANCIER", "KLANT", "CORRIGEERT", "Omschrijving", "Aantal", "Stukprijs", "BTW %", "Netto", "BTW", "Totaal excl. BTW", "BTW", "TOTAAL", "Amazon-bestelling:", "Reden:", "door vervanging", "door verschillen", "VEREENVOUDIGDE FACTUUR", "Bedrag", "incl. btw"]
 };
 var LABELS = { es: Object.fromEntries(K.map((k) => [k, k])), ...Object.fromEntries(Object.entries(T).map(([l, v]) => [l, Object.fromEntries(K.map((k, i2) => [k, v[i2]]))])) };
 var REF = { es: (n, d, m) => `Factura ${n} de fecha ${d}. Tipo: por ${m}.`, en: (n, d, m) => `Invoice ${n} dated ${d}. Type: ${m}.`, de: (n, d, m) => `Rechnung ${n} vom ${d}. Art: ${m}.`, fr: (n, d, m) => `Facture ${n} du ${d}. Type: ${m}.`, it: (n, d, m) => `Fattura ${n} del ${d}. Tipo: ${m}.`, nl: (n, d, m) => `Factuur ${n} van ${d}. Type: ${m}.` };
@@ -50337,6 +50662,294 @@ init_buffer_shim();
 var nextNumber = () => {
   throw new Error("numbering is not available in the local engine");
 };
+
+// src/duty.js
+init_buffer_shim();
+var EU = /* @__PURE__ */ new Set(["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"]);
+var up = (v) => typeof v === "string" && v.trim() ? v.trim().toUpperCase() : null;
+var num2 = (v) => {
+  if (v === null || v === void 0 || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+var money2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+function buyerStatus(order = {}) {
+  if (order.buyerIsBusiness === true) return "business";
+  if (order.buyerIsBusiness === false) return "consumer";
+  return "unknown";
+}
+function orderFromShipment(s = {}, seller = {}) {
+  return {
+    buyerIsBusiness: s.isBusiness,
+    buyerIsLegalPerson: s.buyerIsLegalPerson ?? null,
+    amountIncl: s.incl,
+    currency: s.currency,
+    shipFromCountry: s.shipFromCountry,
+    shipToCountry: s.shipCountry,
+    sellerCountry: seller.country ?? null,
+    governingLaw: seller.governing_law ?? s.governingLaw ?? null,
+    goodsMainlyForBusinessUse: s.goodsMainlyForBusinessUse ?? null,
+    reverseCharge: s.reverseCharge ?? null,
+    documentType: s.requestedDocumentType ?? null
+  };
+}
+function resolveGoverningLaw(order = {}) {
+  const explicit = up(order.governingLaw);
+  if (explicit) return { law: explicit, basis: "the document records the Member State whose rules govern it", source: "document" };
+  const seller = up(order.sellerCountry);
+  if (!seller) return { law: null, basis: "no establishment country is recorded for the seller, so no Member State's invoicing rules can be selected", source: "missing" };
+  return { law: seller, basis: "the Member State where the issuer is established (para. 14(7) s.1 and s.3 UStG keep a reverse-charge or OSS supply there too)", source: "seller" };
+}
+var base = (law, rule, extra) => ({
+  law: law.law ?? null,
+  lawBasis: law.basis,
+  mapped: true,
+  rule: rule?.id ?? null,
+  decided: false,
+  required: null,
+  documentType: null,
+  allowed: [],
+  caseId: null,
+  basis: null,
+  reason: "",
+  bars: [],
+  cannotDecide: null,
+  ...extra
+});
+var unmapped = (law, why) => ({
+  law: law.law ?? null,
+  lawBasis: law.basis,
+  mapped: false,
+  rule: null,
+  decided: null,
+  required: null,
+  documentType: "full",
+  allowed: ["full"],
+  caseId: null,
+  basis: null,
+  cannotDecide: null,
+  reason: `No duty map is written for ${law.law ?? "this document"} (${why}), so no claim is made about which document type the law requires. The full invoice is issued, as before.`,
+  bars: []
+});
+var caseOf = (rule, id) => rule.machine.cases?.[id] ?? null;
+var barBasis = (machine, id) => machine?.bars?.[id]?.basis ?? null;
+function documentDuty(order = {}, { packs = PACKS } = {}) {
+  const law = resolveGoverningLaw(order);
+  if (!law.law) return unmapped(law, "the seller has no establishment country");
+  const pack = packs[law.law];
+  const rule = pack?.rules.find((r) => r.topic === "document-type" && r.machine?.cases);
+  if (!rule) return unmapped(law, `no duty map in the ${law.law} rule pack`);
+  if (law.law === "ES") return esDuty(order, rule, law);
+  if (law.law === "DE") return deDuty(order, rule, law);
+  return unmapped(law, `no duty map is written for ${law.law}`);
+}
+var sentence = (t) => typeof t === "string" && t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+var cannotReason = (duty) => duty?.cannotDecide ? `Cannot decide ${String(duty.cannotDecide.question).replace(/\s*\?$/, "")}. ${sentence(duty.cannotDecide.why)}` : duty?.reason ?? "";
+var cannot = (law, rule, extra, question, why, caseId = null) => base(law, rule, {
+  ...extra,
+  caseId,
+  basis: caseId ? caseOf(rule, caseId)?.basis ?? null : null,
+  cannotDecide: { question, why, rule: rule.id },
+  reason: `Cannot decide ${String(question).replace(/\s*\?$/, "")}. ${sentence(why)}`
+});
+function esDuty(order, rule, law) {
+  const m = rule.machine, status = buyerStatus(order), incl = num2(order.amountIncl);
+  const bars = esBars(order, m, status);
+  const facts = { buyerStatus: status, amountIncl: incl, amountTest: "vatIncluded", required: true, bars };
+  if (status === "unknown") return cannot(law, rule, facts, "whether the buyer is a business or a final consumer", "the report's is-business-order column is empty for this order, and the two ceilings apply to different buyers", "ESD-04");
+  if (incl == null) return cannot(law, rule, facts, "the VAT-included total of the operation", "both ceilings are stated on the VAT-included amount and no VAT-included amount was found on the order");
+  const applied = bars.filter((b) => b.status === "applies");
+  const unknown = bars.filter((b) => b.status === "unknown");
+  const ceiling = m.ceilings ?? { general: 400, retail: 3e3 };
+  if (status === "business") {
+    const c2 = caseOf(rule, "ESD-04");
+    const simplifiedStillPermitted = !applied.length && incl <= ceiling.general;
+    return base(law, rule, {
+      ...facts,
+      decided: true,
+      required: true,
+      documentType: "full",
+      allowed: simplifiedStillPermitted ? ["full", "simplified"] : ["full"],
+      caseId: "ESD-04",
+      basis: c2?.basis ?? null,
+      reason: `The buyer is a business, so the full invoice of art. 6 is the document: it must carry the buyer's name, tax id and address, which the buyer needs to deduct the tax.${simplifiedStillPermitted ? " Art. 4.1.a would also permit a simplified invoice at this amount, but this engine issues the full one for a business order." : ""}`
+    });
+  }
+  if (applied.length) {
+    const b = applied[0], c2 = caseOf(rule, b.case);
+    return base(law, rule, {
+      ...facts,
+      decided: true,
+      required: true,
+      documentType: "full",
+      allowed: ["full"],
+      caseId: b.case,
+      basis: c2?.basis ?? b.basis ?? null,
+      reason: `A simplified invoice is barred for this operation whatever the amount: ${b.why} (${b.basis}). The full invoice of art. 6 is required.`
+    });
+  }
+  if (unknown.length) return cannot(law, rule, facts, unknown[0].question, unknown[0].why, unknown[0].case);
+  if (incl <= ceiling.general) {
+    const c2 = caseOf(rule, "ESD-01");
+    return base(law, rule, {
+      ...facts,
+      decided: true,
+      required: true,
+      documentType: "simplified",
+      allowed: ["full", "simplified"],
+      caseId: "ESD-01",
+      basis: c2?.basis ?? null,
+      reason: `The VAT-included amount is ${money2(incl)} EUR, which does not exceed the ${ceiling.general} EUR ceiling of art. 4.1.a, so a simplified invoice is permitted.`
+    });
+  }
+  if (incl <= ceiling.retail) {
+    if (order.goodsMainlyForBusinessUse === true) {
+      const c2 = caseOf(rule, "ESD-05");
+      return base(law, rule, {
+        ...facts,
+        decided: true,
+        required: true,
+        documentType: "full",
+        allowed: ["full"],
+        caseId: "ESD-05",
+        basis: c2?.basis ?? null,
+        reason: `The goods are mainly for business or professional use by their objective characteristics, packaging, presentation or state of preservation, so the sale is not a retail sale and the ${ceiling.retail} EUR ceiling of art. 4.2.a does not apply. The full invoice of art. 6 is required.`
+      });
+    }
+    if (order.goodsMainlyForBusinessUse === false) {
+      const c2 = caseOf(rule, "ESD-02");
+      return base(law, rule, {
+        ...facts,
+        decided: true,
+        required: true,
+        documentType: "simplified",
+        allowed: ["full", "simplified"],
+        caseId: "ESD-02",
+        basis: c2?.basis ?? null,
+        reason: `A retail sale to a final consumer at ${money2(incl)} EUR VAT included, within the ${ceiling.retail} EUR ceiling of art. 4.2.a, so a simplified invoice is permitted.`
+      });
+    }
+    return cannot(law, rule, facts, "whether the goods are mainly for business or professional use by their objective characteristics, packaging, presentation or state of preservation", "art. 4.2.a refuses the retail label to such goods, and the product data that test needs (characteristics, packaging, presentation, state of preservation) is not on the order. Reporting either document as defective on a guess is the error this branch exists to prevent.", "ESD-05");
+  }
+  const c = caseOf(rule, "ESD-03");
+  return base(law, rule, {
+    ...facts,
+    decided: true,
+    required: true,
+    documentType: "full",
+    allowed: ["full"],
+    caseId: "ESD-03",
+    basis: c?.basis ?? null,
+    reason: `The VAT-included amount is ${money2(incl)} EUR, above the ${ceiling.retail} EUR retail ceiling, so the full invoice of art. 6 is required.`
+  });
+}
+function esBars(order, m, status) {
+  const from = up(order.shipFromCountry), to = up(order.shipToCountry);
+  const sellerInES = up(order.sellerCountry) === "ES";
+  const out = [];
+  const bar = (id, s, why, question) => out.push({ id, status: s, case: m.bars?.[id]?.case ?? "ESD-07", basis: barBasis(m, id), why, ...question ? { question } : {} });
+  let intra;
+  if (typeof order.intraEuGoodsSupply === "boolean") intra = order.intraEuGoodsSupply ? "applies" : "not_applicable";
+  else if (from && to) intra = from !== to && EU.has(from) && EU.has(to) ? "applies" : "not_applicable";
+  else if (to && !EU.has(to)) intra = "not_applicable";
+  else intra = "unknown";
+  bar(
+    "intra-eu-goods",
+    intra,
+    intra === "applies" ? `the goods move from ${from} to ${to}, which is an intra-EU supply of goods (art. 25 LIVA)` : intra === "not_applicable" ? from && to ? `the goods do not move between two Member States (${from} to ${to})` : "this is not an intra-EU supply of goods" : "the report does not say where the goods were dispatched from, so an intra-EU supply of goods cannot be ruled out",
+    intra === "unknown" ? "where were the goods dispatched from, and to which Member State?" : null
+  );
+  const a68 = typeof order.art68TresA === "boolean" ? order.art68TresA ? "applies" : "not_applicable" : status === "consumer" ? "not_applicable" : "unknown";
+  bar(
+    "art-68-tres-a",
+    a68,
+    a68 === "applies" ? "the operation is one of the art. 68.Tres.a) supplies" : a68 === "not_applicable" ? "the art. 68.Tres.a) supplies are supplies to a taxable person, and this buyer is a final consumer" : "the order does not say whether it is one of the art. 68.Tres.a) supplies",
+    a68 === "unknown" ? "is this operation one of the supplies listed in art. 68.Tres.a) LIVA?" : null
+  );
+  const rc = status === "consumer" || sellerInES ? "not_applicable" : typeof order.reverseCharge === "boolean" ? order.reverseCharge ? "applies" : "not_applicable" : "unknown";
+  bar(
+    "reverse-charge-by-buyer",
+    rc,
+    rc === "applies" ? "the buyer invoices the operation under the reverse charge" : rc === "not_applicable" ? sellerInES ? "the issuer is established in Spain, which art. 4.4.c requires it not to be" : "the buyer is a final consumer, so the buyer is not the taxable person" : "the order does not say whether the buyer self-assesses the tax under the reverse charge",
+    rc === "unknown" ? "does the buyer invoice this operation under the reverse charge?" : null
+  );
+  const b2 = typeof order.art2_3_b_b === "boolean" ? order.art2_3_b_b ? "applies" : "not_applicable" : status === "consumer" ? "not_applicable" : "unknown";
+  bar(
+    "art-2-3-b-b",
+    b2,
+    b2 === "applies" ? "the operation is one of the art. 2.3.b) b') cases" : b2 === "not_applicable" ? "the art. 2.3.b) b') cases are operations of a taxable person, and this buyer is a final consumer" : "the order does not say whether it is one of the art. 2.3.b) b') cases",
+    b2 === "unknown" ? "is this operation one of the art. 2.3.b) b') cases?" : null
+  );
+  return out;
+}
+function deDuty(order, rule, law) {
+  const m = rule.machine, status = buyerStatus(order), incl = num2(order.amountIncl);
+  const facts = { buyerStatus: status, amountIncl: incl, amountTest: "invoiceTotal", required: status === "business" || order.buyerIsLegalPerson === true };
+  if (status === "unknown") return cannot(law, rule, facts, "whether the recipient is an entrepreneur, a legal person that is not an entrepreneur, or a consumer", "the report's is-business-order column is empty, and the German duty depends entirely on the recipient", "DED-01");
+  if (incl == null) return cannot(law, rule, facts, "the invoice total", "the 250 EUR test of para. 33 UStDV is on the invoice total and no total was found on the order");
+  const legalPerson = order.buyerIsLegalPerson === true;
+  const required = status === "business" || legalPerson;
+  const dutyCase = required ? status === "business" ? "DED-01" : "DED-02" : "DED-03";
+  const dc = caseOf(rule, dutyCase);
+  const kb = kleinbetragGate(order, m, incl, status);
+  const wanted = order.documentType === "kleinbetrag";
+  const out = (extra) => base(law, rule, { ...facts, required, caseId: dutyCase, basis: dc?.basis ?? null, ...extra });
+  if (kb.status === "allowed") {
+    return out({
+      decided: true,
+      documentType: wanted ? "kleinbetrag" : "full",
+      allowed: ["full", "kleinbetrag"],
+      reason: `${required ? `An invoice is obligatory for this recipient (${dc?.basis}).` : "A supply to a consumer carries no invoice duty, so issuing one is the seller's choice (para. 14(2) s.1 UStG)."} The invoice total is within the 250 EUR of para. 33 UStDV and no exclusion applies, so a Kleinbetragsrechnung is available${wanted ? " and is the form this document uses" : "; this engine issues the full invoice unless the seller asks for the small-invoice form"}.`
+    });
+  }
+  if (kb.status === "barred") {
+    if (wanted) return cannot(law, rule, facts, "which document to issue", `the small-invoice form is unavailable for this supply at any amount: ${kb.why} (${kb.basis}), and issuing the full invoice instead would be a different document from the one asked for`, "DED-06");
+    return out({
+      decided: true,
+      documentType: "full",
+      allowed: ["full"],
+      reason: `${required ? `An invoice is obligatory for this recipient (${dc?.basis}).` : "A supply to a consumer carries no invoice duty (para. 14(2) s.1 UStG)."} The small-invoice form is unavailable for this supply at any amount (${kb.why}), so the full invoice is the document.`
+    });
+  }
+  if (kb.status === "above") {
+    return out({
+      decided: true,
+      documentType: "full",
+      allowed: ["full"],
+      reason: `${required ? `An invoice is obligatory for this recipient (${dc?.basis}).` : "A supply to a consumer carries no invoice duty (para. 14(2) s.1 UStG)."} The invoice total is above the 250 EUR of para. 33 UStDV, so the small-invoice form is not available.`
+    });
+  }
+  if (wanted) return cannot(law, rule, facts, kb.question, kb.why, "DED-06");
+  return out({
+    decided: true,
+    documentType: "full",
+    allowed: ["full"],
+    reason: `${required ? `An invoice is obligatory for this recipient (${dc?.basis}).` : "A supply to a consumer carries no invoice duty (para. 14(2) s.1 UStG)."} The full invoice is the document; whether the small-invoice form would also be available was not decided (${kb.why}), and it is not needed for a full invoice.`
+  });
+}
+function kleinbetragGate(order, m, incl, status) {
+  const ceiling = m.kleinbetragCeiling ?? 250;
+  if (incl > ceiling) return { status: "above", why: `the invoice total is ${money2(incl)} EUR, above ${ceiling} EUR` };
+  const from = up(order.shipFromCountry), to = up(order.shipToCountry);
+  const basis = m.kleinbetragBars?.["3c"]?.basis ?? "UStDV para. 33 s.3";
+  if (to && !EU.has(to)) return { status: "barred", why: `the goods are dispatched to ${to}, outside the EU, which is an export under para. 6a UStG`, basis: m.kleinbetragBars?.["6a"]?.basis ?? basis };
+  if (order.reverseCharge === true) return { status: "barred", why: "the recipient owes the tax under para. 13b UStG", basis: m.kleinbetragBars?.["13b"]?.basis ?? basis };
+  if (!from || !to) return { status: "unknown", question: "where were the goods dispatched from and delivered to?", why: "para. 3c UStG turns on the movement of the goods between Member States, and the report does not give both countries" };
+  if (from !== to && EU.has(from) && to === "DE") return { status: "barred", why: `the goods move from ${from} into Germany, which is a distance sale under para. 3c UStG`, basis };
+  if (from === to && from === "DE") return { status: "allowed", why: "the goods are dispatched and delivered in Germany, so para. 3c does not apply" };
+  if (order.reverseCharge == null && status === "business") return { status: "unknown", question: "does the recipient owe the tax under para. 13b UStG?", why: "a cross-border supply to a business can fall under para. 13b, which bars the small-invoice form at any amount" };
+  return { status: "allowed", why: `no para. 3c, 6a or 13b exclusion applies (${from} to ${to})` };
+}
+function numberRequired(law, documentType = "full", packs = PACKS) {
+  const pack = packs[up(law)], rule = pack?.rules.find((r) => r.topic === "numbering" && r.machine);
+  return !(rule?.machine.typesWithoutNumber ?? []).includes(String(documentType).toLowerCase());
+}
+function seriesFor(law, documentType = "full", kind = "invoice", packs = PACKS) {
+  const pack = packs[up(law)], rule = pack?.rules.find((r) => r.topic === "numbering" && r.machine?.series);
+  const s = rule?.machine.series ?? {};
+  if (kind === "rectificativa") return s.rectificativa ?? "R";
+  return s[documentType] ?? (documentType === "kleinbetrag" ? "K" : "A");
+}
 
 // src/invoice.js
 var r23 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -50380,7 +50993,7 @@ function paymentOf(pf, date) {
   if (pf.recoveryIndemnity) p.recoveryIndemnity = pf.recoveryIndemnity;
   return p;
 }
-function buildInvoice(db, seller, s, { date = /* @__PURE__ */ new Date(), number } = {}) {
+function buildInvoice(db, seller, s, { date = /* @__PURE__ */ new Date(), number, duty = null } = {}) {
   let pf = {};
   try {
     pf = JSON.parse(seller.profile || "{}") || {};
@@ -50389,12 +51002,18 @@ function buildInvoice(db, seller, s, { date = /* @__PURE__ */ new Date(), number
   }
   const lines = linesFromShipment(s);
   const totals = totalsOf(lines);
+  const documentType = duty?.documentType ?? "full";
+  const governingLaw = duty?.law ?? seller.country ?? "ES";
+  const series = seriesFor(governingLaw, documentType, "invoice");
   return {
     type: "invoice",
+    documentType,
+    governingLaw,
+    series,
+    numberShown: numberRequired(governingLaw, documentType),
     langs: resolveLangs(seller.invoice_lang ?? "auto", seller.country ?? "ES", s.billing.country),
     buyerCountry: s.billing.country,
-    series: "A",
-    number: number ?? nextNumber(db, seller.id, "A", date),
+    number: number ?? nextNumber(db, seller.id, series, date),
     issueDate: date.toISOString().slice(0, 10),
     operationDate: s.shipmentDate ? s.shipmentDate.slice(0, 10) : null,
     orderId: s.orderId,
@@ -50415,6 +51034,7 @@ init_buffer_shim();
 var import_pdfkit = __toESM(require_pdfkit_standalone(), 1);
 var dmy = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "";
 var eur = (n, c = "EUR") => `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c === "EUR" ? "\u20AC" : c}`;
+var r24 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 function renderPdf(inv) {
   const langs = legacyLangs(inv), both = langs.length > 1;
   const tr = (l, k) => LABELS[l]?.[k] ?? k;
@@ -50423,23 +51043,30 @@ function renderPdf(inv) {
   const TL = (k) => uniq(k + ":", " / ").replace(/:( \/ [^:]*):/g, "$1:");
   const TH = (k) => uniq(k, both ? "\n" : "");
   return new Promise((resolve, reject) => {
-    const doc = new import_pdfkit.default({ size: "A4", margin: 50, info: { Title: inv.number } });
+    const doc = new import_pdfkit.default({ size: "A4", margin: 50, info: { Title: inv.number ?? "invoice" } });
     const chunks = [];
     doc.on("data", (c) => chunks.push(c));
     doc.on("end", () => resolve(import_buffer.Buffer.concat(chunks)));
     doc.on("error", reject);
     const rect = inv.type === "rectificativa";
-    doc.font("Helvetica-Bold").fontSize(both ? 13 : 18).text(T2(rect ? "FACTURA RECTIFICATIVA" : "FACTURA"), 50, 50, { width: 285 });
-    doc.font("Helvetica").fontSize(10).text(`${TL("N\xBA")} ${inv.number}`, 350, 52, { align: "right", width: 195 }).text(`${TL("Fecha")} ${dmy(inv.issueDate)}`, 350, 66, { align: "right", width: 195 });
-    if (inv.operationDate) doc.text(`${TL("Fecha de operaci\xF3n")} ${dmy(inv.operationDate)}`, 250, 80, { align: "right", width: 295 });
+    const type = inv.documentType ?? "full";
+    const simplified = type === "simplified", klein = type === "kleinbetrag";
+    const buyerShown = !simplified && !klein;
+    const showNumber = inv.numberShown !== false && !klein;
+    const title = rect ? "FACTURA RECTIFICATIVA" : simplified ? "FACTURA SIMPLIFICADA" : "FACTURA";
+    doc.font("Helvetica-Bold").fontSize(both ? 13 : 18).text(T2(title), 50, 50, { width: 285 });
+    doc.font("Helvetica").fontSize(10);
+    if (showNumber) doc.text(`${TL("N\xBA")} ${inv.number}`, 350, 52, { align: "right", width: 195 });
+    doc.text(`${TL("Fecha")} ${dmy(inv.issueDate)}`, 350, showNumber ? 66 : 52, { align: "right", width: 195 });
+    if (inv.operationDate && !klein) doc.text(`${TL("Fecha de operaci\xF3n")} ${dmy(inv.operationDate)}`, 250, 80, { align: "right", width: 295 });
     let y = 110;
-    const block = (title, p, x) => {
-      doc.font("Helvetica-Bold").fontSize(9).text(title, x, y);
+    const block = (title2, p, x) => {
+      doc.font("Helvetica-Bold").fontSize(9).text(title2, x, y);
       doc.font("Helvetica").fontSize(10).text([p.name, p.vat ? `NIF/VAT: ${p.vat}` : p.nif ? `NIF/VAT: ${p.nif}` : null, p.registrationNo ? `Reg. no.: ${p.registrationNo}` : null, ...Array.isArray(p.address) ? p.address : [p.address]].filter(Boolean).join("\n"), x, y + 13, { width: 230 });
     };
     block(T2("EMISOR"), inv.seller, 50);
-    block(T2("CLIENTE"), inv.buyer, 310);
-    y = 200;
+    if (buyerShown) block(T2("CLIENTE"), inv.buyer, 310);
+    y = buyerShown ? 200 : Math.max(doc.y + 25, 150);
     if (rect) {
       doc.rect(50, y, 495, 52 + 13 * (langs.length - 1)).stroke("#999");
       doc.font("Helvetica-Bold").fontSize(9).text(T2("RECTIFICA A"), 58, y + 6);
@@ -50448,15 +51075,17 @@ function renderPdf(inv) {
       y += 66 + 13 * (langs.length - 1);
     }
     doc.font("Helvetica-Bold").fontSize(9);
-    const cols = [50, 255, 310, 360, 410, 480];
-    ["Descripci\xF3n", "Cant.", "P. unit.", "IVA %", "Base", "Cuota"].map(TH).forEach((h, i2) => doc.text(h, cols[i2], y, { width: i2 ? 50 : 200, align: i2 ? "right" : "left" }));
+    const cols = simplified ? [50, 300, 380, 450] : klein ? [50, 300, 450] : [50, 255, 310, 360, 410, 480];
+    const heads = simplified ? ["Descripci\xF3n", "Cant.", "IVA %", "Importe"] : klein ? ["Descripci\xF3n", "Cant.", "Importe"] : ["Descripci\xF3n", "Cant.", "P. unit.", "IVA %", "Base", "Cuota"];
+    heads.map(TH).forEach((h, i2) => doc.text(h, cols[i2], y, { width: i2 ? 60 : 200, align: i2 ? "right" : "left" }));
     y += both ? 28 : 16;
     doc.moveTo(50, y - 3).lineTo(545, y - 3).stroke("#999");
     doc.font("Helvetica").fontSize(9);
     for (const l of inv.lines) {
       doc.text(l.description ?? "", cols[0], y, { width: 200 });
       const h = doc.heightOfString(l.description ?? "", { width: 200 });
-      [String(l.qty), eur(l.unitExcl, inv.currency), `${Math.round(l.rate * 100)}%`, eur(l.excl, inv.currency), eur(l.vat, inv.currency)].forEach((v, i2) => doc.text(v, cols[i2 + 1], y, { width: i2 === 4 ? 65 : 50, align: "right" }));
+      const cells = simplified ? [String(l.qty), `${Math.round(l.rate * 100)}%`, eur(r24((l.excl ?? 0) + (l.vat ?? 0)), inv.currency)] : klein ? [String(l.qty), eur(r24((l.excl ?? 0) + (l.vat ?? 0)), inv.currency)] : [String(l.qty), eur(l.unitExcl, inv.currency), `${Math.round(l.rate * 100)}%`, eur(l.excl, inv.currency), eur(l.vat, inv.currency)];
+      cells.forEach((v, i2) => doc.text(v, cols[i2 + 1], y, { width: i2 === cells.length - 1 ? 95 : 60, align: "right" }));
       y += Math.max(h, 12) + 6;
       if (y > 700) {
         doc.addPage();
@@ -50466,11 +51095,14 @@ function renderPdf(inv) {
     y += 6;
     doc.moveTo(300, y).lineTo(545, y).stroke("#999");
     y += 8;
-    [["Base imponible", inv.totals.excl], ["IVA", inv.totals.vat]].forEach(([k, v]) => {
+    if (!simplified && !klein) [["Base imponible", inv.totals.excl], ["IVA", inv.totals.vat]].forEach(([k, v]) => {
       doc.font("Helvetica").text(T2(k), 300, y, { width: 130 }).text(eur(v, inv.currency), 430, y, { width: 115, align: "right" });
       y += 14;
     });
     doc.font("Helvetica-Bold").fontSize(11).text(T2("TOTAL"), 300, y, { width: 130 }).text(eur(inv.totals.incl, inv.currency), 430, y, { width: 115, align: "right" });
+    if (simplified || klein) {
+      doc.font("Helvetica").fontSize(9).text(T2("IVA incluido"), 300, y + 14, { width: 130 });
+    }
     y += 30;
     doc.font("Helvetica").fontSize(9);
     if (inv.vatNote) doc.text(inv.vatNote.text, 50, y, { width: 495 }), y += 24;
@@ -50503,9 +51135,12 @@ async function analyze(text, { country = "ES", useDeliveryAddress = false } = {}
       const chk = await verifyBuyer(stubDb, sellerFor(s, country), s, null, {});
       if (chk.hold) reasons.push(chk.hold.reason);
     }
+    const duty = documentDuty(orderFromShipment(s, sellerFor(s, country)));
     if (!rd.ok) reasons.push(rd.reason);
+    else if (duty.mapped && !duty.decided) reasons.push(cannotReason(duty));
+    else if (duty.mapped && duty.required === false) reasons.push(`No invoice is due for this order under ${duty.law} law.`);
     else {
-      const doc = buildInvoice(stubDb, sellerFor(s, country), s, { date: /* @__PURE__ */ new Date(), number: "PREVIEW" });
+      const doc = buildInvoice(stubDb, sellerFor(s, country), s, { date: /* @__PURE__ */ new Date(), number: "PREVIEW", duty });
       const miss = missingFields(doc, country).filter((k) => !/^seller\./.test(k));
       if (miss.length) reasons.push(`Invoice would miss required fields: ${miss.join(", ")}`);
     }
