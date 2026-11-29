@@ -142,6 +142,7 @@ test('E-web: over the total size limit is a held state, and cancel stops a long 
     const txt = (sel) => page.$eval(sel, (e) => e.textContent);
     const up = async (sel, ...paths) => { await (await page.$(sel)).uploadFile(...paths); await page.waitForFunction(() => !document.querySelector('.file.busy'), { timeout: 60000 }); };
     // limits are visible before any run
+    { const dn = await txt('#does-not'); assert.ok(dn.includes(limitSentence()), 'declared limits use the generated sentence'); assert.match(dn, /Referral fees are not checked for stores in the EU, Spain included/); assert.match(dn, /Settlement fees, FBA fees and dimension and weight charges are checked/); assert.match(dn, /Nobody who uses a screen reader has tested the page yet/); assert.ok(await page.$eval('#does-not', (d) => d.open), 'open by default'); }
     assert.match(await txt('#limits'), /500,000 rows/); assert.match(await txt('#limits'), MB(BUDGET.maxTotalBytes)); assert.ok((await txt('#limits')).includes(limitSentence()), 'the generated limit sentence is on the page'); assert.match(await txt('#limits'), /Fee Preview: up to 100,000 rows and 30 MB/);
     // three valid settlements, each about 35 MB because of one long trailing line: 105 MB together, over the total
     const g = generate({ seed: 11, faults: [], days: 14, periodDays: 14 }); const base0 = g.files[0].replace(/\n$/, '');

@@ -52,6 +52,7 @@ const hasWorker = typeof Worker !== 'undefined';
 // ---- declared limits, shown before any run (from src/runtime/budget.js) ----
 { const B = BUDGET, mb = (n) => (n / 1e6) + ' MB', k = (n) => num(n);
   $('#limits-list').append(...[limitSentence(), `Settlement files: up to ${k(B.maxRows)} rows and ${mb(B.maxFileBytes)} per file.`, `All your files together: up to ${mb(B.maxTotalBytes)}.`, `Fee Preview: up to ${k(B.maxPreviewRows)} rows and ${mb(B.maxPreviewBytes)}.`, `Your dimensions file: up to ${mb(B.maxDeclaredBytes)}.`, `Rule pack: up to ${mb(B.maxRulePackBytes)}.`, hasWorker ? 'This browser can run the check in the background, so the page stays usable.' : `This browser cannot run the check in the background. It is limited to about ${k(B.inlineMaxRows)} rows or ${mb(B.inlineMaxBytes)}, and the page may pause.`].map((t) => el('li', {}, t)));
+  $('#dn-limit').textContent = limitSentence();
   $('#limits-note').textContent = 'A file over a limit is held. ' + 'Nothing was checked, and nothing was cut off silently.'; }
 
 // ---- plan and run button ----

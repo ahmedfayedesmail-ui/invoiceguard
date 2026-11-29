@@ -128,6 +128,13 @@ footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}foo
 <ul class="files" id="list-rulepack" aria-live="polite"></ul></div>
 </div>
 <details class="card" id="limits"><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Limits for one check</summary><ul id="limits-list" class="small"></ul><p class="small mut" id="limits-note"></p></details>
+<details class="card" id="does-not" open><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">What this version does not do</summary>
+<ol class="small">
+<li>Referral fees are not checked for stores in the EU, Spain included. Amazon does not publish the EU fee categories we would need to match against, so we cannot work out referral fees there and do not try. Settlement fees, FBA fees and dimension and weight charges are checked.</li>
+<li><span id="dn-limit"></span> Above that a file is refused, never silently cut down.</li>
+<li>A file saved as UTF-16 is measured twice in slightly different ways: once by its size on disk, once by its size after decoding. A file very close to the limit can be accepted on the page and then refused. If a file is refused for its encoding, nothing from it is used.</li>
+<li>Keyboard use and screen-reader labels have been checked by automated tests: every control is reachable in order, and every control and finding has a name. Nobody who uses a screen reader has tested the page yet, so it may still read awkwardly.</li>
+</ol></details>
 <p><button type="button" id="demo" class="alt">Try with SYNTHETIC demo data</button> <span class="small mut">Made-up numbers, so you can see the results first.</span></p>
 <p class="small"><a href="methodology.html">How each check works, its sources, and what it cannot show</a></p>
 </section>
