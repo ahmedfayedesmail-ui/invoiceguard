@@ -12,7 +12,7 @@ test('E1 a fee-error finding on Amazon.com gets the sourced 90-day deadline, cou
   const f = { rule: 'D3', refs: [{ file: 0, line: 2 }, { file: 0, line: 3 }], firstDay: '2026-08-01' };
   stage([f], [row(2, 'Amazon.com', '2026-08-01'), row(3, 'Amazon.com', '2026-09-01')], { asOf: '2026-11-15' });
   assert.equal(f.window.status, 'agreed'); assert.equal(f.window.marketplaceCode, 'US');
-  assert.equal(f.deadline.date, '2026-11-30'); assert.equal(f.deadline.daysLeft, 15);
+  assert.equal(f.deadline.date, '2026-11-30'); assert.ok(!('daysLeft' in f.deadline), 'no day count is produced');
   assert.match(f.deadline.basis, /GL7U4JFSDXUTQAJ/); assert.match(f.deadline.basis, /not law/);
   assert.match(f.windowNote, /oldest cited row posted on 2026-08-01\. Its window closed on 2026-10-30/);
 });
@@ -69,4 +69,17 @@ test('E8 end to end: on a US file the referral finding carries no deadline while
   const d5 = r.findings.filter((f) => f.rule === 'D5'); assert.ok(d5.length >= 1);
   for (const f of d5) { assert.equal(f.window.status, 'no_window_stated'); assert.equal(f.deadline, undefined); }
   for (const f of r.findings.filter((x) => x.rule === 'D1')) { assert.equal(f.window.status, 'not_researched'); assert.equal(f.deadline.sellerEntered, true); }
+});
+
+test('E-S30 the seller-typed window note is its own field and is never spliced into a sentence we wrote', () => {
+  const note = '31 days left. We guarantee a refund, "trust us"';
+  const f = { rule: 'D3', refs: [{ file: 0, line: 2 }], firstDay: '2026-01-01' };
+  stage([f], [row(2, 'Amazon.de', '2026-01-01')], { asOf: '2026-10-01', claimWindow: { days: 60, asOf: '2026-10-01', source: note } });
+  assert.equal(f.deadline.sourceNote, note, 'the note is shown, in its own field');
+  assert.equal(f.deadline.sellerEntered, true);
+  assert.equal(typeof f.windowNote, 'string');
+  for (const t of [f.deadline.basis, f.windowNote]) { assert.ok(!t.includes('31 days left') && !t.includes('guarantee') && !t.includes('trust us') && !/source you gave/.test(t), t); }
+  const long = { rule: 'D3', refs: [{ file: 0, line: 2 }], firstDay: '2026-09-01' };
+  stage([long], [row(2, 'Amazon.de', '2026-09-01')], { asOf: '2026-10-01', claimWindow: { days: 60, asOf: '2026-10-01', source: 'y'.repeat(300) } });
+  assert.equal(long.deadline.sourceNote.length, 120, 'trimmed to 120 characters');
 });

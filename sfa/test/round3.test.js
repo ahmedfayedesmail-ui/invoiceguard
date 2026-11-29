@@ -51,7 +51,7 @@ test('deadline tracker: the date and days left come only from the window the sel
   const base = go(g); const f0 = day(base); assert.ok(f0.firstDay);
   const r = go(g, { claimWindow: { days: 60, asOf: '2026-11-10', source: 'seller entered' } }); const f = r.findings.find((x) => x.id === f0.id);
   const exp = new Date(Date.parse(f.firstDay + 'T00:00:00Z') + 60 * 86400000).toISOString().slice(0, 10); assert.equal(f.deadline.date, exp);
-  assert.equal(f.deadline.daysLeft, Math.floor(60 - (Date.parse('2026-11-10T00:00:00Z') - Date.parse(f.firstDay + 'T00:00:00Z')) / 86400000)); assert.match(f.deadline.basis, /does not know Amazon's real window/);
+  assert.ok(!('daysLeft' in f.deadline), 'no day count is produced'); assert.equal(f.deadline.windowPassed, Date.parse('2026-11-10T00:00:00Z') > Date.parse(exp + 'T00:00:00Z')); assert.match(f.deadline.basis, /does not know Amazon's real window/);
   const none = go(g); assert.ok(none.findings.every((x) => x.deadline === undefined), 'no window entered, no deadline invented');
   const huge = go(g, { claimWindow: { days: 1e9, asOf: '2026-11-10', source: 'x' } }); assert.ok(huge.dataQuality.some((x) => /outside 1 to 3650/.test(x))); assert.ok(huge.findings.every((x) => x.deadline === undefined));
   assert.ok(go(g, { claimWindow: { days: 60, asOf: 'garbage', source: 'x' } }).ok, 'bad date does not crash');

@@ -70,8 +70,8 @@ test('P3: absurd dates are unreadable; the claim window ignores a bad as-of date
   assert.equal(parseDate('2026-11-28T10:00:00Z').day, '2026-11-28');
   const g = stepGen(); const w = (o) => run(g, { claimWindow: { days: 60, asOf: '2026-11-28', source: 'synthetic test', ...o } });
   assert.ok(w({ asOf: '9999-01-01' }).dataQuality.some((d) => /as of/.test(d))); assert.ok(w({ asOf: '2026-02-30' }).findings.every((f) => !f.deadline));
-  const late = w({ asOf: '2027-06-01' }).findings.filter((f) => f.deadline); assert.ok(late.length); for (const f of late) { assert.equal(f.deadline.daysLeft, 0); assert.equal(f.deadline.windowPassed, true); }
-  const early = w({ asOf: '2026-10-05' }).findings.filter((f) => f.deadline); for (const f of early) assert.ok(f.deadline.daysLeft >= 0);
+  const late = w({ asOf: '2027-06-01' }).findings.filter((f) => f.deadline); assert.ok(late.length); for (const f of late) { assert.ok(!('daysLeft' in f.deadline), 'no day count is produced'); assert.equal(f.deadline.windowPassed, true); }
+  const early = w({ asOf: '2026-10-05' }).findings.filter((f) => f.deadline); for (const f of early) { assert.ok(!('daysLeft' in f.deadline)); assert.equal(f.deadline.windowPassed, false); }
 });
 
 test('P3: tier order is validated, a pack currency different from the files is held, and a negative D9 estimate is not flagged', () => {

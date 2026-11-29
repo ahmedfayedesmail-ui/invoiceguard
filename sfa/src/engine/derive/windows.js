@@ -48,8 +48,8 @@ function evalCandidate(c, anchors, asOf) {
   const out = { ...base, anchorDate: day, opensOn: from, closesOn: to, ...(c.months != null ? { monthsAssumption: 'calendar months; Amazon does not say how a month is counted' } : {}) };
   if (!isDay(asOf)) return { ...out, state: 'undetermined', why: 'No "as of" date was given, so open or past cannot be said. The dates above are still computed.' };
   if (asOf < from) return { ...out, state: 'notYetOpen' };
-  if (asOf <= to) return { ...out, state: 'open', daysLeft: diffDays(to, asOf) };
-  return { ...out, state: 'past', daysPast: diffDays(asOf, to) };
+  if (asOf <= to) return { ...out, state: 'open' };
+  return { ...out, state: 'past' };
 }
 
 /** Aggregate over every candidate of the finding's own marketplace. Never picks one. */
@@ -75,7 +75,7 @@ export function resolveClaimWindow({ claimType, marketplace, anchors = {}, asOf 
   const state = aggregate(cands);
   const conflict = e.status === 'conflict';
   const one = !conflict && e.status !== 'single_source_may_be_superseded' && cands.length === 1 && cands[0].closesOn ? cands[0] : null;
-  const dl = one ? { date: one.closesOn, opensOn: one.opensOn, daysLeft: one.state === 'open' ? one.daysLeft : one.state === 'past' ? 0 : null, windowPassed: one.state === 'past' ? true : one.state === 'open' || one.state === 'notYetOpen' ? false : null, candidateId: one.id } : null;
+  const dl = one ? { date: one.closesOn, opensOn: one.opensOn, windowPassed: one.state === 'past' ? true : one.state === 'open' || one.state === 'notYetOpen' ? false : null, candidateId: one.id } : null;
   const parts = [];
   if (conflict) parts.push('Amazon sources disagree on this window, so every candidate is shown and none is picked.');
   if (e.status === 'single_source' || e.status === 'single_source_may_be_superseded') parts.push('This window comes from one Amazon-labelled post.');
@@ -137,15 +137,15 @@ export function applyClaimWindows(c) {
       const rNew = resolveClaimWindow({ claimType, marketplace: m, anchors: { date: newest, fee_charged: newest, refund_charged: newest, refund_or_replacement: newest }, asOf });
       f.window = { ...rNew, marketplaceCode: m, anchorRange: { oldest, newest }, perMarketplace: [m] };
       if (rNew.deadline && rOld.deadline) {
-        f.deadline = { date: rNew.deadline.date, daysLeft: rNew.deadline.daysLeft, windowPassed: rNew.deadline.windowPassed, basis: `${rNew.candidates[0].text}, counted from the posted date of the newest cited row (${newest}). Source: ${rNew.candidates[0].sourceUrls[0]} (${rNew.candidates[0].publishedOn}). Amazon policy as read from that source, not law. Confirm in Seller Central.`, sourceUrls: rNew.candidates[0].sourceUrls };
+        f.deadline = { date: rNew.deadline.date, windowPassed: rNew.deadline.windowPassed, basis: `${rNew.candidates[0].text}, counted from the posted date of the newest cited row (${newest}). Source: ${rNew.candidates[0].sourceUrls[0]} (${rNew.candidates[0].publishedOn}). Amazon policy as read from that source, not law. Confirm in Seller Central.`, sourceUrls: rNew.candidates[0].sourceUrls };
         if (oldest !== newest && rOld.deadline.windowPassed) f.windowNote = `The oldest cited row posted on ${oldest}. Its window closed on ${rOld.deadline.date}, so part of this finding may be outside the window.`;
       }
     }
     {
       if (sw && f.window.status === 'not_researched' && f.firstDay && isDay(f.firstDay)) {
         const age = diffDays(sw.asOf, f.firstDay), end = addDays(f.firstDay, sw.days);
-        f.deadline = { date: end, daysLeft: Math.max(0, sw.days - age), windowPassed: sw.days - age < 0, sellerEntered: true, basis: `${sw.days} days from the first posted date, a window you entered (source you gave: ${sw.source}). This tool has no researched window for this kind of finding and does not know Amazon's real window.` };
-        if (age > sw.days) f.windowNote = `Starts ${age} days before ${sw.asOf}, which is longer than the ${sw.days}-day window you entered (source you gave: ${sw.source}). Part of this may fall outside it.`;
+        f.deadline = { date: end, windowPassed: sw.days - age < 0, sellerEntered: true, sourceNote: sw.source, basis: `${sw.days} days from the first posted date, a window you entered. This tool has no researched window for this kind of finding and does not know Amazon's real window.` };
+        if (age > sw.days) f.windowNote = `The first cited row posted on ${f.firstDay}. That is before the start of the window you entered, counted back from ${sw.asOf}. Part of this may fall outside it.`;
       }
     }
   }

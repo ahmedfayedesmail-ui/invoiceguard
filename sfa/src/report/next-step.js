@@ -5,7 +5,7 @@
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
 import { dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { EU_STORES } from './eu.js';
+import { routeVerified } from './routes.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
@@ -70,7 +70,7 @@ export function nextStep(finding, ctx = {}) {
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
   const reasons = reasonCodesOf(finding);
   const map = ACTIONS[finding.rule] ?? null;
-  const mk = marketOf(finding, ctx); const eu = !!mk && EU_STORES.includes(mk);
+  const mk = marketOf(finding, ctx); const eu = !routeVerified(mk); // eu: no verified route for this store, including a blank or unknown one
   const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
   // Neutral names: a case goes to a third party, and a file named after the seller's company would tell them who he is.
   // The real uploaded names stay in MANIFEST.txt and in the evidence CSV's file_name column.
@@ -79,7 +79,7 @@ export function nextStep(finding, ctx = {}) {
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
   for (const item of attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists })) if (!attach.includes(item)) attach.push(item);
-  if (mk && EU_STORES.includes(mk)) attach.length = 0; // no attach list for a store with no verified route
+  if (eu) attach.length = 0; // no attach list for a store with no verified route
 
   const d = finding.deadline;
   let deadline = null;

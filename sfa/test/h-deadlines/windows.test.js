@@ -82,12 +82,12 @@ test('W8 candidates from another marketplace are shown, labelled, and never coun
 
 test('W9 US fee error (itemised): 90 days from the fee charge, one sourced deadline', () => {
   const w = R('fee-weight-dimensions', 'US', { fee_charged: '2026-09-01' }, '2026-10-01');
-  assert.equal(w.deadline.date, '2026-11-30'); assert.equal(w.deadline.daysLeft, 60); assert.equal(w.deadline.windowPassed, false);
+  assert.equal(w.deadline.date, '2026-11-30'); assert.ok(!('daysLeft' in w.deadline), 'no day count is produced'); assert.equal(w.deadline.windowPassed, false);
   assert.ok(w.candidates[0].sourceUrls.some((u) => u.includes('GL7U4JFSDXUTQAJ')));
   const past = R('fee-weight-dimensions', 'US', { fee_charged: '2026-09-01' }, '2026-12-01');
   assert.equal(past.state, 'possiblyExpired'); assert.equal(past.deadline.windowPassed, true);
   const noAsOf = R('fee-weight-dimensions', 'US', { fee_charged: '2026-09-01' }, null);
-  assert.equal(noAsOf.state, 'undetermined'); assert.equal(noAsOf.candidates[0].closesOn, '2026-11-30'); assert.equal(noAsOf.deadline.windowPassed, null, 'unknown, not "not passed"'); assert.equal(noAsOf.deadline.daysLeft, null);
+  assert.equal(noAsOf.state, 'undetermined'); assert.equal(noAsOf.candidates[0].closesOn, '2026-11-30'); assert.equal(noAsOf.deadline.windowPassed, null, 'unknown, not "not passed"'); assert.ok(!('daysLeft' in noAsOf.deadline));
 });
 
 test('W10 UK customer return: 105 days against 18 months. Past 105 days is NOT expired while 18 months is open', () => {
