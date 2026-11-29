@@ -41,9 +41,8 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   const { all, badFiles, unverifiedFiles } = c;
   if (!all.length) return { ok: false, findings, explained, unchecked, health, params: p, error: health.rejected[0]?.error ?? 'NO_INPUT', message: health.rejected[0]?.message ?? 'No settlement file was given.' };
 
-  const idFiles = new Map(); for (const f of health.files) for (const id of f.settlementIds) { if (!idFiles.has(id)) idFiles.set(id, []); idFiles.get(id).push(f.file); }
-  const dupFiles = [...idFiles.entries()].filter(([, fs]) => fs.length > 1);
-  if (dupFiles.length) { health.notes.push('The same settlement id appears in more than one uploaded file (' + dupFiles.map(([id]) => id).join(', ') + '). Findings were not run to avoid counting rows twice. Remove the duplicate upload.'); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'The same settlement was uploaded twice. Remove one copy and run again.' }; }
+  // Same settlement id in several files is normal (Amazon splits a settlement). Only repeated ORDER LINES make a duplicate upload.
+  if (c.overlap.length) { const t = 'Uploaded files ' + c.overlap.map((o) => `${o.files[0] + 1} and ${o.files[1] + 1} share ${o.shared} of ${o.of} order lines`).join('; ') + '. Findings were not run, so no row is counted twice.'; health.notes.push(t); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'Some of the same order lines appear in more than one uploaded file (' + t.replace(/\.$/, '') + '). Remove the copy and run again.' }; }
 
   Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); Object.assign(c, deriveGlobals(c));
   emit({ stage: 'prepare', rows: all.length, rowsTotal: all.length, rulesDone: 0 });

@@ -8,7 +8,7 @@ export function deriveFeeLines(c) {
   const mkts = [...new Set(all.map((x) => x.marketplace).filter(Boolean))];
   // sibling quantity for fee rows lacking their own
   const itemQty = new Map(); for (const x of all) if (x.desc === 'Principal' && x.qty && x.orderId) itemQty.set(x.orderId + '|' + x.orderItemCode + '|' + x.currency, x.qty);
-  let noQty = 0;
+  let noQty = 0, noSku = 0;
   const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
   const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
   const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
@@ -16,6 +16,7 @@ export function deriveFeeLines(c) {
   const fee = []; // FBA fee charge rows
   for (const x of all) {
     const cls = classify(x.amountType, x.desc); x.cls = cls;
+    if (cls === 'fba_fee' && charge(x) && !x.sku) { noSku++; continue; }
     if (cls !== 'fba_fee' || !charge(x) || !x.sku) continue;
     const q = x.qty ?? itemQty.get(x.orderId + '|' + x.orderItemCode + '|' + x.currency) ?? null;
     if (!q) { noQty++; continue; }
@@ -23,6 +24,7 @@ export function deriveFeeLines(c) {
     const ch = -x.amount, rf = refundPool.get(rkey(x)) ?? 0, used = Math.min(rf, ch); if (used > 0) refundPool.set(rkey(x), rf - used);
     fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used });
   }
+  if (noSku) { const t = `${noSku} FBA fee line(s) were skipped because they have no SKU, so they are not in any per-SKU check. If a fee level changed on those lines, it is not seen.`; health.notes.push(t); health.blindSpots.push(t); }
   if (noQty) health.notes.push(`${noQty} FBA fee line(s) had no quantity on the line or on a matching item line and were excluded from per-unit checks.`);
   const undated = all.filter((x) => x.cls === 'fba_fee' && charge(x) && x.sku && x.t == null).length;
   if (undated) health.notes.push(`${undated} FBA fee line(s) had no readable posting date and were excluded from time-based checks.`);

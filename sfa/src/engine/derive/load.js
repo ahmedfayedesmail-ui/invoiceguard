@@ -1,29 +1,69 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
 import { parseSettlement } from '../../ingest/index.js';
 
+const cents = (n) => Math.round(n * 100);
+const sig = (x) => [x.orderId, x.orderItemCode, x.sku, x.type, x.amountType, x.desc, cents(x.amount), x.day].join('|');
+
+/** A settlement can be split across files (same settlement id). Reconcile per settlement id over ALL files, and flag files that repeat each other's rows. */
+function crossFile(parsed) {
+  const effective = parsed.map((r) => (r.ok ? r.reconcile.map((e) => ({ ...e })) : null));
+  const byId = new Map(); // settlement id -> [{ fi, rec, sum }]
+  parsed.forEach((r, fi) => {
+    if (!r.ok) return;
+    const sums = new Map(); for (const x of r.rows) sums.set(x.settlementId, (sums.get(x.settlementId) ?? 0) + cents(x.amount));
+    for (const rec of effective[fi]) { if (!byId.has(rec.settlementId)) byId.set(rec.settlementId, []); byId.get(rec.settlementId).push({ fi, rec, sum: sums.get(rec.settlementId) ?? 0 }); }
+  });
+  for (const [id, parts] of byId) {
+    if (parts.length < 2) continue;
+    const exp = parts.find((q) => q.rec.expected != null)?.rec.expected;
+    const total = parts.reduce((a, q) => a + q.sum, 0);
+    const ok = exp != null && Math.abs(total - cents(exp)) <= 1;
+    const where = parts.map((q) => q.fi + 1).join(' and ');
+    for (const q of parts) {
+      for (const k of Object.keys(q.rec)) delete q.rec[k];
+      Object.assign(q.rec, ok ? { settlementId: id, status: 'ok', expected: exp, actual: total / 100, splitAcrossFiles: where }
+        : exp != null ? { settlementId: id, status: 'mismatch', expected: exp, actual: total / 100, diff: (total - cents(exp)) / 100, splitAcrossFiles: where }
+          : { settlementId: id, status: 'no_summary', splitAcrossFiles: where });
+    }
+  }
+  // Files that repeat each other's order lines (same lines, same or another settlement id) are a duplicate upload, not a split.
+  const sets = parsed.map((r) => (r.ok ? new Set(r.rows.filter((x) => x.orderId).map(sig)) : new Set()));
+  const overlap = [];
+  for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) {
+    const small = sets[i].size <= sets[j].size ? sets[i] : sets[j], big = small === sets[i] ? sets[j] : sets[i];
+    if (small.size < 3) continue;
+    let hit = 0; for (const k of small) if (big.has(k)) hit++;
+    if (hit / small.size >= 0.5) overlap.push({ files: [i, j], shared: hit, of: small.size });
+  }
+  return { effective, overlap };
+}
+
 export function loadFiles(c) {
   const { p, input, health } = c;
   const badFiles = []; const unverifiedFiles = []; // P2-4: files whose completeness could not be checked
   const files = Array.isArray(input.settlements) ? input.settlements : input.settlement ? [input.settlement] : [];
   const all = []; // rows with file index
+  const parsed = files.map((text) => parseSettlement(text, { maxRows: p.maxRows }));
+  const { effective, overlap } = crossFile(parsed);
   files.forEach((text, fi) => {
-    const r = parseSettlement(text, { maxRows: p.maxRows });
+    const r = parsed[fi];
     if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message }); return; }
     health.files.push({ file: fi, rows: r.stats.used, summaryRows: r.stats.summaryRows, skipped: { badAmount: r.stats.badAmount, badDate: r.stats.badDate, ambiguousDate: r.stats.ambiguousDate, shortLine: r.stats.shortLine }, convention: r.convention, truncated: r.stats.truncated, settlementIds: [...new Set(r.rows.map((x) => x.settlementId))] });
     for (const n of r.notes) health.notes.push(`file ${fi + 1}: ${n}`);
-    { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
+    { const st = r.stats, hf = health.files[health.files.length - 1]; hf.reconcile = effective[fi] ?? r.reconcile; hf.collapsedDuplicates = st.collapsedDuplicates; const dq = health.dataQuality; const F = `file ${fi + 1}`;
       const sk = st.badAmount + st.badDate + st.ambiguousDate + st.shortLine;
       if (sk) dq.push(`${F}: ${sk} of ${st.dataLines - st.blank - st.summaryRows} data line(s) could not be fully read (unreadable amount: ${st.badAmount}, unreadable date: ${st.badDate}, ambiguous day/month date: ${st.ambiguousDate}, line too short: ${st.shortLine}). Unreadable amounts are left out of every check, so money figures may be understated.`);
       if (st.replacementChars) dq.push(`${F}: ${st.replacementChars} character(s) could not be decoded (the file may not be UTF-8 text). Text such as SKUs or descriptions may be wrong, so matches can be missed.`);
       if (st.truncated) dq.push(`${F}: the file looks cut off or too large. Only the part that was read is checked.`);
-      const bad = r.reconcile.filter((x) => x.status === 'mismatch');
+      const rec = effective[fi] ?? r.reconcile; const bad = rec.filter((x) => x.status === 'mismatch');
       if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x) => `${x.settlementId}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
-      const col = r.reconcile.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${st.collapsedDuplicates} exact duplicate line(s) were removed because the settlement only adds up to its stated total without them.`);
-      const ns = r.reconcile.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${ns.length} settlement(s) have no readable summary total, so completeness could not be checked.`);
-      if (ns.length || !r.summaries.length) unverifiedFiles.push(fi);
-      if (!r.summaries.length && !ns.length) dq.push(`${F}: no settlement summary row found, so completeness could not be checked.`); }
+      const col = rec.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${st.collapsedDuplicates} exact duplicate line(s) were removed because the settlement only adds up to its stated total without them.`);
+      const ns = rec.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${ns.length} settlement(s) have no readable summary total, so completeness could not be checked.`);
+      const covered = rec.length > 0 && rec.every((x) => x.splitAcrossFiles && x.status === 'ok'); // summary row lives in another file of the same settlement
+      if (ns.length || (!r.summaries.length && !covered)) unverifiedFiles.push(fi);
+      if (!r.summaries.length && !ns.length && !covered) dq.push(`${F}: no settlement summary row found, so completeness could not be checked.`); }
     if (r.missingOptional.includes('quantity-purchased')) health.blindSpots.push(`file ${fi + 1}: no quantity-purchased column, per-unit fees cannot be computed`);
     for (const x of r.rows) { x.file = fi; all.push(x); }
   });
-  return { files, all, badFiles, unverifiedFiles };
+  return { files, all, badFiles, unverifiedFiles, overlap };
 }
