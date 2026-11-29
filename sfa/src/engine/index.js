@@ -52,7 +52,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
   emit({ stage: 'gate', rulesDone });
 
-  const { totalsByCurrency } = applyGate(c);
+  const { totalsByCurrency, totals } = applyGate(c);
   health.coverage = { ...(health.coverage ?? {}), rowsUsed: all.length, feeLinesUsed: c.fee.length, skusWithEnoughData: c.activeSkus.size, marketplaces: c.mkts, currencies: c.curs };
-  return { ok: true, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
+  return { ok: true, reliable: badFiles.length === 0 && unverifiedFiles.length === 0, completenessChecked: unverifiedFiles.length === 0, dataQuality: health.dataQuality, findings, explained, unchecked, health, params: p, totalsByCurrency, totals, totalsNote: 'Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case.' };
 }

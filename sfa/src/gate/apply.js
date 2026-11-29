@@ -1,5 +1,33 @@
 // gate/apply: claim-window deadlines, file-reliability downgrades, sort, totals. Moved verbatim from v1 engine.js (step 1, no behavior change).
 import { r2 } from '../engine/shared.js';
+import { toMinor, fromMinor } from '../contracts/currency.js';
+
+const STATE = { claim: 'claimable', review: 'needs_review', estimate: 'estimate_only', listing: 'listing_only' };
+/** Reason codes live here and nowhere else. The report, the CSV and the page carry them verbatim. */
+const BASE_REASON = {
+  D1: { review: ['HELD_LOW_BASELINE', 'The earlier per-unit fee is very small next to the new level, so the earlier level must be checked first.'] },
+  D2: { listing: ['LISTING_ONLY', 'An account-wide fee change is listed for you to check against Amazon announcements. It is not a claim.'] },
+  D3: { review: ['NEEDS_REVIEW', 'The dimensions comparison needs a person to check the listing and the Fee Preview.'] },
+  D4: { estimate: ['ESTIMATE_ONLY', 'This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows.'] },
+  D5: { review: ['HELD_REFERRAL_CATEGORY', 'A referral rate cannot be judged without the fee category. Add a seller category map (sku, marketplace, category) to check it. Listed for review, not a claim.'] },
+  D7: { listing: ['LISTING_ONLY', 'These lines could not be classified. They are listed so you can look at them.'] },
+  D8: { listing: ['LISTING_ONLY', 'Identical lines are listed for you to check. They are not a claim.'] },
+  D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
+};
+
+/** The only place that sets claimState, claimable, reasons, submitState and submitBlockers. Rules only propose. */
+function decide(f) {
+  const reasons = [];
+  let state = STATE[f.proposal] ?? 'needs_review';
+  const base = BASE_REASON[f.rule]?.[f.proposal]; if (base) reasons.push({ code: base[0], text: base[1] });
+  if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: 'The net amount is 0.00, so there is nothing to claim.' }); }
+  if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
+  else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
+  delete f.proposal;
+  f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
+  f.submitState = f.claimable ? 'ready' : 'blocked';
+  f.submitBlockers = f.claimable ? [] : [{ code: 'NOT_CLAIMABLE', text: 'This finding is not claimable, so there is nothing to submit.' }];
+}
 
 export function applyGate(c) {
   const { input, health, findings, unchecked, badFiles, unverifiedFiles } = c;
@@ -11,7 +39,15 @@ export function applyGate(c) {
   { const bad = new Set(badFiles); for (const f of findings) { const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if ([...fl].some((x) => bad.has(x))) { f.unreliable = true; f.claimable = false; f.confidence = 'not reliable: file does not add up'; f.assumptions = [...(f.assumptions || []), 'The settlement file these lines come from does not add up to its own stated total, so rows may be missing or unreadable. Not counted in totals.']; } } }
   // P2-4: without a readable summary total the file's completeness is unchecked, so its findings are shown but never claimable or added to totals
   if (unverifiedFiles.length) { const uv = new Set(unverifiedFiles); for (const f of findings) { if (f.unreliable) continue; const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if (!fl.size || [...fl].some((x) => uv.has(x))) { f.unverified = true; f.claimable = false; f.confidence = 'not claimable: completeness of the file was not checked'; f.assumptions = [...(f.assumptions || []), 'The settlement file has no readable summary total, so the tool could not check that no rows are missing. Not counted in totals.']; } } }
+  for (const f of findings) decide(f);
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
-  const totalsByCurrency = {}; const addTotal = (cur, v) => Object.defineProperty(totalsByCurrency, cur, { value: r2((Object.hasOwn(totalsByCurrency, cur) ? totalsByCurrency[cur] : 0) + v), enumerable: true, writable: true, configurable: true }); /* currency comes from file data: own-property define, never assignment (S-3) */ for (const f of findings) if (f.claimable && f.money) addTotal(f.currency, f.money);
-  return { totalsByCurrency };
+  // Totals in integer minor units. Currency comes from file data: own-property define, never assignment (S-3).
+  const minor = {};
+  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { ready: 0, blocked: 0 }, enumerable: true, writable: true, configurable: true }); minor[cur][field] += v; };
+  for (const f of findings) if (f.claimState === 'claimable' && f.money) bump(f.currency, f.submitState === 'ready' ? 'ready' : 'blocked', toMinor(f.money, f.currency));
+  const totalsByCurrency = {}, byCurrency = {}; const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
+  for (const cur of Object.keys(minor)) { const m = minor[cur], all = m.ready + m.blocked;
+    put(totalsByCurrency, cur, fromMinor(all, cur));
+    put(byCurrency, cur, { claimable: { ready: fromMinor(m.ready, cur), blocked: fromMinor(m.blocked, cur), total: fromMinor(all, cur) } }); }
+  return { totalsByCurrency, totals: { byCurrency, note: 'Only claimable findings are counted. estimate_only, needs_review, listing_only, unreliable_file and unverified_file money is never in a total. Blocked money stays inside claimable and is shown separately.' } };
 }

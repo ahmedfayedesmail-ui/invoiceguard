@@ -34,5 +34,6 @@ export const NOT_PROVE = {
 };
 
 /** Excess paid on one fee row over a base per-unit level, after deducting the amount actually credited back on the same order line (never below 0). */
+export const DATE_BASIS = 'Dates are the UTC calendar day of the posted time when the file gives a time with an offset, otherwise the posted-date column. A line posted late in the evening in your local time zone can show one day later here.';
 export const netExcess = (x, base) => Math.max(0, x.q * (x.unit - base) - x.refAmt);
 export function refList(rows, file, max) { const all = rows.map((r) => ({ file: r.file ?? file, line: r.line })); return all.length > max ? { refs: all.slice(0, max), refsTotal: all.length, refsTruncated: true } : { refs: all, refsTotal: all.length, refsTruncated: false }; }
