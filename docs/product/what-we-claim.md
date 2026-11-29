@@ -52,3 +52,5 @@ The string list in forbidden-claims.json is English only. That is a standing pro
 ## How the list is evaluated (forbidden-claims.json, version 2)
 
 The list is a proxy for a judgement, so it encodes the structure where the judgement can be made on structure. Text is split into sentences and each rule is tested per sentence. A rule has `strings` (the phrases), optional `requireInSentence` (the subject must be present, for example rates or fees, so a sentence about files does not match) and optional `exceptInSentence` (the sentence is the honest or denying form, for example "unknown" or "unconfirmed", and is never flagged). Rule ids are stable. To change a rule, edit its fields and add a case to docs/product/forbidden-claims.fixtures.json. The fixtures file is the contract for any implementation (check-claims.mjs is the reference; run `node docs/product/check-claims.mjs --fixtures`). A third honest sentence that a rule flags is fixed by narrowing the rule, never by a per-sentence exemption in a consumer.
+
+Limit: sentence-level judgement misses a claim split across two sentences. A reviewer must read the rendered pages once; no test covers that.
