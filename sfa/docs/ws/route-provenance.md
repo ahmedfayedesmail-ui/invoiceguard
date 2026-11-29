@@ -11,10 +11,14 @@ Each verified store has one entry below with the Amazon page, the quoted sentenc
 - Quote: "Amazon reimburses only fees it confirms were charged on inaccurate weight or dimensions. Where your measurement and Amazon's differ, Amazon's measurement governs."
 - Checked on: 2026-11-29
 - Caveat: Read from a search excerpt of the page; the full page was not retrievable. The page has no publication date.
+- Re-check 2026-11-29 by a second agent that did not write the entry: 6 of 6 quotes found verbatim, still via a search-index extract (a direct fetch returns only the page shell). Label: verified (search extract), not a rendered read; snapshot date unknown. The sentence about a second remeasure within 60 days is a condition that makes a request ineligible, not part of the 90-day window.
+- Related page, not a registered route: 6WAEPTECPT2JUH3 (remeasure limits: a per-item cap in 60 days and a separate account monthly limit). Only partly read; do not print any limit as a fixed number.
 
 ## Stores with a candidate or a gap (not verified, never read by hasVerifiedRoute)
 
 ### FR
+
+- Re-check 2026-11-29: the 90-day sentence is verbatim in that forum post, but the post mirrors the US text (it says ASIN where the US page says item) and the poster is not verifiably staff. Not an independent source; stays unverified.
 
 - Status: candidate, unverified
 - Checked on: 2026-11-29
