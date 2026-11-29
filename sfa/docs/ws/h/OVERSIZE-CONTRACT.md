@@ -74,3 +74,9 @@ Never set `claimable` from a `held_conflict` or `not_auditable` result. When `r.
 ## What the card can and cannot produce (Bulky and Heavy)
 
 Under the published girth definition (longest + 2 x (median + shortest), Special oversize over 360 cm), a **computed** Bulky oversize result needs a side over the Large box (120 x 60 x 60), longest at most 175 cm and girth at most 360 cm. Such shapes exist (for example 125 x 20 x 20, or 121 x 59 x 59) but they are narrow: their dimensional weight is at most about 86 kg. The card's 126 kg Bulky cap (175 x 60 x 60 / 5000, girth 415) is only reachable in a `GIRTH_CONTRADICTION` hold. Bulky and Heavy items with girth over 360 are never given a single fee. Expect most large items to land in the hold, not in a Bulky number. Heavy oversize (23 to 31.5 kg) follows the same rule.
+## Two different not-auditable cases (do not confuse them)
+
+- `ITEM_SIZE_UNKNOWN`: no dimensions or weight supplied (every row built from settlement data alone). Output has no `tier`, no `alternativeTier`, no `inputs`, no readings.
+- `GIRTH_CONTRADICTION`: dimensions supplied, girth over 360 on a Bulky or Heavy item. Output carries `inputs`, `tier`, `alternativeTier` and both readings.
+
+`GIRTH_CONTRADICTION` can only be reached with a full, valid size. A missing or partial size stops earlier (`ITEM_SIZE_UNKNOWN` or `INPUT_INVALID`).
