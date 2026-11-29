@@ -1,0 +1,11 @@
+{
+  "about": "Facts the lookup needs that are stated in docs/research/eu-oversize-lookup-spec.md (rules branch 7865367) but are not rows of the verified rate-card data. Each carries its source. Nothing here is a fee rate.",
+  "document": "Amazon FBA Rate Card Europe, effective 2 November 2026",
+  "url": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf",
+  "effectiveFrom": "2026-11-02",
+  "peak": { "from": "2026-10-15", "to": "2027-01-14", "stores": ["UK", "DE"], "source": "spec section Inputs and E10; card page 9 header and forum posts per the data file note" },
+  "deOnlyNonCepSurchargeEur": { "amount": "0.26", "source": "card footnote 5 as quoted in spec E8; the card does not say whether the DE_only column already includes it" },
+  "excludedAddOns": ["fuel and logistics surcharge (separate line, 2 percent from 2026-11-02)", "lithium or hazmat add-on 0.10 (card footnote 1)"],
+  "dimensionalWeightDivisor": 5000,
+  "selectedCategoryTierOrder": ["Small Parcel 1", "Small Parcel 2", "Small Parcel 3", "Medium Parcel 1", "Medium Parcel 2", "Large Parcel 1", "Large Parcel 2"]
+}
