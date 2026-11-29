@@ -76,8 +76,8 @@ const withFiles = (col, v, badTotal) => g.files.map((t) => t.split('\n').map((l,
 // DELIBERATE NARROWING (ruled by Main, 10:53): report.json keeps the file's own identifier verbatim in the DATA fields below, so a seller can match the report back to their file
 // (traceability, not a leak; tokenising would break the join and churn finding ids). The rule is therefore: no file value in md, csv or case text, and in report.json none in any
 // field other than these data fields. A hostile value in a sentence field (text, what, why, ref, code, reasons) still fails.
-// sku, amountType and fileName are the same kind of field: the file's own identifier, in the field named for it (a file name is shown as the seller's own, by earlier ruling).
-const DATA_KEYS = new Set(['settlementIds', 'settlementId', 'marketplaces', 'marketplace', 'id', 'findingId', 'sku', 'amountType', 'fileName']);
+// sku, amountType, fileName, feeLine and desc are the same kind (feeLine and desc: ruled by Main 11:06, the page renders them as table cells in the evidence view and the seller checks a finding against their own description; never in a sentence) of field: the file's own identifier, in the field named for it (a file name is shown as the seller's own, by earlier ruling).
+const DATA_KEYS = new Set(['settlementIds', 'settlementId', 'marketplaces', 'marketplace', 'id', 'findingId', 'sku', 'amountType', 'fileName', 'feeLine', 'desc']);
 const CSV_DATA_COLS = new Set(['finding_id', 'sku']);
 const jsonLeakKeys = (json) => { const out = []; const walk = (v, key) => { if (typeof v === 'string') { if (v.includes('ZQHOSTILE') && !DATA_KEYS.has(key)) out.push(key); } else if (Array.isArray(v)) v.forEach((x) => walk(x, key)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k); }; walk(JSON.parse(json), ''); return out; };
 const csvLeakCols = (t) => { const rows = csvRows(t); const h = rows[0] ?? []; const out = []; for (const r of rows.slice(1)) r.forEach((c, k) => { if (String(c).includes('ZQHOSTILE') && !CSV_DATA_COLS.has(h[k])) out.push(h[k] ?? '?'); }); return out; };
@@ -138,4 +138,12 @@ test('S6.3 control: the sweep sees a leak when one exists (a hostile value plant
 });
 test('S6.3 control: a plain SKU still prints (the sweep does not just delete values)', async () => {
   const b = await buildNamed(g.files, g.feePreview); assert.ok(b.files.map(text).join('\n').includes('SYN-SKU-002'));
+});
+
+test('S6.4 exportNotes states what is true: raw file values are data fields, never inside a sentence (it must not claim raw file text is never included)', async () => {
+  const b = await buildNamed(g.files, g.feePreview); const j = JSON.parse(text(b.files.find((f) => f.name === 'report.json')));
+  assert.ok(Array.isArray(j.exportNotes) && j.exportNotes.length > 0, 'report.json has no exportNotes');
+  const notes = j.exportNotes.join(' ');
+  assert.ok(!/raw file text is never included/i.test(notes), 'exportNotes says raw file text is never included, while the same notes say SKUs, marketplaces and titles are raw file text kept as data');
+  assert.ok(/raw/i.test(notes) && /data/i.test(notes) && /sentence/i.test(notes), 'exportNotes does not say that raw values appear only as data fields and never inside a sentence');
 });
