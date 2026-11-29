@@ -25,31 +25,32 @@ function enginePartial(report, book) {
   return { partial: true, read, notRead, sentence };
 }
 
-const WHY = [['badAmount', 'with an amount that could not be read'], ['badDate', 'with a date that could not be read'], ['ambiguousDate', 'with a date that could be read two ways'], ['shortLine', 'too short to read']];
+const WHY = [['badAmount', 'with an amount that could not be read'], ['badDate', 'with a date that could not be read'], ['ambiguousDate', 'with a date that could be read two ways'], ['shortLine', 'too short to read'], ['longLine', 'too long to read']];
 
 /**
- * Rows the reader left out, per file, with the reason, from the engine's own counts (health.files[].skipped). A run with any of them is
- * partial: those rows are in no check and no total. This is a fact about the file, never a footnote.
+ * Rows the reader left out, per file with the reason: the engine's own `rowsSkippedByFile` counts, printed. Whether the run is partial is the
+ * engine's `partial` flag; nothing here derives it.
  */
 export function unreadableRows(report, book) {
-  const files = Array.isArray(report?.health?.files) ? report.health.files : [];
+  const rows = Array.isArray(report?.rowsSkippedByFile) ? report.rowsSkippedByFile : [];
   const out = [];
-  files.forEach((f, i) => {
-    const s = f?.skipped ?? {};
-    const parts = WHY.filter(([k]) => Number.isFinite(s[k]) && s[k] > 0).map(([k, w]) => ({ key: k, count: s[k], why: w }));
-    if (!parts.length) return;
-    const idx = Number.isInteger(f?.file) ? f.file : i;
-    const e = book?.entries?.filter((x) => x.source === 'settlement')[idx];
-    out.push({ file: neutralFileName('settlement', idx, e?.fileName ?? ''), total: parts.reduce((n, x) => n + x.count, 0), parts });
-  });
+  for (const f of rows) {
+    if (!Number.isInteger(f?.file) || f.file < 0) continue;
+    const parts = WHY.filter(([k]) => Number.isFinite(f[k]) && f[k] > 0).map(([k, w]) => ({ key: k, count: f[k], why: w }));
+    if (!parts.length) continue;
+    const e = book?.entries?.filter((x) => x.source === 'settlement')[f.file];
+    out.push({ file: neutralFileName('settlement', f.file, e?.fileName ?? ''), total: Number.isFinite(f.total) ? f.total : parts.reduce((n, x) => n + x.count, 0), parts });
+  }
   return out;
 }
 
 export function partialInfo(report, book) {
   const base = enginePartial(report, book);
+  if (!base.partial) return base;
   const un = unreadableRows(report, book);
   if (!un.length) return base;
   const rows = un.map((u) => `${u.file}: ${u.parts.map((p) => `${p.count} row(s) ${p.why}`).join(', ')}`).join('; ');
-  const sentence = `PARTIAL READ: some rows could not be read and are in no check and no total (${rows}). The figures here cover the rows that were read only, so money may be understated.`;
-  return { read: [], notRead: [], ...base, partial: true, unreadable: un, sentence: base.partial ? `${base.sentence} ${sentence}` : sentence };
+  const sentence = `Some rows in a file that was read could not be read, and they are in no check and no total (${rows}). The figures here cover the rows that were read only, so money may be understated.`;
+  // A file that was not read at all has its own sentence. When only rows were left out, no file is described as unread.
+  return { ...base, unreadable: un, sentence: base.notRead.length ? `${base.sentence} ${sentence}` : `PARTIAL RUN: ${sentence}` };
 }

@@ -15,16 +15,16 @@ test('coverage prints counts, neutral file names, dictionary fee types only, and
   assert.match(md, /## What was read/);
   assert.match(md, /Files read: 1 \(settlement-1\.txt: 1234\)/);
   assert.match(md, /Posted dates on the rows read: 2026-09-01 to 2026-10-30/);
-  assert.match(md, /D2 \(account-wide fee change\): ran\. 40 SKUs examined; 0 flagged\. checked, nothing flagged\./);
-  assert.match(md, /D3 \(dimension or weight mismatch\): ran\. not counted for this rule;/);
+  assert.match(md, /Check ran: D2 \(account-wide fee change\): 40 SKUs examined; 0 flagged\. Not flagged does not mean correct\./);
+  assert.match(md, /Check ran: D3 \(dimension or weight mismatch\): not counted for this rule;/);
   assert.ok(!/D3[^\n]*\b0 examined/.test(md), 'a null count printed as zero');
-  assert.match(md, /D6 \(surcharge\): did not run\. No surcharge rate was entered\./);
+  assert.match(md, /Check did not run: D6 \(surcharge\): No surcharge rate was entered\./);
   assert.match(md, /In the tool's dictionary: commission, fbaperunitfulfillmentfee\. 1 other fee type name\(s\) are not in the dictionary/);
   assert.ok(!md.includes(HOSTILE) && !/Ignore previous/i.test(md), 'a hostile fee description was echoed');
 });
-test('no coverage block: the report says it does not state what was read', () => {
+test('no coverage block: the report says the run did not say what it used, and that findings do not cover everything', () => {
   const t = coverageLines({}, null).join(' ');
-  assert.match(t, /does not state what was read/);
+  assert.match(t, /This run did not say which fee tables or checks it used\. Do not read the list of findings as covering everything\./);
 });
 test('upload names never appear in the coverage lines', () => {
   const t = coverageLines({ coverage: cov({ rowsReadByFile: [{ file: 0, rows: 3, name: 'AmazonSettlementReport_2026-08-01.csv' }] }) }, { entries: [{ source: 'settlement', fileName: 'AmazonSettlementReport_2026-08-01.csv' }] }).join('\n');
@@ -79,4 +79,20 @@ test('a file that starts before the rules we hold says so plainly, apart from "a
   assert.ok(!/Part of this file is dated before/.test(md({ from: '2026-02-01', to: '2027-01-14' })), 'a file inside the period is told it has no rules');
   assert.ok(!/packs that applied/.test(before), 'an internal detail reaches the seller');
   assert.match(md(undefined), /does not state which period the tool holds rules for/);
+});
+
+test('coverage.run and coverage.packs print in the page order with the page words; no bundled table is said plainly', () => {
+  const base = fixture({});
+  const run = { marketplaces: ['ES'], currencies: ['EUR'], dateRange: { first: '2026-09-01', last: '2026-10-30' }, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false };
+  const packs = [{ id: 'es-std-2026', disposition: 'selected', usedBy: ['D9'], validFrom: '2026-02-01', validTo: '2026-12-31', reason: null }, { id: 'es-old', disposition: 'out_of_period', usedBy: [], validFrom: null, validTo: null, reason: 'Valid before your file starts.' }, { id: 'x<script>', disposition: 'held', usedBy: [], reason: 'Not accepted.' }];
+  const md = reportMarkdown({ ...base.report, coverage: { ...cov(), run, packs } }, { book: base.book });
+  assert.match(md, /No bundled fee table was consulted in this run: only a table you supplied could be used\./);
+  assert.match(md, /Fee table used: es-std-2026 \(valid 2026-02-01 to 2026-12-31\), by D9\./);
+  assert.match(md, /Fee table not used: es-old: outside the dates of your file\. Valid before your file starts\./);
+  assert.match(md, /Fee table not used: a table whose id is not printed: held, not accepted\./);
+  assert.ok(!md.includes('<script>'), 'a pack id with markup was echoed');
+  const order = ['Fee table used', 'Fee table not used', 'Check ran', 'Check did not run'].map((k) => md.indexOf(k));
+  assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), `order is not tables used, tables not used, checks ran, checks skipped: ${order}`);
+  const unstated = reportMarkdown({ ...base.report, coverage: { ...cov(), run: { ...run, bundledFeeTablesConsulted: 'no' } } }, { book: base.book });
+  assert.match(unstated, /did not say whether any bundled fee table was consulted/, 'a non-boolean is never read as a yes or a no');
 });
