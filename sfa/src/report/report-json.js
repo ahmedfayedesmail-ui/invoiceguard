@@ -1,6 +1,7 @@
 // report.json: the audit report itself, without any raw file text, plus the export annotations a
 // reader needs to follow it (claim state, reason codes, normalised refs, next step, and how far
 // each number could be rebuilt from the rows it cites).
+import { exportView, rankInCurrency } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
 import { claimStateOf, reasonCodesOf } from './state.js';
 import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
@@ -11,8 +12,10 @@ import { TOOL } from './version.js';
 export const EXPORT_FORMAT = 'sfa-report.v2';
 
 export function reportJson(report, ctx = {}) {
+  report = exportView(report, ctx.book ?? (ctx.sources ? new SourceBook(ctx.sources) : undefined));
   const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
   const resolved = ctx.totals ?? resolveTotals(report ?? {});
+  const inCur = rankInCurrency(report?.findings ?? []);
   const findings = (report?.findings ?? []).map((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
@@ -21,6 +24,7 @@ export function reportJson(report, ctx = {}) {
     return {
       ...f,
       rank,
+      rankInCurrency: inCur[i],
       claimState: state,
       reasons: reasonCodesOf(f),
       moneyMinor,

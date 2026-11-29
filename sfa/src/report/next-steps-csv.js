@@ -1,6 +1,7 @@
 // next-steps.csv: one row per finding with the concrete action, what to attach, and the deadline
 // when a sourced window exists. Everything here comes from the finding and the claim window the
 // seller entered; where the data does not say, the row says so.
+import { exportView } from './view.js';
 import { csvRow } from './text.js';
 import { claimStateOf } from './state.js';
 import { nextStep } from './next-step.js';
@@ -8,6 +9,7 @@ import { nextStep } from './next-step.js';
 export const NEXT_STEPS_HEADER = ['rank', 'finding_id', 'rule', 'claim_state', 'claim_type', 'action', 'attach', 'deadline_date', 'deadline_days_left', 'deadline_window_passed', 'deadline_text', 'blockers', 'paste_text', 'basis'];
 
 export function nextStepsCsv(report, opts = {}) {
+  report = exportView(report, opts.book);
   const out = [csvRow(NEXT_STEPS_HEADER)];
   (report?.findings ?? []).forEach((f, i) => {
     const rank = i + 1;

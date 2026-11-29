@@ -1,8 +1,25 @@
-// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit 06d61bd).
+// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit c9e6a53).
 // The JSON is the research artifact; this module is the copy the exports use so the browser bundle
 // needs no JSON loader. test/d-report/d-claim-data.test.js asserts the two stay identical.
+// requiredProducedBy / recommendedProducedBy say, per requirement and in the same order, what produces
+// it. The submission pack reads those and nothing else: it never classifies a requirement by its words.
 export const CLAIM_CHECKLISTS_ACCESSED_ON = "2026-11-29";
 export const CLAIM_CHECKLISTS_NOTE = "Observed from public Amazon help pages (via search excerpts, because Seller Central help pages need JavaScript) and Amazon staff forum posts. Where sources conflict the window is not an active value.";
+export const PRODUCED_BY_VOCABULARY = {
+  "rows": "in the settlement rows; present if the finding cites those rows",
+  "rows_partial": "part is in the rows; the note says which part is not",
+  "rows_computed": "the engine computes it from a pack; present only if the finding carries the computed value",
+  "rows_check": "the engine can check it from the bundle; present only if it ran the check over a period that covers the case",
+  "fee_preview": "in the Fee Preview file if that file was uploaded and has the SKU",
+  "engine_date": "a date comparison the engine can do from posted dates",
+  "seller_report": "a named Seller Central report the seller must download: missing",
+  "seller_document": "a file or photo only the seller has: missing",
+  "seller_statement": "words the seller must write: missing",
+  "seller_record": "something only the seller knows or holds (case history, own refund): missing",
+  "seller_action": "an ongoing action, not a document: action_required",
+  "advice": "a step, not a requirement: no status",
+  "amazon_record": "Amazon's own record or decision; no seller file produces it: cannot_supply"
+};
 export const CLAIM_CHECKLISTS = [
   {
     "id": "us-fba-fee-weight-dimensions",
@@ -37,6 +54,43 @@ export const CLAIM_CHECKLISTS = [
     "unverified": [
       "Monthly remeasurement request limit value",
       "EU/UK window and path for fee weight/dimension claims (not read from a primary page)"
+    ],
+    "windowStatus": "agreed",
+    "requiredProducedBy": [
+      {
+        "producedBy": "fee_preview",
+        "bundleFields": [
+          "longest-side",
+          "median-side",
+          "shortest-side",
+          "item-package-weight",
+          "product-size-tier"
+        ],
+        "note": "Present only when a Fee Preview file is in the bundle and has the SKU row (longest-side, median-side, shortest-side, item-package-weight). Otherwise the seller downloads the Monthly Storage Fees or Fee Preview report."
+      },
+      {
+        "producedBy": "rows_partial",
+        "bundleFields": [
+          "posted-date",
+          "amount-description",
+          "amount",
+          "sku"
+        ],
+        "note": "Date, fee type, amount and SKU are in the settlement row. ASIN and FNSKU are NOT in a settlement file; they come from the Fee Preview file if uploaded."
+      },
+      {
+        "producedBy": "seller_statement"
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "seller_document",
+        "note": "Photos and measurements are the seller's own. Shipment IDs and FNSKUs are not in a settlement."
+      },
+      {
+        "producedBy": "seller_record",
+        "note": "Previous case ID."
+      }
     ]
   },
   {
@@ -50,7 +104,9 @@ export const CLAIM_CHECKLISTS = [
       "Transaction Item ID from the Inventory Ledger report (or the FNSKU)",
       "Date and location of the loss or damage",
       "Disposition shown as Warehouse Damaged / Missing (M) in the ledger",
-      "Check of the Reimbursements report that it was not already reimbursed"
+      "Check of the Reimbursements report that it was not already reimbursed",
+      "Quantity of units lost or damaged",
+      "Age of the loss: the loss date must be inside the claim window"
     ],
     "recommended": [
       "Sourcing cost on the Manage Your Sourcing Cost page (Amazon otherwise uses its own estimate; maximum US$5,000 per unit)",
@@ -77,6 +133,51 @@ export const CLAIM_CHECKLISTS = [
     "confidence": "high for eligibility and rejection reasons (help page); low for the window (sources conflict)",
     "unverified": [
       "The window for this claim in every marketplace"
+    ],
+    "windowStatus": "conflict",
+    "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+    "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)",
+    "requiredProducedBy": [
+      {
+        "producedBy": "seller_report",
+        "note": "Inventory Ledger report. Not in a settlement file."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "Event date and fulfillment center come from the Inventory Ledger. A settlement has only the reimbursement posted date, and only if one was paid."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "Inventory Ledger disposition."
+      },
+      {
+        "producedBy": "rows_check",
+        "bundleFields": [
+          "transaction-type",
+          "amount-description",
+          "sku",
+          "posted-date"
+        ],
+        "note": "The engine can look for reimbursement rows (WAREHOUSE_LOST, WAREHOUSE_DAMAGE, and similar) for the SKU and order in the bundle. Present only if it searched a period that covers the loss; otherwise the seller checks the Reimbursements report."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. Quantity is in the Inventory Ledger; a settlement reimbursement row has quantity-purchased only if one was paid."
+      },
+      {
+        "producedBy": "engine_date",
+        "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. WINDOW HELD: sources conflict, see windowCandidates. The engine must show every candidate with its source and never a single deadline. The loss date itself comes from the Inventory Ledger (seller_report)."
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "seller_document",
+        "note": "Sourcing cost page value; the seller enters it."
+      },
+      {
+        "producedBy": "seller_document",
+        "note": "Invoices proving ownership."
+      }
     ]
   },
   {
@@ -90,7 +191,9 @@ export const CLAIM_CHECKLISTS = [
       "Customer Order ID",
       "Evidence you reconciled the Reimbursements report (not already reimbursed)",
       "Evidence you checked the FBA customer returns report (item not returned to inventory)",
-      "Evidence you checked the Manage FBA Returns report (Amazon issued the refund or replacement)"
+      "Evidence you checked the Manage FBA Returns report (Amazon issued the refund or replacement)",
+      "Date of the customer refund (the 60-day minimum is counted from it)",
+      "Quantity of units refunded and not returned"
     ],
     "recommended": [
       "Be ready to give additional item details when the tool asks"
@@ -111,6 +214,53 @@ export const CLAIM_CHECKLISTS = [
     "confidence": "high (help page and staff post agree)",
     "unverified": [
       "UK/EU: 45 days (staff post 2026-04-06) conflicts with 60 days"
+    ],
+    "windowStatus": "agreed",
+    "requiredProducedBy": [
+      {
+        "producedBy": "rows",
+        "bundleFields": [
+          "order-id"
+        ],
+        "note": "order-id in the refund row."
+      },
+      {
+        "producedBy": "rows_check",
+        "bundleFields": [
+          "order-id",
+          "transaction-type",
+          "amount-description"
+        ],
+        "note": "Reimbursement rows for the same order in the bundle; otherwise the seller checks the Reimbursements report."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "FBA customer returns report."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "Manage FBA Returns report."
+      },
+      {
+        "producedBy": "rows",
+        "bundleFields": [
+          "posted-date"
+        ],
+        "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. Refund posted-date in the settlement row. The 60-day minimum and 18-month maximum are from the help page; check the claim window field for status."
+      },
+      {
+        "producedBy": "rows_partial",
+        "bundleFields": [
+          "quantity-purchased"
+        ],
+        "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. quantity-purchased on the refund row is not guaranteed to be populated."
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "seller_statement",
+        "note": "Additional item details asked for by the tool."
+      }
     ]
   },
   {
@@ -144,6 +294,48 @@ export const CLAIM_CHECKLISTS = [
     "confidence": "high",
     "unverified": [
       "Whether the category guidelines document is machine-readable per SKU (not read)"
+    ],
+    "windowStatus": "no_window_stated",
+    "requiredProducedBy": [
+      {
+        "producedBy": "seller_report",
+        "note": "Custom Unified Transaction report from the Reports Repository. A settlement file is a different report; do not mark this present because the rows hold the same amounts."
+      },
+      {
+        "producedBy": "seller_document",
+        "note": "The fee category guidelines entry, or the seller's rationale. The engine has no category per SKU."
+      },
+      {
+        "producedBy": "rows_computed",
+        "bundleFields": [
+          "amount",
+          "posted-date"
+        ],
+        "note": "The expected referral fee is computed by the engine from the referral pack for the transaction date. The rationale about category stays with the seller. Present only when the finding carries an expected amount."
+      },
+      {
+        "producedBy": "rows",
+        "bundleFields": [
+          "order-id",
+          "sku",
+          "amount-description",
+          "amount"
+        ],
+        "note": "Transactions and referral amounts charged."
+      },
+      {
+        "producedBy": "rows",
+        "bundleFields": [
+          "posted-date"
+        ],
+        "note": "Transaction date."
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "advice",
+        "note": "A step, not a document: check the fee schedule first."
+      }
     ]
   },
   {
@@ -156,7 +348,9 @@ export const CLAIM_CHECKLISTS = [
     "required": [
       "Shipment ID",
       "Proof of inventory ownership: supplier invoice, receipt from another seller, or signed packing slip, showing quantity, product names matching the missing products, and date of purchase (price may be hidden)",
-      "Classification of each discrepancy (units not shipped, research missing, extra shipped, research extra)"
+      "Classification of each discrepancy (units not shipped, research missing, extra shipped, research extra)",
+      "Shipped versus received quantity per product in the shipment",
+      "Shipment status is closed (reconciliation finished)"
     ],
     "recommended": [
       "Proof of delivery and tracking IDs",
@@ -181,6 +375,40 @@ export const CLAIM_CHECKLISTS = [
     "confidence": "high for the document requirement (help page); medium for the 9 months",
     "unverified": [
       "Window length from a primary help page"
+    ],
+    "windowStatus": "single_source",
+    "requiredProducedBy": [
+      {
+        "producedBy": "seller_report",
+        "note": "The inbound shipment ID (FBA...) from Send to Amazon or Shipping Queue. The settlement shipment-id column is a customer shipment and is NOT this. RULE: the settlement shipment-id column is the CUSTOMER shipment and must never satisfy the inbound shipment ID."
+      },
+      {
+        "producedBy": "seller_document",
+        "note": "Supplier invoice, receipt or signed packing slip."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "Discrepancy figures from the shipment Contents tab."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. From the shipment Contents tab. Not in a settlement."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. Shipment status in Shipping Queue. Not in a settlement."
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "seller_document"
+      },
+      {
+        "producedBy": "seller_document"
+      },
+      {
+        "producedBy": "seller_document"
+      }
     ]
   },
   {
@@ -213,6 +441,35 @@ export const CLAIM_CHECKLISTS = [
     "confidence": "medium for fields (staff post), low for the window",
     "unverified": [
       "Window; whether the 2024 short windows were replaced"
+    ],
+    "windowStatus": "conflict",
+    "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+    "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)",
+    "requiredProducedBy": [
+      {
+        "producedBy": "seller_report",
+        "note": "Removal Order ID from the removal order detail report. Whether settlement order-id carries it on removal fee lines has not been verified, so it is not treated as present. UNVERIFIED: Amazon does not document that order-id on removal fee lines is the removal order ID. Stays missing until verified."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "Removal shipment ID or tracking."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "ASIN/FNSKU from the removal order detail report."
+      },
+      {
+        "producedBy": "seller_report",
+        "note": "Quantities requested, shipped, received."
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "seller_document"
+      },
+      {
+        "producedBy": "seller_document"
+      }
     ]
   },
   {
@@ -254,6 +511,42 @@ export const CLAIM_CHECKLISTS = [
     "confidence": "high for fields and exclusions; low for the window (conflict)",
     "unverified": [
       "Which window is in force today (30 or 60 days)"
+    ],
+    "windowStatus": "conflict",
+    "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+    "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)",
+    "requiredProducedBy": [
+      {
+        "producedBy": "rows",
+        "bundleFields": [
+          "order-id"
+        ],
+        "note": "Any ONE of order ID, RMA ID or tracking ID is enough, so the settlement order-id satisfies it."
+      },
+      {
+        "producedBy": "seller_statement"
+      },
+      {
+        "producedBy": "seller_statement"
+      },
+      {
+        "producedBy": "seller_document"
+      },
+      {
+        "producedBy": "seller_document"
+      },
+      {
+        "producedBy": "seller_action",
+        "note": "Ongoing: reply within 7 days of the investigator question. Not a document."
+      }
+    ],
+    "recommendedProducedBy": [
+      {
+        "producedBy": "seller_document"
+      },
+      {
+        "producedBy": "seller_document"
+      }
     ]
   }
 ];

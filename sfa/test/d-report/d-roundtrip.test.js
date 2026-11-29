@@ -30,7 +30,8 @@ test('the fee figure rebuilds from the evidence CSV alone, using only the cells 
   const header = blocks[0].header.slice(3);
   const at = (row, name) => row[3 + header.indexOf(name)];
   let gross = 0;
-  for (const row of blocks[0].rows) {
+  const citedRows = blocks[0].rows.filter((_, i) => blocks[0].roles[i] === 'cited');
+  for (const row of citedRows) {
     const q = numOrNull(at(row, 'quantity-purchased'));
     const amount = numOrNull(at(row, 'amount'));
     assert.ok(q > 0 && amount != null, 'a cited fee line must carry its quantity and amount');
@@ -39,7 +40,7 @@ test('the fee figure rebuilds from the evidence CSV alone, using only the cells 
   gross = Math.round(gross * 100) / 100;
   const declaredGross = f.grossMoney ?? f.money;
   assert.ok(Math.abs(gross - declaredGross) <= 0.011, `rebuilt ${gross} vs stated ${declaredGross}`);
-  assert.equal(blocks[0].rows.length, refs.length);
+  assert.equal(citedRows.length, refs.length);
 });
 
 test('the unclassified-lines figure rebuilds from its evidence rows', () => {
@@ -197,9 +198,9 @@ test('a ref that names its file is quoted from that file, and a name/index disag
 
   const csv = evidenceCsv({ ...f, refs: [named], refsTotal: 1 }, book2, { refs: [named] });
   const blocks = evidenceBlocks(csv);
-  assert.equal(blocks.length, 1);
   assert.equal(blocks[0].header[1], 'file_name');
-  assert.equal(blocks[0].rows[0][1], 'settlement-2.txt', 'the quoted row is labelled with the file it came from');
+  const citedBlock = blocks.find((b) => b.roles.includes('cited'));
+  assert.equal(citedBlock.rows[citedBlock.roles.indexOf('cited')][1], 'settlement-2.txt', 'the quoted row is labelled with the file it came from');
 
   const missing = { ...base, fileName: 'settlement-9.txt', file: 0 };
   assert.ok(lineAt(book2, missing).fileDisagreement, 'a name the audit does not hold is a disagreement too');

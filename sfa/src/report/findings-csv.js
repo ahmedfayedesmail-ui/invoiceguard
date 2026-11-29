@@ -1,6 +1,7 @@
 // findings.csv: one row per finding, in the report's own order (the engine sorts by money), with
 // the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
 // the end and live in their own three columns, so an estimate can never sit in a claimable column.
+import { exportView, rankInCurrency } from './view.js';
 import { clean, csvRow } from './text.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, submitStateOf, submitBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -13,7 +14,7 @@ export const FINDINGS_HEADER = [
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
-  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate',
+  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate', 'rank_in_currency',
 ];
 
 const moneyCell = (value, currency) => {
@@ -23,10 +24,12 @@ const moneyCell = (value, currency) => {
 };
 
 export function findingsCsv(report, opts = {}) {
+  report = exportView(report, opts.book);
   const findings = Array.isArray(report?.findings) ? report.findings : [];
   const resolved = opts.totals ?? resolveTotals(report ?? {});
   const dq = (report?.dataQuality ?? []).join(' | ') || 'no data-quality problems detected (this does not mean the file is complete)';
   const out = [csvRow(FINDINGS_HEADER)];
+  const inCur = rankInCurrency(findings);
   findings.forEach((f, i) => {
     const rank = i + 1;
     const state = claimStateOf(f);
@@ -36,6 +39,7 @@ export function findingsCsv(report, opts = {}) {
     const extra = moneyCell(f.extraMoney, f.currency);
     out.push(csvRow(FINDINGS_HEADER.map((h) => ({
       rank,
+      rank_in_currency: inCur[i],
       finding_id: f.id ?? '',
       rule: f.rule ?? '',
       kind: f.kind ?? '',

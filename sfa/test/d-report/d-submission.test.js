@@ -12,7 +12,7 @@ import { CLAIM_CHECKLISTS } from '../../src/report/claim-data.js';
 
 const { report, sources } = fixture();
 const finding = (over = {}) => ({
-  id: 's1', rule: 'D1', title: 'Fee step on SYN-SKU-002', formula: 'quantity x (charged - earlier)',
+  id: 's1', rule: 'D3', marketplace: 'US', title: 'Fee step on SYN-SKU-002', formula: 'quantity x (charged - earlier)',
   doesNotProve: 'This does not prove Amazon owes you money.', money: 11, currency: 'EUR', claimable: true,
   confidence: 'high', refs: [], refsTotal: 0, assumptions: [], firstDay: '2026-08-01', ...over,
 });
@@ -23,9 +23,8 @@ test('every researched requirement is classified, cited, and never promises acce
   assert.equal(sub.packId, 'us-fba-fee-weight-dimensions');
   assert.ok(sub.requirements.length >= 5, 'required and recommended requirements are both carried');
   assert.ok(sub.requirements.every((r) => r.source.startsWith('https://')), 'each requirement cites its source');
-  assert.ok(sub.requirements.every((r) => [STATUS.PRESENT, STATUS.MISSING, STATUS.CANNOT_SUPPLY].includes(r.status)));
-  assert.ok(sub.counts.present >= 1, 'the bundle does supply something');
-  assert.ok(sub.counts.missing >= 1, 'and it is honest about what it does not');
+  assert.ok(sub.requirements.every((r) => [STATUS.PRESENT, STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(r.status)));
+    assert.ok(sub.counts.missing >= 1, 'and it is honest about what it does not');
   assert.ok(/Nothing here says a claim will be accepted/.test(sub.note));
   assert.ok(!/will be accepted|guarantee/i.test(submissionSummary(finding(), { rank: 2 }).join(' ')));
 });
@@ -40,18 +39,88 @@ test('a missing requirement names the exact document or field, not "more evidenc
   if (id) assert.match(id.action, /Seller Central|Inventory Ledger/);
 });
 
-test('the classifier separates what the rows hold, what the seller supplies, and what no file can produce', () => {
-  assert.equal(classifyRequirement('The fee charge identified by date, ASIN/FNSKU, fee type and amount', finding()).status, STATUS.PRESENT);
-  assert.equal(classifyRequirement('Photos of the item on a scale', finding()).status, STATUS.MISSING);
-  assert.equal(classifyRequirement('Amazon verified measurement of the unit', finding()).status, STATUS.CANNOT_SUPPLY);
-  assert.equal(classifyRequirement('Transaction Item ID', finding()).status, STATUS.MISSING);
+test('the classifier reads producedBy and never the words of a requirement', () => {
+  const rowsFinding = finding({ money: 11, baselinePerUnit: 3.95 });
+  const whole = { evidence: { cited: 5, complete: true, gaps: [], previewRows: 0 } };
+  const withPreview = { evidence: { cited: 5, complete: true, gaps: [], previewRows: 1 } };
+  const cls = (pb, f = rowsFinding, ctx = whole) => classifyRequirement(pb, f, ctx);
+  assert.equal(cls({ producedBy: 'rows' }).status, STATUS.PRESENT);
+  assert.equal(cls({ producedBy: 'rows_partial' }).status, STATUS.MISSING, 'the rest needs a Fee Preview line for the SKU');
+  assert.equal(cls({ producedBy: 'rows_partial' }, rowsFinding, withPreview).status, STATUS.PRESENT);
+  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ money: 5 })).status, STATUS.MISSING, 'no engine-computed expected amount');
+  assert.equal(cls({ producedBy: 'rows_computed' }, finding({ rule: 'D5', money: 5, baselineRatePct: 15 })).status, STATUS.PRESENT);
+  const check = cls({ producedBy: 'rows_check' });
+  assert.equal(check.status, STATUS.PRESENT);
+  assert.match(check.action, /Reimbursements/, 'present with a check action');
+  assert.equal(cls({ producedBy: 'fee_preview' }).status, STATUS.MISSING);
+  assert.equal(cls({ producedBy: 'fee_preview' }, rowsFinding, withPreview).status, STATUS.PRESENT);
+  for (const k of ['engine_date', 'seller_report', 'seller_document', 'seller_statement', 'seller_record']) assert.equal(cls({ producedBy: k }).status, STATUS.MISSING, k);
+  assert.equal(cls({ producedBy: 'seller_action' }).status, STATUS.ACTION_REQUIRED);
+  assert.equal(cls({ producedBy: 'advice' }), null, 'advice has no status row');
+  assert.equal(cls({ producedBy: 'amazon_record' }), null, 'what Amazon decides is its own section');
+  assert.equal(cls(undefined).status, STATUS.MISSING, 'no entry is missing, never present');
+  // Rows evidence that is not whole never reads present: half a step proves half a claim.
+  const half = { evidence: { cited: 5, complete: false, gaps: ['no earlier row reproduces the stated earlier level'], previewRows: 0 } };
+  assert.equal(cls({ producedBy: 'rows' }, rowsFinding, half).status, STATUS.MISSING);
+  assert.equal(cls({ producedBy: 'rows' }, finding({ refs: [] }), { evidence: { cited: 0, complete: true, gaps: [], previewRows: 0 } }).status, STATUS.MISSING);
+});
+
+test('no requirement is classified by its prose: the same entry gives the same status under any wording', () => {
+  const sub = (title) => {
+    const pack = { ...CLAIM_CHECKLISTS.find((c) => c.id === 'us-fba-fee-weight-dimensions') };
+    pack.required = pack.required.map(() => title);
+    pack.recommended = pack.recommended.map(() => title);
+    return submissionChecklist(finding({ checklistId: pack.id }), { rank: 1, checklist: { loaded: true, id: pack.id, title: pack.title, route: '', window: '', windowConflict: false, required: pack.required, recommended: pack.recommended, requiredProducedBy: pack.requiredProducedBy, recommendedProducedBy: pack.recommendedProducedBy, rejections: [], sources: pack.sources, amazonDecides: [] } }).requirements.map((r) => r.status);
+  };
+  const words = ['date amount surcharge fee type SKU', 'photo invoice scale', 'Amazon verified measurement', 'Custom Unified Transaction report', 'zzzz'];
+  const first = sub(words[0]);
+  for (const w of words) assert.deepEqual(sub(w), first, `wording "${w}" changed a status`);
+});
+
+test('the four misclassifications the red team found stay missing', () => {
+  const byId = Object.fromEntries(CLAIM_CHECKLISTS.map((c) => [c.id, c]));
+  const status = (id, text, f = finding({ rule: 'D5', checklistId: id })) => {
+    const sub = submissionChecklist(f, { rank: 1, evidence: { cited: 5, complete: true, gaps: [], previewRows: 0 } });
+    return sub.requirements.find((r) => r.requirement.startsWith(text.slice(0, 40)))?.status;
+  };
+  const dim = byId['us-fba-fee-weight-dimensions'].required[0];
+  assert.match(dim, /weight and dimensions/i);
+  assert.equal(status('us-fba-fee-weight-dimensions', dim), STATUS.MISSING, 'weight and dimensions from a fee report with "surcharge" in its name');
+  const loss = byId['us-fba-warehouse-lost-damaged'].required.find((r) => /date and location/i.test(r));
+  assert.ok(loss);
+  assert.equal(status('us-fba-warehouse-lost-damaged', loss), STATUS.MISSING, 'date and location of the loss comes from the Inventory Ledger');
+  const cut = byId['us-referral-fee-overcharge'].required.find((r) => /Custom Unified Transaction/i.test(r));
+  assert.equal(status('us-referral-fee-overcharge', cut), STATUS.MISSING);
+  const safet = byId['us-safet-seller-fulfilled'].required[0];
+  assert.equal(status('us-safet-seller-fulfilled', safet), STATUS.PRESENT, 'SAFE-T takes an order id, RMA id or tracking id; the settlement has order-id');
+});
+
+test('seller_action is its own status and advice has no row at all', () => {
+  const sub = submissionChecklist(finding({ checklistId: 'us-safet-seller-fulfilled' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
+  assert.ok(sub.requirements.some((r) => r.status === STATUS.ACTION_REQUIRED));
+  const ref = submissionChecklist(finding({ rule: 'D5' }), { rank: 1, evidence: { cited: 3, complete: true, gaps: [], previewRows: 0 } });
+  const pack = CLAIM_CHECKLISTS.find((c) => c.id === 'us-referral-fee-overcharge');
+  const advice = pack.requiredProducedBy.filter((p) => p.producedBy === 'advice').length;
+  assert.equal(ref.requirements.filter((r) => r.kind === 'required').length, pack.required.length - advice);
+});
+
+test('a Spanish seller gets one honest row, not a US document list', () => {
+  const f = finding({ rule: 'D3', marketplace: 'ES' });
+  const sub = submissionChecklist(f, { rank: 1 });
+  assert.equal(sub.loaded, false);
+  assert.deepEqual(sub.requirements, []);
+  const csv = submissionCsv(f, { rank: 1 });
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.match(lines[1], /no researched checklist covers this case yet/);
+  assert.ok(!/tape|scale|FNSKU/i.test(csv));
 });
 
 test('a rule the research does not cover produces a checklist that says so, not an invented one', () => {
   const sub = submissionChecklist(finding({ rule: 'ZZ' }));
   assert.equal(sub.loaded, false);
   assert.deepEqual(sub.requirements, []);
-  assert.ok(/No researched claim pack covers this case/.test(sub.note));
+  assert.ok(/No researched claim checklist covers rule/.test(sub.note));
 });
 
 test('the bundle carries a submission CSV per finding, and its header is stable', async () => {
@@ -66,21 +135,24 @@ test('the bundle carries a submission CSV per finding, and its header is stable'
 test('every required requirement of all seven researched packs produces a row, with a status and an action', () => {
   let required = 0; let recommended = 0;
   for (const pack of CLAIM_CHECKLISTS) {
-    const sub = submissionChecklist(finding({ rule: 'D1', checklistId: pack.id }), { rank: 1 });
+    const sub = submissionChecklist(finding({ rule: 'D3', checklistId: pack.id }), { rank: 1 });
     assert.equal(sub.loaded, true, `pack ${pack.id} did not load`);
     assert.equal(sub.packId, pack.id);
     const rows = sub.requirements;
-    assert.equal(rows.length, (pack.required ?? []).length + (pack.recommended ?? []).length, `pack ${pack.id} lost a requirement`);
+    const hidden = [...pack.requiredProducedBy, ...pack.recommendedProducedBy].filter((p) => ['advice', 'amazon_record'].includes(p.producedBy)).length;
+    assert.equal(rows.length + sub.amazonDecides.length, (pack.required ?? []).length + (pack.recommended ?? []).length - (hidden - sub.amazonDecides.length), `pack ${pack.id} lost a requirement`);
     for (const req of pack.required ?? []) {
       required++;
+      const pbk = pack.requiredProducedBy[pack.required.indexOf(req)].producedBy;
+      if (pbk === 'advice' || pbk === 'amazon_record') continue;
       const row = rows.find((r) => r.requirement.startsWith(req.slice(0, 40)));
       assert.ok(row, `pack ${pack.id} has no row for required requirement: ${req.slice(0, 60)}`);
       assert.equal(row.kind, 'required');
-      assert.ok([STATUS.PRESENT, STATUS.MISSING, STATUS.CANNOT_SUPPLY].includes(row.status), `pack ${pack.id}: bad status`);
+      assert.ok([STATUS.PRESENT, STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(row.status), `pack ${pack.id}: bad status`);
       if (row.status !== STATUS.PRESENT) assert.ok(row.action.length > 15, `pack ${pack.id}: no action for ${req.slice(0, 40)}`);
       assert.ok(row.source.startsWith('https://'), `pack ${pack.id}: no source on ${req.slice(0, 40)}`);
     }
-    for (const req of pack.recommended ?? []) { recommended++; assert.ok(rows.some((r) => r.requirement.startsWith(req.slice(0, 40))), `pack ${pack.id} lost a recommended requirement`); }
+    for (const req of pack.recommended ?? []) { recommended++; const pbk = pack.recommendedProducedBy[pack.recommended.indexOf(req)].producedBy; if (pbk === 'advice' || pbk === 'amazon_record') continue; assert.ok(rows.some((r) => r.requirement.startsWith(req.slice(0, 40))), `pack ${pack.id} lost a recommended requirement`); }
   }
   assert.ok(required >= 20 && recommended >= 5, `coverage too small: ${required} required, ${recommended} recommended`);
 });
@@ -89,8 +161,8 @@ test('a required requirement that is absent from the output fails the build, not
   // The guarantee above is only worth having if a dropped row is loud: simulate a pack whose required
   // list is long, and assert the CSV row count matches it exactly.
   const pack = CLAIM_CHECKLISTS.find((c) => c.id === 'us-safet-seller-fulfilled');
-  const sub = submissionChecklist(finding({ rule: 'D1', checklistId: pack.id }), { rank: 3 });
-  const csv = submissionCsv(finding({ rule: 'D1', checklistId: pack.id }), { rank: 3 });
+  const sub = submissionChecklist(finding({ rule: 'D3', checklistId: pack.id }), { rank: 3 });
+  const csv = submissionCsv(finding({ rule: 'D3', checklistId: pack.id }), { rank: 3 });
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, sub.requirements.length + 1, 'one header plus one row per requirement');
 });

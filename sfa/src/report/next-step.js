@@ -74,7 +74,7 @@ export function nextStep(finding, ctx = {}) {
   if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
   if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
   // What the seller must supply themselves: our bundle is their own data, never proof that Amazon erred.
-  for (const item of attachFor(finding)) if (!attach.includes(item)) attach.push(item);
+  for (const item of attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists })) if (!attach.includes(item)) attach.push(item);
 
   const d = finding.deadline;
   let deadline = null;
@@ -99,9 +99,9 @@ export function nextStep(finding, ctx = {}) {
   // where to get it, rather than hand over a case that cannot be submitted.
   const missingIds = missingClaimIds(finding);
   for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
-  const checklist = claimChecklist(finding, { claimType: map?.claimType, checklists: ctx.checklists });
-  if (!checklist.loaded) blockers.push('HELD_CLAIM_CHECKLIST_MISSING: the researched claim checklist was not loaded, so no requirement from the claim form is stated for this case.');
-  const conflict = windowConflict(finding);
+  const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
+  if (!checklist.loaded) blockers.push(`HELD_CLAIM_CHECKLIST_MISSING: ${checklist.note}`);
+  const conflict = windowConflict(finding, { checklist });
   if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
 
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
@@ -131,7 +131,7 @@ export function nextStep(finding, ctx = {}) {
     checklist,
     missingIds,
     conflict,
-    attachBySeller: attachFor(finding),
+    attachBySeller: attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists }),
     statedWindow: statedWindow(finding, { checklist, asOf: ctx.asOf }),
     duplicateWarning: duplicateClaimWarning(checklist),
     reimbursedCheck: reimbursedCheck(),

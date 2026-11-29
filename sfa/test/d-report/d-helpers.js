@@ -45,8 +45,12 @@ export function evidenceBlocks(text) {
   for (const line of String(text).replace(/\r\n/g, '\n').split('\n')) {
     if (line === '') { cur = null; continue; }
     const cells = parseCsvLine(line);
-    if (!cur) { cur = { header: cells, rows: [] }; blocks.push(cur); continue; }
-    cur.rows.push(cells);
+    if (!cur) {
+      // The last column, evidence_role, marks why a row is there; it is not a cell of the source file.
+      const hasRole = cells[cells.length - 1] === 'evidence_role';
+      cur = { header: hasRole ? cells.slice(0, -1) : cells, rows: [], roles: [], hasRole }; blocks.push(cur); continue;
+    }
+    if (cur.hasRole) { cur.roles.push(cells[cells.length - 1]); cur.rows.push(cells.slice(0, -1)); } else { cur.roles.push('cited'); cur.rows.push(cells); }
   }
   return blocks;
 }

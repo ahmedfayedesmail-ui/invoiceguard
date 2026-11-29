@@ -7,10 +7,12 @@ import { SourceBook, lineAt, refsOf } from './sources.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed } from './state.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep as deriveNextStep } from './next-step.js';
+import { comparisonRows, ROLE, ROLE_TEXT } from './comparison.js';
 
 const SOURCE_ORDER = ['settlement', 'fee_preview', 'declared', 'rulepack'];
 
 function blocks(refs, book) {
+  // `refs` may carry a `role`; a cited row with no role is a cited row.
   const groups = new Map();
   // Group by the file a row is actually read from: a ref that names its file is grouped by that name,
   // so a finding that cites two files always produces two blocks even if the indexes disagree.
@@ -26,19 +28,30 @@ function blocks(refs, book) {
     const first = g.refs.map((r) => lineAt(book, r)).find((l) => l.ok);
     const tabular = !!first?.tabular;
     const header = tabular ? ['source', 'file_name', 'line', ...first.header] : ['source', 'file_name', 'line', 'raw_line'];
-    rows.push(csvRow(header));
-    for (const r of g.refs) {
+    rows.push(csvRow([...header, 'evidence_role']));
+    for (const r of g.refs.slice().sort((a, b) => a.line - b.line)) {
       const line = lineAt(book, r);
       const name = r.fileName ?? line.fileName ?? `${r.source}-${r.file + 1}`;
-      if (!line.ok) { rows.push(csvRow(['unreadable', name, r.line, line.reason])); continue; }
-      rows.push(csvRow([r.source, name, r.line, ...(tabular ? line.cells : [line.raw])]));
+      if (!line.ok) { rows.push(csvRow(['unreadable', name, r.line, line.reason, ...Array(Math.max(0, header.length - 4)).fill(''), r.role ?? ROLE.CITED])); continue; }
+      {
+        const cells = tabular ? line.cells.slice() : [line.raw];
+        while (cells.length < header.length - 3) cells.push('');
+        rows.push(csvRow([r.source, name, r.line, ...cells, r.role ?? ROLE.CITED]));
+      }
     }
     return rows.join('\n');
   });
 }
 
+/** The cited rows plus the rows the money depends on, each marked. */
+export function evidenceRefs(finding, book, refs) {
+  const cmp = comparisonRows(finding, book, refs);
+  return { refs: [...refs.map((r) => ({ ...r, role: ROLE.CITED })), ...cmp.rows], comparison: cmp };
+}
+
 export function evidenceCsv(finding, book, opts = {}) {
-  const refs = opts.refs ?? refsOf(finding, book);
+  const base = opts.refs ?? refsOf(finding, book);
+  const refs = evidenceRefs(finding, book, base).refs;
   if (!refs.length) {
     return [csvRow(['source', 'file_name', 'line', 'note']), csvRow(['none', '', '', 'This finding cites no rows: it compares values you entered with a figure from another file.'])]
       .join('\n') + '\n';
@@ -75,6 +88,12 @@ export function caseText(report, finding, book, opts = {}) {
   const shown = refs.length;
   const total = finding.refsTotal ?? shown;
   t.push(`Rows: ${total} line(s) of my files${shown < total ? ` (the first ${shown} are listed in evidence-${rank}.csv)` : ` (listed in evidence-${rank}.csv)`}.`);
+  const cmp = comparisonRows(finding, book, refs);
+  if (cmp.rows.length) {
+    const parts = Object.entries(cmp.counts).map(([k, n]) => `${n} ${k} row(s)`);
+    t.push(`Comparison rows also in evidence-${rank}.csv (column evidence_role): ${parts.join(', ')}. Rows marked baseline are the earlier level this difference is measured against.`);
+  }
+  for (const g of cmp.gaps) t.push('Rows missing from this evidence: ' + clean(g, 300));
   if (finding.assumptions?.length) { t.push('Assumptions:'); for (const a of finding.assumptions) t.push('- ' + clean(a, 300)); }
   if (finding.windowNote) t.push('Note: ' + clean(finding.windowNote, 400));
   if (finding.deadline?.date) t.push('Deadline from the window I entered: ' + finding.deadline.date + '. ' + clean(finding.deadline.basis, 300));
@@ -95,7 +114,11 @@ export function caseText(report, finding, book, opts = {}) {
       if (next.checklist.confidence) t.push('How sure the research is: ' + clean(next.checklist.confidence, 300));
       if (next.checklist.unverified?.length) t.push('Not verified by the research: ' + clean(next.checklist.unverified.join('; '), 300));
     } else if (next.checklist) {
-      t.push('Claim checklist: no researched checklist covers this case, so no requirement from the claim form is stated here.');
+      t.push('Claim checklist: ' + clean(next.checklist.note ?? 'no researched checklist covers this case, so no requirement from the claim form is stated here.', 500));
+      if (next.checklist.windowOnly) {
+        t.push('Window as sourced for this marketplace (document list not researched): ' + clean(next.checklist.windowOnly.window, 600));
+        if (next.checklist.windowOnly.sources?.length) t.push('Where that comes from: ' + clean(next.checklist.windowOnly.sources.join('; '), 600));
+      }
     }
     if (next.missingIds?.length) { t.push('Before this case can be submitted, get these from Seller Central:'); for (const id of next.missingIds) t.push(`- ${id.label}: ${clean(id.where, 400)}`); }
     if (next.conflict) { t.push(clean(next.conflict.text, 300)); for (const o of next.conflict.options) t.push(`- ${clean(o.window, 200)} (${clean(o.source, 200)})`); }

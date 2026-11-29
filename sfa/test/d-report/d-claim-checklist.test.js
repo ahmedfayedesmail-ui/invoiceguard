@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import {
   nextStep, reasonCodesOf, caseText, reportMarkdown, resolveTotals, claimChecklist, missingClaimIds, attachFor, windowConflict, statedWindow, CLAIM_IDS, RULE_TO_CHECKLIST,
 } from '../../src/report/index.js';
+import { CLAIM_CHECKLISTS } from '../../src/report/claim-data.js';
 
 const finding = (over = {}) => ({
-  id: 't1', rule: 'D1', title: 'Fulfilment fee step on SYN-SKU-002', formula: 'quantity x (charged per unit - earlier per unit)',
+  id: 't1', rule: 'D1', marketplace: 'US', title: 'Fulfilment fee step on SYN-SKU-002', formula: 'quantity x (charged per unit - earlier per unit)',
   doesNotProve: 'This does not prove Amazon owes you money.', money: 11, currency: 'EUR', claimable: true,
   confidence: 'high', refs: [], refsTotal: 0, assumptions: ['the earlier per-unit fee is the one before the change'],
   ...over,
@@ -59,7 +60,7 @@ test('a window conflict shows both figures and both sources and never picks one'
 });
 
 test('the researched checklist governs the case: route, window, what the form asks for, and why claims get rejected', () => {
-  const f = finding({ rule: 'D1' });
+  const f = finding({ rule: 'D3' });
   const c = claimChecklist(f);
   assert.equal(c.loaded, true, 'the research covers a fee correction');
   assert.equal(c.id, 'us-fba-fee-weight-dimensions');
@@ -100,7 +101,7 @@ test('every case carries the not-already-reimbursed pre-check', () => {
 });
 
 test('the researched window is a stated basis with the days left, never a deadline we invented', () => {
-  const f = finding({ rule: 'D1', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const w = statedWindow(f, { asOf: '2026-10-20' });
   assert.equal(w.id, 'us-fba-fee-weight-dimensions');
   assert.ok(/90 days/.test(w.text));
@@ -117,7 +118,7 @@ test('the researched window is a stated basis with the days left, never a deadli
 });
 
 test('without a reference date the case states the window and the charge date, and computes no deadline', () => {
-  const f = finding({ rule: 'D1', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const w = statedWindow(f, {});
   assert.equal(w.daysLeft, null);
   assert.equal(w.asOf, null);
@@ -137,7 +138,7 @@ test('a conflicted window type never becomes a stated basis', () => {
 });
 
 test('a duplicate-charge case carries the researched rejection reason verbatim', () => {
-  const f = finding({ rule: 'D8' });
+  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' });
   const next = nextStep(f, { rank: 1 });
   assert.ok(/second claim for the same fee charge/i.test(next.duplicateWarning ?? ''), 'the reason is carried verbatim');
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
@@ -172,9 +173,60 @@ test('a case never names the seller own file; the real name stays in the manifes
 });
 
 test('a held case never reads as claimable: every hold says the case cannot be submitted yet', () => {
-  const f = finding({ rule: 'D1', firstDay: '2026-08-01' });
+  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
   const holds = text.split('\n').filter((l) => l.includes('HELD_CLAIM_'));
   assert.ok(holds.length >= 2, 'the case carries its holds');
   for (const h of holds) assert.ok(/cannot be submitted|cannot be dated/.test(h), 'a hold must say the case is not submittable: ' + h.slice(0, 120));
+});
+
+test('(marketplace, rule) picks the pack: a fee step, a pattern, a listing and a duplicate get no wrong-weight checklist', () => {
+  for (const rule of ['D1', 'D2', 'D4', 'D6', 'D7', 'D8']) {
+    const c = claimChecklist(finding({ rule }));
+    assert.equal(c.loaded, false, `${rule} must not borrow the weight-and-dimensions pack`);
+    assert.deepEqual(c.required, []);
+    assert.ok(/No researched claim checklist covers rule/i.test(c.note), c.note);
+    const next = nextStep(finding({ rule }), { rank: 1 });
+    assert.deepEqual(next.attachBySeller, [], `${rule}: nothing is asked of the seller from a pack that does not apply`);
+    assert.ok(next.blockers.some((b) => b.startsWith('HELD_CLAIM_CHECKLIST_MISSING')));
+  }
+  assert.equal(claimChecklist(finding({ rule: 'D3' })).id, 'us-fba-fee-weight-dimensions');
+  assert.equal(claimChecklist(finding({ rule: 'D9' })).id, 'us-fba-fee-weight-dimensions');
+  assert.equal(claimChecklist(finding({ rule: 'D5' })).id, 'us-referral-fee-overcharge');
+});
+
+test('a Spanish or German finding never gets a US checklist, and a tape-measure photo is never asked of them', () => {
+  for (const marketplace of ['ES', 'DE']) {
+    for (const rule of ['D1', 'D3', 'D5', 'D9']) {
+      const f = finding({ rule, marketplace });
+      const c = claimChecklist(f);
+      assert.equal(c.loaded, false, `${rule} on ${marketplace}`);
+      assert.deepEqual(c.required, []);
+      const next = nextStep(f, { rank: 1 });
+      const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
+      assert.ok(!/tape measure|scale|Shipment IDs and FNSKUs|Custom Unified Transaction/i.test(text + JSON.stringify(next.attachBySeller)), `${rule} ${marketplace} shows a US document`);
+      assert.ok(/not researched|No researched claim checklist covers/i.test(c.note), c.note);
+    }
+  }
+  assert.equal(claimChecklist(finding({ rule: 'D3', marketplace: undefined })).loaded, false, 'an unknown marketplace is not guessed');
+});
+
+test('where only an EU window is sourced it is shown as a window, with no document list and not the US window', () => {
+  for (const id of ['us-fba-warehouse-lost-damaged', 'us-fba-customer-return-not-received', 'us-removal-order-discrepancy']) {
+    const f = finding({ rule: 'D3', checklistId: id, marketplace: 'ES' });
+    const c = claimChecklist(f);
+    assert.equal(c.loaded, false);
+    assert.ok(c.windowOnly && c.windowOnly.window.length > 20 && c.windowOnly.sources.every((u) => u.startsWith('https://')), id);
+    assert.deepEqual(c.required, []);
+    assert.ok(/document list has not been researched/.test(c.note));
+    const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: nextStep(f, { rank: 1 }) });
+    assert.ok(text.includes(c.windowOnly.window.slice(0, 40)), 'the EU window reaches the case');
+    assert.notEqual(c.windowOnly.window, CLAIM_CHECKLISTS.find((x) => x.id === id).window, 'not the US window');
+    assert.equal(statedWindow(f, { asOf: '2026-10-20' }), null, 'no deadline is computed from it');
+  }
+  const ret = claimChecklist(finding({ rule: 'D3', checklistId: 'us-fba-customer-return-not-received', marketplace: 'DE' }));
+  assert.match(ret.windowOnly.window, /45 to 105 days/);
+  const none = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES' }));
+  assert.equal(none.windowOnly, null);
+  assert.match(none.note, /not researched for this marketplace/);
 });
