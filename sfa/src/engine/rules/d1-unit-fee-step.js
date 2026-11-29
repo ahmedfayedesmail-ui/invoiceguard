@@ -1,4 +1,5 @@
 // D1: per-unit FBA fee stepped up on one SKU. Pure: returns findings, never decides claimability totals.
+import { seriesHolds } from '../../ingest/series-holds.js';
 import { r2, r4, within, fmt, refList, netExcess, reversalRefs, refundRefs, DATE_BASIS, NOT_PROVE, plainToken, pl, vb } from '../shared.js';
 
 export function runD1(c) {
@@ -15,6 +16,7 @@ export function runD1(c) {
     const F = findings[findings.length - 1];
     Object.assign(F, refundRefs(rows, p.maxRefs));
     F.assumptions.push(DATE_BASIS);
+    { const h = seriesHolds([...s.prev.rows, ...rows]); if (h.length) (F.holds ??= []).push(...h); } // W2: unread columns that can change a hold
     // F18: the money also rests on the earlier level, so the files that level was read from count for reliability and are cited separately (the main refs stay the rows that carry the excess).
     { const bl = refList(s.prev.rows, s.prev.rows[0]?.file, p.maxRefs); F.refsFiles = [...new Set(s.prev.rows.map((x) => x.file))]; F.baselineRefs = bl.refs; F.baselineRefsTotal = bl.refsTotal; F.baselineRefsTruncated = bl.refsTruncated; }
     if (refLines) { F.grossMoney = r2(grossMoney); F.refundLines = refLines; Object.assign(F, reversalRefs(rows, p.maxRefs), { reversalAmount: r2(refAmt), reversalNetted: r2(grossMoney - money) }); F.formula += `. Fee reversals found in the file for ${refLines} of these fee lines total ${fmt(refAmt, s.cur)}; ${fmt(grossMoney - money, s.cur)} was deducted from the excess (before deduction: ${fmt(grossMoney, s.cur)}).`; F.assumptions.push('Credits are positive lines with the same order, item, SKU and fee description, whatever their transaction type is called. The amount actually credited is deducted from the excess of each line, never below 0.'); }
