@@ -48,7 +48,12 @@ const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reim
  * R's `windowStatus` is the one owner of whether a window is settled (agreed or single_source). Nothing here reads the window
  * text. A status that is missing or not in R's list is treated as unassessed: never as safe.
  */
-export const windowStatusOf = (checklist) => (WINDOW_STATUS_VALUES.includes(checklist?.windowStatus) ? checklist.windowStatus : 'unassessed');
+// A window read from a search excerpt of an undated page, with no quoted sentence. Known, never settled, and not a hold: only a visible line.
+export const EXCERPT_STATUS = 'excerpt_unquoted';
+export const windowStatusOf = (checklist) => (WINDOW_STATUS_VALUES.includes(checklist?.windowStatus) || checklist?.windowStatus === EXCERPT_STATUS ? checklist.windowStatus : 'unassessed');
+export const WINDOW_NOT_CONFIRMED = 'Deadline not confirmed: the window for this claim was read from a search excerpt of the Amazon help page, undated, and is not confirmed by a quoted sentence. Confirm the window in Seller Central.';
+/** The visible line where a window would print, for a window that was read from an unquoted excerpt; '' for every other status. */
+export const windowNotConfirmedLine = (checklist) => (checklist?.loaded && windowStatusOf(checklist) === EXCERPT_STATUS ? WINDOW_NOT_CONFIRMED : '');
 export const windowSettled = (checklist) => WINDOW_STATUS_SETTLED.includes(windowStatusOf(checklist));
 /** Sources disagree: the windows are shown side by side and none is a deadline. */
 export const windowConflicts = (checklist) => windowStatusOf(checklist) === 'conflict';
@@ -192,7 +197,7 @@ export function attachFor(finding, opts = {}) {
 }
 
 /** The line shown after a window: R's reason verbatim, or a plain line when none is recorded for an unsettled window. */
-export const windowReasonLine = (checklist) => (checklist?.windowReason ? `Why the window is read this way: ${checklist.windowReason}` : windowSettled(checklist) ? '' : 'We hold no explanation for this window status, so treat the window as unconfirmed and check Seller Central.');
+export const windowReasonLine = (checklist) => (windowStatusOf(checklist) === EXCERPT_STATUS && !checklist?.windowReason ? '' : checklist?.windowReason ? `Why the window is read this way: ${checklist.windowReason}` : windowSettled(checklist) ? '' : 'We hold no explanation for this window status, so treat the window as unconfirmed and check Seller Central.');
 
 export const reimbursedCheck = () => REIMBURSED_CHECK;
 
@@ -206,7 +211,7 @@ export function windowConflict(finding, opts = {}) {
   const checklist = opts.checklist ?? claimChecklist(f, opts);
   const options = [];
   const status = checklist.loaded ? checklist.windowStatus : null;
-  if (checklist.loaded && !windowSettled(checklist)) options.push({ window: checklist.window, source: (checklist.sources ?? []).join('; ') || 'the researched checklist' });
+  if (checklist.loaded && !windowSettled(checklist) && windowStatusOf(checklist) !== EXCERPT_STATUS) options.push({ window: checklist.window, source: (checklist.sources ?? []).join('; ') || 'the researched checklist' });
   const c = f.deadline?.conflict;
   if (c) {
     const a = c.a ?? c.first ?? {};
@@ -215,7 +220,7 @@ export function windowConflict(finding, opts = {}) {
     if (b.window || b.source) options.push({ window: clean(b.window ?? '', 300), source: clean(b.source ?? '', 300) });
   }
   if (!options.length) return null;
-  const own = !!c && !(checklist.loaded && !windowSettled(checklist));
+  const own = !!c && !(checklist.loaded && !windowSettled(checklist) && windowStatusOf(checklist) !== EXCERPT_STATUS);
   const kind = own || status === 'conflict' ? 'conflict' : status;
   const text = {
     conflict: 'The sources disagree about the window for this claim type. Every statement is shown with its source; this tool does not choose between them and does not turn any of them into a deadline.',
