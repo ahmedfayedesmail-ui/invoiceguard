@@ -32,7 +32,9 @@ export const REPORT_SCHEMAS = [
   "requiredColumns": [
    "amount-type",
    "amount-description",
-   "amount"
+   "amount",
+   "transaction-type",
+   "order-id"
   ],
   "requiredBasis": "sfa-operational-minimum (not Amazon-published; Amazon publishes no required/optional split)",
   "columns": [
