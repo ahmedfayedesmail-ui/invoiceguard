@@ -1,8 +1,8 @@
 // Machine-readable Amazon report schemas for Settlement Fee Auditor v2.
 // GENERATED from fetched Amazon documentation, then hand-curated. Date accessed: 2026-11-29.
-// RULES: column NAMES are sourced from the Amazon page in each entry's provenance. Amazon publishes NO data types, NO nullability,
-// NO required/optional split, NO sign convention and NO value enumerations for settlement rows. Every type/unit/nullable value here is
-// therefore marked verified:false (typeVerified / unitVerified false, nullable 'unverified'). Never treat them as Amazon facts.
+// RULES: column NAMES are sourced from the Amazon page in each entry's provenance. The pages we read (listed in provenance) gave no data types, no nullability,
+// no required/optional split, no sign convention and no value enumerations for settlement rows. The Seller Central help pages could not be read, so whether Amazon states them elsewhere is UNKNOWN.
+// Every type/unit/nullable value here is therefore marked verified:false (typeVerified / unitVerified false, nullable 'unverified'). Never treat them as Amazon facts.
 // A column Amazon did not list is NOT in this file. A header column not listed here is "unknown" and must be surfaced, never dropped.
 // Detection is on the header row only; reports with identical column lists (see alsoReportTypes) cannot be told apart by header.
 export const SCHEMAS_ACCESSED = '2026-11-29';
@@ -211,7 +211,7 @@ export const REPORT_SCHEMAS = [
     "key": "quantity-purchased",
     "type": "integer",
     "typeVerified": false,
-    "note": "Whether fee rows carry a quantity is NOT published by Amazon; third-party sources say blank on fee rows that are not per unit.",
+    "note": "Whether fee rows carry a quantity is not stated on the pages we read (whether Amazon states it elsewhere is unknown); third-party sources say blank on fee rows that are not per unit.",
     "nullable": "unverified"
    },
    {
@@ -240,7 +240,7 @@ export const REPORT_SCHEMAS = [
    "adjustment-id",
    "merchant-adjustment-item-id"
   ],
-  "valueEnumerations": "UNPUBLISHED: Amazon publishes no values for transaction-type, amount-type, amount-description (verified absence on the report-type page). Third-party observed values are in docs/research/amazon-report-formats.md section 4 and are labelled secondary."
+  "valueEnumerations": "NOT FOUND: the Amazon pages we read (the SP-API report-type page and docs) list no values for transaction-type, amount-type, amount-description. The Seller Central help pages could not be read, so whether Amazon lists them elsewhere is UNKNOWN; this is an absence in what we read, not a verified absence. Third-party observed values are in docs/research/amazon-report-formats.md section 4 and are labelled secondary."
  },
  {
   "id": "settlement_v1_flat",

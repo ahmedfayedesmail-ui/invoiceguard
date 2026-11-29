@@ -18,7 +18,7 @@ Code: `src/ingest/` (decode, reader, dates, numbers, settlement, feepreview, dec
 - Accepted: ISO (date, T or space time, Z/UTC/offset), `dd.mm.yyyy [hh:mm[:ss]] [UTC]`, `dd/mm/yyyy` and `mm/dd/yyyy` with the same suffixes. Offsets are converted to UTC.
 - Slash dates where both parts are 12 or less and differ are AMBIGUOUS: not guessed, counted `ambiguousDate`. Years outside 2000-2100 are bad.
 - posted-date-time unreadable: posted-date is used as a DAY and the row has `datePrecision:'day'`. Counted `badDateTime` and `dayPrecisionRows`, with a note. Nothing readable: `datePrecision:'none'`, counted `badDate`. Never silent.
-- Date formats for the settlement report are not published by Amazon. The EU dotted-UTC form is grade B (one third party).
+- We found no date format for the settlement report on the pages we read (whether Amazon states one elsewhere is unknown). The EU dotted-UTC form is grade B (one third party).
 
 ## Caps (declared budget)
 - Settlement: 500k data lines, 100 MB per file. Fee Preview: 100k rows, 30 MB. Over the cap the file is REFUSED (`TOO_MANY_ROWS`, `TOO_LARGE`), enforced inside the parsers, never half-processed. The legacy facade `parse.js` alone passes `overCap:'truncate'` because the frozen engine and test expect truncation. Remove with the legacy facade in Wave 4.
