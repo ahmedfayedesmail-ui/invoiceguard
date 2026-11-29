@@ -26,3 +26,8 @@ test('D7: a dated rule with no date columns lists the lines with missingForCheck
   const d7 = runAudit({ settlements: [t] }).findings.filter((f) => f.rule === 'D7' && f.missingForCheck === 'no_date');
   assert.ok(d7.length >= 1);
 });
+test('no engine or gate sentence uses "(s)" or counts days left', async () => {
+  const fs = await import('node:fs'); const path = await import('node:path');
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of [...walk('src/engine'), 'src/gate/apply.js']) { const t = fs.readFileSync(f, 'utf8'); assert.ok(!/[a-z]\(s\)(?: [a-z]|[.,])/.test(t), f + ' has a "(s)" plural'); assert.ok(!/days? (left|remaining)/i.test(t), f + ' counts days'); }
+});

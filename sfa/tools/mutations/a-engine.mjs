@@ -80,5 +80,6 @@ export default [
   { id: 157, m: ['an out-of-period pack is reported as held', 'src/engine/derive/coverage.js', "const d = c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held';", "const d = 'held';"] },
   { id: 158, m: ['a pack that no rule used is reported as selected', 'src/engine/derive/coverage.js', "disposition: used ? 'selected' :", "disposition: 'selected' ? 'selected' :"] },
   { id: 159, m: ['D6 drops its fee-basis rows', 'src/engine/rules/d6-surcharge.js', "rule: 'D6', ...basisOf(pos), kind:", "rule: 'D6', kind:"] },
+  { id: 160, m: ['the gate emits a code that is not in the constant (HELD_PACK_DERIVED removed from the set)', 'src/gate/apply.js', "'HELD_LOW_BASELINE', 'HELD_PACK_DERIVED', ", "'HELD_LOW_BASELINE', "] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
