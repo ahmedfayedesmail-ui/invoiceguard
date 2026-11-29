@@ -39,7 +39,7 @@ for (const [name, spec] of Object.entries(SCENARIOS)) {
     }
   });
   // Open until A's gate round lands: the engine still emits the v1 shape (no claimState per finding, no totals.byCurrency), which the page treats as a legacy report.
-  test(`PIPE-V2 ${name}: the engine emits the v2 shape (claimState on every finding, totals.byCurrency) so the page is not in legacy mode`, { todo: 'waits for A gate round 2 (claimState, totals.byCurrency from src/gate)' }, () => {
+  test(`PIPE-V2 ${name}: the engine emits the v2 shape (claimState on every finding, totals.byCurrency) so the page is not in legacy mode`, () => {
     const report = runAudit({ settlements: generate(spec).files });
     assert.equal(isLegacyReport(report), false, 'the page would treat the engine output as a legacy report');
   });

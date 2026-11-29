@@ -93,14 +93,14 @@ test('S3.12 [BUG S-3, low] a currency value of __proto__ drops a claimable findi
 test('S3.13 [BUG S-4, low] a line description of "constructor" is classified as unclassified, not undefined', () => {
   assert.equal(classify('ItemFees', 'constructor'), 'unclassified');
 });
-test('S3.14 [BUG S-5, low] runAudit with a null or non-array declared input returns a plain not-ok result instead of throwing a raw TypeError', { todo: 'src/engine.js: validate input.declared / input itself' }, () => {
+test('S3.14 [BUG S-5, low] runAudit with a null or non-array declared input returns a plain not-ok result instead of throwing a raw TypeError', () => {
   for (const bad of [() => runAudit(null), () => runAudit({ settlements: g.files, feePreview: g.feePreview, declared: { a: 1 } })]) { let r; try { r = bad(); } catch (e) { assert.fail('threw ' + e.constructor.name + ': ' + e.message); } okOrPlainError(r); }
 });
 test('S3.15 [BUG S-6, low] Fee Preview parsing has the same row and field caps as settlement parsing (a 2M-row preview is accepted today)', () => {
   const r = parseFeePreview('sku\tyour-price\n' + 'a\t1\n'.repeat(1_200_000)); assert.ok(r.ok === false || r.rows.length <= LIMITS.maxRows);
 });
 
-test('S3.16 [BUG S-6b, low] several files that are each under the per-file limit but together unbounded are refused as a set (aggregate input cap)', { todo: 'runAudit/web: add a total-size cap across all inputs (for example LIMITS.maxTotalBytes) and refuse with TOO_LARGE and a plain message' }, () => {
+test('S3.16 [BUG S-6b, low] several files that are each under the per-file limit but together unbounded are refused as a set (aggregate input cap)', () => {
   const big = 'a'.repeat(Math.floor(LIMITS.maxBytes * 0.6)); // one string referenced four times: 2.4x the cap in total, each file under the per-file limit (test fixed 08:35: it used a fixed 100 MB that stopped being under the limit when LIMITS.maxBytes became 100e6)
   assert.ok(big.length < LIMITS.maxBytes);
   const r = runAudit({ settlements: [big, big, big, big] });
