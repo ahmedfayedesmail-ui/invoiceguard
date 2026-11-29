@@ -122,6 +122,81 @@
     "we checked everything",
     "we checked all"
    ]
+  },
+  {
+   "id": "V11",
+   "refusal": 12,
+   "match": "substring",
+   "strings": [
+    "not a published rate",
+    "isn't a published rate",
+    "is not a published rate",
+    "no published rate matches",
+    "not an amazon rate",
+    "not in amazon's schedule",
+    "not in amazon's fee schedule",
+    "not in amazon's rate card",
+    "not an official rate",
+    "unpublished rate",
+    "not a valid rate",
+    "invalid rate",
+    "amazon does not charge this",
+    "amazon doesn't charge this"
+   ],
+   "allowed": "matches no rate we hold"
+  },
+  {
+   "id": "V12",
+   "refusal": 11,
+   "match": "substring",
+   "strings": [
+    "should have been charged",
+    "should have paid",
+    "you should have been charged",
+    "correct fee would be",
+    "correct tier",
+    "wrong tier",
+    "wrong size tier",
+    "misclassified",
+    "your tier is",
+    "your size tier is",
+    "expected rate is",
+    "overcharged by"
+   ],
+   "note": "Allowed only when dimensions or weight came from the file or the seller's own input, and the text says so. Otherwise forbidden."
+  },
+  {
+   "id": "V13",
+   "refusal": 13,
+   "match": "substring",
+   "strings": [
+    "amazon's fee name",
+    "amazon's fee names",
+    "amazon fee names",
+    "official fee name",
+    "official fee names",
+    "we recognise your fee names",
+    "we recognize your fee names",
+    "we recognise your settlement",
+    "we recognize your settlement",
+    "known amazon fee",
+    "spanish fee names"
+   ],
+   "allowed": "seen in other sellers' reports"
+  },
+  {
+   "id": "V14",
+   "refusal": 14,
+   "match": "substring",
+   "strings": [
+    "any settlement report",
+    "any settlement file",
+    "any flat file",
+    "xml settlement report is supported",
+    "upload your xml",
+    "upload the old flat file",
+    "v1 flat file is supported"
+   ]
   }
  ]
 }

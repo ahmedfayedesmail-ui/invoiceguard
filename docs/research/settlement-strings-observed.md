@@ -15,3 +15,7 @@ Findings:
 Allowed use: "seen at least once in a report posted by someone". Not allowed: an enumeration, a seller-facing claim that we recognise a store's fee names, or treating a third-party meaning as Amazon's meaning. Matching must tolerate unlisted values and report them as unchecked.
 
 Wording rule: the strings are English codes seen mostly in a German-language and US context. Say "fee names seen in other sellers' reports", never "Amazon's fee names".
+
+## Boundary of this research
+
+The string list is licensed for one use: "seen in other sellers' reports". It does not license trusting any third-party fee amount, fee meaning, rate or classification from the same pages (AMALYTIX, the parser repo and others are secondary sources). The engine and report must not carry a meaning from these sources into seller text.
