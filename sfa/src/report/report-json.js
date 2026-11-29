@@ -4,7 +4,7 @@
 import { blindSpotsOf } from './blindspots.js';
 import { exportView, rankInCurrency } from './view.js';
 import { SourceBook, refsOf } from './sources.js';
-import { claimStateOf, reasonCodesOf } from './state.js';
+import { directionOf, claimStateOf, reasonCodesOf } from './state.js';
 import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
 import { reproduceFinding, reproducibilityMinor } from './reproduce.js';
 import { nextStep } from './next-step.js';
@@ -36,9 +36,10 @@ export function reportJson(report, ctx = {}) {
       refs,
       evidenceFile: `evidence-${rank}.csv`,
       caseTextFile: `case-text-${rank}.txt`,
+      direction: directionOf(f),
       referralStatement: referralStatement(f, f.marketplace),
       limits: limitsFor(f.rule, report?.params).map((l) => ({ id: l.id, text: l.text, check: l.check })),
-      nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [] }),
+      nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [], generatedAt: ctx.generatedAt }),
       reproducibility: reproduceFinding(f, { book, refs }),
     };
   });

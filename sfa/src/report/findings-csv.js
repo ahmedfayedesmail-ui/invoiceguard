@@ -37,7 +37,7 @@ export function findingsCsv(report, opts = {}) {
     const rank = i + 1;
     const state = claimStateOf(f);
     const reasons = reasonCodesOf(f);
-    const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
+    const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt });
     const money = moneyCell(f.money, f.currency);
     const extra = moneyCell(f.extraMoney, f.currency);
     out.push(csvRow(FINDINGS_HEADER.map((h) => ({
@@ -98,7 +98,7 @@ export function findingsCsv(report, opts = {}) {
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
       if (bucket === 'claimable' && b.claimable.ready && b.claimable.blocked) {
         // The seller's headline is ready only; blocked is named beside it and is not added in.
-        for (const [part, label] of [['ready', 'ready to claim now'], ['blocked', 'blocked until a seller action; not added to ready']]) {
+        for (const [part, label] of [['ready', 'ready to raise with Amazon now'], ['blocked', 'blocked until a seller action; not added to ready']]) {
           const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
           r.finding_id = `TOTAL_${part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
           r[col] = formatMinor(b.claimable[part].minor, cur);

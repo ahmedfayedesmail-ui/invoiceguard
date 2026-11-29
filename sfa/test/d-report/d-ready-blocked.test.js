@@ -31,7 +31,7 @@ test('ready and blocked totals agree across report.json, findings.csv and report
       assert.equal(row[h.indexOf('total_claimable')], formatMinor(want, cur), `${cur} ${part}: findings.csv disagrees with report.json (${want} minor)`);
       checked++;
     }
-    assert.ok(md.includes(`${formatMinor(b.claimable.ready.minor, cur)} ready to claim`), `${cur}: report.md does not state the ready figure ${formatMinor(b.claimable.ready.minor, cur)}`);
+    assert.ok(md.includes(`${formatMinor(b.claimable.ready.minor, cur)} ready to raise with Amazon`), `${cur}: report.md does not state the ready figure ${formatMinor(b.claimable.ready.minor, cur)}`);
     if (b.claimable.blocked.minor) assert.ok(md.includes(`A further ${formatMinor(b.claimable.blocked.minor, cur)} is blocked`), `${cur}: report.md does not state the blocked figure`);
   }
   // the case text of each claimable finding states the same submit state as report.json and findings.csv

@@ -98,7 +98,7 @@ export function claimChecklist(finding, opts = {}) {
       required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
-      note: `${found.why} No requirement from the claim form is stated here. Read the claim form before sending.`,
+      note: `${found.why} No researched checklist covers this rule, so no requirement from the claim form is stated here and you will have to identify the supporting rows yourself. Read the claim form before sending.`,
     };
   }
   return {

@@ -15,8 +15,9 @@ const finding = (over = {}) => ({
   ...over,
 });
 
-test('a case with no Amazon ID is held with a reason and says where to get the ID', () => {
-  const f = finding();
+test('a case with no Amazon ID is held with a reason and says where to get the ID (a rule a researched checklist covers)', () => {
+  const f = finding({ rule: 'D3' });
+  assert.ok(claimChecklist(f, { marketplace: 'US' }).loaded, 'vacuous: D3 on US has no researched checklist');
   const codes = reasonCodesOf(f).map((r) => r.code);
   assert.ok(codes.includes('HELD_CLAIM_ID_MISSING'), 'a claimable case with no Transaction Item ID is held');
   const next = nextStep(f, { rank: 1 });
@@ -27,6 +28,18 @@ test('a case with no Amazon ID is held with a reason and says where to get the I
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
   assert.ok(text.includes('Transaction Item ID'), 'the case text names the missing ID');
   assert.ok(/Seller Central/.test(text), 'and where to find it');
+});
+
+test('a fee rule with no researched checklist asks for no identifiers and says what that means', () => {
+  for (const rule of ['D1', 'D2', 'D4', 'D8']) {
+    const f = finding({ rule });
+    assert.ok(!claimChecklist(f, { marketplace: 'US' }).loaded, `${rule} unexpectedly has a checklist`);
+    assert.ok(!reasonCodesOf(f).some((r) => r.code === 'HELD_CLAIM_ID_MISSING'), `${rule} carries the ID hold`);
+    const n = nextStep(f, { rank: 1, marketplace: 'US' });
+    assert.equal(n.missingIds.length, 0);
+    assert.ok(!n.blockers.some((b) => /Removal order ID|RMA ID|Tracking ID/.test(b)), `${rule} lists reimbursement IDs`);
+    assert.ok(n.blockers.some((b) => /you will have to identify the supporting rows yourself/.test(b)), `${rule} does not say what the missing checklist means`);
+  }
 });
 
 test('a case that carries its IDs is not held for them', () => {

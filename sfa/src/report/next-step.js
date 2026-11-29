@@ -64,6 +64,18 @@ const BLOCKERS = {
   advisory: 'This is a cost observation, not an amount to claim. Do not open a case for it.',
 };
 
+// The days left are counted from an as-of date the audit was given, not from today. The as-of date is date minus daysLeft
+// (exact arithmetic on the engine's own two fields), and it is printed, with a warning when it is before the day this report
+// was generated.
+function asOfText(d, ctx) {
+  const t = Date.parse(`${d.date}T00:00:00Z`);
+  if (!Number.isFinite(t) || !Number.isInteger(d.daysLeft)) return ' on the window you entered, counted from a date this report cannot state';
+  const asOf = new Date(t - d.daysLeft * 86400000).toISOString().slice(0, 10);
+  const gen = ctx?.generatedAt ? String(ctx.generatedAt).slice(0, 10) : null;
+  const stale = gen && /^\d{4}-\d{2}-\d{2}$/.test(gen) && asOf < gen ? ` That as-of date is before this report was generated on ${gen}, so the real time left is shorter${d.date < gen ? ' and this deadline date has already passed' : ''}.` : '';
+  return `, counted from ${asOf}, the as-of date given with the window${stale ? '.' + stale.replace(/\.$/, '') : ''}`;
+}
+
 export function nextStep(finding, ctx = {}) {
   const rank = ctx.rank ?? 1;
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
@@ -85,7 +97,7 @@ export function nextStep(finding, ctx = {}) {
     deadline = { date: d.date, daysLeft: d.daysLeft ?? null, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
     deadlineText = d.windowPassed
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
-      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left on the window you entered). ${d.basis ?? ''}`.trim();
+      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
   } else {
     deadlineText = 'No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.';
   }
@@ -99,9 +111,9 @@ export function nextStep(finding, ctx = {}) {
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
   // where to get it, rather than hand over a case that cannot be submitted.
-  const missingIds = missingClaimIds(finding);
-  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
+  const missingIds = checklist.loaded ? missingClaimIds(finding) : [];
+  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
   if (!checklist.loaded) blockers.push(`HELD_CLAIM_CHECKLIST_MISSING: ${checklist.note}`);
   const conflict = windowConflict(finding, { checklist });
   if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
