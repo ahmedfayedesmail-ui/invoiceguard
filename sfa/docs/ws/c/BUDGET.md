@@ -4,7 +4,7 @@
 |---|---|---|
 | bytes, all inputs together (settlements + Fee Preview + declared + rule pack) | 100 MB | 8 MB |
 | Fee Preview | 100,000 rows, 30 MB | same inside the total |
-| declared dimensions, rule pack | 2 MB, 1 MB | same |
+| declared dimensions, rule pack | 50,000 lines and 5 MB (same as the ingest parser), 1 MB | same |
 | rows per run (all settlement files together, data lines) | 500,000 | 50,000 |
 | bytes per run | 100 MB | 8 MB |
 | bytes per file | 100 MB | 8 MB |

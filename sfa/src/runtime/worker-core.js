@@ -1,5 +1,6 @@
 // The audit job itself, independent of where it runs (Worker or main-thread fallback). Easy to unit test in Node.
-import { decodeBytes, runAudit } from '../index.js';
+import * as api from '../index.js';
+const { decodeBytes, runAudit } = api;
 import { preflight } from './budget.js';
 import { MSG } from './protocol.js';
 
@@ -19,10 +20,19 @@ export async function runJob(id, input, post, { inline = false, yieldFn = async 
       texts.push(decodeBytes(bytesOf(files[i])).text); files[i].bytes = null; // drop the bytes as soon as the text exists
     }
     const side = (f) => (f ? decodeBytes(bytesOf(f)).text : undefined);
-    const run = { settlements: texts, feePreview: side(input.feePreview), declared: input.declared ? side(input.declared) : undefined, rulePack: side(input.rulePack), surcharge: input.surcharge, claimWindow: input.claimWindow };
+    // The engine takes PARSED declared rows, never raw text (raw text silently skipped D3/D9 once). A declared file that cannot be read holds the whole run with the parser's own reason.
+    let declared, declaredNote = '';
+    if (input.declared) {
+      if (typeof api.validateDeclared !== 'function') { post({ type: MSG.ERROR, id, code: 'DECLARED_HELD', message: 'Your declared-dimensions file could not be read by this version, so size-tier checks cannot run. Nothing was checked. Remove the file to run the other checks.' }); return; }
+      const d = api.validateDeclared(side(input.declared), { fileName: String(input.declared.name ?? '').slice(0, 80) });
+      if (!d.ok) { post({ type: MSG.ERROR, id, code: 'DECLARED_HELD', message: d.message + ' Nothing was checked. Fix the file or remove it to run the other checks.' }); return; }
+      declared = d.rows; declaredNote = d.message || '';
+    }
+    const run = { settlements: texts, feePreview: side(input.feePreview), declared, rulePack: side(input.rulePack), surcharge: input.surcharge, claimWindow: input.claimWindow };
     prog('rules', 0, 1, true); await yieldFn();
     if (isCancelled()) { post({ type: MSG.ERROR, id, code: 'CANCELLED', message: 'Cancelled.' }); return; }
     const report = runAudit(run, { ...(input.params ?? {}) }); // no in-engine progress hook yet: see docs/ws/c/REQUESTS.md R1 (the report embeds params, so a function there cannot cross the boundary)
+    if (declaredNote && report && Array.isArray(report.dataQuality)) report.dataQuality.push(declaredNote); // partial use of the declared file is stated, never silent
     prog('gate', 1, 1, true);
     post({ type: MSG.RESULT, id, report });
   } catch (e) { post({ type: MSG.ERROR, id, code: 'FAILED', message: 'The check could not run: ' + String(e?.message ?? e).slice(0, 200) }); }

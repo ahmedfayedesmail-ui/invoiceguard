@@ -7,7 +7,8 @@ export const BUDGET = {
   maxTotalBytes: 100e6,      // ALL inputs of one run together: settlements + Fee Preview + declared dimensions + rule pack
   maxPreviewRows: 100_000,   // Fee Preview rows (one per SKU in a real file)
   maxPreviewBytes: 30e6,
-  maxDeclaredBytes: 2e6,     // declared dimensions (the page reads at most 5,000 lines)
+  maxDeclaredBytes: 5e6,     // declared dimensions: same figure as the parser (src/ingest/declared.js DECLARED_LIMITS), so a seller never sees two different caps
+  maxDeclaredRows: 50_000,
   maxRulePackBytes: 1e6,
   inlineMaxRows: 50_000,     // main-thread fallback (no Worker): blocks the page, so it is held to a small run
   inlineMaxBytes: 8e6,
@@ -38,6 +39,7 @@ export function preflight(files, { inline = false, budget = BUDGET, extras = {} 
   const caps = { feePreview: budget.maxPreviewBytes, declared: budget.maxDeclaredBytes, rulePack: budget.maxRulePackBytes }; let total = bytes;
   for (const k of ['feePreview', 'declared', 'rulePack']) { const b = size(extras[k]); total += b; if (b > caps[k]) return { ok: false, rows, bytes: total, reason: `The ${lbl[k]} is ${(b / 1e6).toFixed(1)} MB. The limit for it is ${caps[k] / 1e6} MB. Nothing was checked.` }; }
   if (extras.feePreview) { const pr = Math.max(0, countLines(extras.feePreview.bytes) - 1); if (pr > budget.maxPreviewRows) return { ok: false, rows, bytes: total, reason: `The Fee Preview file has about ${pr.toLocaleString('en-US')} rows. The limit is ${budget.maxPreviewRows.toLocaleString('en-US')}. Nothing was checked.` }; }
+  if (extras.declared) { const dr = Math.max(0, countLines(extras.declared.bytes) - 1); if (dr > budget.maxDeclaredRows) return { ok: false, rows, bytes: total, reason: `The declared-dimensions file has more than ${budget.maxDeclaredRows.toLocaleString('en-US')} lines. It was not read. Split it or remove SKUs you do not need. Nothing was checked.` }; }
   if (total > budget.maxTotalBytes) return { ok: false, rows, bytes: total, reason: `Your files add up to ${(total / 1e6).toFixed(0)} MB. One run is limited to ${budget.maxTotalBytes / 1e6} MB across all files together. Split the work into several runs. Nothing was checked, and no file was half-processed.` };
   return { ok: true, rows, bytes: total };
 }
