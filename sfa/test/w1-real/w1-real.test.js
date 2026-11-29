@@ -81,3 +81,15 @@ test('g1 KNOWN GAP partial repeat under a NEW settlement id: both files reconcil
   assert.equal(d7(a).extraMoney, 14.5); // 6.75 + 7.75; the 2 repeated lines (3.75) are inside both
   assert.deepEqual(a.dataQuality, []);
 });
+
+// Money that rests on a carried currency is held (QA decision, fail-closed). h1/h2 are the same step in a fee; only where the currency sits differs.
+test('h1 currency on every row: the D1 step is claimable', () => {
+  const d1 = runAudit({ settlements: [T('h1-d1-step-currency-every-row.tsv')] }).findings.find((x) => x.rule === 'D1');
+  assert.equal(d1.claimState, 'claimable'); assert.equal(d1.currency, 'USD');
+});
+test('h2 currency only on the summary row: the same D1 step is needs_review, currency stated as assumed, kept out of the claimable total', () => {
+  const a = runAudit({ settlements: [T('h2-d1-step-summary-currency-only.tsv')] }); const d1 = a.findings.find((x) => x.rule === 'D1');
+  assert.equal(d1.claimState, 'needs_review'); assert.equal(d1.claimable, false); assert.equal(d1.currency, 'USD'); assert.equal(d1.money, 2.72);
+  assert.ok(d1.reasons.some((x) => x.code === 'NEEDS_REVIEW' && /one currency/.test(x.text)));
+  assert.ok(d1.assumptions.some((x) => /Currency stated as assumed/.test(x)));
+});

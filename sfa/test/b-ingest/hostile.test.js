@@ -77,7 +77,8 @@ test('currency: only a three-capital-letter code is kept; anything else is null 
   for (const bad of [EVIL, 'eur', 'EURO', 'E1R', 'EU', ' ', '<b>USD</b>']) {
     const r = parseSettlement(f(summ(bad), line(bad, '1'), line('GBP', '2')));
     assert.equal(r.ok, true, bad); const x = r.rows.find((w) => w.orderId === '1');
-    assert.equal(x.currency, bad.trim() === '' ? 'GBP' : null, bad); // blank: carried from the settlement's one valid currency (W1); unreadable: never carried assert.equal(r.rows.find((w) => w.orderId === '2').currency, 'GBP');
+    assert.equal(x.currency, bad.trim() === '' ? 'GBP' : null, bad); // blank: carried from the settlement's one valid currency (W1); unreadable: never carried
+    assert.equal(r.rows.find((w) => w.orderId === '2').currency, 'GBP');
     assert.equal(r.summaries[0].currency, null);
     const j = JSON.stringify([r.rows, r.summaries, r.reconcile, r.notes, describeSettlement(r)]); if (bad.trim()) assert.equal(j.includes(bad), false, 'raw currency must not appear: ' + bad);
     if (bad.trim()) { assert.equal(r.stats.badCurrencyRows, 1, bad); assert.equal(r.stats.badCurrencySummaryRows, 1, bad); assert.match(describeSettlement(r).find((i) => i.code === 'CURRENCY_UNREADABLE').text, /^1 line\(s\) and 1 summary line\(s\) have a currency that is not a three-letter code/); }
