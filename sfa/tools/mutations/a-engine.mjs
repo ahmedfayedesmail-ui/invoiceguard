@@ -77,5 +77,7 @@ export default [
   { id: 154, m: ['loader drops the source URLs from the citation', 'src/rulepack.js', ".slice(0, 5), publishedOn:", ".slice(0, 0), publishedOn:"] },
   { id: 155, m: ['D1 drops the refund rows of the order items', 'src/engine/rules/d1-unit-fee-step.js', 'Object.assign(F, refundRefs(rows, p.maxRefs));', ''] },
   { id: 156, m: ['pack-derived money becomes claimable (gate)', 'src/gate/apply.js', "if (f.packId && state === 'claimable') {", "if (false && state === 'claimable') {"] },
+  { id: 157, m: ['an out-of-period pack is reported as held', 'src/engine/derive/coverage.js', "const d = c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held';", "const d = 'held';"] },
+  { id: 158, m: ['a pack that no rule used is reported as selected', 'src/engine/derive/coverage.js', "disposition: used ? 'selected' :", "disposition: 'selected' ? 'selected' :"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
