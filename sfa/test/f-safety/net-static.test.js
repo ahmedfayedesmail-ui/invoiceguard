@@ -57,11 +57,32 @@ export function elHits(src) {
 // The one place a prop becomes an attribute by a computed name. It is allowed in exactly this file, because every el() call is checked above.
 export const DYNAMIC_ATTR_ALLOWED = new Set(['web/ui/dom.js']); // web/app.js is also allowed, only while it defines its own el() helper (the pre-E layout)
 const dynAttr = (name, src) => (/\bsetAttribute\s*\(\s*[^'"`\s]/.test(src) && !(DYNAMIC_ATTR_ALLOWED.has(name) || (name === 'web/app.js' && /\bconst el = \(/.test(src))) ? [name + ': setAttribute with a computed attribute name'] : []);
-export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
+
+// postMessage: the Worker protocol. Allowed ONLY in these two files, ONLY as <receiver>.postMessage(data[, transferList]) on the receiver named here, and NEVER with a string targetOrigin
+// (a '*' or any string second argument is the cross-origin form). window/parent/top/opener/frames/globalThis/bare postMessage fail everywhere, including inside these two files.
+export const POSTMESSAGE_ALLOWED = { 'web/worker/audit.worker.js': ['self'], 'src/runtime/client.js': ['w'] };
+export function postMessageHits(name, src) {
+  const hits = []; const ok = POSTMESSAGE_ALLOWED[name];
+  for (const m of src.matchAll(/(?:([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*|\s*\[[^\]]*\])*)\s*\.\s*)?\bpostMessage\b(\s*\()?/g)) {
+    const recv = m[1]?.replace(/\s+/g, '') ?? null; const label = (recv ? recv + '.' : '') + 'postMessage';
+    if (!ok) { hits.push(label + ' outside the two Worker files'); continue; }
+    if (!recv || !ok.includes(recv) || !m[2]) { hits.push(label + ': receiver is not the Worker (' + ok.join('/') + ')'); continue; }
+    let i = m.index + m[0].length, depth = 1, arg = '', args = [], q = null;
+    for (; i < src.length && depth > 0; i++) { const c = src[i];
+      if (q) { arg += c; if (c === q && src[i - 1] !== '\\') q = null; continue; }
+      if (c === '"' || c === "'" || c === '`') { q = c; arg += c; continue; }
+      if ('([{'.includes(c)) depth++; if (')]}'.includes(c)) { depth--; if (depth === 0) break; }
+      if (c === ',' && depth === 1) { args.push(arg.trim()); arg = ''; continue; } arg += c; }
+    args.push(arg.trim());
+    if (args.length > 2 || (args[1] !== undefined && /^['"`]/.test(args[1])) || (args[1] !== undefined && /targetOrigin|origin/i.test(args[1]))) hits.push(label + ': a second argument that is not a transfer list (targetOrigin): ' + args[1]?.slice(0, 30));
+  }
+  return hits;
+}
+export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => k !== 'postMessage' && !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`).concat(postMessageHits(name, src).map((h) => `${name}: ${h}`), hrefHits(src).concat(elHits(src)).map((h) => `${name}: ${h}`), dynAttr(name, src));
 
 test('S1.1 scanner self-check: each forbidden primitive is detected in a sample (so the scan cannot silently go blind)', () => {
   const samples = { fetch: "fetch('x')", XMLHttpRequest: 'new XMLHttpRequest()', sendBeacon: 'navigator.sendBeacon(u)', WebSocket: "new WebSocket('wss://x')", EventSource: 'new EventSource(u)', Worker: "new Worker('w.js')", importScripts: 'importScripts(u)', 'dynamic import': "import('x')", 'remote import': "import x from 'https://cdn/x.js'", eval: 'eval(s)', localStorage: 'localStorage.x', indexedDB: 'indexedDB.open(1)', cookie: 'document.cookie', 'window.open': "window.open('u')", 'location write': "location.href = 'u'", innerHTML: 'e.innerHTML = s', 'telemetry names': 'gtag("x")', 'remote URL in code': "const u = 'https://x.invalid'", serviceWorker: 'navigator.serviceWorker.register', postMessage: 'w.postMessage(1)' };
-  for (const [k, code] of Object.entries(samples)) assert.ok(scan('sample', code).some((h) => h.endsWith(': ' + k)), k + ' not detected in: ' + code);
+  for (const [k, code] of Object.entries(samples)) assert.ok(scan('sample', code).some((h) => h.endsWith(': ' + k) || (k === 'postMessage' && /: [\w.\[\]]*postMessage/.test(h))), k + ' not detected in: ' + code);
 });
 
 test('S1.1b the URL-text allow-list is path-specific: the same URL text fails in any other file, and the two allowed files still fail on every real network primitive', () => {
@@ -90,6 +111,16 @@ test('S1.1c download rule: anchor + blob + download is allowed; http, https, //,
   assert.deepEqual(scan('web/app.js', "const url = URL.createObjectURL(new Blob([t])); el('a', { href: url, download: name }, 'Save')"), [], 'el anchor + blob + download is allowed');
   assert.deepEqual(scan('web/ui/dom.js', 'e.setAttribute(k, v)'), [], 'the el helper itself is the one allowed dynamic setAttribute');
   for (const code of ["const h = new URL(x, 'http://a.test').href;", 'if (a.href === b.href) go();', 'const h = a.href;', 'f(new URL(x).href)']) assert.deepEqual(scan('web/app.js', code.replace("'http://a.test'", 'base')), [], 'a read tripped the gate: ' + code);
+});
+
+test('S1.1d postMessage is allowed only as the Worker protocol in two exact files; wildcard targetOrigin, window/parent/top/opener and every other file still fail', () => {
+  const W = 'web/worker/audit.worker.js', C = 'src/runtime/client.js';
+  assert.deepEqual(scan(W, "self.onmessage = (e) => run(e.data, (x) => self.postMessage(x)); self.postMessage({ type: 'ready' });"), []);
+  assert.deepEqual(scan(C, "w.postMessage({ type: MSG.RUN, id, input }, transferList(input));"), []);
+  const bad = [[W, "self.postMessage(x, '*')"], [W, "self.postMessage(x, 'https://x.test')"], [W, 'self.postMessage(x, origin)'], [W, "window.postMessage(x, '*')"], [W, "parent.postMessage(x, '*')"], [W, 'top.postMessage(x)'], [W, 'postMessage(x)'], [W, 'globalThis.postMessage(x)'], [W, 'opener.postMessage(x)'], [W, "frames[0].postMessage(x, '*')"], [W, 'self.postMessage(x, [a], extra)'],
+    [C, "w.postMessage(x, '*')"], [C, "window.postMessage(x, '*')"], [C, "self.postMessage(x)"], [C, 'other.postMessage(x)'], [C, 'window.parent.postMessage(x)'],
+    ['web/app.js', 'w.postMessage(x)'], ['web/app.js', "window.postMessage(x, '*')"], ['src/runtime/other.js', 'self.postMessage(x)'], ['web/worker/other.js', 'self.postMessage(x)'], ['web/worker/audit.worker.js.js', 'self.postMessage(x)']];
+  for (const [f, code] of bad) assert.ok(scan(f, code).some((h) => /postMessage/.test(h)), f + ' was not refused: ' + code);
 });
 
 test('S1.2 no network, storage, telemetry, eval or HTML-injection primitive appears in any file the browser can load (web/, src/, gen/)', () => {
