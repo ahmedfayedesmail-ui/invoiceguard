@@ -41,22 +41,23 @@ function add(bucket, minor) {
 export function deriveTotals(report) {
   const byCurrency = {};
   const excluded = [];
-  for (const f of report.findings ?? []) {
+  for (const [fi, f] of (report.findings ?? []).entries()) {
+    const rank = fi + 1;
     const state = claimStateOf(f);
     const cur = String(f.currency ?? '').toUpperCase();
     const hasMoney = typeof f.money === 'number' && Number.isFinite(f.money);
     const hasExtra = typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney);
     if (!cur || (!hasMoney && !hasExtra)) {
-      if (hasMoney || hasExtra) excluded.push({ id: f.id, currency: null, state, minor: null, why: 'the finding has a money figure but no currency, so it cannot be placed in any currency total' });
+      if (hasMoney || hasExtra) excluded.push({ rank, id: f.id, currency: null, state, minor: null, why: 'the finding has a money figure but no currency, so it cannot be placed in any currency total' });
       continue;
     }
     byCurrency[cur] ??= emptyBuckets();
     const bucket = BUCKET_OF[state];
-    if (state === 'estimate_only') { add(byCurrency[cur].estimate, hasExtra ? toMinor(f.extraMoney, cur) : null); if (!hasExtra && hasMoney) excluded.push({ id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
+    if (state === 'estimate_only') { add(byCurrency[cur].estimate, hasExtra ? toMinor(f.extraMoney, cur) : null); if (!hasExtra && hasMoney) excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
     if (bucket === 'claimable' && hasMoney) { addClaimable(byCurrency[cur].claimable, toMinor(f.money, cur), f); continue; }
     if (bucket && hasMoney) { add(byCurrency[cur][bucket], toMinor(f.money, cur)); continue; }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
-    excluded.push({ id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no money figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
+    excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no money figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
   }
   return { byCurrency, excluded, source: 'findings' };
 }

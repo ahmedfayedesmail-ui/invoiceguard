@@ -7,7 +7,7 @@
 // dropped silently: if it was not checked, it appears.
 //
 // Each entry: { code, severity: 'high'|'medium'|'low', what, why, whatWouldUnlockIt }.
-import { clean, dataText } from './text.js';
+import { clean, dataText, idToken } from './text.js';
 import { claimChecklist } from './claim-checklist.js';
 
 const SEV_ORDER = { high: 0, medium: 1, low: 2 };
@@ -80,7 +80,7 @@ export function blindSpotsOf(report, opts = {}) {
 
   const findings = Array.isArray(r.findings) ? r.findings : [];
   const heldOut = findings.filter((f) => f?.unreliable || f?.unverified);
-  if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} finding(s) are held out of every total: ${heldOut.map((f) => text(f.id, 80)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
+  if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} finding(s) are held out of every total: ${heldOut.map((f) => idToken(f.id, findings.indexOf(f) + 1)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
   const noSku = findings.filter((f) => f?.rule === 'D7').map((f) => Number(/(\d+) without an order or SKU/.exec(String(f.title ?? ''))?.[1] ?? 0)).reduce((a, b) => a + b, 0);
   if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} row(s) have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
 

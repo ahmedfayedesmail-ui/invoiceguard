@@ -109,7 +109,7 @@ export function findingsCsv(report, opts = {}) {
   }
   for (const x of resolved.excluded) {
     const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
-    row.finding_id = `EXCLUDED:${idToken(x.id, 0)}`;
+    row.finding_id = `EXCLUDED:${idToken(x.id, x.rank ?? 0)}`;
     row.rule = 'EXCLUDED';
     row.kind = x.state;
     row.claim_state = x.state;
