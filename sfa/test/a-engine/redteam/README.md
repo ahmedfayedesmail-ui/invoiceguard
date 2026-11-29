@@ -26,7 +26,7 @@ C0 and C1 must keep passing after every fix.
 - F12a (12): one settlement split by rows across two files, same id, same true total on both summary rows. Expect ok=true, claimable money 2.50, no DUPLICATE_UPLOAD. Bug: DUPLICATE_UPLOAD "uploaded twice".
 - F12b (12): same rows uploaded twice with settlement ids 1 and 2. Expect refused or flagged, or no D8 listings and money at most 2.50. Bug: 20 D8 listings.
 - F13 (13): posted-date-time written T23:30:00-08:00 (07:30 UTC next day). Expect firstDay 2026-10-06, or the finding names its time-zone basis in assumptions. Bug: 2026-10-07 with no basis.
-The checks are mine; where an owner believes the expected value is wrong, argue it with the source, do not edit the check silently.
+The checks belong to the red team. An owner who thinks an expected value is wrong sends the red team the argument with its source; the red team changes the check and the digest in redteam-pin.test.js is updated in the same commit.
 
 ## legacy-scripts.tar (the exploratory scripts behind findings 1 to 19)
 Needs env: SFA_SRC=<clone>/sfa (engine) and, for tot.mjs, sub.mjs, sub2.mjs, SFA_REPORT_SRC=<report-branch clone>/sfa.
