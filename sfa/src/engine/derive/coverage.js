@@ -39,7 +39,7 @@ const UNIT = {
   D7: ['rows read', (c, all) => all.length],
   D8: ['rows with an order id', (c, all) => all.filter((x) => x.orderId).length],
 };
-import { plainToken, DEFAULTS } from '../shared.js';
+import { plainToken, pl, DEFAULTS } from '../shared.js';
 export function buildCoverage(c, findings, stateOf = () => null) {
   const { all, health } = c; const days = all.map((x) => x.day).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const skus = new Set(all.map((x) => x.sku).filter(Boolean));
@@ -56,7 +56,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     // status carries the difference between "did not run" and "ran": not_run | flagged | nothing_flagged | nothing_to_examine. The sentence below never says "checked" or "ran" and never repeats the numbers; the consumer prints examined and flagged beside it.
     row.status = !row.ran ? 'not_run' : fs.length > 0 ? 'flagged' : row.examined === 0 ? 'nothing_to_examine' : 'nothing_flagged';
     row.cleanOrEmpty = row.status !== 'nothing_flagged' && row.status !== 'nothing_to_examine' ? null : rule === 'D7' ? (row.status === 'nothing_to_examine' ? 'no rows to read' : 'no unclassified lines among the rows read') : row.status === 'nothing_to_examine' ? 'nothing to examine' : 'no difference found in the rows it could read';
-    row.limits = LIMITS[rule](c.p ?? DEFAULTS); // what this check looked at and what it cannot see, in seller language, from the run's own parameters
+    row.limits = LIMITS[rule](c.p ?? DEFAULTS); if (rule === 'D1' && (c.shortChangeSeries ?? 0) > 0) row.limits.push(`${pl(c.shortChangeSeries, 'fee line', 'fee lines')} in your files had a change that lasted fewer than ${(c.p ?? DEFAULTS).minRun} rows and then went back. ${c.shortChangeSeries === 1 ? 'It is' : 'They are'} counted here and not listed as a finding.`); // what this check looked at and what it cannot see, in seller language, from the run's own parameters
     return row;
   });
   const skipOf = (f) => { const s = f.skipped ?? {}; const total = (s.badAmount || 0) + (s.badDate || 0) + (s.ambiguousDate || 0) + (s.shortLine || 0) + (s.longLine || 0); return { file: f.file, ...s, total }; };
@@ -65,6 +65,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
     rowsSkipped: rowsSkippedByFile.reduce((a, x) => a + x.total, 0), rowsSkippedByFile, // rows a file could not read, with reasons: no silent data loss
     dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
+    shortChanges: { series: c.shortChangeSeries ?? 0, minRows: (c.p ?? DEFAULTS).minRun, renameDetected: false, note: 'Counts fee lines with a change shorter than the minimum run that went back. A fee line that is renamed part way through cannot be detected from the file, so renames are never counted here.' },
     belowThreshold: { byCurrency: Object.fromEntries([...(c.belowThreshold ?? new Map())].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([cur, n]) => [cur, { series: n }])), unknownCurrencySeries: c.belowThresholdUnknownCurrency ?? 0, thresholds: { percent: c.p.stepPct, amount: c.p.stepAbs }, note: 'Series where the per-unit fee moved by less than the step threshold. They are counted here and never flagged.' },
     gateLimits: GATE_LIMITS, distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
     // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
