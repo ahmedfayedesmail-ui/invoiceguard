@@ -5,6 +5,7 @@
 // the gate would have read, and `source` says so in every export.
 import { claimStateOf, filingStateOf, filingBlockerCodes } from './state.js';
 import { toMinor, fromMinor, formatMinor } from './money.js';
+import { nounFor } from './text.js';
 
 const BUCKET_OF = { claimable: 'claimable', needs_review: 'needsReview', estimate_only: 'estimate' };
 
@@ -45,6 +46,17 @@ function add(bucket, minor) {
 }
 
 /** Totals computed from the findings alone. Pure, integer, per currency. */
+/**
+ * Findings that carry a money figure but a currency that is not three capital letters: held by the gate, in no total. The count is the gate's
+ * (report.totals.heldNoCurrency.count) when it states one, else it is counted from the findings. The sentence is this report's own and is the
+ * only wording for it: report.md and the page print it as given.
+ */
+export function heldNoCurrencyOf(report, excluded = []) {
+  const g = report?.totals?.heldNoCurrency?.count;
+  const n = Number.isInteger(g) && g >= 0 ? g : excluded.filter((x) => x.currency == null).length;
+  const text = n > 0 ? `${n} ${nounFor(n, 'finding')} ${n === 1 ? 'carries a money figure, but its currency' : 'carry a money figure, but their currencies'} could not be read, so that money is in no total.` : '';
+  return { count: n, text };
+}
 export function deriveTotals(report) {
   const byCurrency = {};
   const excluded = [];
@@ -54,7 +66,7 @@ export function deriveTotals(report) {
     const cur = String(f.currency ?? '').toUpperCase();
     const hasMoney = typeof f.money === 'number' && Number.isFinite(f.money);
     const hasExtra = typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney);
-    if (!cur || (!hasMoney && !hasExtra)) {
+    if (!/^[A-Z]{3}$/.test(cur) || (!hasMoney && !hasExtra)) {
       if (hasMoney || hasExtra) excluded.push({ rank, id: f.id, currency: null, state, minor: null, why: 'the finding has a money figure but no currency, so it cannot be placed in any currency total' });
       continue;
     }
@@ -74,7 +86,7 @@ export function resolveTotals(report) {
   const derived = deriveTotals(report);
   const gate = report.totals?.byCurrency;
   if (!gate || typeof gate !== 'object') {
-    return { ...derived, note: report.totalsNote ?? '', mismatches: [], gate: false };
+    return { ...derived, note: report.totalsNote ?? '', mismatches: [], gate: false, heldNoCurrency: heldNoCurrencyOf(report, derived.excluded) };
   }
   const byCurrency = {};
   const mismatches = [];
@@ -101,7 +113,7 @@ export function resolveTotals(report) {
     }
   }
   for (const cur of Object.keys(byCurrency)) if (!derived.byCurrency[cur]) mismatches.push({ currency: cur, bucket: 'claimable', gateMinor: byCurrency[cur].claimable.minor, findingsMinor: 0, text: `${cur}: the gate reports totals but no finding is in this currency` });
-  return { byCurrency, excluded: derived.excluded, note: report.totals?.note ?? report.totalsNote ?? '', mismatches, gate: true, source: 'gate' };
+  return { byCurrency, excluded: derived.excluded, note: report.totals?.note ?? report.totalsNote ?? '', mismatches, gate: true, source: 'gate', heldNoCurrency: heldNoCurrencyOf(report, derived.excluded) };
 }
 
 /** Legacy `totalsByCurrency` (claimable only) must agree with the claimable bucket. */
@@ -152,7 +164,7 @@ export function totalsForExport(resolved) {
     // held = needsReview: not claimed, never added into claimable.
     byCurrency[cur].held = { ...byCurrency[cur].needsReview };
   }
-  return { byCurrency, note: resolved.note, excluded: resolved.excluded, source: resolved.source };
+  return { byCurrency, heldNoCurrency: resolved.heldNoCurrency ?? { count: 0, text: '' }, note: resolved.note, excluded: resolved.excluded, source: resolved.source };
 }
 
 /**

@@ -21,7 +21,7 @@ import { summaryOf } from './summary.js';
 import { calendarLine } from './calendar-line.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
-const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
+const NOT_REFUND = 'What this does not prove: these figures are arithmetic on rows in your own files. They are not the view Amazon takes of those charges.';
 
 export const EU_FEE_NAMES = 'This tool has not yet seen a real settlement file from your store, and it knows no fee spelling used in one. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
@@ -97,7 +97,8 @@ export function reportMarkdown(report, opts = {}) {
   }
   if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');
-  if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with what each figure does not prove, are further down.', '');
+  if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with the limits of each figure, are further down.', '');
+  if (resolved.heldNoCurrency?.text) L.push(`- ${mdText(resolved.heldNoCurrency.text, 300)}`);
   for (const x of resolved.excluded) {
     L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
   }

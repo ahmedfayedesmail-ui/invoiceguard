@@ -36,6 +36,8 @@ export const PACK_MARKETS = {
   'us-inbound-shipment-discrepancy': 'US',
   'us-removal-order-discrepancy': 'US',
   'us-safet-seller-fulfilled': 'US',
+  // The weight and dimensions form pack is this report's own pack (claim-form.js), read from the Amazon.com help page (sellercentral.amazon.com, locale en-US).
+  [FORM_PACK_ID]: 'US',
 };
 
 const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reimbursements for the same order, shipment or SKU in the same period. If Amazon already reimbursed it, say so in the case instead of claiming twice.';

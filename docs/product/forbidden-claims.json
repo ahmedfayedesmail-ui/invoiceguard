@@ -70,8 +70,12 @@
    "refusal": 5,
    "match": "substring",
    "marketplaces": [
+    "US",
+    "UK",
     "ES",
-    "DE"
+    "DE",
+    "FR",
+    "IT"
    ],
    "strings": [
     "days left",
@@ -85,7 +89,7 @@
     "still within the window",
     "outside the window"
    ],
-   "note": "The forbidden form is an assertion of a window or deadline. A sentence that says it is unknown or unconfirmed is the required honest form and is never flagged.",
+   "note": "Scope widened deliberately from ES and DE to every marketplace (Main, 2026-11-29): no day count or countdown appears in any bundle for any store, so this entry is global. The forbidden form is an assertion of a window or deadline. A sentence that says it is unknown or unconfirmed is the required honest form and is never flagged.",
    "exceptInSentence": [
     "no deadline",
     "not known",
