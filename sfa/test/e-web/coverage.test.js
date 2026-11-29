@@ -12,11 +12,11 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const FX = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const SECRET = 'Acme-Wholesale-GmbH-DE-account-48151623';
 
-// Coverage panel. PROVISIONAL SHAPE written by the page (REQUESTS.md item 10), sent by a stand-in worker; NOT an engine report. It proves the renderer and the absent case only.
+// Coverage panel. CANONICAL SHAPE from the engine owner (7ee7bc2) as relayed by Main, sent by a stand-in worker; NOT a live engine report. It proves the renderer and the absent case only.
 const mkW = (mode) => `import { runJob } from '/src/runtime/worker-core.js';
-self.onmessage = (e) => { const m = e.data; if (m && m.type === 'run') runJob(m.id, m.input, (x) => { if (x && x.type === 'result' && ${JSON.stringify(mode)} === 'with') x.report.coverage = { marketplace: 'DE', asOf: '2026-10-01', packs: [{ id: 'p1', label: 'DE fulfilment 2026', status: 'used', text: 'Selected for rows dated in its period.' }, { id: 'p2', label: 'DE peak table', status: 'not_used', text: 'Not held.' }], checks: [{ id: 'c1', label: 'Duplicate lines', status: 'ran', text: 'Compared every line.', findingCount: 0 }, { id: 'c2', label: 'Size tier', status: 'skipped', text: 'No declared dimensions were given.' }, { id: 'c3', label: 'Odd', status: 'maybe', text: 'x' }] }; self.postMessage(x); }); };
+self.onmessage = (e) => { const m = e.data; if (m && m.type === 'run') runJob(m.id, m.input, (x) => { if (x && x.type === 'result' && ${JSON.stringify(mode)} === 'with') x.report.coverage = { run: { marketplaces: ['DE'], currencies: ['EUR'], dateRange: { first: '2026-09-01', last: '2026-09-30' }, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false }, packs: [{ id: 'de-2026', disposition: 'selected', usedBy: ['D9'], validFrom: '2026-01-01', validTo: '2026-12-31', reason: null }, { id: 'de-peak', disposition: 'held', usedBy: [], reason: 'Not held for this period.' }, { id: 'weird', disposition: 'mystery' }], perRule: { D1: { ran: true, reasonNotRun: null, examined: 40, flagged: 0, clean: true }, D9: { ran: false, reasonNotRun: 'No declared dimensions were given.', examined: 0, flagged: 0 }, D5: { ran: 'maybe' } } }; self.postMessage(x); }); };
 self.postMessage({ type: 'ready' });`;
-for (const mode of ['with', 'without']) test(`coverage panel (provisional shape, not a live run): ${mode} coverage`, { timeout: 120000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
+for (const mode of ['with', 'without']) test(`coverage panel (canonical shape, not a live run): ${mode} coverage`, { timeout: 120000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
   const puppeteer = (await import('puppeteer-core')).default;
   const server = createServer((req, res) => { const p = new URL(req.url, 'http://x').pathname; const f = p === '/' ? 'web/index.html' : p.slice(1); if (!/^(web|src|gen)\//.test(f)) { res.writeHead(404); return res.end(); } try { res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'text/javascript' }); res.end(readFileSync(ROOT + f)); } catch { res.writeHead(404); res.end(); } });
   await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
@@ -31,7 +31,7 @@ for (const mode of ['with', 'without']) test(`coverage panel (provisional shape,
     await page.click('#run'); await page.waitForSelector('#coverage', { timeout: 60000 });
     const t = await page.$eval('#coverage', (e) => e.textContent);
     if (mode === 'without') { assert.match(t, /did not say which fee tables or checks/); assert.ok(!/ran:|used \(/.test(t), 'nothing is listed as used or checked'); return; }
-    for (const w of ['Fee tables used (1)', 'Fee tables not used, and why (1)', 'Checks that ran (1)', 'Checks skipped, and why (1)', 'DE peak table', 'No declared dimensions were given.', '0 flagged. Not flagged does not mean correct.', 'does not recognise']) assert.ok(t.includes(w), w + ' :: ' + t);
-    assert.ok(!/Odd/.test(t.split('does not recognise')[0].split('Checks that ran')[1] ?? ''), 'an unknown status is not listed as checked');
+    for (const w of ['Fee tables used (1)', 'Fee tables not used, and why (1)', 'Checks that ran (1)', 'Checks skipped, and why (1)', 'Not held for this period.', 'No declared dimensions were given.', '40 examined, 0 flagged. Not flagged does not mean correct.', 'No bundled fee table was consulted. Only fee tables you supplied could be used.', 'Rows dated 2026-09-01 to 2026-09-30', 'does not recognise']) assert.ok(t.includes(w), w + ' :: ' + t);
+    assert.match(t, /2 item\(s\) came with a status/, 'the unknown disposition and the unknown ran value are counted, not listed'); assert.ok(!t.includes('weird') && !t.includes('Check D5'), 'unknown items are not listed as used or checked');
   } finally { await browser.close(); server.close(); }
 });

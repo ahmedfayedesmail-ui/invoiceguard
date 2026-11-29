@@ -1,27 +1,34 @@
-// Coverage panel: what this run examined, what it could not, and why. PROVISIONAL SHAPE (docs/ws/e/REQUESTS.md item 10), to be replaced by the engine's own:
-// report.coverage = { marketplace, asOf, packs: [{ id, status: 'used' | 'not_used', text }], checks: [{ id, label, status: 'ran' | 'skipped', text, findingCount? }] }
-// The list is the engine's, per run. This file never reads a pack folder and never infers a check from the findings. Sentences are shown as they arrive.
-// Absent coverage is stated as absent. It is never rendered as "everything was checked".
+// Coverage panel: what this run examined, what it could not, and why. The shape is the engine's (canonical, from the producer, 7ee7bc2):
+// coverage.run { marketplaces[], currencies[], dateRange {first, last}, packSelection }
+// coverage.packs[] { id, disposition, usedBy[], validFrom, validTo, reason }
+// coverage.perRule: D1..D9, each { ran, reasonNotRun, examined, flagged, clean }  (object keyed by rule id, or an array with an id)
+// The list is the engine's, per run. This file never reads a pack folder and never infers a check from the findings. Absent coverage is stated as absent.
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
-const F = { root: 'coverage', packs: 'packs', checks: 'checks' };
-const isList = (x) => Array.isArray(x);
-const li = (x, extra) => el('li', {}, el('b', {}, clean(x.label ?? x.id ?? 'item', 120) + ': '), x.text ? String(x.text) : '', extra ?? null);
+const USED = new Set(['selected']), NOT_USED = new Set(['valid_not_used', 'out_of_period', 'held', 'not_selected']);
+const DISPOSITION_TEXT = { valid_not_used: 'Valid, but no row of this run used it.', out_of_period: 'Outside the dates of this run.', held: 'Held, so it was not used.', not_selected: 'Not selected for this run.' };
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+const range = (p) => (p.validFrom || p.validTo ? ` Valid ${p.validFrom ? 'from ' + clean(p.validFrom, 20) : ''}${p.validTo ? ' to ' + clean(p.validTo, 20) : ''}.` : '');
+const packLi = (p) => el('li', { 'data-disposition': clean(p.disposition, 30) }, el('b', {}, clean(p.id, 120) + ': '), p.reason ? clean(p.reason, 300) + ' ' : (DISPOSITION_TEXT[p.disposition] ? DISPOSITION_TEXT[p.disposition] + ' ' : ''), range(p).trim(), Array.isArray(p.usedBy) && p.usedBy.length ? ` Used by ${p.usedBy.map((x) => clean(x, 20)).join(', ')}.` : '');
+const rules = (pr) => (Array.isArray(pr) ? pr.filter((r) => r && r.id !== undefined).map((r) => [String(r.id), r]) : isObj(pr) ? Object.entries(pr).filter(([, r]) => isObj(r)) : null);
+const group = (title, L) => (L.length ? el('section', {}, el('h4', {}, `${title} (${L.length})`), el('ul', { class: 'small' }, L)) : null);
 
 export function coverageEl(report) {
-  const c = report?.[F.root];
-  if (!c || typeof c !== 'object' || (!isList(c[F.packs]) && !isList(c[F.checks]))) {
-    return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'),
-      el('p', {}, 'This run did not say which fee tables or checks it used. Do not read the list of findings as covering everything. A line that was not flagged may not have been checkable.'));
-  }
-  const packs = isList(c[F.packs]) ? c[F.packs] : null, checks = isList(c[F.checks]) ? c[F.checks] : null;
-  const by = (L, s) => (L ?? []).filter((x) => x?.status === s);
-  const head = [c.marketplace ? `Marketplace: ${clean(c.marketplace, 40)}.` : null, c.asOf ? `Audited as of ${clean(c.asOf, 40)}.` : null].filter(Boolean).join(' ');
-  const group = (title, L) => (L.length ? el('section', {}, el('h4', {}, `${title} (${L.length})`), el('ul', { class: 'small' }, L.map((x) => li(x, Number.isSafeInteger(x.findingCount) && x.status === 'ran' ? ` ${x.findingCount} flagged. Not flagged does not mean correct.` : null)))) : null);
-  const other = (L) => (L ?? []).filter((x) => x?.status !== 'used' && x?.status !== 'not_used' && x?.status !== 'ran' && x?.status !== 'skipped');
-  return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'), head ? el('p', {}, head) : null,
-    packs ? [group('Fee tables used', by(packs, 'used')), group('Fee tables not used, and why', by(packs, 'not_used'))] : el('p', { class: 'small' }, 'Which fee tables were used was not stated.'),
-    checks ? [group('Checks that ran', by(checks, 'ran')), group('Checks skipped, and why', by(checks, 'skipped'))] : el('p', { class: 'small' }, 'Which checks ran was not stated.'),
-    other(packs).length + other(checks).length ? el('p', { class: 'small' }, `${other(packs).length + other(checks).length} item(s) came with a status this page does not recognise, so they are not listed as used or checked.`) : null,
-    el('p', { class: 'small mut' }, 'This lists what was examined. It is a list of what was looked at, not a statement about what is right.'));
+  const c = report?.coverage;
+  const run = isObj(c?.run) ? c.run : null, packs = Array.isArray(c?.packs) ? c.packs : null, rl = rules(c?.perRule);
+  if (!run && !packs && !rl) return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'),
+    el('p', {}, 'This run did not say which fee tables or checks it used. Do not read the list of findings as covering everything. A line that was not flagged may not have been checkable.'));
+  const head = run ? [Array.isArray(run.marketplaces) && run.marketplaces.length ? `Marketplace: ${run.marketplaces.map((x) => clean(x, 20)).join(', ')}.` : null,
+    isObj(run.dateRange) && (run.dateRange.first || run.dateRange.last) ? `Rows dated ${clean(run.dateRange.first ?? '?', 20)} to ${clean(run.dateRange.last ?? '?', 20)}.` : null,
+    run.bundledFeeTablesConsulted === false ? 'No bundled fee table was consulted. Only fee tables you supplied could be used.' : run.bundledFeeTablesConsulted === true ? 'A bundled fee table was consulted.' : run.packSelection === 'seller_supplied_only' ? 'Only fee tables you supplied were used. No bundled fee table was consulted.' : run.packSelection ? `Fee table selection: ${clean(run.packSelection, 60)}.` : null].filter(Boolean).join(' ') : '';
+  const used = (packs ?? []).filter((p) => USED.has(p?.disposition)), notUsed = (packs ?? []).filter((p) => NOT_USED.has(p?.disposition));
+  const unknownP = (packs ?? []).length - used.length - notUsed.length;
+  const ran = (rl ?? []).filter(([, r]) => r.ran === true), skipped = (rl ?? []).filter(([, r]) => r.ran === false), unknownR = (rl ?? []).length - ran.length - skipped.length;
+  const ranLi = ([id, r]) => el('li', {}, el('b', {}, 'Check ' + clean(id, 20) + ': '), Number.isSafeInteger(r.examined) && Number.isSafeInteger(r.flagged) ? `${r.examined} examined, ${r.flagged} flagged` : 'ran, but the engine did not give counts', '. Not flagged does not mean correct.');
+  const skipLi = ([id, r]) => el('li', {}, el('b', {}, 'Check ' + clean(id, 20) + ': '), r.reasonNotRun ? clean(r.reasonNotRun, 300) : 'No reason was given, so treat it as not checked.');
+  return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'), head ? el('p', { id: 'coverage-run' }, head) : null,
+    packs ? [group('Fee tables used', used.map(packLi)), group('Fee tables not used, and why', notUsed.map(packLi))] : el('p', { class: 'small' }, 'Which fee tables were used was not stated.'),
+    rl ? [group('Checks that ran', ran.map(ranLi)), group('Checks skipped, and why', skipped.map(skipLi))] : el('p', { class: 'small' }, 'Which checks ran was not stated.'),
+    unknownP + unknownR > 0 ? el('p', { class: 'small' }, `${unknownP + unknownR} item(s) came with a status this page does not recognise, so they are not listed as used or checked.`) : null,
+    el('p', { class: 'small mut' }, 'This is a list of what was looked at, not a statement about what is right.'));
 }
