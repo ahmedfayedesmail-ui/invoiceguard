@@ -19,7 +19,7 @@ export function coverageOf(report) {
 
 /**
  * The ONE place a name can survive. Returns a sanitised structure, or null when the engine sent no block:
- *  { filesRead, files:[{label,rows}], rowsRead, dateRange:{first,last}|null, distinctSkus, skusWithEnoughData,
+ *  { filesRead, files:[{label,rows}], rowsRead, dateRange:{first,last}|null, rulesPeriod:{from,to}|null, distinctSkus, skusWithEnoughData,
  *    distinctFeeTypes, feeTypesKnown:[dictionary keys], feeTypesOther:n, rowsByClass:{key:n},
  *    perRule:[{rule,name,ran,examined,unit,flagged,flaggedByState:{key:n},clean,reasonNotRun}] }
  * Every count is an integer or null (null means "not stated", never zero). Files carry a neutral label, fee types are
@@ -33,6 +33,7 @@ export function coverageStructure(report, book) {
   const n = (v) => (isInt(v) ? v : null);
   const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
   const dr = c.dateRange && date(c.dateRange.first) && date(c.dateRange.last) ? { first: date(c.dateRange.first), last: date(c.dateRange.last) } : null;
+  const rp = (v) => (v && typeof v === 'object' && (date(v.from) || date(v.to)) ? { from: date(v.from), to: date(v.to) } : null);
   const ft = Array.isArray(c.feeTypes) ? c.feeTypes.map(String) : [];
   const isKnown = (x) => Object.prototype.hasOwnProperty.call(KNOWN, x.toLowerCase());
   const keyed = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => CLASS_KEY.test(k) && isInt(v)));
@@ -41,6 +42,7 @@ export function coverageStructure(report, book) {
     files: (Array.isArray(c.rowsReadByFile) ? c.rowsReadByFile : []).filter((x) => Number.isInteger(x?.file) && x.file >= 0).map((x) => ({ label: nm(x.file), rows: n(x.rows) })),
     rowsRead: n(c.rowsRead),
     dateRange: dr,
+    rulesPeriod: rp(c.rulesPeriod),
     distinctSkus: n(c.distinctSkus),
     skusWithEnoughData: n(c.skusWithEnoughData),
     distinctFeeTypes: n(c.distinctFeeTypes),
@@ -65,6 +67,12 @@ export function coverageLines(report, book) {
   L.push(`- Files read: ${st(c.filesRead)}${c.files.length ? ` (${c.files.map((x) => `${x.label}: ${x.rows == null ? 'rows not stated' : x.rows}`).join('; ')})` : ''}.`);
   L.push(`- Rows read: ${st(c.rowsRead)}.`);
   L.push(`- Posted dates on the rows read: ${c.dateRange ? `${c.dateRange.first} to ${c.dateRange.last}` : 'no posted date was read'}.`);
+  if (c.rulesPeriod) {
+    const { from, to } = c.rulesPeriod;
+    L.push(`- Period this tool holds rules for, for the packs that applied to this file: ${from ?? 'no start date stated'} to ${to ?? 'no end date stated'}.`);
+    if (c.dateRange && from && c.dateRange.first < from) L.push(`- Part of this file is dated before ${from}, the earliest date we hold rules for. Lines before that date have no rules to be checked against here. That is a limit of this tool, not a sign that those fees were right, and it is different from a line type we have not seen.`);
+    if (c.dateRange && to && c.dateRange.last > to) L.push(`- Part of this file is dated after ${to}, the latest date we hold rules for. Lines after that date have no rules to be checked against here. That is a limit of this tool, not a sign that those fees were right.`);
+  } else L.push('- This report does not state which period the tool holds rules for, so whether every date in your file had rules to be checked against is not known here.');
   L.push(`- SKUs seen: ${st(c.distinctSkus)}; with enough data to compare: ${st(c.skusWithEnoughData)}.`);
   L.push(`- Fee types seen: ${st(c.distinctFeeTypes)}. In the tool's dictionary: ${c.feeTypesKnown.length ? c.feeTypesKnown.join(', ') : 'none listed'}.${c.feeTypesOther > 0 ? ` ${c.feeTypesOther} other fee type name(s) are not in the dictionary and are not shown.` : ''}`);
   const parts = Object.entries(c.rowsByClass).map(([k, v]) => `${k}: ${v}`);

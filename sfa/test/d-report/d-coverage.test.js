@@ -58,3 +58,24 @@ test('a non-US store gets the one plain sentence about fee names, once; a US rep
   }
   assert.ok(!/Amazon does not publish the fee names/.test(mk('US')));
 });
+
+test('the answer comes before what was read: the money headline sits above "What was read"', () => {
+  const base = fixture({});
+  const md = reportMarkdown({ ...base.report, coverage: cov() }, { book: base.book, generatedAt: '2026-11-29T00:00:00Z' });
+  const short = md.indexOf('## In short'); const read = md.indexOf('## What was read'); const totals = md.indexOf('## Totals, one currency at a time');
+  assert.ok(short > 0 && short < read && read < totals, `order is wrong: summary ${short}, read ${read}, totals ${totals}`);
+  const block = md.slice(short, read);
+  assert.match(block, /- EUR: .*(worth chasing|found in|nothing claimable)/);
+  assert.match(block, /is not claimed|Nothing is held as not claimed/);
+});
+
+test('a file that starts before the rules we hold says so plainly, apart from "a line type we have not seen"', () => {
+  const base = fixture({});
+  const md = (rp) => reportMarkdown({ ...base.report, coverage: cov({ rulesPeriod: rp }) }, { book: base.book });
+  const before = md({ from: '2026-11-02', to: '2027-01-14' });
+  assert.match(before, /Part of this file is dated before 2026-11-02, the earliest date we hold rules for/);
+  assert.match(before, /Period this tool holds rules for, for the packs that applied to this file: 2026-11-02 to 2027-01-14/);
+  assert.match(md({ from: '2026-02-01', to: '2027-01-14' }), /Period this tool holds rules for/);
+  assert.ok(!/Part of this file is dated before/.test(md({ from: '2026-02-01', to: '2027-01-14' })), 'a file inside the period is told it has no rules');
+  assert.match(md(undefined), /does not state which period the tool holds rules for/);
+});

@@ -191,3 +191,18 @@ test('the shipped referral pack carries the split and, with no way to prove the 
   assert.equal(rows.length, 2, rows.map((r) => r.requirement).join('|'));
   assert.ok(rows.every((r) => r.status === STATUS.MISSING || r.status === STATUS.ACTION_REQUIRED));
 });
+
+test('situations the seller must tell apart never print the same sentence: missing, seller action, own words, not confirmed', () => {
+  const ev = { evidence: { cited: 5, complete: true, gaps: [], previewRows: 1 } };
+  const f = finding({ money: 11, baselinePerUnit: 3.95 });
+  const kinds = ['seller_report', 'seller_document', 'seller_action', 'seller_statement', 'rows', 'rows_check', 'fee_preview', 'rows_partial', 'rows_computed'];
+  const out = kinds.map((k) => { const c = classifyRequirement({ producedBy: k }, f, ev); return { k, key: `${c.status}|${c.detail}|${String(c.action).replace(/: .*/, "")}` }; });
+  // the three file-check kinds share one status and one detail on purpose: the seller's check is the same. Everything else differs.
+  const groups = new Map();
+  for (const o of out) { const g = ['rows', 'fee_preview', 'rows_partial'].includes(o.k) ? 'unconfirmed' : o.k; (groups.get(g) ?? groups.set(g, new Set()).get(g)).add(o.key); }
+  assert.equal(groups.get('unconfirmed').size, 1, 'the three file-check kinds do not read the same');
+  const keys = [...groups.values()].map((s) => [...s][0]);
+  assert.equal(new Set(keys).size, keys.length, 'two different situations print the same status and detail: ' + keys.join(' // '));
+  assert.match(out.find((o) => o.k === 'rows').key, /does not confirm it from your file/); // key = status, detail, action up to the first colon
+  assert.match(out.find((o) => o.k === 'seller_report').key, /^missing\|/);
+});

@@ -55,7 +55,7 @@ const POLICY_ES = 'Amazon\'s FBA item package dimensions certification policy (a
 const POLICY_DE = 'Amazon\'s German FBA item package dimensions certification policy, which applies to sellers with a registered business address in Germany';
 
 /** Said in the same breath as a ready figure when the window is the unconfirmed one: a ready claim must not read as having time. */
-export const READY_NO_DEADLINE = 'The amount looks wrong, and Amazon\'s published policy for your store states no deadline that we could find, and one may exist, so act promptly if you decide to pursue it.';
+export const READY_NO_DEADLINE = 'The amount looks wrong. We found no deadline in Amazon\'s published policy for your store, though one may exist. Act promptly if you pursue it.';
 export const ES_FORM_PACK = {
   id: 'es-dimensions-certification-policy',
   title: 'FBA item package dimensions: appeal Amazon\'s measurement (Amazon.es)',

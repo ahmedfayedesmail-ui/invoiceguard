@@ -318,7 +318,7 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
 });
 
 test('a ready figure in a store with no confirmed deadline says so in the same block; the US one does not', () => {
-  const sent = /The amount looks wrong, and Amazon's published policy for your store states no deadline that we could find, and one may exist, so act promptly if you decide to pursue it\./;
+  const sent = /The amount looks wrong\. We found no deadline in Amazon's published policy for your store, though one may exist\. Act promptly if you pursue it\./;
   for (const m of ['ES', 'DE']) {
     const f = finding({ marketplace: m });
     const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
