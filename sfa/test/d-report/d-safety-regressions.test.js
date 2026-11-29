@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import {
-  SourceBook, preflight, manifestText, refsOf, claimStateOf, resolveTotals, TOOL,
+  SourceBook, preflight, manifestText, refsOf, claimStateOf, resolveTotals, reportJson, caseText, nextStep, TOOL,
 } from '../../src/report/index.js';
 
 const { g, report, reportAll, sources, book } = fixture();
@@ -53,4 +53,28 @@ test('S-12: a gap must be covered by the reversal lines it names; D4 is refused 
   const d1 = pre.issues.filter((i) => i.code === 'MONEY_NEEDS_UNCITED_ROWS' && /D1/.test(i.text));
   assert.ok(d1.length, 'D1 is accepted as needs_uncited_rows');
   assert.ok(!pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE' && /D1/.test(i.text)), 'D1 is not refused');
+});
+
+const bare = (over = {}) => ({
+  id: 'b1', rule: 'D1', title: 'Fee step', formula: 'quantity x (charged - earlier)', doesNotProve: 'This does not prove Amazon owes you money.',
+  money: 11, currency: 'EUR', claimable: true, confidence: 'high', refs: [], assumptions: [],
+  ...over,
+});
+
+test('B6: a question finding never carries claim language', () => {
+  const d7 = bare({ rule: 'D7', money: -42.5 });
+  const text = caseText({ ok: true, findings: [d7] }, d7, null, { rank: 1 });
+  assert.ok(!/Calculated difference/.test(text), 'a classification question is not a claim');
+  assert.ok(/not claimable as it stands|Amount in question/.test(text), 'the figure is still shown, labelled honestly');
+  assert.ok(!/Calculated difference/.test(nextStep(d7, { rank: 1 }).paste));
+  const d1 = bare({});
+  assert.ok(/Calculated difference/.test(caseText({ ok: true, findings: [d1] }, d1, null, { rank: 1 })), 'a real claim keeps its figure');
+});
+
+test('a refused report still carries a well-formed totals object', () => {
+  const json = reportJson({ ok: false, message: 'no readable file', findings: [], health: {} }, { generatedAt: GEN_AT });
+  assert.ok(json.totals && typeof json.totals.byCurrency === 'object', 'totals is always present');
+  assert.equal(json.totals.claimable.minor, 0);
+  assert.equal(json.totals.needsReview.minor, 0);
+  assert.ok(/did not run/.test(json.totals.note));
 });

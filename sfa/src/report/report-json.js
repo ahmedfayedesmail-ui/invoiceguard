@@ -3,7 +3,7 @@
 // each number could be rebuilt from the rows it cites).
 import { SourceBook, refsOf } from './sources.js';
 import { claimStateOf, reasonCodesOf } from './state.js';
-import { resolveTotals, totalsForExport } from './totals.js';
+import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
 import { reproduceFinding, reproducibilityMinor } from './reproduce.js';
 import { nextStep } from './next-step.js';
 import { TOOL } from './version.js';
@@ -40,7 +40,7 @@ export function reportJson(report, ctx = {}) {
     generatedAt: ctx.generatedAt ?? null,
     inputs: ctx.inputs ?? [],
     findings,
-    totals: totalsForExport(resolved),
+    totals: report?.ok === false ? refusedTotals(report) : totalsForExport(resolved),
     integrity: ctx.integrity ? { ok: ctx.integrity.ok, issues: ctx.integrity.issues } : null,
     exportNotes: [
       'Every finding is the engine finding plus claimState, reasons, normalised refs, nextStep, evidenceFile and reproducibility.',

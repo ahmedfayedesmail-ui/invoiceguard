@@ -2,7 +2,7 @@
 // the rule and kind, the claim state and its reason codes, the rows cited, and the claim window
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
-import { STATE_TEXT, reasonCodesOf } from './state.js';
+import { STATE_TEXT, reasonCodesOf, claimLanguageAllowed } from './state.js';
 import { dataText, skuText } from './text.js';
 import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
@@ -106,7 +106,8 @@ export function nextStep(finding, ctx = {}) {
 
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
-  const figure = state === 'claimable' ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
+  const canClaim = claimLanguageAllowed(finding, state);
+  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
 
   const paste = [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${dataText(finding.title, 200)}.`,

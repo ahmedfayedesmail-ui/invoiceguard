@@ -50,3 +50,13 @@ export function reasonCodesOf(finding) {
   return out;
 }
 export const reasonText = (reasons) => (reasons ?? []).map((r) => `${r.code}: ${r.text}`).join(' | ');
+
+/**
+ * Claim language ("Calculated difference") is only for a finding that could actually become a claim.
+ * D2 (an account-level fee-schedule question), D3 (a measurement question), D7 (a line
+ * classification question) and D9 (a size-tier estimate) are questions or estimates, never a claim
+ * amount, whatever the arithmetic says (QA B6).
+ */
+export const CLAIM_LANGUAGE_RULES = new Set(['D1', 'D4', 'D5', 'D6', 'D8']);
+export const claimLanguageAllowed = (finding, state) =>
+  (state ?? claimStateOf(finding)) === 'claimable' && CLAIM_LANGUAGE_RULES.has(String((finding ?? {}).rule ?? ''));

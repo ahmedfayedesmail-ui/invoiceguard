@@ -101,3 +101,21 @@ export function totalsForExport(resolved) {
   }
   return { byCurrency, note: resolved.note, excluded: resolved.excluded, source: resolved.source };
 }
+
+/**
+ * A report that did not run still gets a well-formed totals object, so a consumer never has to
+ * special-case a missing key. Zeroes, and a note that says why they are zero.
+ */
+export function refusedTotals(report) {
+  return {
+    byCurrency: {},
+    claimable: { minor: 0, count: 0 },
+    needsReview: { minor: 0, count: 0 },
+    estimate: { minor: 0, count: 0 },
+    excluded: [],
+    note: report?.message ? `The audit did not run, so nothing is totalled: ${String(report.message).slice(0, 300)}` : 'The audit did not run, so nothing is totalled.',
+    mismatches: [],
+    gate: false,
+    source: 'refused',
+  };
+}
