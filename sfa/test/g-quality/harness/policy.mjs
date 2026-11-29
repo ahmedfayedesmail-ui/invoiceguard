@@ -9,6 +9,9 @@
 //  P5 historical fixes (S1.., P1-1..) each still have a test whose title mentions them
 //  P6 a commit whose subject says fix/bug/regression (since the v1 base) must touch a file under test/
 //  P7 every mutation anchor is unique (the legacy runner checks this at run time; here it fails early)
+//  P9 the registry is checked in both directions: an open entry's test must fail (the runner fails the run when one passes) and a
+//     fixed entry must name a test that exists in the file it names, and the runner fails the run when that test does not pass.
+//     A registry checked one way stays true for about a day.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, relative } from 'node:path';
@@ -45,6 +48,12 @@ for (const b of reg.bugs) {
   if (b.status === 'fixed' && (!inNormal || inOpen)) bad.push(`P4 bug ${b.id} is fixed: its test must be in a normal test file and gone from the open file`);
 }
 for (const t of openTitles) if (!reg.bugs.some((b) => b.status === 'open' && t.startsWith(b.test.name))) bad.push(`P4 open-file test "${t.slice(0, 40)}" is not registered as an open bug in bugs.json`);
+// P9 a fixed entry must name a file that exists and contains a test with its prefix - the runner checks that it also passes
+for (const b of reg.bugs.filter((x) => x.status === 'fixed')) {
+  const f = join(Q, b.test.file);
+  if (!existsSync(f)) { bad.push(`P9 bug ${b.id} is fixed but names a test file that does not exist: ${b.test.file}`); continue; }
+  if (!titles(readFileSync(f, 'utf8')).some((t) => t.startsWith(b.test.name))) bad.push(`P9 bug ${b.id} is fixed but ${b.test.file} has no test starting "${b.test.name}"`);
+}
 // P5
 for (const h of reg.historical) if (!normal.some((n) => n.t.some((t) => t.includes(h.match)))) bad.push(`P5 historical fix ${h.id} (${h.note}) has no test title containing "${h.match}"`);
 // P6

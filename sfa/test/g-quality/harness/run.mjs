@@ -6,7 +6,7 @@
 // an open-bug test that PASSES (stale registry: promote it); a policy violation; SFA_SKIP_UI set. Open bugs that still fail are reported loudly but are the expected state;
 // add --strict-open to make them fail the run too.
 import { spawnSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); const HERE = fileURLToPath(new URL('./', import.meta.url));
@@ -32,6 +32,7 @@ const T = Number(process.env.SFA_FILE_TIMEOUT_MS ?? 0); const TIMEOUT_MS = { def
 function runNode(args, { timeout, extraEnv = {} } = {}) { return spawnSync('node', args, { cwd: ROOT, encoding: 'utf8', timeout, env: { ...env, ...extraEnv }, maxBuffer: 1 << 28 }); }
 const num = (s, k) => Number((s.match(new RegExp(`^# ${k} (\\d+)`, 'm')) || [])[1] ?? NaN);
 
+const passedNames = new Map(); // file -> Set of test names that passed, for the registry check below
 function layer(name, files, timeout) {
   let tests = 0, pass = 0; const t1 = Date.now();
   for (const f of files) {
@@ -43,6 +44,7 @@ function layer(name, files, timeout) {
     if (sk > 0) fail(`${name}: ${f} skipped ${sk} test(s)`); if (ca > 0) fail(`${name}: ${f} cancelled ${ca} test(s)`);
     // A todo test is a counted deferral, not a failure: a gate that can never be green gets ignored, and an ignored gate is how a regression gets through.
     // It is never silent (counted per file here and in the summary) and a deferral that starts PASSING fails the run, because that one must be promoted.
+    passedNames.set(f, new Set([...out.matchAll(/^ok \d+ - (.*?)$/gm)].map((m) => m[1]).filter((t) => !t.endsWith(' # TODO'))));
     const todoPass = [...out.matchAll(/^ok \d+ - (.*?) # TODO/gm)].map((m) => m[1]);
     const todoFail = [...out.matchAll(/^not ok \d+ - (.*?) # TODO/gm)].map((m) => m[1]);
     if (todoPass.length) fail(`${name}: ${f} has ${todoPass.length} deferred test(s) that now PASS - promote them into the main layer and close the deferral: ${todoPass.slice(0, 3).join(' | ').slice(0, 200)}`);
@@ -72,6 +74,18 @@ for (const f of open) {
   openFailing += nots.length; say(`[open-bugs] ${nots.length} known bug(s) still failing (expected), ${oks.length} unexpectedly passing`); for (const t of nots) say('    OPEN  ' + t.slice(0, 150));
 }
 if (STRICT_OPEN && openFailing) fail(`${openFailing} open bug(s) (--strict-open)`);
+// 3b registry in both directions: an open entry's test must fail (checked above, and a passing one fails the run), and a fixed
+// entry's test must exist in the file the registry names and must have passed in this run. A registry checked only one way stays
+// true for about a day; a fixed entry whose test has gone missing or red is a claim about the product that nobody is testing.
+{
+  const reg = JSON.parse(readFileSync(join(HERE, 'bugs.json'), 'utf8')).bugs ?? [];
+  for (const b of reg.filter((x) => x.status === 'fixed')) {
+    const f = 'test/g-quality/' + b.test.file; const names = passedNames.get(f);
+    if (!names) { fail(`registry: ${b.id} says fixed, but ${f} did not run in this pass`); continue; }
+    if (![...names].some((n) => n.startsWith(b.test.name))) fail(`registry: ${b.id} says fixed, but no test starting "${b.test.name}" passed in ${f}`);
+  }
+  say(`[registry] ${reg.length} entries, ${reg.filter((x) => x.status === 'open').length} open (each must fail), ${reg.filter((x) => x.status === 'fixed').length} fixed (each must pass)`);
+}
 // 4 mutations
 if (!FAST) {
   const m1 = runNode(['tools/mutate.mjs'], { timeout: 3600000, extraEnv: { SFA_PROP_RUNS: '12', SFA_FUZZ_RUNS: '12' } }); const o1 = m1.stdout ?? '';

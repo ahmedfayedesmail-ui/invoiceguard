@@ -21,11 +21,12 @@
       "severity": "high",
       "title": "A finding that spans several settlement files cites every row with the file of its first row: refs point at the wrong rows (2 of 62 beyond the end of the file, 43 of 62 not the SKU's fee row, seed 1000). The evidence CSV then quotes the wrong lines.",
       "test": {
-        "file": "property/open-bugs.open.js",
+        "file": "property/invariants.test.js",
         "name": "B2 "
       },
       "found": "property invariant I7/I7b",
-      "owner": "A (refList(rows, rows[0].file) in engine.js)"
+      "owner": "A (refList(rows, rows[0].file) in engine.js)",
+      "verified": "registry file corrected by G: the entry still pointed at the open file after the test was promoted into invariants.test.js"
     },
     {
       "id": "B3",
