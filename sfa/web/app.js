@@ -292,7 +292,7 @@ function rowsTable(f, settlements) {
 }
 
 function findingCard(f, n, report, settlements) {
-  const t = tierOf(f), ex = explain(f), flags = reviewFlags(f, report);
+  const t = tierOf(f), ex = explain(f, n), flags = reviewFlags(f, report);
   // The next step, the timing sentence and the blockers are the export's own (src/report/next-step.js, the same call the bundle makes): the page writes none of them.
   const ns = nextStep(f, { rank: n, state: claimStateOf(f), fileNames: BOOK.all().map((e) => e.fileName), generatedAt: GEN });
   const rows = el('div'); const det = el('details', {}, el('summary', {}, 'Show the rows, assumptions and downloads'), rows);
