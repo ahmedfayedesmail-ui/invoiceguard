@@ -177,3 +177,9 @@ test('UX-6 at 360 wide the "Check my fees" bar is on screen without scrolling on
     assert.ok(r.bottom <= r.vh + 1 && r.top >= 0, 'run bar not on the first screen: ' + JSON.stringify(r));
   });
 });
+
+// ---- "Needs your decision" says where the decision is written ----
+import { TIERS } from '../../web/ui/model.js';
+test('UX-13 the Needs your decision tile says what the decision is and where it is written', () => {
+  assert.match(TIERS.needs_review.meaning, /decide whether it applies to you/); assert.match(TIERS.needs_review.meaning, /Needs human review/);
+});

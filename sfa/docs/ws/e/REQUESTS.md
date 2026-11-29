@@ -17,3 +17,10 @@ Still open (item 3 below is confirmed, kept for the record):
 5. **F (test/f-safety).** Three reds (C11, S6.3 sku, S6.3 currency) are present on a clean checkout of integration 3fb9c24. They are not caused by the page.
 6. **Legacy `test/ui.test.js` (frozen v1).** It asserted the removed `window` hooks. It should be removed or rewritten by I.
 7. **CSP.** No change needed.
+
+## From the UX review (feat/sfa-v2-ux-fixes)
+
+- Engine (A): the gate gives no overlap link between D1 and D4 findings for the same money in the demo (overlapsWith is set only for claimable overlaps). The page links the two cards only by identical (file, line) citations. Please set an overlap reference for any two findings that cite the same lines.
+- Engine (A/D): data-quality notes carry no severity. The page tells quiet notes (byte order mark removed, file read as an encoding) from real faults by matching the engine's text. Please give each dq note a severity field so the page stops matching words.
+- Generator (G): demo weights come out as 0.6000000000000001. The page now writes the demo dimensions file at 3 decimals; the generator should round.
+- Marketplace names with a space (for example "Amazon DE") are not plain tokens, so prose shows "marketplace 1". This follows the prose-token rule and is left as it is. If the owner wants store names shown, the engine should supply a short plain code.
