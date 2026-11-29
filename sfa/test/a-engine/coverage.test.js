@@ -16,7 +16,7 @@ test('coverage: files, rows per file, date range, SKUs, fee types, and per rule 
 });
 test('coverage: a rule that ran and flagged nothing says so, a rule that did not run gives its reason and no "checked" claim', () => {
   const r = runAudit({ settlements: [tsv(run([...rep(3, 14)], 'CV2', 0, 1))] });
-  const d1 = r.coverage.perRule.find((x) => x.rule === 'D1'); assert.equal(d1.flagged, 0); assert.equal(d1.cleanOrEmpty, 'nothing flagged'); assert.equal(d1.status, 'nothing_flagged');
+  const d1 = r.coverage.perRule.find((x) => x.rule === 'D1'); assert.equal(d1.flagged, 0); assert.equal(d1.cleanOrEmpty, 'no difference found in the rows it could read'); assert.equal(d1.status, 'nothing_flagged');
   const d6 = r.coverage.perRule.find((x) => x.rule === 'D6'); assert.equal(d6.cleanOrEmpty, null); assert.equal(d6.status, 'not_run'); assert.ok(d6.reasonNotRun);
 });
 
@@ -24,7 +24,7 @@ test('coverage: status is not_run, flagged, nothing_flagged or nothing_to_examin
   const r = runAudit({ settlements: [tsv(run([...rep(3, 14)], 'CV3', 0, 1))] });
   for (const x of r.coverage.perRule) assert.equal(x.clean, undefined, x.rule);
   const by = Object.fromEntries(r.coverage.perRule.map((x) => [x.rule, x]));
-  assert.equal(by.D1.status, 'nothing_flagged'); assert.equal(by.D6.status, 'not_run'); assert.match(by.D5.cleanOrEmpty ?? '', /never clear/);
+  assert.equal(by.D1.status, 'nothing_flagged'); assert.equal(by.D6.status, 'not_run'); assert.match(by.D5.limits.join(' '), /never clears a fee/);
   const f = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'CV4', 0, 1))] }).coverage.perRule.find((x) => x.rule === 'D1'); assert.equal(f.status, 'flagged');
 });
 
@@ -57,28 +57,16 @@ test('coverage: a fully read run is not partial and states zero rows skipped', (
   assert.deepEqual(r.coverage.rowsSkippedByFile, []);
 });
 
-// Rows a file could not read are lost data: counted per file with reasons, printed, and the run is partial.
-import { partialInfo } from '../../src/report/partial.js';
-import { reportMarkdown } from '../../src/export.js';
-
-test('coverage: unreadable rows are counted with reasons, printed, and make the run partial (no silent data loss)', () => {
-  const g = generate({ seed: 11, refundRate: 0, faults: [] });
-  const lines = g.files[0].split('\n').filter((l) => l !== ''); const head = lines[0].split('\t'); const ai = head.indexOf('amount'), ti = head.indexOf('total-amount');
-  const data = lines.slice(2).map((l) => l.split('\t'));
-  data[0][ai] = 'EUR 5.00'; // an amount the parser cannot read (currency text), never reinterpreted
-  const total = data.reduce((a, c) => a + (Number(c[ai]) || 0), 0); // the summary total still matches the rows that CAN be read
-  const sum = lines[1].split('\t'); sum[ti] = total.toFixed(2);
-  const files = [[lines[0], sum.join('\t'), ...data.map((c) => c.join('\t'))].join('\n') + '\n', ...g.files.slice(1)];
-  const r = runAudit({ settlements: files, feePreview: g.feePreview });
-  assert.equal(r.partial, true, 'a run that could not read rows is partial');
-  assert.ok(r.rowsSkipped > 0); assert.equal(r.rowsSkippedByFile[0].file, 0); assert.ok(r.rowsSkippedByFile[0].badAmount >= 1);
-  assert.equal(r.coverage.rowsSkipped, r.rowsSkipped); assert.equal(r.coverage.rowsSkippedByFile[0].badAmount, r.rowsSkippedByFile[0].badAmount);
-  assert.match(partialInfo(r).sentence, /PARTIAL RUN: .*could not be read/);
-  assert.match(reportMarkdown(r), /Rows not read: [1-9]/);
-});
-test('coverage: a fully read run is not partial and states zero rows skipped', () => {
-  const g = generate({ seed: 11, refundRate: 0, faults: [] });
-  const r = runAudit({ settlements: g.files, feePreview: g.feePreview });
-  assert.equal(r.partial, false); assert.equal(r.rowsSkipped, 0); assert.equal(r.coverage.rowsSkipped, 0);
-  assert.deepEqual(r.coverage.rowsSkippedByFile, []);
+test('every check carries limits composed from the parameters in force: D1 names the minimum run and the rename limit, D5 says hold-only in every state', async () => {
+  const { runAudit: ra } = await import('../../src/engine.js');
+  const { tsv, run, rep } = await import('./redteam/gen.mjs');
+  const r = ra({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'LM1', 0, 1))] });
+  for (const x of r.coverage.perRule) { assert.ok(Array.isArray(x.limits) && x.limits.length >= 1, x.rule); assert.ok(x.limits.every((t) => typeof t === 'string' && !/\(s\)|undefined|NaN/.test(t)), x.rule); }
+  const d1 = r.coverage.perRule.find((x) => x.rule === 'D1').limits.join(' ');
+  assert.match(d1, /with no SKU are not followed/);
+  for (const id of ['D4', 'D9']) assert.match(r.coverage.perRule.find((x) => x.rule === id).limits.join(' '), /only compared with settlement lines of the same marketplace/);
+  assert.match(d1, /at least 3 rows to count/); assert.match(d1, /changes its name/);
+  assert.match(r.coverage.perRule.find((x) => x.rule === 'D5').limits.join(' '), /only hold a change for review/);
+  const r5 = ra({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'LM1', 0, 1))] }, { minRun: 5 });
+  assert.match(r5.coverage.perRule.find((x) => x.rule === 'D1').limits.join(' '), /at least 5 rows to count/);
 });

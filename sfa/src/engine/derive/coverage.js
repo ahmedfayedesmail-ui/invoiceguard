@@ -7,6 +7,19 @@ export const RULE_LABELS = Object.freeze({
   D7: 'Lines we could not classify or attribute', D8: 'Identical repeated lines', D9: 'Size tier crossing from a fee table you supplied',
 });
 // One fixed sentence per pack disposition. reason is never null: every entry in packs carries its sentence, written here, never composed by a consumer from the code.
+const num = (v) => String(+Number(v).toFixed(4));
+/** Per rule: what the check can and cannot see. Composed from the parameters in force, so the text cannot drift from the check. Plain seller language, rendered verbatim. */
+export const LIMITS = {
+  D1: (p) => [`A new fee level must last at least ${p.minRun} rows to count, so a step across fewer rows would not show.`, `A SKU needs at least ${p.minBase} earlier rows at its old level before a step can be seen.`, `A change under ${num(p.stepPct)} percent or ${num(p.stepAbs)} per unit is not treated as a step.`, 'A fee line that changes its name part way through is not compared with the line it replaced, so a change across the rename would not show.', 'Fee lines with no SKU are not followed over time. They are listed with their amount under unclassified lines.'],
+  D2: (p) => [`An account-wide change is only listed when at least ${p.globalMinSkus} SKUs step by a similar percentage on the same day.`],
+  D3: (p) => ['Only SKUs that appear in both the Fee Preview and your declared dimensions are compared.', `A difference under ${num(p.dimTolPct)} percent is not listed.`],
+  D4: (p) => ['Only SKUs that appear in the Fee Preview with an expected fee are compared.', `A gap under ${num(p.previewTolPct)} percent or ${num(p.previewTolAbs)} per unit is not listed.`, 'A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared.'],
+  D5: () => ['The referral category is not in a settlement file, so this check can only hold a change for review. It never clears a fee and never reports one as a claim.'],
+  D6: (p) => ['Only the surcharge pattern, rate and start date you entered are checked. We have not verified that rate.', `A gap under ${num(p.surchargeTolAbs)} per line is not listed.`],
+  D7: () => ['Only the rows that could be read are listed. Rows a file could not read are counted separately under rows skipped.'],
+  D8: () => ['Lines are called identical only when the order, item, shipment, SKU, type, description, amount, date, quantity and currency all match. Lines that differ in any of these are not matched.'],
+  D9: () => ['This check needs a Fee Preview, your declared dimensions and a fee table you supplied. Its figure is an estimate from that table and is never counted as money to claim.', 'A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared.'],
+};
 export const PACK_SENTENCES = Object.freeze({
   selected: 'This fee table was used by the size tier check on the files in this run.',
   valid_not_used: 'This fee table is valid for these files, but the check that reads it did not run (it needs a Fee Preview file and declared dimensions).',
@@ -25,7 +38,7 @@ const UNIT = {
   D7: ['rows read', (c, all) => all.length],
   D8: ['rows with an order id', (c, all) => all.filter((x) => x.orderId).length],
 };
-import { plainToken } from '../shared.js';
+import { plainToken, DEFAULTS } from '../shared.js';
 export function buildCoverage(c, findings, stateOf = () => null) {
   const { all, health } = c; const days = all.map((x) => x.day).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const skus = new Set(all.map((x) => x.sku).filter(Boolean));
@@ -41,7 +54,8 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     if (!row.ran) row.reasonNotRun = notRan.get(rule) ?? 'not run';
     // status carries the difference between "did not run" and "ran": not_run | flagged | nothing_flagged | nothing_to_examine. The sentence below never says "checked" or "ran" and never repeats the numbers; the consumer prints examined and flagged beside it.
     row.status = !row.ran ? 'not_run' : fs.length > 0 ? 'flagged' : row.examined === 0 ? 'nothing_to_examine' : 'nothing_flagged';
-    row.cleanOrEmpty = row.status !== 'nothing_flagged' && row.status !== 'nothing_to_examine' ? null : rule === 'D5' ? 'nothing flagged. The referral category is not in a settlement file, so this rule can only hold a finding, never clear one' : rule === 'D7' ? (row.status === 'nothing_to_examine' ? 'no rows to read' : 'no unclassified lines among the rows read') : row.status === 'nothing_to_examine' ? 'nothing to examine' : 'nothing flagged';
+    row.cleanOrEmpty = row.status !== 'nothing_flagged' && row.status !== 'nothing_to_examine' ? null : rule === 'D7' ? (row.status === 'nothing_to_examine' ? 'no rows to read' : 'no unclassified lines among the rows read') : row.status === 'nothing_to_examine' ? 'nothing to examine' : 'no difference found in the rows it could read';
+    row.limits = LIMITS[rule](c.p ?? DEFAULTS); // what this check looked at and what it cannot see, in seller language, from the run's own parameters
     return row;
   });
   const skipOf = (f) => { const s = f.skipped ?? {}; const total = (s.badAmount || 0) + (s.badDate || 0) + (s.ambiguousDate || 0) + (s.shortLine || 0) + (s.longLine || 0); return { file: f.file, ...s, total }; };
