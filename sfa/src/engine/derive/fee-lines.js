@@ -16,6 +16,8 @@ export function deriveFeeLines(c) {
   const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
   const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
   const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
+  // Refund lines (transaction type refund or reversal) of the same order item, so a finding can cite them as data.
+  const refundRowsOf = new Map(); for (const x of all) if (/refund|reversal/i.test(String(x.type ?? '')) && x.orderId) { const k = [x.orderId, x.orderItemCode, x.currency].join('|'); if (!refundRowsOf.has(k)) refundRowsOf.set(k, []); refundRowsOf.get(k).push({ file: x.file, line: x.line, amount: x.amount, kind: 'refund', transactionType: x.type }); }
   const reversalRowsOf = new Map(); // the reversal lines behind each pool entry: file, line, amount (what a finding cites as the rows it netted off)
   for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') { refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount); if (!reversalRowsOf.has(rkey(x))) reversalRowsOf.set(rkey(x), []); reversalRowsOf.get(rkey(x)).push({ file: x.file, line: x.line, amount: x.amount, kind: 'fee_reversal', amountType: x.amountType }); }
   // A positive FBA fee line with no order-id cannot be linked to the charge it reverses (on reversal rows of a V2 file the order-id can be empty). It is not netted and not ignored: it is listed here and the findings it could change are held.
@@ -29,7 +31,7 @@ export function deriveFeeLines(c) {
     if (!q) { noQty++; x.skipWhy = 'no_quantity'; continue; }
     if (x.t == null) { x.skipWhy = 'no_date'; continue; }
     const ch = -x.amount, rf = refundPool.get(rkey(x)) ?? 0, used = Math.min(rf, ch); if (used > 0) refundPool.set(rkey(x), rf - used);
-    fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used, refRows: used > 0 ? reversalRowsOf.get(rkey(x)) : null });
+    fee.push({ ...x, q, unit: -x.amount / q, refFrac: used > 0 ? used / ch : 0, refAmt: used, refRows: used > 0 ? reversalRowsOf.get(rkey(x)) : null, refundRowsAll: refundRowsOf.get([x.orderId, x.orderItemCode, x.currency].join('|')) ?? null });
   }
   { const unk = all.filter((x) => x.cls === 'unclassified' && /fee/i.test(String(x.amountType)) && charge(x)); const kinds = new Set(unk.map((x) => x.desc));
     if (unk.length) { const t = `${unk.length} fee line(s) with ${kinds.size} amount description(s) that are not in the list of values we have seen were not checked by any fee rule (${amt(unk)}). The list is ours and incomplete, so they are kept as unclassified.`; health.notes.push(t); health.blindSpots.push(t); } }

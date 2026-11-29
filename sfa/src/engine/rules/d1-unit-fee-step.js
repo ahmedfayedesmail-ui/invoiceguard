@@ -1,5 +1,5 @@
 // D1: per-unit FBA fee stepped up on one SKU. Pure: returns findings, never decides claimability totals.
-import { r2, r4, within, fmt, refList, netExcess, reversalRefs, DATE_BASIS, NOT_PROVE } from '../shared.js';
+import { r2, r4, within, fmt, refList, netExcess, reversalRefs, refundRefs, DATE_BASIS, NOT_PROVE } from '../shared.js';
 
 export function runD1(c) {
   const { p, fee, renameNotes, upSteps, globalMembers } = c;
@@ -13,6 +13,7 @@ export function runD1(c) {
     const lastDay = rows[rows.length - 1].day;
     findings.push({ id: `D1:${s.sku}:${s.desc}:${s.cur}:${s.mkt}:${s.firstDay}`, rule: 'D1', kind: 'sku_fee_step', sku: s.sku, firstDay: s.firstDay, lastDay, currency: s.cur, feeLine: s.desc, units, orders: new Set(rows.map((x) => x.orderId)).size, baselinePerUnit: r4(s.prev.level), newPerUnit: r4(s.seg.level), deltaPerUnit: r4(s.seg.level - s.prev.level), money: r2(money), title: `${s.sku}: ${s.desc} per unit went from ${fmt(s.prev.level)} to ${fmt(s.seg.level)} on ${s.firstDay}`, formula: `sum over ${rows.length} fee line(s) of units x (per-unit fee charged - earlier per-unit fee ${fmt(s.prev.level)}) = ${fmt(money, s.cur)} over ${units} unit(s)`, confidence: lowBase ? 'verify baseline first' : rows.length >= 2 * p.minRun ? 'consistent' : 'limited', status: closed ? 'fee went back to the earlier level on ' + s.next.rows[0].day : 'still at the new level in the last row of the file', ...refList(rows, rows[0].file, p.maxRefs), refsFiles: [...new Set(rows.map((x) => x.file))], doesNotProve: NOT_PROVE.D1, assumptions: ['Per-unit fee = fee amount / quantity from the line or its item line.', 'The earlier level is taken from at least ' + p.minBase + ' earlier lines.'], proposal: lowBase ? 'review' : 'claim' });
     const F = findings[findings.length - 1];
+    Object.assign(F, refundRefs(rows, p.maxRefs));
     F.assumptions.push(DATE_BASIS);
     // F18: the money also rests on the earlier level, so the files that level was read from count for reliability and are cited separately (the main refs stay the rows that carry the excess).
     { const bl = refList(s.prev.rows, s.prev.rows[0]?.file, p.maxRefs); F.refsFiles = [...new Set(s.prev.rows.map((x) => x.file))]; F.baselineRefs = bl.refs; F.baselineRefsTotal = bl.refsTotal; F.baselineRefsTruncated = bl.refsTruncated; }

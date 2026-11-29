@@ -39,6 +39,8 @@ export const netExcess = (x, base) => Math.max(0, x.q * (x.unit - base) - x.refA
 export function refList(rows, file, max) { const all = rows.map((r) => ({ file: r.file ?? file, line: r.line })); return all.length > max ? { refs: all.slice(0, max), refsTotal: all.length, refsTruncated: true } : { refs: all, refsTotal: all.length, refsTruncated: false }; }
 
 /** The reversal lines a finding netted off: unique file+line, amount as written in the file. Single source for D (report/reproduce) to read, so there is one matcher. */
+/** The refund lines (kind 'refund') of the order items behind a finding's rows, as data: { file, line, amount, kind, transactionType }. */
+export function refundRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refundRowsAll ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push(r); } } return { refundRows: all.slice(0, max), refundRowsTotal: all.length, refundRowsTruncated: all.length > max }; }
 export function reversalRefs(rows, max) { const seen = new Set(), all = []; for (const x of rows) for (const r of x.refRows ?? []) { const k = r.file + ':' + r.line; if (!seen.has(k)) { seen.add(k); all.push({ file: r.file, line: r.line, amount: r.amount, kind: r.kind, amountType: r.amountType }); } } return { reversalRows: all.slice(0, max), reversalRowsTotal: all.length, reversalRowsTruncated: all.length > max }; }
 
 /** Marketplace identity from a name: the Amazon domain inside it (for example amazon.de), or '' when none can be read. */
