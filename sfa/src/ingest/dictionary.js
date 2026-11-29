@@ -1,22 +1,38 @@
-// Pair-keyed line dictionary. UNOFFICIAL: Amazon publishes no list of amount-type / amount-description values
-// (docs/research/amazon-report-formats.md, docs/SCHEMA-VERIFIED.md). Keys are (amount-type, amount-description). A pair not listed is 'unclassified'.
-// A wildcard type ('*') is allowed only where the description is unambiguous across types in the cited guides. Nothing is matched by prefix.
-export const DICTIONARY_SOURCE = 'unofficial: third-party guides, see docs/SCHEMA-VERIFIED.md, checked 2026-11-28';
-export const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-// [amount-type, amount-description, class]. Type names are as seen in third-party guides; unverified.
-export const PAIRS = [
-  ['itemprice', 'principal', 'item_price'],
-  ['itemfees', 'commission', 'referral_fee'],
-  ['itemfees', 'refundcommission', 'referral_fee'],
-  ['itemfees', 'fbaperunitfulfillmentfee', 'fba_fee'],
-  ['itemfees', 'fbaweightbasedfee', 'fba_fee'],
-  ['itemfees', 'fbaperorderfulfillmentfee', 'fba_fee'],
-  ['itemprice', 'shippingcharge', 'shipping'],
-  ['itemprice', 'tax', 'tax'],
-  ['promotion', 'principal', 'promotion'],
-  ['promotion', 'shipping', 'promotion'],
-];
-const MAP = new Map(PAIRS.map(([t, d, c]) => [t + '|' + d, c]));
-export const KNOWN = Object.fromEntries(PAIRS.map(([t, d, c]) => [t + '|' + d, { cls: c, type: t, desc: d }]));
-/** classifyPair(amountType, desc) -> class | 'unclassified'. Exact pair only. */
-export function classifyPair(amountType, desc) { return MAP.get(norm(amountType) + '|' + norm(desc)) ?? 'unclassified'; }
+// Pair-keyed settlement value dictionary. Amazon publishes no list of amount-type / amount-description / transaction-type values, so every value
+// here is OBSERVED in community sources and NOT authoritative (see value-sets.js, which carries observed:true / authoritative:false and the sources).
+// Key = (amount-type, amount-description), compared case-insensitively with whitespace collapsed; the raw strings are always kept by the caller.
+// A value or pair that is not listed is HELD_UNKNOWN_VALUE: kept as an unclassified row and counted. It is never dropped and never accused.
+import { VALUE_SETS } from './value-sets.js';
+export const DICTIONARY_SOURCE = 'observed in community sources, not authoritative: value-sets.js (from rules branch settlement-value-sets.json @06d61bd)';
+export const HELD_UNKNOWN_VALUE = 'HELD_UNKNOWN_VALUE';
+export const HELD_UNKNOWN_VALUE_TEXT = 'This settlement value is not in the list of values we have seen. Amazon does not publish the list, so it was kept as unclassified and was not treated as an error.';
+export const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const strip = (t) => norm(String(t).replace(/\?$/, ''));
+const TYPES = new Set(VALUE_SETS.amountType.map((x) => norm(x.value)));
+const TX = new Set(VALUE_SETS.transactionType.map((x) => norm(x.value)));
+const DESC = new Map(); // norm(desc) -> { types:Set, uncertain:Set, entry }
+for (const e of VALUE_SETS.amountDescription) {
+  const k = norm(e.value); const cur = DESC.get(k) ?? { types: new Set(), uncertain: new Set(), entry: e };
+  for (const t of e.amountTypesSeen ?? []) (String(t).endsWith('?') ? cur.uncertain : cur.types).add(strip(t));
+  DESC.set(k, cur);
+}
+// SFA classes for the lines the engine audits. Everything else that is observed is 'observed_other'. Mapping is SFA's reading, not Amazon's.
+const CLS = new Map([
+  ['itemprice|principal', 'item_price'], ['itemfees|commission', 'referral_fee'], ['itemfees|refundcommission', 'referral_fee'],
+  ['itemfees|fbaperunitfulfillmentfee', 'fba_fee'], ['itemfees|fbaweightbasedfee', 'fba_fee'], ['itemfees|fbaperorderfulfillmentfee', 'fba_fee'],
+  ['itemprice|shipping', 'shipping'], ['itemprice|tax', 'tax'], ['promotion|shipping', 'promotion'],
+]);
+/** classifyPairDetailed(amountType, desc) -> { cls, known, heldReason, pairSeen, typeKnown, descKnown, observed:true, authoritative:false } */
+export function classifyPairDetailed(amountType, desc) {
+  const t = norm(amountType), d = norm(desc); const e = DESC.get(d);
+  const typeKnown = TYPES.has(t), descKnown = !!e;
+  const pairSeen = !!e && (e.types.has(t) || e.uncertain.has(t));
+  const noTypeEvidence = !!e && e.types.size === 0 && e.uncertain.size === 0; // description seen without any amount-type recorded
+  const known = descKnown && typeKnown && (pairSeen || noTypeEvidence);
+  if (!known) return { cls: HELD_UNKNOWN_VALUE, known: false, heldReason: HELD_UNKNOWN_VALUE_TEXT, pairSeen, typeKnown, descKnown, observed: true, authoritative: false };
+  return { cls: CLS.get(t.replace(/\s/g, '') + '|' + d.replace(/\s/g, '')) ?? 'observed_other', known: true, heldReason: null, pairSeen, typeKnown, descKnown, observed: true, authoritative: false };
+}
+/** classifyPair -> class string, or 'HELD_UNKNOWN_VALUE'. */
+export const classifyPair = (amountType, desc) => classifyPairDetailed(amountType, desc).cls;
+export const isKnownTransactionType = (v) => TX.has(norm(v));
+export const OBSERVED_COUNTS = { transactionTypes: TX.size, amountTypes: TYPES.size, amountDescriptions: DESC.size };

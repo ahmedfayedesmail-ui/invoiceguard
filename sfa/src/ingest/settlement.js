@@ -4,6 +4,7 @@ import { readTable } from './reader.js';
 import { decodeBytes } from './decode.js';
 import { parseAmount, detectConvention } from './numbers.js';
 import { pickPosted, parseDate } from './dates.js';
+import { classifyPairDetailed, isKnownTransactionType } from './dictionary.js';
 export { decodeBytes, parseAmount, detectConvention, parseDate };
 export { parseLoose } from './numbers.js';
 
@@ -89,6 +90,8 @@ export function parseSettlement(text, opts = {}) {
     keys.push(i);
   }
   stats.rowsNotRead = stats.longLine + stats.shortLine + stats.badAmount; stats.rowsWithoutDate = stats.badDate + stats.ambiguousDate;
+  { let n = 0, tx = 0; const seen = new Map(); const txSeen = new Map(); for (const r of rows) { if (!classifyPairDetailed(r.amountType, r.desc).known) { n++; const k = r.amountType + ' | ' + r.desc; seen.set(k, (seen.get(k) ?? 0) + 1); } if (r.type && !isKnownTransactionType(r.type)) { tx++; txSeen.set(r.type, (txSeen.get(r.type) ?? 0) + 1); } }
+    stats.unknownValueRows = n; stats.unknownPairs = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pair, count]) => ({ pair, count })); stats.unknownPairKinds = seen.size; stats.unknownTransactionTypeRows = tx; stats.unknownTransactionTypes = [...txSeen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([value, count]) => ({ value, count })); }
   if (stats.longLine) notes.push(`${stats.longLine} line(s) had more columns than the header (a tab inside a field or a damaged line). They were NOT read, because every column after the extra one would be shifted. First lines: ${stats.shiftedLines.slice(0, 10).join(', ')}.`);
   if (stats.badDateTime) notes.push(`${stats.badDateTime} row(s) had a posted-date-time that could not be read. ${stats.dayPrecisionRows ? 'The posted-date (day only) was used for ' + stats.dayPrecisionRows + ' of them, so their time of day is unknown.' : ''}`.trim());
   if (stats.unterminatedQuote || stats.strayQuote) notes.push(`${stats.unterminatedQuote + stats.strayQuote} field(s) contained a quote mark that did not close properly. They were read as plain text.`);

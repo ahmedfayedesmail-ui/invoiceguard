@@ -21,6 +21,8 @@ export function describeSettlement(r, fileLabel = 'The file') {
   add('LINES_TRUNCATED', t.truncated ? 1 : 0, 'The file looks cut off or too large. Only the part that was read is checked.', 'degraded');
   add('QUOTES_UNCLOSED', (t.strayQuote || 0) + (t.unterminatedQuote || 0), `${(t.strayQuote || 0) + (t.unterminatedQuote || 0)} field(s) had a quote mark that did not close. They were read as plain text.`, 'info');
   add('QUOTED_MULTILINE', t.quotedMultiline, `${t.quotedMultiline} record(s) contain a line break inside a quoted field. Line numbers show where each record starts.`, 'info');
+  add('HELD_UNKNOWN_VALUE', t.unknownValueRows, `${t.unknownValueRows} line(s) use an amount-type and amount-description pair that is not in the list of values we have seen (${t.unknownPairKinds} kind(s), for example: ${(t.unknownPairs || []).slice(0, 3).map((x) => x.pair).join('; ')}). Amazon does not publish that list, so these lines were kept as unclassified and counted in the totals. They were not treated as an error.`, 'degraded');
+  add('HELD_UNKNOWN_TRANSACTION_TYPE', t.unknownTransactionTypeRows, `${t.unknownTransactionTypeRows} line(s) have a transaction-type we have not seen before (for example: ${(t.unknownTransactionTypes || []).slice(0, 3).map((x) => x.value).join('; ')}). They were kept and not treated as an error.`, 'info');
   add('COLUMNS_IGNORED', (t.unknownColumns || []).length, `Columns this tool does not use were ignored: ${(t.unknownColumns || []).slice(0, 8).join(', ')}.`, 'info');
   add('SUMMARY_ROWS', t.summaryRows, `${t.summaryRows} settlement summary line(s) were used for totals and are not fee lines.`, 'info');
   add('BLANK_LINES', t.blank, `${t.blank} blank line(s) were skipped.`, 'info');

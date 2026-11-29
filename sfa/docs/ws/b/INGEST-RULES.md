@@ -31,5 +31,11 @@ Code: `src/ingest/` (decode, reader, dates, numbers, settlement, feepreview, dec
 ## Reporting
 See DECLARED-FORMAT.md (last section) for `describeSettlement` and the stat codes.
 
-## Dictionary (ingest/dictionary.js)
-Pair keyed `(amount-type, amount-description)`, exact match, no prefix rule. The amount-type spellings (ItemPrice, ItemFees, Promotion) are third-party and unverified. Unknown pairs are `unclassified`. The engine still uses the legacy `classify()`; switching it is the engine owner's change (see REQUESTS.md).
+## Dictionary (ingest/dictionary.js, ingest/value-sets.js)
+Seed: the rules workstream's observed value sets (12 transaction-types, 7 amount-types, 79 amount-descriptions), embedded as `value-sets.js` GENERATED from `docs/research/data/settlement-value-sets.json` on feat/sfa-v2-rules @06d61bd. Every entry is `observed:true, authoritative:false` with its source URLs. Amazon publishes none of these lists.
+- Key is the pair (amount-type, amount-description), compared case-insensitively with spaces collapsed (`FBAperOrderFulfillmentFee` = `FBAPerOrderFulfillmentFee`). The raw strings stay on the row.
+- Known = description observed AND amount-type observed AND the pair seen (or the description has no recorded type at all). Anything else is `HELD_UNKNOWN_VALUE`: the row is KEPT, counted (`stats.unknownValueRows`, `unknownPairs`, `unknownTransactionTypeRows`) and described (`HELD_UNKNOWN_VALUE`, `HELD_UNKNOWN_TRANSACTION_TYPE`). No prefix rule. Never an accusation.
+- SFA classes (`item_price`, `referral_fee`, `fba_fee`, `shipping`, `tax`, `promotion`) are SFA's reading for 9 pairs; every other known pair is `observed_other`. The same description under another type (e.g. Shipping under Shipment-Fees) is NOT the `shipping` class.
+- The summary first row is skipped before classification (it has no amount-type, description or amount).
+- Two values in the source file carry `?` in amountTypesSeen (`FBAFees?`, `ServiceFee?`): treated as uncertain types, accepted for those pairs only.
+- Single source: the JSON stays in the rules branch; `value-sets.js` is a build artifact. Regenerate when it changes. The engine still uses the legacy `classify()` (REQUESTS.md item 1).

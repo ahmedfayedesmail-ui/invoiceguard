@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSettlement, parseFeePreview, parseDeclared, detectReportType, decodeBytes, readTable, parseDate, pickPosted, classifyPair } from '../../src/ingest/index.js';
+import { parseSettlement, parseFeePreview, parseDeclared, detectReportType, decodeBytes, readTable, parseDate, pickPosted, classifyPair, classifyPairDetailed, HELD_UNKNOWN_VALUE, OBSERVED_COUNTS, isKnownTransactionType } from '../../src/ingest/index.js';
 
 const H = ['settlement-id', 'settlement-start-date', 'total-amount', 'currency', 'transaction-type', 'order-id', 'amount-type', 'amount-description', 'amount', 'posted-date', 'posted-date-time', 'sku', 'quantity-purchased'];
 const line = (o) => H.map((h) => o[h] ?? '').join('\t');
@@ -80,11 +80,24 @@ test('fee preview: hyphen and underscore headers, quoted tab kept in one cell, s
 test('declared dims parse with provenance', () => {
   const d = parseDeclared('sku,longest,median,shortest,dimUnit,weight,weightUnit\nA,10,5,2,cm,0.3,kg\n'); assert.equal(d[0].line, 2); assert.equal(d[0].weight, 0.3); assert.equal(d[0].source, 'declared');
 });
-test('pair-keyed dictionary: exact pairs only, no prefix guess', () => {
+test('pair-keyed dictionary: exact pairs, case-insensitive, unknown is HELD_UNKNOWN_VALUE', () => {
   assert.equal(classifyPair('ItemFees', 'Commission'), 'referral_fee');
-  assert.equal(classifyPair('ItemFees', 'FBAPerUnitFulfillmentFee'), 'fba_fee');
-  assert.equal(classifyPair('ItemFees', 'FBAStorageSurprise'), 'unclassified');
-  assert.equal(classifyPair('Other', 'Commission'), 'unclassified');
+  assert.equal(classifyPair('itemfees', 'FBAperOrderFulfillmentFee'), 'fba_fee');
+  assert.equal(classifyPair('ItemFees', 'FBAPerOrderFulfillmentFee'), 'fba_fee');
+  assert.equal(classifyPair('ItemPrice', 'Shipping'), 'shipping'); assert.equal(classifyPair('Promotion', 'Shipping'), 'promotion');
+  assert.equal(classifyPair('Shipment-Fees', 'Shipping'), 'observed_other'); // same description, other type: not the shipping class
+  assert.equal(classifyPair('ItemFees', 'FBAStorageSurprise'), HELD_UNKNOWN_VALUE); // no prefix rule
+  assert.equal(classifyPair('Other', 'Commission'), HELD_UNKNOWN_VALUE); // known description under an unseen type
+  assert.equal(classifyPair('ItemPrice', 'Commission'), HELD_UNKNOWN_VALUE); // pair never seen
+  const d = classifyPairDetailed('ItemFees', 'Commission'); assert.equal(d.observed, true); assert.equal(d.authoritative, false);
+  assert.deepEqual(OBSERVED_COUNTS.transactionTypes, 12); assert.equal(OBSERVED_COUNTS.amountTypes, 7);
+  assert.equal(isKnownTransactionType('order'), true); assert.equal(isKnownTransactionType('Weird'), false);
+});
+test('unknown values are kept, counted and described, never dropped', () => {
+  const r = parseSettlement(file(base, { ...base, 'amount-description': 'BrandNewFee', 'transaction-type': 'NewKind' }));
+  assert.equal(r.rows.length, 2); assert.equal(r.stats.unknownValueRows, 1); assert.equal(r.stats.unknownPairs[0].pair, 'ItemPrice | BrandNewFee'); assert.equal(r.stats.unknownTransactionTypeRows, 1);
+  const d = Object.fromEntries(describeSettlement(r).map((x) => [x.code, x])); assert.equal(d.HELD_UNKNOWN_VALUE.count, 1); assert.match(d.HELD_UNKNOWN_VALUE.text, /not treated as an error/);
+  assert.equal(parseSettlement(file(base)).stats.unknownValueRows, 0);
 });
 test('reader basics', () => {
   const t = readTable('a\tb\n"x\ty"\tz\n', { delimiter: '\t' }); assert.deepEqual(t.records[1].cells, ['x\ty', 'z']);
