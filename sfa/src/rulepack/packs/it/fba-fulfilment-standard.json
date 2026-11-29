@@ -15,6 +15,8 @@
  "label": "Amazon.it: FBA standard fulfilment fee",
  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
  "expiresOn": "2027-01-14",
+ "periodEndDate": "2027-01-14",
+ "periodEndSource": "ours",
  "validFrom": "2026-11-02",
  "validTo": "2027-01-14",
  "currency": "EUR",

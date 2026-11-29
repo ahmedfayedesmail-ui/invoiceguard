@@ -16,6 +16,8 @@
  "label": "Amazon.de, \"DE only\" column (seller not in the Central Europe Programme): FBA standard fulfilment fee, festive peak 15 Oct 2026 to 14 Jan 2027",
  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
  "expiresOn": "2027-01-14",
+ "periodEndDate": "2027-01-14",
+ "periodEndSource": "amazon_stated",
  "validFrom": "2026-10-15",
  "validTo": "2027-01-14",
  "currency": "EUR",

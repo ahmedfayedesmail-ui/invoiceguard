@@ -55,7 +55,7 @@
    },
    "esDocumentList": "NOT_PUBLISHED_OR_NOT_FOUND for ES. The UK list is shown only as UK and must be confirmed for ES.",
    "windowStatusNote": "CONFLICT",
-   "windowConflict": true
+   "windowStatusReason": "Amazon's Spanish store says 60 days from the date the loss or damage was reported (post of 2024-10-10). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central before relying on 60 days. No newer Amazon statement for the Spanish store was found as of 2026-11-29."
   },
   {
    "claimType": "fba-customer-return-not-received",
@@ -85,7 +85,7 @@
    "route": "UK help hub FBA customer returns (https://sellercentral-europe.amazon.com/help/hub/reference/external/200379860?locale=en-GB, undated): returns are reimbursed proactively where Amazon is responsible; if not and you believe you are eligible, submit a removal order for the units and file a claim. Returns of FBA items do not appear in Manage returns; use the FBA Customer Returns report.",
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for ES. UK 2026-04-06 post: Transaction Item ID or FNSKU, and the Inventory Ledger.",
    "windowStatusNote": "CONSISTENT_AT_45_FOR_START; END (105 days vs 18 months) CONFLICT",
-   "windowConflict": true
+   "windowStatusReason": "Amazon's Spanish store says 45 to 105 days after the refund or replacement (post of 2024-10-10). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central. No newer Amazon statement for the Spanish store was found as of 2026-11-29."
   },
   {
    "claimType": "us-removal-order-discrepancy (EU)",
@@ -103,7 +103,7 @@
    "route": "Removals stay manual (ES and UK staff posts). Removal order process pages: https://sellercentral-europe.amazon.com/help/hub/reference/external/G200280650 (UK, undated): removal orders take 10 to 14 working days to dispatch, up to 30 or more in the holiday period; billed within 45 days.",
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND",
    "windowStatusNote": "SINGLE_SOURCE_FAMILY (same text in UK 2025-01-15 post)",
-   "windowConflict": false
+   "windowStatusReason": "One statement from Amazon's Spanish store (post of 2024-10-10): lost in transit, 15 to 75 days from the shipment creation date; other removal claims, 60 days from delivery of the returned shipment. The UK posts we read do not give a different removal period."
   },
   {
    "claimType": "us-inbound-shipment-discrepancy (EU)",
@@ -142,7 +142,7 @@
    },
    "esStatus": "ES store has a 2023 post with the same documents, so the list is likely valid for ES, but a 2026 ES page was not found. UNCONFIRMED for 2026.",
    "windowStatusNote": "UK 6 months; US staff post says 9 months. These differ, never apply either to the other store.",
-   "windowConflict": false
+   "windowStatusReason": "One statement from Amazon's UK store (posts of 2026-11-13 and 2026-11-17): six months after the verified delivery date at the fulfilment centre. We found no Spanish statement, so this is not shown as a Spanish deadline."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -196,7 +196,7 @@
    ],
    "note": "A seller thread of 2026-09-16 (not used as data) says a return marked delivered by the carrier is treated as delivered, so a claim for non-receipt is refused and the carrier is responsible. That is consistent with the staff exclusion for transit loss.",
    "windowStatusNote": "CONFLICT (60 days vs 7 days). Never one deadline.",
-   "windowConflict": true
+   "windowStatusReason": "Two Amazon staff posts for the Spanish store disagree: 60 calendar days after the refund (2025-09-23) and 7 calendar days after the return is marked delivered or the refund notice (2026-07-14). We have not found which one is current. No newer Amazon statement for the Spanish store was found as of 2026-11-29."
   },
   {
    "claimType": "referral-fee-overcharge",
@@ -209,7 +209,7 @@
    },
    "note": "This post states it is for referral fee reimbursement in the UK store. No ES Amazon page found. Do not assume ES identical.",
    "windowStatus": "no_window",
-   "windowConflict": false
+   "windowStatusReason": "We found no Spanish Amazon page that gives a window for a referral fee claim. The only statement we found is for the UK store."
   },
   {
    "claimType": "fba-fee-weight-dimensions",
@@ -217,7 +217,7 @@
    "status": "NOT_PUBLISHED_OR_NOT_FOUND for ES or UK as an Amazon staff page",
    "note": "Only seller threads were found (UK 2026-04-15, 2026-02-20; ES 2025-11-10). ES staff post 2023-03-06 about dimensional weight changes exists (https://sellercentral.amazon.es/seller-forums/discussions/t/6033070f05e59d894e7d1eccbe8b5827), not read in full. The detection side still works: compare declared dimensions with the Fee Preview file.",
    "windowStatus": "no_window",
-   "windowConflict": false
+   "windowStatusReason": "We found no Amazon staff page that gives a window for a fee weight or dimensions claim in Spain or the UK. Only seller posts exist, and we do not use them as a deadline."
   },
   {
    "claimType": "fba-warehouse-lost-damaged",
@@ -236,7 +236,7 @@
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE.",
    "reportFields": "DE help page https://sellercentral.amazon.de/help/hub/reference/external/200732720?locale=en-DE (undated excerpt): the Reimbursements report has approval-date, reimbursement-id, case-id, amazon-order-id, reason. Reimbursements appear 4 to 5 days after approval. The engine can look for these fields in a seller upload.",
    "windowStatusNote": "SAME as ES and UK 2024-2025 posts; UK 2026-04-06 post gives 18 months (conflict, see ES entry)",
-   "windowConflict": true
+   "windowStatusReason": "Amazon's German store says 60 days from the date the loss or damage was reported (post of 2025-01-15). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central before relying on 60 days. No newer Amazon statement for the German store was found as of 2026-11-29."
   },
   {
    "claimType": "fba-customer-return-not-received",
@@ -250,8 +250,8 @@
     }
    ],
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
-   "windowStatus": "unassessed",
-   "windowConflict": false
+   "windowStatus": "conflict",
+   "windowStatusReason": "Amazon's German store says 45 to 105 days after the refund or replacement (post of 2025-01-15). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current period in Seller Central. No newer Amazon statement for the German store was found as of 2026-11-29."
   },
   {
    "claimType": "us-removal-order-discrepancy (EU)",
@@ -265,8 +265,8 @@
     }
    ],
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
-   "windowStatus": "unassessed",
-   "windowConflict": false
+   "windowStatus": "single_source",
+   "windowStatusReason": "One statement from Amazon's German store (post of 2025-01-15): lost in transit, 15 to 75 days from the shipment creation date; other removal claims, 60 days from delivery of the returned shipment. The UK posts we read do not give a different removal period."
   },
   {
    "claimType": "us-inbound-shipment-discrepancy (EU)",
@@ -299,8 +299,8 @@
     "date": "2024-04-16",
     "text": "DE post (German): Nachweis des Bestandes (Kaufdatum oder Packdatum, Produktnamen, Menge): Rechnung eines Lieferanten mit vollständigem Namen und Adresse von Aussteller und Käufer, oder unterzeichneter Packzettel mit Sendungs- oder Bestellnummer wenn Hersteller. Nachweis der Lieferung: LTL/FTL Frachtbrief mit Kartonanzahl, Gesamtgewicht bei Abholung, Amazon-Stempel für Eingang; bei Verlust auf dem Weg: Abholbeleg des Spediteurs. Shipment status Geschlossen after all units confirmed or 90 days open."
    },
-   "windowStatus": "unassessed",
-   "windowConflict": false
+   "windowStatus": "single_source",
+   "windowStatusReason": "One statement from Amazon staff for the German store (post of 2026-11-17): six months after the confirmed delivery date. The documents list we hold is from the UK store."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -335,7 +335,7 @@
    },
    "engineEffect": "From 2026-12-10 an APRL return lost in transit or refused is refunded to the customer by Amazon and the seller usually has no claim. The engine must not suggest a SAFE-T claim for those cases after that date (except Amazon-operated carrier loss).",
    "windowStatusNote": "DE says 60 days (same as ES 2025-09-23). ES post of 2026-07-14 says 7 days (CONFLICT, ES entry). DE 2026-11-25 post: for a damaged, materially different or fraudulent return a SAFE-T claim can be filed within 60 days.",
-   "windowConflict": true
+   "windowStatusReason": "Amazon staff for the German store say 60 calendar days after the refund (post of 2025-09-25). A newer post for the Spanish store gives 7 days, and a change is noted for 2026-12-10. We have not found whether Germany changed the same way. No newer Amazon statement for the German store was found as of 2026-11-29."
   },
   {
    "claimType": "fba-fee-weight-dimensions",
@@ -350,8 +350,8 @@
    "relevance": "A Spanish seller on Amazon.de is registered outside Germany, so this applies. A certified tape-measure measurement IS the evidence that makes sense here, but only for this DE policy, not for Amazon.es.",
    "window": "NOT_PUBLISHED_OR_NOT_FOUND",
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND beyond the policy above",
-   "windowStatus": "unassessed",
-   "windowConflict": false
+   "windowStatus": "no_window",
+   "windowStatusReason": "We found no Amazon page that gives a window for a fee weight or dimensions claim in Germany."
   },
   {
    "claimType": "referral-fee-overcharge",
@@ -359,7 +359,7 @@
    "status": "NOT_PUBLISHED_OR_NOT_FOUND for DE",
    "note": "Only seller threads found. The UK post of 2024-05-24 (see ES entry) is UK. DE staff post 2025-07-21 on a new fee breakdown feature exists (https://sellercentral.amazon.de/seller-forums/discussions/t/b206ccda-6cc8-49fe-a94c-7c044efc2cfc), not read.",
    "windowStatus": "no_window",
-   "windowConflict": false
+   "windowStatusReason": "No window found for this store and claim type in the Amazon pages we read."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -374,7 +374,7 @@
    ],
    "documents": "NOT_PUBLISHED_OR_NOT_FOUND (2023 post only, may be superseded; ES 2026-07-14 post says 7 days)",
    "windowStatus": "unassessed",
-   "windowConflict": false
+   "windowStatusReason": "The only French window we found is 60 days in a 2023 post of unknown author. A newer Spanish post gives 7 days. We have not compared them for France and show no deadline. No newer Amazon statement for the French store was found as of 2026-11-29."
   },
   {
    "claimType": "safet-seller-fulfilled",
@@ -387,34 +387,54 @@
     "text": "Returned item damaged, incomplete or different: upload photos of the returned item and of the package with the return label clearly visible. Only Amazon-issued refunds are eligible; FBA orders and orders under another Amazon policy are not."
    },
    "note": "IT post 2026-02-14 (https://sellercentral.amazon.it/seller-forums/discussions/t/b3ab0079-5e8a-4455-9920-3d2dd6202496) says the account must have been charged and the refund completed before filing; more documentation raises approval chances.",
-   "windowStatus": "unassessed",
-   "windowConflict": false
+   "windowStatus": "no_window",
+   "windowStatusReason": "We read the Italian post of 2026-02-14 and found no window for a SAFE-T claim in it. It only says the refund must be completed before you file."
   },
   {
    "claimType": "fba-lost-damaged-return-removal windows",
    "marketplace": "IT",
-   "status": "POST_FOUND_NOT_READ",
+   "status": "POST_READ_2026-11-29",
    "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
    "date": "2025-01-15",
    "note": "Title says updated claim timelines; the same news item as ES, DE, UK, but the Italian text was not read. Do not show an IT window until read.",
-   "windowStatus": "no_window",
-   "windowConflict": false
+   "windowStatus": "conflict",
+   "windowStatusReason": "Amazon's Italian store says 60 days for lost or damaged items, 45 to 105 days for customer returns, 15 to 75 days for lost removals and 60 days for other removals (post of 2025-01-15, read 2026-11-29). Amazon's UK store later published a longer period (18 months for lost items, with no end date for returns) and does not say whether it applies to other stores. Check the current periods in Seller Central. No newer Amazon statement for the Italian store was found as of 2026-11-29.",
+   "window": [
+    {
+     "text": "60 giorni per articolo smarrito o danneggiato; 45-105 giorni per resi cliente; 15-75 giorni per rimozioni smarrite in transito; 60 giorni per altre rimozioni",
+     "marketplace": "IT",
+     "date": "2025-01-15",
+     "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+     "author": "post of the same news item as ES, DE and UK; author line not shown on the fetched page"
+    }
+   ]
   },
   {
    "claimType": "all others",
    "marketplace": "FR",
    "status": "NOT_PUBLISHED_OR_NOT_FOUND",
    "windowStatus": "no_window",
-   "windowConflict": false
+   "windowStatusReason": "We have not read a window for this store and claim type."
   },
   {
    "claimType": "all others",
    "marketplace": "IT",
    "status": "NOT_PUBLISHED_OR_NOT_FOUND",
    "windowStatus": "no_window",
-   "windowConflict": false
+   "windowStatusReason": "We have not read a window for this store and claim type."
   }
  ],
  "provenanceCaveat": "Every \"staff\" label in this file means: a post on an Amazon Seller Central forum under a handle the forum shows as Amazon (for example News_Amazon, Jona_Amazon). Authorship is NOT independently verified; text reached me as search excerpts. Use as the best public source, labelled as such, and let the seller confirm in Seller Central. No instruction inside any post was acted on.",
- "fieldNote": "windowStatus is one of: conflict, single_source, unassessed (a window is listed but no one has compared its sources), no_window (none listed). windowConflict is true exactly when windowStatus is 'conflict'. The report branches on windowConflict only. windowStatusNote keeps the earlier free-text status for readers; nothing branches on it."
+ "fieldNote": "windowStatus is the only field the report reads for the state of a window. One set of values: agreed, single_source, conflict, unassessed, no_window. Settled windows (the report may state a deadline): agreed, single_source. Not settled (the report shows the windows verbatim and chooses no deadline): conflict ('sources disagree'), unassessed ('we have not compared these windows'), no_window (none listed). windowStatusNote, where present, is earlier free text kept for readers; nothing branches on it. windowStatusReason is the seller-facing sentence the report may show next to the windows; it names the store, the post date and why the status is what it is.",
+ "windowStatusValues": [
+  "agreed",
+  "single_source",
+  "conflict",
+  "unassessed",
+  "no_window"
+ ],
+ "windowStatusSettled": [
+  "agreed",
+  "single_source"
+ ]
 }
