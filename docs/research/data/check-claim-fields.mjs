@@ -22,3 +22,9 @@ for (const [a, s] of Object.entries(byAnchor)) if (s.size !== 1) bad.push(`ancho
 if ('anchorInSettlement' in w) bad.push('top-level anchorInSettlement must not exist');
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 console.log('claim fields OK');
+// windowStatusReason is required everywhere windowStatus is.
+import fs2 from 'node:fs';
+const miss = [];
+for (const c of us.checklists) if (!c.windowStatusReason) miss.push(`us ${c.id}`);
+eu.checklists.forEach((c, i) => { if (!c.windowStatusReason) miss.push(`eu ${i}`); });
+if (miss.length) { console.error('missing windowStatusReason: ' + miss.join(', ')); process.exit(1); }
