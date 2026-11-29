@@ -1,5 +1,5 @@
 // D4: charged per-unit fee versus the Fee Preview expectation (estimate-based).
-import { r2, r4, fmt, refList, NOT_PROVE } from '../shared.js';
+import { r2, r4, fmt, refList, netExcess, NOT_PROVE } from '../shared.js';
 
 export function runD4(c) {
   const { p, fee, series, lastSegOf, preview, prevBy, ambigPrev } = c;
@@ -16,7 +16,7 @@ export function runD4(c) {
       if (lastSeg.length < p.minRun) { unchecked.push({ rule: 'D4', sku, reason: 'The latest fee level has fewer than ' + p.minRun + ' lines.' }); continue; }
       const lvl = lastSegOf.get(k).level; const gap = lvl - pr.expectedFee;
       if (gap >= Math.max(p.previewTolAbs, pr.expectedFee * p.previewTolPct / 100)) {
-        const money = lastSeg.reduce((a, x) => a + x.q * (x.unit - pr.expectedFee) * (1 - x.refFrac), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
+        const money = lastSeg.reduce((a, x) => a + netExcess(x, pr.expectedFee), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
         findings.push({ id: `D4:${sku}:${lastSeg[0].day}`, rule: 'D4', kind: 'charged_vs_preview', sku, firstDay: lastSeg[0].day, lastDay: lastSeg[lastSeg.length - 1].day, currency: cur, feeLine: desc, units, orders: new Set(lastSeg.map((x) => x.orderId)).size, baselinePerUnit: r4(pr.expectedFee), newPerUnit: r4(lvl), deltaPerUnit: r4(gap), money: r2(money), title: `${sku}: charged ${fmt(lvl)} per unit, Fee Preview expects ${fmt(pr.expectedFee)}`, formula: `sum over ${lastSeg.length} fee line(s) of units x (per-unit fee charged - Fee Preview ${pr.expectedFeeColumn} ${fmt(pr.expectedFee)}) = ${fmt(money, cur)}`, confidence: 'estimate-based', ...refList(lastSeg, lastSeg[0].file, p.maxRefs), refsFiles: [...new Set(lastSeg.map((x) => x.file))], doesNotProve: NOT_PROVE.D4, assumptions: ['The Fee Preview is an estimate and can be up to 72 hours old (Amazon documentation).', 'Column used: ' + pr.expectedFeeColumn + '. Fees for Pan-European or cross-border (EFN) sales are not compared.'], claimable: true });
       }
     }

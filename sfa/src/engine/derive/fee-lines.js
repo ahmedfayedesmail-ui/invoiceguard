@@ -12,7 +12,7 @@ export function deriveFeeLines(c) {
   const charge = (x) => x.amount < 0 && !/refund|reversal/i.test(x.type);
   const rkey = (x) => [x.orderId, x.orderItemCode, x.sku, x.desc, x.currency].join('|');
   const refundPool = new Map(); // fee reversals (positive FBA fee lines on refund-type rows), by order line
-  for (const x of all) if (x.orderId && x.amount > 0 && /refund|reversal/i.test(x.type) && classify(x.amountType, x.desc) === 'fba_fee') refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount);
+  for (const x of all) if (x.orderId && x.amount > 0 && classify(x.amountType, x.desc) === 'fba_fee') refundPool.set(rkey(x), (refundPool.get(rkey(x)) ?? 0) + x.amount);
   const fee = []; // FBA fee charge rows
   for (const x of all) {
     const cls = classify(x.amountType, x.desc); x.cls = cls;
@@ -28,12 +28,12 @@ export function deriveFeeLines(c) {
   if (undated) health.notes.push(`${undated} FBA fee line(s) had no readable posting date and were excluded from time-based checks.`);
 
   const series = new Map();
-  for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + x.currency; if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
+  for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + x.currency + '\u0000' + (x.marketplace ?? ''); /* marketplace is part of the series: fees differ legitimately per marketplace */ if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
   for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || a.file - b.file || a.line - b.line);
 
   // description renames: series are keyed by SKU + description, so a rename splits the history
   const renameNotes = new Map(); { const bySku = new Map();
-    for (const [k, arr] of series) { const [sku, desc, cur] = k.split('\u0000'); const kk = sku + '\u0000' + cur; if (!bySku.has(kk)) bySku.set(kk, []); bySku.get(kk).push({ sku, desc, first: arr[0].t, last: arr[arr.length - 1].t, fd: arr[0].day, ld: arr[arr.length - 1].day }); }
+    for (const [k, arr] of series) { const [sku, desc, cur, mkt] = k.split('\u0000'); const kk = sku + '\u0000' + cur + '\u0000' + mkt; if (!bySku.has(kk)) bySku.set(kk, []); bySku.get(kk).push({ sku, desc, first: arr[0].t, last: arr[arr.length - 1].t, fd: arr[0].day, ld: arr[arr.length - 1].day }); }
     for (const list of bySku.values()) for (const A of list) for (const B of list) if (A !== B && A.last < B.first && (B.first - A.last) / 86400000 <= p.renameMaxGapDays) {
       const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.`;
       renameNotes.set(A.sku, [...(renameNotes.get(A.sku) ?? []), t]); health.dataQuality.push(t); } }

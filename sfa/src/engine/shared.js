@@ -33,4 +33,6 @@ export const NOT_PROVE = {
   D8: 'This does not show a duplicate charge. Two identical lines can be legitimate, for example two shipments. It only shows that every field in the file is the same.',
 };
 
+/** Excess paid on one fee row over a base per-unit level, after deducting the amount actually credited back on the same order line (never below 0). */
+export const netExcess = (x, base) => Math.max(0, x.q * (x.unit - base) - x.refAmt);
 export function refList(rows, file, max) { const all = rows.map((r) => ({ file: r.file ?? file, line: r.line })); return all.length > max ? { refs: all.slice(0, max), refsTotal: all.length, refsTruncated: true } : { refs: all, refsTotal: all.length, refsTruncated: false }; }

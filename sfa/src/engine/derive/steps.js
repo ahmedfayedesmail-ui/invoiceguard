@@ -5,7 +5,7 @@ export function deriveSteps(c) {
   const { p, unchecked, series } = c;
   const steps = []; const lastSegOf = new Map();
   for (const [k, arr] of series) {
-    const [sku, desc, cur] = k.split('\u0000');
+    const [sku, desc, cur, mkt] = k.split('\u0000');
     if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D1', sku, reason: `Only ${arr.length} usable ${desc} line(s). At least ${p.minBase + p.minRun} are needed to see a step.` }); continue; }
     // Robust segmentation: a level is the median of its rows; a new level needs minRun rows near it inside the next 2*minRun rows and none near the old level.
     const segs = []; let seg = [arr[0]]; let rm = new RunMedian(); rm.add(arr[0].unit); let level = arr[0].unit;
@@ -30,7 +30,7 @@ export function deriveSteps(c) {
     for (let s = 1; s < segs.length; s++) {
       const prev = segs[s - 1], cur_ = segs[s];
       if (cur_.rows.length < p.minRun) continue;
-      steps.push({ sku, desc, cur, prev, seg: cur_, up: cur_.level > prev.level, next: segs[s + 1] ?? null, firstDay: cur_.rows[0].day, pct: (cur_.level - prev.level) / prev.level * 100 });
+      steps.push({ sku, desc, cur, mkt, prev, seg: cur_, up: cur_.level > prev.level, next: segs[s + 1] ?? null, firstDay: cur_.rows[0].day, pct: (cur_.level - prev.level) / prev.level * 100 });
     }
   }
   const upSteps = steps.filter((s) => s.up);

@@ -11,7 +11,7 @@ export default [
   { id: 17, m: ['S1 findings of a bad file stay claimable', 'src/gate/apply.js', 'if ([...fl].some((x) => bad.has(x)))', 'if (false)'] },
   { id: 18, m: ['S2 skipped-row note off', 'src/engine/derive/load.js', 'if (sk) dq.push(', 'if (false) dq.push('] },
   { id: 19, m: ['S3 baseline guard off', 'src/engine/rules/d1-unit-fee-step.js', 's.prev.level < p.baselineMinRatioPct / 100 * s.seg.level', 'false'] },
-  { id: 20, m: ['S4 refund netting off (D1)', 'src/engine/rules/d1-unit-fee-step.js', 'x.q * (x.unit - s.prev.level) * (1 - x.refFrac), 0); const refLines', 'x.q * (x.unit - s.prev.level), 0); const refLines'] },
+  { id: 20, m: ['S4 refund netting off (D1)', 'src/engine/rules/d1-unit-fee-step.js', 'netExcess(x, s.prev.level), 0); const refLines', 'x.q * (x.unit - s.prev.level), 0); const refLines'] },
   { id: 21, m: ['S6 rename detection off', 'src/engine/derive/fee-lines.js', 'A.last < B.first &&', 'false &&'] },
   { id: 25, m: ['D1 window rule off (spike counts as step)', 'src/engine/derive/steps.js', 'near / win.length >= 0.6', 'near / win.length >= 0'] },
   { id: 26, m: ['D2 global members still reported as SKU findings', 'src/engine/rules/d1-unit-fee-step.js', 'if (globalMembers.has(s)) continue;', ''] },
