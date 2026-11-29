@@ -15,7 +15,7 @@ const check = (faults, expectedRows, expectedSumCents, label) => {
   const d7 = r.findings.filter((f) => f.rule === 'D7');
   assert.equal(d7.length, 1, `${label}: expected one D7 listing for the unrecognised description, got ${d7.map((f) => f.id).join(', ') || 'none'}`);
   const f = d7[0];
-  assert.match(f.title, new RegExp(`^${expectedRows} line\\(s\\)`), `${label}: the listing must state the row count, got "${f.title}"`);
+  assert.match(f.title, new RegExp(`^${expectedRows} ${expectedRows === 1 ? 'line' : 'lines'}\\b`), `${label}: the listing must state the row count, got "${f.title}"`);
   assert.equal(f.netAmount, -expectedSumCents / 100, `${label}: the signed net amount must be the sum of the dropped lines`);
   assert.equal(f.claimable, false, `${label}: an unrecognised line is not a claim`);
   assert.equal(f.money, null, `${label}: a listing must not carry a claimable-looking money field`);
