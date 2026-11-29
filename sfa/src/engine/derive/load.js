@@ -1,5 +1,5 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
-import { parseSettlement } from '../../parse.js';
+import { parseSettlement } from '../../ingest/index.js';
 
 export function loadFiles(c) {
   const { p, input, health } = c;
