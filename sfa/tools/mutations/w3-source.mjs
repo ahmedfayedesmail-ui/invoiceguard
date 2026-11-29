@@ -8,4 +8,6 @@ export default [
   { id: 740, m: ['W3 undated per-unit lines are left out of D9 silently', 'src/engine/rules/d9-tier-crossing.js', 'if (undated) unchecked.push', 'if (false) unchecked.push'] },
   { id: 741, m: ['W3 clash is reported as no pack covering', 'src/engine/derive/pack.js', 'else if (clash) packV', 'else if (false) packV'] },
   { id: 742, m: ['W3 an expired expiresOn-only pack still prices early rows', 'src/engine/derive/pack.js', 'p.validFrom != null || p.validTo != null || validatePack(p, asOf0, mkts).ok', 'true'] },
+  { id: 743, m: ['W3 fulfilment type needs exact spelling', 'src/engine/derive/pack.js', "t === '' || t.includes('fulfil')", "t === '' || t === 'fulfilment' || t.startsWith('fba fulfilment')"] },
+  { id: 744, m: ['W3 unmatched fulfilment-like table is dropped without a note', 'src/engine/derive/pack.js', 'if (has) for (const q of packs)', 'if (false) for (const q of packs)'] },
 ];

@@ -72,3 +72,19 @@ test('W3-15 a pack with only an expiresOn is a freshness date for the whole tabl
   assert.equal(r.findings.filter((f) => f.rule === 'D9').length, 0);
   assert.ok(r.health.rulesNotRun.some((n) => n.rules?.includes('D9') && /expired/.test(n.reason)));
 });
+// ---- Review 12: fee-type matching ----
+test('W3-16 any fulfilment spelling is a fulfilment table: two of them clash, none is silently ignored', () => {
+  for (const t of ['fulfilment-low-price', 'fulfilment_low_price', 'fulfillment', 'Fulfillment Low-Price', 'FBA_Fulfillment_Standard']) {
+    const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: [mkPack('std', 'fba-fulfilment-standard'), mkPack('low', t, 0.5)] });
+    assert.equal(r.findings.filter((f) => f.rule === 'D9').length, 0, t);
+    assert.ok(r.health.rulesNotRun.some((x) => x.rules?.includes('D9') && /two rule packs/i.test(x.reason)), t);
+    assert.equal(d9(mkPack('only', t))?.packId, 'only', `${t} alone is read`);
+  }
+});
+test('W3-17 a fee type that looks like a fulfilment variant but is not matched is named in a note, never dropped silently', () => {
+  const r = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: [mkPack('std', 'fba-fulfilment-standard'), mkPack('odd', 'fba-size-tier-fee', 0.5)] });
+  assert.equal(r.findings.find((f) => f.rule === 'D9')?.packId, 'std');
+  assert.ok(r.health.notes.some((n) => /not read/.test(n) && /odd/.test(n)));
+  const q = runAudit({ settlements: g.files, feePreview: g.feePreview, declared: g.declared, rulePack: [mkPack('std', 'fba-fulfilment-standard'), mkPack('sto', 'storage', 10)] });
+  assert.ok(!q.health.notes.some((n) => /not read/.test(n)), 'storage is not a lookalike');
+});

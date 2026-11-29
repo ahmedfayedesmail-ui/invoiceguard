@@ -5,10 +5,15 @@
 // A pack is chosen per ROW from the row's own posted day and marketplace (packFor, via selectPack), never once for the whole run.
 // A row with no day, no marketplace, no applying pack, or two applying packs is held by D9, never given the nearest pack.
 import { validatePack } from '../../rulepack.js';
+import { plainToken } from '../shared.js';
 import { selectPack } from '../pack-select.js';
 
 const parse = (x) => { if (typeof x !== 'string') return x; try { return JSON.parse(x); } catch { return null; } };
-export const isFulfilmentPack = (p) => { const t = String(p?.feeType ?? '').trim().toLowerCase(); return t === '' || t === 'fulfilment' || t.startsWith('fba-fulfilment'); };
+const normType = (p) => String(p?.feeType ?? '').toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+// Any type containing "fulfil" (fulfilment, fulfillment, fulfilment-low-price, fulfilment_low_price, ...) is a fulfilment table; no type is an older seller pack.
+export const isFulfilmentPack = (p) => { const t = normType(p); return t === '' || t.includes('fulfil'); };
+// A type that looks like a per-unit fee table but is not matched above: named in a note, never dropped silently.
+export const looksLikeFulfilmentVariant = (p) => { const t = normType(p); return t !== '' && !t.includes('fulfil') && !/storage|referral|aged|fuel|utili[sz]ation|surcharge/.test(t) && /\bfba\b|per ?unit|tier|size|fulf|fulil|fullf|ful+fi/.test(t); };
 
 export function derivePack(c) {
   const { input, health, all, curs, mkts } = c;
@@ -23,6 +28,7 @@ export function derivePack(c) {
   const eligible = packs.filter((p) => p && typeof p === 'object' && isFulfilmentPack(p) && fresh(p));
   // One shared type, so selectPack's per-type clash check becomes a clash between ANY two applying fulfilment tables.
   const packFor = (row) => selectPack(eligible.map((p) => ({ ...p, feeType: 'fulfilment' })), row);
+  if (has) for (const q of packs) if (q && typeof q === 'object' && looksLikeFulfilmentVariant(q)) health.notes.push(`A rule pack ${plainToken(q.id, 'in the list')} has a fee type that looks like a fulfilment table but is not one this tool recognises, so this table was not read.`);
   if (has) {
     const days = [...new Set(all.map((x) => x.day).filter(Boolean))].sort(); const asOfDay = input.asOf || days[days.length - 1];
     const stores = mkts?.length ? mkts : [''];
