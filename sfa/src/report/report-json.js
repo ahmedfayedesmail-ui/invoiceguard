@@ -35,7 +35,7 @@ export function reportJson(report, ctx = {}) {
       refs,
       evidenceFile: `evidence-${rank}.csv`,
       caseTextFile: `case-text-${rank}.txt`,
-      limits: limitsFor(f.rule).map((l) => ({ id: l.id, text: l.text, check: l.check })),
+      limits: limitsFor(f.rule, report?.params).map((l) => ({ id: l.id, text: l.text, check: l.check })),
       nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [] }),
       reproducibility: reproduceFinding(f, { book, refs }),
     };

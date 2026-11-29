@@ -26,3 +26,24 @@ test('size and weight limits: stated with a check, for the rules that use them o
   }
   for (const f of json.findings.filter((x) => !['D3', 'D9'].includes(x.rule))) assert.equal(f.limits.length, 0, `${f.rule} carries size limits`);
 });
+
+test('tolerance sentences take their numbers from report.params, never from this code', async () => {
+  const { limitsFor } = await import('../../src/report/limits.js');
+  const a = limitsFor('D4', { previewTolPct: 7, previewTolAbs: 0.25 })[0].text;
+  assert.match(a, /7 percent/); assert.match(a, /0\.25 per unit/);
+  const b = limitsFor('D6', { surchargeTolAbs: 0.05 })[0].text;
+  assert.match(b, /less than 0\.05 per line/);
+  const none = limitsFor('D4', undefined)[0].text;
+  assert.doesNotMatch(none, /\d/, 'no params: no number may be invented');
+  assert.match(limitsFor('D6')[0].check, /rounding/);
+  assert.equal(limitsFor('D1').length, 0);
+});
+
+test('report.md prints the D4 tolerance with the engine numbers when a D4 finding is present', async () => {
+  const { reportMarkdown } = await import('../../src/report/report-md.js');
+  const base = fixture({});
+  const d4 = { ...base.report.findings[0], rule: 'D4' };
+  const md = reportMarkdown({ ...base.report, findings: [d4], params: { previewTolPct: 9, previewTolAbs: 0.33 } }, {});
+  assert.match(md, /exceeds 9 percent and 0\.33 per unit/);
+  assert.match(md, /Limits that change how to read these findings/);
+});

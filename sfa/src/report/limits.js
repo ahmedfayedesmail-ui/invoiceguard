@@ -9,7 +9,15 @@ export const LIMITS = [
   { id: 'derivedBulkyBox', rules: ['D3', 'D9'], text: 'Any bulky or oversize class here is derived by this audit from size limits (175 x 60 x 60 cm and a girth of longest side + 2 x (median + shortest side)). It is not read from a published size card.', check: 'Check the class Seller Central shows for this item.' },
 ];
 
-export function limitsFor(rule) {
-  return LIMITS.filter((l) => l.rules.includes(String(rule ?? '')));
+// Tolerances: the numbers are read from the engine's own report.params (previewTolPct, previewTolAbs,
+// surchargeTolAbs), never retyped here. With no params the sentence says a tolerance exists and gives no number.
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const TOLERANCES = [
+  { id: 'previewTolerance', rules: ['D4'], make: (p) => ({ text: `Tolerance: a difference between a charge and the Fee Preview estimate is not reported unless it exceeds ${num(p?.previewTolPct) != null ? `${p.previewTolPct} percent` : 'a set percentage'} and ${num(p?.previewTolAbs) != null ? p.previewTolAbs.toFixed(2) : 'a set amount'} per unit. A result of no difference means no difference above that tolerance, not that the amounts are equal.`, check: 'Compare small differences by hand in your own settlement and Fee Preview files.' }) },
+  { id: 'surchargeTolerance', rules: ['D6'], make: (p) => ({ text: `Tolerance: a surcharge that differs from the expected amount by less than ${num(p?.surchargeTolAbs) != null ? p.surchargeTolAbs : 'a set amount'} per line is not reported. How the surcharge is rounded per line is not known to this audit.`, check: 'If your lines differ by a cent or so, check the rounding with Seller Support.' }) },
+];
+export function limitsFor(rule, params) {
+  const r = String(rule ?? '');
+  return [...LIMITS.filter((l) => l.rules.includes(r)), ...TOLERANCES.filter((t) => t.rules.includes(r)).map((t) => ({ id: t.id, rules: t.rules, ...t.make(params) }))];
 }
 export const limitLine = (l) => `${l.text} ${l.check}`;

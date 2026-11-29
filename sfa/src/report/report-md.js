@@ -83,9 +83,9 @@ export function reportMarkdown(report, opts = {}) {
   L.push('- ' + NOT_REFUND, '');
 
   const ruleSet = [...new Set(findings.map((f) => f?.rule))];
-  const lim = [...new Map(ruleSet.flatMap((r) => limitsFor(r)).map((l) => [l.id, l])).values()];
+  const lim = [...new Map(ruleSet.flatMap((r) => limitsFor(r, report?.params)).map((l) => [l.id, l])).values()];
   if (lim.length) {
-    L.push('## Limits of the size and weight findings', '');
+    L.push('## Limits that change how to read these findings', '');
     for (const l of lim) L.push('- ' + mdText(limitLine(l), 600));
     L.push('');
   }
