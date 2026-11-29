@@ -17,11 +17,22 @@ export function evaluate(expect, report, built) {
     if (e.money === 'ledger') { const L = ledgerMoney(g, e.rule, e.rule === 'D6' ? null : e.sku); if (!(typeof f.money === 'number' && near(f.money, L))) bad.push(`${f.id} money=${f.money}, ledger says ${L}`); }
     if (e.maxMoney === 'ledger') { const L = ledgerMoney(g, e.rule, e.sku); if (!(f.money <= L + 0.02)) bad.push(`${f.id} money=${f.money} is above the ledger's ${L}`); }
     if (typeof e.money === 'number' && f.money !== e.money) bad.push(`${f.id} money=${f.money}, expected ${e.money}`);
+    // extraMoney is the figure the gate moves out of money when a finding must not look claimable (estimate, listing, advisory).
+    // Asserting it is how a scenario proves the amount was preserved rather than lost.
+    if (e.extraMoney === null && f.extraMoney != null) bad.push(`${f.id} extraMoney=${f.extraMoney}, expected null`);
+    if (typeof e.extraMoney === 'number' && f.extraMoney !== e.extraMoney) bad.push(`${f.id} extraMoney=${f.extraMoney}, expected ${e.extraMoney}`);
+    if (typeof e.netAmount === 'number' && f.netAmount !== e.netAmount) bad.push(`${f.id} netAmount=${f.netAmount}, expected ${e.netAmount}`);
   }
   if (expect.sumRule) { const sum = F.filter((x) => x.rule === expect.sumRule.rule && x.claimable).reduce((a, x) => a + x.money, 0); const L = ledgerMoney(g, expect.sumRule.rule, null); if (!near(sum, L)) bad.push(`sum of ${expect.sumRule.rule} money ${sum.toFixed(2)}, ledger says ${L.toFixed(2)}`); }
   for (const a of expect.absent ?? []) { const hit = F.find((x) => x.rule === a.rule && (a.sku === undefined || x.sku === a.sku) && (a.claimable === undefined || Boolean(x.claimable) === a.claimable)); if (hit) bad.push(`unexpected finding ${hit.id} (claimable ${hit.claimable})`); }
   if (expect.noClaimable) { const c = F.filter((x) => x.claimable); if (c.length) bad.push(`claimable findings present: ${c.map((x) => x.id).join(', ')}`); if (Object.keys(report.totalsByCurrency ?? {}).length) bad.push('totals present: ' + JSON.stringify(report.totalsByCurrency)); }
   if (expect.totalsEUR === null && report.totalsByCurrency?.EUR) bad.push(`EUR total ${report.totalsByCurrency.EUR}, expected none`);
+  // A held or listed finding may carry a figure, but no currency's claimable total may include it. This is weaker than
+  // noClaimable (which also forbids any total key) and stronger than nothing: a zero claimable total is allowed, a non-zero one is not.
+  if (expect.noClaimableMoney) for (const [cur, t] of Object.entries(report.totals?.byCurrency ?? {})) {
+    const sum = (t.claimable?.ready?.money ?? 0) + (t.claimable?.blocked?.money ?? 0);
+    if (sum !== 0) bad.push(`claimable total in ${cur} is ${sum}, expected 0`);
+  }
   if (expect.totalsEUR === 'noneFromBadFile') for (const f of F) if (f.claimable && (f.refsFiles ?? []).some((i) => report.health.files.find((x) => x.file === i)?.reconcile?.some((c) => c.status === 'mismatch'))) bad.push(`${f.id} claimable from a file that does not add up`);
   for (const re of expect.dq ?? []) if (!(report.dataQuality ?? []).some((x) => re.test(x)) && !(report.health?.notes ?? []).some((x) => re.test(x))) bad.push(`no data-quality note matching ${re}`);
   for (const re of expect.notRun ?? []) { const all = [...(report.health?.rulesNotRun ?? []).map((n) => `${n.rules.join(',')} ${n.reason}`), ...(report.unchecked ?? []).map((u) => `${u.rule} ${u.reason}`)]; if (!all.some((x) => re.test(x))) bad.push(`no "not run" reason matching ${re}`); }

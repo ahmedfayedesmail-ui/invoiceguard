@@ -8,9 +8,16 @@
    {
     "rule": "D5",
     "sku": "SYN-SKU-001",
-    "claimable": true,
-    "money": "ledger"
+    "claimable": false
    }
-  ]
+  ],
+  "absent": [
+   {
+    "rule": "D5",
+    "sku": "SYN-SKU-001",
+    "claimable": true
+   }
+  ],
+  "noClaimableMoney": true
  }
 }
