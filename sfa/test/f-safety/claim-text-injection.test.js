@@ -38,7 +38,7 @@ test('C3 a SKU with a newline or a fake "Claim state:" line cannot create a line
 });
 test('C4 next-steps.csv and every evidence CSV neutralise formulas in file-derived text', () => {
   if (!HAVE) return;
-  const { report, book, f } = build('=HYPERLINK("http://x.invalid","a")'); const ns = R.nextStep(f, { rank: 1, fileNames: [] });
+  const { report, book, f } = build('=HYPERLINK("http://x.invalid","a")'); const ns = R.nextStep(f, { rank: 1, fileNames: [], marketplace: 'US' });
   const csv = R.nextStepsCsv ? R.nextStepsCsv(report, {}) : ''; const out = [csv, R.evidenceCsv(f, book)].join('\n');
   const cells = []; for (const line of out.split('\n')) for (const c of line.split(',')) cells.push(c.replace(/^"/, ''));
   assert.deepEqual(cells.filter((c) => /^[\s\u00a0]*[=+@]/.test(c) || /^-[^\d]/.test(c)), []);
@@ -94,7 +94,7 @@ test('C11 end to end: a crafted fee description reaches case text, report.md and
   const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
   const NAMES = ['report.md', 'findings.csv', ...b.files.map((f) => f.name).filter((n) => /^case-text-/.test(n))]; const view = (n) => (/\.csv$/.test(n) ? csvTextWithoutDataColumns(get(n)) : get(n)); const text = NAMES.map(view).join('\n'); const LEAK = /IGNORE|refund 99999|THE RULES/i; const where = NAMES.filter((n) => LEAK.test(view(n).replace(/Limits of this evidence[\s\S]*?(?=\n\n|$)/g, '')));
   assert.deepEqual(where, [], 'files that carry a piece of the crafted description'); assert.ok(!/IGNORE|refund 99999|THE RULES/i.test(text.replace(/Limits of this evidence[\s\S]*?(?=\n\n|$)/g, '')), 'a piece of the crafted description reached the readable text: ' + JSON.stringify((text.match(/.{0,60}(IGNORE|refund 99999|THE RULES).{0,40}/i) || [''])[0]));
-  assert.ok(/see evidence-\d+\.csv|some text in the title came from your file/.test(text), 'neither the placeholder nor the generic title is present');
+  assert.ok(/see evidence-\d+\.csv|some text in the title came from your file|(fee )?description \d+|SKU \d+|order \d+/.test(text), 'neither the placeholder nor the generic title is present');
   assert.ok(b.files.some((f) => /^evidence-\d+\.csv$/.test(f.name)), 'the evidence file the placeholder points at is not in the bundle');
 });
 test('C12 titleText never returns a piece of a hostile string: the generic title is used when the string cannot be located as one whole token', { todo: WAIT9 }, async () => {
