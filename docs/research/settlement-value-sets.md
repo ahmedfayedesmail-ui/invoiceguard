@@ -4,7 +4,7 @@ Accessed 2026-11-29. Machine-readable copy: `data/settlement-value-sets.json` (e
 
 ## The finding that matters
 
-Amazon publishes the 24 column names of the Flat File V2 settlement report but **no list of values** for `transaction-type`, `amount-type` or `amount-description`.
+Amazon's SP-API settlement page (read 2026-11-29) gives the 24 column names of the Flat File V2 settlement report and **no list of values** for `transaction-type`, `amount-type` or `amount-description`.
 - Amazon SP-API settlement report page (names report types only): https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement
 - The old Flat File and XML reports are deprecated; Amazon's changelog gives a column mapping only (price type and fee type become `amount-type` and `amount-description`, with a warning that "disjointed amounts may be consolidated"): https://developer-docs.amazon.com/sp-api/changelog/update-removal-of-xml-settlement-report-and-flat-file-settlement-report-date-changed-to-november-11-2026 (removal date 2026-11-11).
 
@@ -19,7 +19,7 @@ Third-party sources say the same: robnu.com (2026-10-06) and the open-source par
 5. Description spelling varies (`FBAPerOrderFulfillmentFee` and `FBAperOrderFulfillmentFee` are both observed). Compare case-insensitively and keep the raw string.
 6. Sign convention is not documented. Do not infer "fee" from a negative sign alone.
 
-Held reason string: `HELD_UNKNOWN_VALUE`: "This settlement value is not in the list of values we have seen. Amazon does not publish the list, so it was kept as unclassified and was not treated as an error."
+Held reason string: `HELD_UNKNOWN_VALUE`: "This settlement value is not in the list of values we have seen. This list is ours and incomplete, so it was kept as unclassified and was not treated as an error."
 
 ## Sources used (all observed, none authoritative)
 
