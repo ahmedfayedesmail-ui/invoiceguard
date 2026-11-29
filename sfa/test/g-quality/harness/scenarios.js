@@ -51,7 +51,7 @@ export const SCENARIOS = [
   { id: 's11-referral-change-explained-by-price-band', complaint: 'My referral rate dropped to a lower band after I changed the price. Not an overcharge (control).', build: () => { const g = base({ faults: [{ kind: 'legit_band', sku: 'SYN-SKU-001', day: 28, newPrice: 3990, rate: 8 }] }); return { g, input: mk(g) }; },
     expect: { ok: true, noClaimable: true, absent: [{ rule: 'D5', sku: 'SYN-SKU-001', claimable: true }] } },
   { id: 's12-surcharge-charged-above-announced-rate', complaint: 'The logistics surcharge looks higher than the rate I was told.', build: () => { const g = base({ faults: [{ kind: 'surcharge', day: 10, inputRatePct: 3.5, chargedRatePct: 4.1 }] }); return { g, input: mk(g, { surcharge: SUR }) }; },
-    expect: { ok: true, findings: [{ rule: 'D6', claimable: true, money: 'ledger-sum' }], sumRule: { rule: 'D6', money: 'ledger' } } },
+    expect: { ok: true, findings: [{ rule: 'D6', claimable: false, money: null }], estimateRule: { rule: 'D6', extraMoney: 'ledger' }, totalsEUR: null } },
   { id: 's13-surcharge-no-seller-rate', complaint: 'Same file as s12 but the seller entered no rate. The tool must not invent one.', build: () => { const g = base({ faults: [{ kind: 'surcharge', day: 10, inputRatePct: 3.5, chargedRatePct: 4.1 }] }); return { g, input: mk(g) }; },
     expect: { ok: true, absent: [{ rule: 'D6' }], noClaimable: true } },
   { id: 's14-unexplained-other-transaction', complaint: 'There is a 42.50 "Miscellaneous adjustment" line I do not recognise.', build: () => { const g = base({ faults: [{ kind: 'other_lump', day: 30, cents: 4250 }] }); return { g, input: mk(g) }; },

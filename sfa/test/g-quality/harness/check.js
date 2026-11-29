@@ -23,6 +23,11 @@ export function evaluate(expect, report, built) {
     if (typeof e.extraMoney === 'number' && f.extraMoney !== e.extraMoney) bad.push(`${f.id} extraMoney=${f.extraMoney}, expected ${e.extraMoney}`);
     if (typeof e.netAmount === 'number' && f.netAmount !== e.netAmount) bad.push(`${f.id} netAmount=${f.netAmount}, expected ${e.netAmount}`);
   }
+  // A seller-entered rate is an estimate (D6 ruling): the surcharge difference must still be FOUND, so its full amount sits in extraMoney of estimate_only findings and none of it is claimable.
+  if (expect.estimateRule) { const r = expect.estimateRule.rule; const est = F.filter((x) => x.rule === r && x.claimState === 'estimate_only'); const L = ledgerMoney(g, r, null);
+    if (!est.length) bad.push(`no estimate_only ${r} finding: the difference was not found as an estimate`);
+    const sum = est.reduce((a, x) => a + (x.extraMoney ?? 0), 0); if (!near(sum, L)) bad.push(`estimate sum of ${r} extraMoney ${sum.toFixed(2)}, ledger says ${L.toFixed(2)}`);
+    const cl = F.filter((x) => x.rule === r && (x.claimable || x.money != null)); if (cl.length) bad.push(`${r} carries claimable money: ${cl.map((x) => x.id).join(', ')}`); }
   if (expect.sumRule) { const sum = F.filter((x) => x.rule === expect.sumRule.rule && x.claimable).reduce((a, x) => a + x.money, 0); const L = ledgerMoney(g, expect.sumRule.rule, null); if (!near(sum, L)) bad.push(`sum of ${expect.sumRule.rule} money ${sum.toFixed(2)}, ledger says ${L.toFixed(2)}`); }
   for (const a of expect.absent ?? []) { const hit = F.find((x) => x.rule === a.rule && (a.sku === undefined || x.sku === a.sku) && (a.claimable === undefined || Boolean(x.claimable) === a.claimable)); if (hit) bad.push(`unexpected finding ${hit.id} (claimable ${hit.claimable})`); }
   if (expect.noClaimable) { const c = F.filter((x) => x.claimable); if (c.length) bad.push(`claimable findings present: ${c.map((x) => x.id).join(', ')}`); if (Object.keys(report.totalsByCurrency ?? {}).length) bad.push('totals present: ' + JSON.stringify(report.totalsByCurrency)); }

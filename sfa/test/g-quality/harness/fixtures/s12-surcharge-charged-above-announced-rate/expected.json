@@ -7,13 +7,14 @@
   "findings": [
    {
     "rule": "D6",
-    "claimable": true,
-    "money": "ledger-sum"
+    "claimable": false,
+    "money": null
    }
   ],
-  "sumRule": {
+  "estimateRule": {
    "rule": "D6",
-   "money": "ledger"
-  }
+   "extraMoney": "ledger"
+  },
+  "totalsEUR": null
  }
 }
