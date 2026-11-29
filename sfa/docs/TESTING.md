@@ -15,7 +15,7 @@ Run from `sfa/`.
 | `node test/g-quality/harness/run.mjs` | Full system: policy, every test file (one process per file, per-file timeout), the real-Chrome browser tests, the open-bug check, the legacy mutation manifests, and the extended mutations | see "Measured runtimes" |
 | `node test/g-quality/harness/run.mjs --fast` | Fast subset: policy, every non-browser test file with 25 random cases per property instead of 150, and the open-bug check. No browser, no mutations, no eval gate | about 30 s |
 
-`--strict-open` makes known open bugs fail the run (the default only lists them, see below). Environment: `SFA_PROP_RUNS`, `SFA_FUZZ_RUNS` (random cases per property, default 150), `SFA_SEED` (first seed, default 1000, a failing seed is printed in the message so it can be replayed), `CHROME_BIN`, `SFA_FILE_TIMEOUT_MS` (per file, default 240 s).
+Open bugs: the FULL run is RED while any bug in `bugs.json` is open (strict by default; `--lenient-open` turns that off for debugging). The fast run lists them and passes. The release gate is a green full run, so no delivery happens until these are fixed and the registry is empty. Environment: `SFA_PROP_RUNS`, `SFA_FUZZ_RUNS` (random cases per property, default 150), `SFA_SEED` (first seed, default 1000, a failing seed is printed in the message so it can be replayed), `CHROME_BIN`, `SFA_FILE_TIMEOUT_MS` (per file, default 240 s).
 
 *Measured on a 1-CPU sandbox. A laptop with more cores is faster because mutation runs are sequential per mutation but each test file is its own process.
 

@@ -10,7 +10,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); const HERE = fileURLToPath(new URL('./', import.meta.url));
-const FAST = process.argv.includes('--fast'), STRICT_OPEN = process.argv.includes('--strict-open');
+const FAST = process.argv.includes('--fast'), STRICT_OPEN = process.argv.includes('--strict-open') || (!FAST && !process.argv.includes('--lenient-open'));
 const t0 = Date.now(); const fails = []; const report = []; const fail = (m) => { fails.push(m); console.log('FAIL: ' + m); };
 const say = (m) => { console.log(m); };
 if (process.env.SFA_SKIP_UI) { fail('SFA_SKIP_UI is set. The quality runner never skips the browser layer; unset it.'); finish(); }
