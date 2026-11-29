@@ -111,5 +111,6 @@ export default [
   { id: 188, m: ['refused upload still says counted in each file', 'src/engine/derive/load.js', 'if (overlap.length) orderlessRepeat.clear();', ''] },
   { id: 189, m: ['D1 sentence states the reversal total as the deduction', 'src/engine/rules/d1-unit-fee-step.js', '${fmt(grossMoney - money, s.cur)} was deducted from', '${fmt(refAmt, s.cur)} was deducted from'] },
   { id: 190, m: ['carry hold ignores the earlier-level lines', 'src/engine/derive/carry-deep.js', '...(f.baselineRefs ?? []), ', ''] },
+  { id: 191, m: ['carry hold ignores carried lines past the ref cap', 'src/engine/derive/carry-deep.js', 'RESTS_ON_CARRIED.has(l)) ?', 'false) ?'] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

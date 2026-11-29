@@ -59,3 +59,27 @@ test('A a D1 step whose earlier-level lines carry an assumed currency is held fo
   const f = d1('');
   assert.equal(f.claimState, 'needs_review'); assert.ok(f.holds.some((x) => x.code === 'CURRENCY_ASSUMED')); assert.equal(f.money, 2.72);
 });
+// The cap on refs (maxRefs 2000) must not hide a carried-currency line: the check runs on the full line list.
+function bigFile(counts, carriedIndex, credits = false) {
+  const L = fs.readFileSync(new URL('../w1-real/fixtures/h2-d1-step-summary-currency-only.tsv', import.meta.url), 'utf8').split('\n').filter(Boolean);
+  const h = L[0].split('\t'), I = (n) => h.indexOf(n), tpl = L[2].split('\t'), tplFee = L[3].split('\t'), sum = L[1].split('\t');
+  const rows = []; let n = 0, total = 0;
+  counts.forEach(([c, fee]) => { for (let k = 0; k < c; k++, n++) { const day = new Date(Date.UTC(2025, 0, 1) + Math.floor(n / 10) * 864e5).toISOString().slice(0, 10); const oid = '111-' + String(n).padStart(7, '0') + '-0000001';
+    for (const t of [tpl, tplFee]) { const d = [...t]; d[I('settlement-id')] = '97100000099'; d[I('order-id')] = oid; d[I('posted-date')] = day; d[I('posted-date-time')] = day + ' 12:00:00 UTC'; d[I('order-item-code')] = String(7000000 + n); d[I('currency')] = n === carriedIndex ? '' : 'USD'; if (t === tplFee) d[I('amount')] = String(-fee); total += Number(d[I('amount')]); rows.push(d.join('\t')); }
+    if (credits && fee === 10) { const d = [...tplFee]; d[I('settlement-id')] = '97100000099'; d[I('order-id')] = oid; d[I('transaction-type')] = 'Refund'; d[I('posted-date')] = day; d[I('posted-date-time')] = day + ' 12:00:00 UTC'; d[I('order-item-code')] = String(7000000 + n); d[I('amount')] = '0.01'; d[I('currency')] = n === credits ? '' : 'USD'; total += 0.01; rows.push(d.join('\t')); } } });
+  sum[I('settlement-id')] = '97100000099'; sum[I('total-amount')] = total.toFixed(2);
+  return [L[0], sum.join('\t'), ...rows].join('\n') + '\n';
+}
+const d1of = (f) => runAudit({ settlements: [f] }).findings.find((x) => x.rule === 'D1');
+test('A cap: the only carried line is the LAST earlier-level order, past 2000 earlier-level lines: still held', () => {
+  const plain = d1of(bigFile([[2100, 9], [40, 10]], -1)); assert.equal(plain.claimState, 'claimable'); assert.equal(plain.baselineRefsTruncated, true);
+  const f = d1of(bigFile([[2100, 9], [40, 10]], 2099)); assert.equal(f.claimState, 'needs_review'); assert.ok(f.holds.some((x) => x.code === 'CURRENCY_ASSUMED'));
+});
+test('A cap: the only carried line is the LAST step order, past 2000 step lines: still held', () => {
+  const plain = d1of(bigFile([[60, 9], [2100, 10]], -1)); assert.equal(plain.claimState, 'claimable'); assert.equal(plain.refsTruncated, true);
+  const f = d1of(bigFile([[60, 9], [2100, 10]], 2159)); assert.equal(f.claimState, 'needs_review'); assert.ok(f.holds.some((x) => x.code === 'CURRENCY_ASSUMED'));
+});
+test('A cap: the only carried line is the LAST fee reversal, past 2000 reversal lines: still held', () => {
+  const plain = d1of(bigFile([[60, 9], [2100, 10]], -1, -1)); assert.equal(plain.claimState, 'claimable'); assert.equal(plain.reversalRowsTruncated, true);
+  const f = d1of(bigFile([[60, 9], [2100, 10]], -1, 2159)); assert.equal(f.claimState, 'needs_review'); assert.ok(f.holds.some((x) => x.code === 'CURRENCY_ASSUMED'));
+});

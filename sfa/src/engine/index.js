@@ -1,6 +1,6 @@
 // Engine orchestration. Rules run in one fixed order; each rule returns its own findings, explained, unchecked and health lines,
 // merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
-import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList, plainToken, pl, vb } from './shared.js';
+import { CARRIED, DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList, plainToken, pl, vb } from './shared.js';
 import { DICTIONARY_SOURCE } from '../dictionary.js';
 import { loadFiles } from './derive/load.js';
 import { deriveFeeLines } from './derive/fee-lines.js';
@@ -45,6 +45,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   emit({ stage: 'read', rulesDone: 0 });
   Object.assign(c, loadFiles(c));
   const { all, badFiles, unverifiedFiles } = c;
+  CARRIED.clear(); for (const r of all) if (r.currencyAssumed) CARRIED.add(r.file + ':' + r.line);
   if (!all.length) return { ok: false, findings, explained, unchecked, health, params: p, error: health.rejected[0]?.error ?? 'NO_INPUT', message: health.rejected[0]?.message ?? 'No settlement file was given.' };
 
   // Same settlement id in several files is normal (Amazon splits a settlement). Only repeated ORDER LINES make a duplicate upload.
