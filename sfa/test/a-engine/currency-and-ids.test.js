@@ -10,11 +10,11 @@ const D1 = (r, cur) => r.findings.filter((f) => f.rule === 'D1' && f.currency ==
 
 test('JPY (0 decimals) total is an integer number of yen', () => {
   const r = runAudit({ settlements: [file('JPY', 300, 350, '1')] });
-  assert.equal(D1(r, 'JPY')[0].money, 250); assert.equal(r.totalsByCurrency.JPY, 250); assert.equal(r.totals.byCurrency.JPY.claimable.total, 250);
+  assert.equal(D1(r, 'JPY')[0].money, 250); assert.equal(r.totalsByCurrency.JPY, 250); assert.equal(r.totals.byCurrency.JPY.claimable.ready.money + r.totals.byCurrency.JPY.claimable.blocked.money, 250);
 });
 test('KWD (3 decimals) keeps three decimals', () => {
   const r = runAudit({ settlements: [file('KWD', 3, 3.5, '2')] });
-  assert.equal(r.totalsByCurrency.KWD, 2.5); assert.equal(r.totals.byCurrency.KWD.claimable.ready, 2.5);
+  assert.equal(r.totalsByCurrency.KWD, 2.5); assert.equal(r.totals.byCurrency.KWD.claimable.ready.money, 2.5);
 });
 test('mixed currencies are never added: one total per currency, each equal to its own findings', () => {
   const r = runAudit({ settlements: [file('EUR', 3, 3.5, '3', 'EU1'), file('JPY', 300, 350, '4', 'JP1', 100), file('KWD', 3, 3.5, '5', 'KW1', 200)] });

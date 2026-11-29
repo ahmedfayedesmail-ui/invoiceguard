@@ -24,8 +24,8 @@ function decide(f) {
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
   delete f.proposal;
-  // An estimate or a listing never carries a claimable-looking amount: the figure moves to estimateMoney, money is null (S-17).
-  if ((state === 'estimate_only' || state === 'listing_only') && f.money != null) { f.estimateMoney = f.money; f.money = null; }
+  // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
+  if ((state === 'estimate_only' || state === 'listing_only') && f.money != null) { f.extraMoney = f.money; f.money = null; }
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
   f.submitState = f.claimable ? 'ready' : 'blocked';
   f.submitBlockers = f.claimable ? [] : [{ code: 'NOT_CLAIMABLE', text: 'This finding is not claimable, so there is nothing to submit.' }];
@@ -45,11 +45,16 @@ export function applyGate(c) {
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
   // Totals in integer minor units. Currency comes from file data: own-property define, never assignment (S-3).
   const minor = {};
-  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { ready: 0, blocked: 0 }, enumerable: true, writable: true, configurable: true }); minor[cur][field] += v; };
-  for (const f of findings) if (f.claimState === 'claimable' && f.money) bump(f.currency, f.submitState === 'ready' ? 'ready' : 'blocked', toMinor(f.money, f.currency));
+  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { ready: 0, blocked: 0, readyN: 0, blockedN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
+  for (const f of findings) {
+    if (f.claimState === 'claimable' && f.money) bump(f.currency, f.submitState === 'ready' ? 'ready' : 'blocked', toMinor(f.money, f.currency));
+    else if (f.claimState === 'needs_review' && (f.money ?? f.extraMoney)) bump(f.currency, 'review', toMinor(f.money ?? f.extraMoney, f.currency));
+    else if (f.claimState === 'estimate_only' && f.extraMoney) bump(f.currency, 'est', toMinor(f.extraMoney, f.currency));
+  }
   const totalsByCurrency = {}, byCurrency = {}; const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
   for (const cur of Object.keys(minor)) { const m = minor[cur], all = m.ready + m.blocked;
+    const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
     put(totalsByCurrency, cur, fromMinor(all, cur));
-    put(byCurrency, cur, { claimable: { ready: fromMinor(m.ready, cur), blocked: fromMinor(m.blocked, cur), total: fromMinor(all, cur) } }); }
-  return { totalsByCurrency, totals: { byCurrency, note: 'Only claimable findings are counted. estimate_only, needs_review, listing_only, unreliable_file and unverified_file money is never in a total. Blocked money stays inside claimable and is shown separately.' } };
+    put(byCurrency, cur, { claimable: { ready: cell(m.ready, m.readyN), blocked: cell(m.blocked, m.blockedN) }, needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
+  return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is ready plus blocked only. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. Blocked money needs a seller action first.' } };
 }

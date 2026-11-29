@@ -8,5 +8,5 @@ test('corpus is synthetic and non-trivial', () => { assert.ok(corpus.cases.lengt
 for (const c of corpus.cases) test(`regression seed ${c.seed}: findings unchanged`, () => {
   const r = runAudit(c.input);
   const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  assert.deepEqual(r.findings.map((f) => ({ id: f.id, rule: f.rule, money: f.money ?? f.estimateMoney, units: f.units, firstDay: f.firstDay, refsTotal: f.refsTotal })).sort(byId), [...c.expected].sort(byId));
+  assert.deepEqual(r.findings.map((f) => ({ id: f.id, rule: f.rule, money: f.money ?? f.extraMoney, units: f.units, firstDay: f.firstDay, refsTotal: f.refsTotal })).sort(byId), [...c.expected].sort(byId));
 });
