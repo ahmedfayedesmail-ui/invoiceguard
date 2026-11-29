@@ -52,11 +52,16 @@ export function checklistEl(f, rank, book) {
 export function claimableLines(report) {
   const out = [], by = report?.totals?.byCurrency ?? {};
   for (const [cur, b] of Object.entries(by)) {
-    const c = b.claimable; if (!c || !(c.ready || c.blocked)) continue;
+    const c = b.claimable; if (!c || !(c.ready || c.blocked || c.total)) continue;
     const r = c.ready, k = c.blocked, show = (x) => minorText(x.minor, cur);
     const named = [...new Set((report.findings ?? []).filter((f) => String(f.currency ?? '').toUpperCase() === cur && claimStateOf(f) === 'claimable' && submitStateOf(f) === 'blocked').flatMap((f) => submitBlockersOf(f).map(blockerSentence)))];
-    out.push(`${cur}: ready to submit ${r ? show(r) : 'not stated'}. Claimable but blocked ${k ? show(k) : 'not stated'}${k && k.minor > 0 && named.length ? ', until: ' + named.join(' ') : ''}${k && k.minor === 0 ? ' (nothing is blocked)' : ''}. These are two separate figures.`);
+    const until = k && k.minor > 0 && named.length ? ', until: ' + named.join(' ') : '';
+    const head = c.total && Number.isSafeInteger(c.total.minor) ? `${cur}: ${show(c.total)} claimable, of which ${k ? show(k) : 'an unstated part'} is blocked${until}. ${r ? show(r) : 'An unstated part'} has nothing blocking it.` : null; // total is the gate's own cell, never added here
+    out.push(head ?? `${cur}: ready to submit ${r ? show(r) : 'not stated'}. Claimable but blocked ${k ? show(k) : 'not stated'}${until}${k && k.minor === 0 ? ' (nothing is blocked)' : ''}. These are two separate figures.`);
   }
+  // A currency that has findings but no totals entry means its summary total could not be read. Never shown as 0.00.
+  const missing = [...new Set((report?.findings ?? []).map((f) => String(f.currency ?? '').toUpperCase()).filter((c) => c && !Object.hasOwn(by, c)))];
+  for (const cur of missing) out.push(`${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`);
   return out;
 }
 
@@ -70,4 +75,17 @@ export function blindSpotsEl(report) {
   return el('details', { class: 'card', id: 'blind', open: raw.length > 0 }, el('summary', {}, head),
     ran ? el('p', { class: 'small' }, ran + (Array.isArray(notRun) && notRun.length ? ` Not run: ${notRun.length}.` : '')) : null,
     raw.length ? el('ul', { class: 'blind' }, raw.map((b) => el('li', {}, el('p', {}, el('b', {}, clean(b.what ?? b.code, 300))), b.why ? el('p', { class: 'small' }, 'Why: ' + clean(b.why, 400)) : null, b.whatWouldUnlockIt ? el('p', { class: 'small' }, 'What would let it be checked: ' + clean(b.whatWouldUnlockIt, 400)) : null))) : el('p', { class: 'small' }, 'The engine lists no gaps. That is not a promise that everything was checked.'));
+}
+
+/** Data-quality signals, three states. `problems`: something was reported. `clean`: the engine said dataQuality is empty. `unsaid`: the engine did not say (never read as clean).
+ *  health.rejected[] is {file (0-based), error, message}; a rejected file can sit next to a successful audit of the others. */
+export function dataQualityView(report, names = [], localWarnings = []) {
+  const rejected = Array.isArray(report?.health?.rejected) ? report.health.rejected : [];
+  const runNotes = {}; for (const r of rejected) if (Number.isInteger(r?.file)) runNotes[r.file] = clean(r.message ?? r.error ?? 'could not be checked', 400);
+  const label = (r) => (Number.isInteger(r?.file) ? clean(names[r.file] ?? 'file ' + (r.file + 1), 80) : 'A file');
+  const rej = rejected.map((r) => `${label(r)} was not checked. ${clean(r?.message ?? r?.error ?? '', 400)}`);
+  const dq = Array.isArray(report?.dataQuality) ? report.dataQuality : [];
+  const notes = [...rej, ...dq, ...localWarnings.filter((w) => !dq.includes(w))];
+  const state = notes.length ? 'problems' : report?.dataQuality === undefined ? 'unsaid' : 'clean';
+  return { state, notes, runNotes, partial: rejected.length > 0 && (report?.findings?.length ?? 0) > 0 };
 }

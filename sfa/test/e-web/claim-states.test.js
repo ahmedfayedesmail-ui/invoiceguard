@@ -25,8 +25,13 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
       const cell = (minor, count) => ({ money: minor / 100, minor, count });
       const mk = (c, nr, es) => ({ ...report, totals: { byCurrency: { EUR: { claimable: c, needsReview: nr, estimate: es } }, note: '' } });
       const M = await import('/web/ui/model.js');
+      const withTotal = mk({ ready: cell(300, 1), blocked: cell(240, 1), total: cell(540, 2) }, cell(0, 0), cell(0, 0));
+      const noCur = { ...report, totals: { byCurrency: {}, note: '' } };
       const shapes = { both: mk({ ready: cell(300, 1), blocked: cell(240, 1) }, cell(2040, 1), cell(0, 0)), noClaim: mk({ ready: cell(0, 0), blocked: cell(0, 0) }, cell(2040, 1), cell(0, 0)), onlyEst: mk({ ready: cell(0, 0), blocked: cell(0, 0) }, cell(0, 0), cell(1500, 2)) };
       const out = {}; for (const [k, rep] of Object.entries(shapes)) { const S = M.summarise(rep); out[k] = { lines: C.claimableLines(rep), split: !!S.tiers.confirmed.split, ready: C.cellsText(S.tiers.confirmed.split?.ready.cells), blocked: C.cellsText(S.tiers.confirmed.split?.blocked.cells), review: C.cellsText(S.tiers.needs_review.cells), est: C.cellsText(S.tiers.estimate.cells), sum: JSON.stringify(S.tiers).includes('5.40') }; }
+      out.withTotal = { lines: C.claimableLines(withTotal) }; out.noCur = { lines: C.claimableLines(noCur) };
+      const names = ['mine-a.txt', 'mine-b.txt'], rj = { file: 1, error: 'ENCODING', message: 'The file looks like it was saved in a different text encoding (it contains null characters). Open the file you downloaded from Amazon without re-saving it, or save it as UTF-8 text.' };
+      out.dq = { partial: C.dataQualityView({ ...report, ok: true, dataQuality: [], health: { rejected: [rj] } }, names), clean: C.dataQualityView({ ...report, ok: true, dataQuality: [], health: { rejected: [] } }, names), unsaid: C.dataQualityView({ ...report, ok: false, dataQuality: undefined, health: {} }, names), text: C.dataQualityView({ ...report, dataQuality: ['file 1: 3 rows had an unreadable date.'] }, names) };
       return { per, out, noState: t(C.submitBadge({ claimState: 'claimable' })) };
     }, report, text);
     const by = (id) => r.per.find((x) => x.id.includes(id));
@@ -38,6 +43,10 @@ test('E-web claim states (totals shape copied from A apply.js at 81e9495, NOT a 
     const o = r.out;
     assert.equal(o.both.ready, '3.00 EUR'); assert.equal(o.both.blocked, '2.40 EUR'); assert.equal(o.both.review, '20.40 EUR'); assert.equal(o.both.est, null); assert.equal(o.both.sum, false, 'ready and blocked are never added');
     assert.match(o.both.lines[0], /ready to submit 3\.00 EUR\. Claimable but blocked 2\.40 EUR, until: .*Transaction Item ID/); assert.match(o.both.lines[0], /two separate figures/);
+    assert.match(o.withTotal.lines[0], /5\.40 EUR claimable, of which 2\.40 EUR is blocked, until: .*3\.00 EUR has nothing blocking/);
+    assert.match(o.noCur.lines.join(' '), /EUR: no total is shown.*not a zero/);
+    assert.equal(o.dq.partial.state, 'problems'); assert.equal(o.dq.partial.partial, true); assert.match(o.dq.partial.notes[0], /mine-b\.txt was not checked\. The file looks like it was saved in a different text encoding/); assert.match(o.dq.partial.runNotes[1], /null characters/);
+    assert.equal(o.dq.clean.state, 'clean'); assert.equal(o.dq.unsaid.state, 'unsaid', 'absent dataQuality is never read as clean'); assert.equal(o.dq.text.state, 'problems');
     assert.equal(o.noClaim.ready, null); assert.equal(o.noClaim.review, '20.40 EUR'); assert.match(o.noClaim.lines[0] ?? 'nothing blocked', /nothing is blocked|nothing blocked/);
     assert.equal(o.onlyEst.est, '15.00 EUR'); assert.equal(o.onlyEst.ready, null); assert.equal(o.onlyEst.review, null);
     assert.match(r.noState, /not stated/);

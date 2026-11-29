@@ -7,7 +7,7 @@ import { orderByCurrency } from '../src/report/view.js';
 import { resolveTotals } from '../src/report/totals.js';
 import { stateForCode } from './ui/run-states.js';
 import { progressText } from './ui/progress.js';
-import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText } from './ui/claim.js';
+import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cellsText, dataQualityView } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
@@ -22,7 +22,8 @@ const say = (t) => { live.textContent = ''; setTimeout(() => { live.textContent 
 const SLOTS = { settle: { key: 'settlements', label: 'Settlement file' }, preview: { key: 'feePreview', label: 'Fee Preview file' }, declared: { key: 'declared', label: 'Declared-dimensions file' }, rulepack: { key: 'rulePack', label: 'Rule pack file' } };
 let state; const resetState = () => { state = { settlements: [], names: [], infos: [], feePreview: null, previewInfo: null, previewName: '', declared: null, declaredInfo: null, declaredName: '', rulePack: null, packText: null, packInfo: null, packName: '', synthetic: false }; }; resetState();
 const blobUrls = []; const clearBlobs = () => { while (blobUrls.length) URL.revokeObjectURL(blobUrls.pop()); };
-const clearResults = () => { clearBlobs(); out.replaceChildren(); };
+let runNotes = {};
+const clearResults = () => { clearBlobs(); out.replaceChildren(); if (Object.keys(runNotes).length) { runNotes = {}; renderSlots(); } };
 
 const HELD_SENTENCE = 'Nothing was checked, and nothing was cut off silently.';
 const readFile = async (f, cap = BUDGET.maxFileBytes) => { if (f.size > cap) { const e = new Error(`${clean(f.name, 60)} is ${fmtBytes(f.size)}. The limit for this file is ${fmtBytes(cap)}. ${HELD_SENTENCE} Download a shorter date range, or split the report, and add it again.`); e.tooBig = true; throw e; } return decodeBytes(await f.arrayBuffer()).text; };
@@ -38,7 +39,7 @@ const sumLine = (i) => i.sum === 'ok' ? 'Adds up to the total written in the fil
 let rejections = { settle: [], preview: null, declared: null, rulepack: null };
 function renderSlots() {
   const L = $('#list-settle'); L.replaceChildren();
-  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), CARRIED(neutralSettlement(i)), ...inf.warnings].filter(Boolean), () => removeSettlement(i))); });
+  state.settlements.forEach((_, i) => { const inf = state.infos[i]; L.append(chip(inf.level, state.names[i], infoMeta(inf), [sumLine(inf), CARRIED(neutralSettlement(i)), ...inf.warnings, runNotes[i] ? 'After checking: ' + runNotes[i] : null].filter(Boolean), () => removeSettlement(i))); });
   rejections.settle.forEach((r) => L.append(rejectChip(r.name, r.v)));
   const one = (id, name, info, rej, remove) => { const carried = NEUTRAL[id]; const l = $('#list-' + id); l.replaceChildren(); if (info) l.append(chip(info.level, name, infoMeta(info), [CARRIED(carried), ...info.warnings], remove)); if (rej) l.append(rejectChip(rej.name, rej.v)); };
   one('preview', state.previewName, state.previewInfo, rejections.preview, () => { state.feePreview = null; state.previewInfo = null; afterChange(); });
@@ -189,10 +190,12 @@ const fileLink = (name, label, type) => { const f = fileOf(name); if (!f) return
 function show(report, settlements, meta = {}) {
   clearBlobs(); out.replaceChildren();
   { const local = report.reliable === false ? state.infos.flatMap((i) => i.warnings.filter((w) => /does not add up|no summary row/i.test(w))) : [];
-    const notes = [...(report.dataQuality ?? []), ...local.filter((w) => !(report.dataQuality ?? []).includes(w))];
-    if (notes.length) out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), el('ul', { class: 'small' }, notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600)))))); }
+    const dqv = dataQualityView(report, state.names, local); runNotes = dqv.runNotes; if (Object.keys(runNotes).length) renderSlots();
+    if (dqv.state === 'problems') out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), dqv.partial ? el('p', { class: 'small' }, 'Some files were not checked. The findings below come only from the files that were.') : null, el('ul', { class: 'small' }, dqv.notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
+    else if (dqv.state === 'unsaid') out.append(el('p', { class: 'small mut', id: 'dq-unsaid' }, 'The engine did not say whether your files had data problems. Do not read this as a clean bill of health.'));
+    else out.append(el('p', { class: 'small mut', id: 'dq-clean' }, 'No data problems were reported. That does not mean the file is complete.')); }
   if (meta.via === 'inline') out.append(el('p', { class: 'badge b-warn' }, `Your browser has no background worker, so the check ran on the page itself (limit about ${num(BUDGET.inlineMaxRows)} rows or ${BUDGET.inlineMaxBytes / 1e6} MB).`));
-  if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
+  if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), dataQualityView(report, state.names).notes.length ? el('ul', { class: 'small' }, dataQualityView(report, state.names).notes.map((d) => el('li', {}, clean(d, 600)))) : null, el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
   const S = summarise(report); const order = sortFindings(report.findings, 'importance'); BUNDLE = meta.bundle ?? null; BOOK = new SourceBook(meta.sources ?? []);
   const num_ = new Map(orderByCurrency(report.findings).map((f, i) => [f, i + 1])); // the same numbers as evidence-N.csv in the download
   let TOTALS = null; try { TOTALS = resolveTotals(report); } catch { /* totals stay unstated */ }
