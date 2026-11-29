@@ -207,7 +207,7 @@ function show(report, settlements, meta = {}) {
     const dqv = dataQualityView(report, rnames(), local); runNotes = dqv.runNotes; if (Object.keys(runNotes).length) renderSlots();
     if (dqv.state === 'problems') out.append(el('div', { class: 'card t-held', id: 'dq', role: 'alert' }, el('h3', { class: 'err' }, 'Read this first: problems with your file'), dqv.partialWithFindings ? el('p', { class: 'small' }, 'Some files were not checked. The findings below come only from the files that were.') : null, el('ul', { class: 'small' }, dqv.notes.slice(0, 50).map((d) => el('li', {}, clean(d, 600))))));
     else if (dqv.state === 'unsaid') out.append(el('p', { class: 'small mut', id: 'dq-unsaid' }, 'The engine did not say whether your files had data problems. Do not read this as a clean bill of health.'));
-    else out.append(el('p', { class: 'small mut', id: 'dq-clean' }, 'No data problems were reported. That does not mean the file is complete.' + (dqv.encodingUnknown ? ' How some files were decoded was not stated, so a garbled SKU would not have been flagged. Check that the SKUs look right.' : ''))); }
+    else out.append(el('p', { class: 'small mut', id: 'dq-clean' }, 'No data problems were reported. That does not mean the file is complete.')); if (dqv.encodingUnknown) out.append(el('details', { class: 'card small', id: 'dq-decoding' }, el('summary', {}, 'How the files were decoded'), el('p', {}, 'How some files were decoded was not stated, so a garbled SKU would not have been flagged. Check that the SKUs look right.'))); }
   if (meta.via === 'inline') out.append(el('p', { class: 'badge b-warn' }, `Your browser has no background worker, so the check ran on the page itself (limit about ${num(BUDGET.inlineMaxRows)} rows or ${BUDGET.inlineMaxBytes / 1e6} MB).`));
   if (!report.ok) { out.append(el('div', { class: 'card t-held', id: 'runerr', role: 'alert', tabindex: '-1' }, el('h3', { class: 'err' }, 'The check did not run'), el('p', {}, clean(report.message, 600)), dataQualityView(report, state.names).notes.length ? el('ul', { class: 'small' }, dataQualityView(report, state.names).notes.map((d) => el('li', {}, clean(d, 600)))) : null, el('p', { class: 'small mut' }, 'Nothing was checked, and no result is shown. Fix the problem above and check again.'))); $('#runerr').focus(); say('The check did not run. ' + clean(report.message, 200)); return; }
   BUNDLE = meta.bundle ?? null; BOOK = new SourceBook(meta.sources ?? []);
@@ -221,25 +221,23 @@ function show(report, settlements, meta = {}) {
   SUM = null; try { SUM = summaryOf(report, { book: BOOK, totals: TOTALS ?? undefined, generatedAt: GEN }); } catch { /* no filing view: the page says nothing about filing */ }
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
   const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${plural(report.findings.length, 'finding')} in ${plural(settlements.length, 'file')}` : 'No findings'); out.append(title); { const dq0 = dataQualityView(report, rnames()); if (dq0.partial) out.append(el('div', { class: 'card t-held', id: 'partial-note', role: 'alert' }, el('p', {}, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.'))); }
-  { const sm = summaryEl(SUM, TOTALS?.heldNoCurrency, S.tiers.held.count); if (sm) out.append(sm); }
-  // readout: groups kept apart, engine totals only
+  // ONE summary card. Its group tiles are the claim-state groups, which partition every finding, so their counts add up to the heading. Empty groups are one line, not alarm-coloured tiles.
   const specs = [];
   for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {
     const t = S.tiers[k];
-    if (k === 'confirmed' && filingActive(SUM)) continue; // the four filing figures replace the ready/blocked split
-    if (k === 'confirmed' && t.split) {
-      specs.push({ cls: 't-confirmed', label: 'Nothing holds it', money: cellsText(t.split.ready.cells), count: t.split.ready.count, meaning: 'Arithmetic on your own rows, and nothing blocks submitting. It is not a refund and Amazon decides.' });
-      specs.push({ cls: 't-blockedc', label: 'Held until something is added', money: cellsText(t.split.blocked.cells), count: t.split.blocked.count, meaning: 'The arithmetic holds, but something must be added before this can be submitted. Never counted with the amount nothing holds.' });
-      continue;
-    }
-    specs.push({ cls: 't-' + k, label: TIERS[k].label, money: filingActive(SUM) ? null : (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
+    specs.push({ cls: 't-' + k, label: TIERS[k].label, k, money: filingActive(SUM) ? null : (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
   }
-  const tiles = specs.map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : x.count ? `${x.count} finding${x.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (x.money ? `${x.count} finding${x.count > 1 ? 's' : ''}. ` : x.count ? '' : 'Nothing in this group. ') + x.meaning)));
+  const tiles = specs.filter((x) => x.count > 0).map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label, 'data-group': x.k, 'data-count': String(x.count) }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : plural(x.count, 'finding')), el('p', {}, (x.money ? `${plural(x.count, 'finding')}. ` : '') + x.meaning)));
+  const emptyGroups = specs.filter((x) => !(x.count > 0)).map((x) => x.label);
   const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
-  out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
-        el('div', { class: 'tiles' }, tiles),
-    legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Findings of this kind can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
-    TOTALS && !filingActive(SUM) && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
+  const routeEl = report.findings.length ? summaryEl(SUM, TOTALS?.heldNoCurrency) : null;
+  out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'In short'),
+    report.findings.length ? null : el('p', { id: 'no-findings' }, 'No findings. Nothing crossed the checks that ran. This does not mean there are no errors.'),
+    report.findings.length ? el('div', { class: 'tiles', id: 'group-tiles' }, tiles) : null,
+    report.findings.length && emptyGroups.length ? el('p', { class: 'small mut', id: 'group-empty' }, 'No findings in: ' + emptyGroups.join(', ') + '.') : null,
+    report.findings.length ? (legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Findings of this kind can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.')) : null,
+    routeEl,
+    report.findings.length && TOTALS && !filingActive(SUM) && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
     el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
   // biggest problems

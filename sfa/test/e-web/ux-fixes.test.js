@@ -39,11 +39,42 @@ test('UX-1 truncated file (live run): the In short card counts the findings held
     await add('cut.txt', truncated()); await run();
     const held = await page.$$eval('#findings article.t-held', (a) => a.length);
     assert.ok(held >= 1, 'this run must hold at least one finding for the file problem: ' + held);
-    const card = await page.$$eval('#summary, #readout', (e) => e.map((x) => x.textContent).join(' '));
+    const card = await page.$eval('#readout', (e) => e.textContent);
     assert.match(card, new RegExp(`File problem.{0,40}${held} finding`), 'the first summary card says how many findings are held for the file');
-    const labels = await page.$$eval('#summary .tile, #readout .tile', (t) => t.map((x) => x.getAttribute('aria-label')));
+    const labels = await page.$$eval('#readout .tile', (t) => t.map((x) => x.getAttribute('aria-label')));
     assert.ok(!labels.some((l) => /^Held/.test(l)), 'no tile is called just Held: ' + labels.join(' | '));
-    const firstCard = await page.$eval('#summary', (e) => e.textContent);
-    assert.match(firstCard, /File problem/, 'the first card (In short) already shows the file-problem group');
+      });
+});
+
+// ---- 2. one summary that adds up ----------------------------------------------------------------------------------------------
+const GROUPS = ['confirmed', 'needs_review', 'estimate', 'listing', 'held'];
+const LABELS = { confirmed: 'Arithmetic on your rows', needs_review: 'Needs your decision', estimate: 'Estimate', listing: 'Suspicion to review', held: 'File problem: do not use yet' };
+const checkSummary = async (page, what) => {
+  const head = await page.$eval('#results-title', (e) => e.textContent); const total = Number(/^(\d+) finding/.exec(head)?.[1] ?? NaN); assert.ok(total > 0, what + ': ' + head);
+  assert.equal((await page.$$('#readout')).length, 1, what + ': one summary card');
+  assert.equal(await page.$('#summary-card, #what-this-file-shows'), null);
+  const tiles = await page.$$eval('#group-tiles .tile', (t) => t.map((x) => ({ g: x.getAttribute('data-group'), n: Number(x.getAttribute('data-count')) })));
+  assert.equal(tiles.reduce((a, b) => a + b.n, 0), total, `${what}: the group counts add up to the heading (${head}): ${JSON.stringify(tiles)}`);
+  const emptyLine = await page.$eval('#group-empty', (e) => e.textContent).catch(() => '');
+  for (const g of GROUPS) assert.ok(tiles.some((t) => t.g === g) || emptyLine.includes(LABELS[g]), `${what}: group ${g} is a tile or named in the collapsed line: ${emptyLine}`);
+  for (const t of tiles) assert.ok(t.n > 0, 'an empty group is never drawn as a tile');
+};
+test('UX-2 demo run (live): one summary, group counts add up to the heading, every group present or collapsed', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page) => { await page.click('#demo'); await page.waitForSelector('#results-title', { timeout: 90000 }); await checkSummary(page, 'demo'); });
+});
+test('UX-2 truncated file (live): the same property holds when findings are held for the file', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page, { add, run }) => { await add('cut.txt', truncated()); await run(); await checkSummary(page, 'truncated'); });
+});
+const CLEAN = ['settlement-id\tsettlement-start-date\tsettlement-end-date\tdeposit-date\ttotal-amount\tcurrency\ttransaction-type\torder-id\tmerchant-order-id\tadjustment-id\tshipment-id\tmarketplace-name\tamount-type\tamount-description\tamount\tfulfillment-id\tposted-date\tposted-date-time\torder-item-code\tmerchant-order-item-id\tmerchant-adjustment-item-id\tsku\tquantity-purchased\tpromotion-id',
+  '9100\t2026-10-01 00:00:00 UTC\t2026-11-01 00:00:00 UTC\t2026-11-02 00:00:00 UTC\t17.00\tEUR\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t',
+  '9100\t\t\t\t\tEUR\tOrder\t402-1000000-9000001\t\t\t\tAmazon.es\tItemPrice\tPrincipal\t20.00\t\t2026-10-01\t2026-10-01T10:00:00+00:00\t0\t\t\tCLN-1\t1\t',
+  '9100\t\t\t\t\tEUR\tOrder\t402-1000000-9000001\t\t\t\tAmazon.es\tItemFees\tFBAPerUnitFulfillmentFee\t-3.00\t\t2026-10-01\t2026-10-01T10:00:00+00:00\t0\t\t\tCLN-1\t1\t'].join('\n') + '\n';
+test('UX-2 zero findings (live): the one sentence comes first, no tile, no alarm colour, no grey check-the-SKUs warning', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page, { add, run }) => {
+    await add('clean.txt', CLEAN); await run();
+    assert.equal(await page.$eval('#results-title', (e) => e.textContent), 'No findings');
+    const first = await page.$eval('#readout > :nth-child(2)', (e) => e.textContent); assert.match(first, /^No findings\. Nothing crossed the checks that ran\. This does not mean there are no errors\.$/);
+    assert.equal((await page.$$('#readout .tile')).length, 0, 'no empty tiles'); assert.equal((await page.$$('#readout .t-held, #readout .t-blockedc')).length, 0, 'no alarm colour on a clean file');
+    assert.ok(!/check that the SKUs/i.test(await page.$eval('#dq-clean', (e) => e.textContent).catch(() => '')), 'no grey SKU warning in the clean line');
   });
 });

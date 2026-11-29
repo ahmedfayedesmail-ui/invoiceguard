@@ -30,7 +30,7 @@ test('keyboard and accessibility tree: focus order, expandable cards, named cont
     assert.equal((await active())?.id, 'results-title', 'focus moves to the results heading when the check finishes');
     // 2 state is stated in words, never colour alone
     const badges = await page.$$eval('#out .badge', (bs) => bs.map((b) => b.textContent.trim())); assert.ok(badges.length >= 6 && badges.every((t) => /[A-Za-z]{4}/.test(t)), 'every badge carries words: ' + badges.join(' | '));
-    const tiles = await page.$$eval('#out .tile', (ts) => ts.map((t) => ({ label: t.getAttribute('aria-label'), role: t.getAttribute('role') }))); assert.ok(tiles.length >= 5 && tiles.every((t) => t.label && t.role === 'group'));
+    const tiles = await page.$$eval('#out .tile', (ts) => ts.map((t) => ({ label: t.getAttribute('aria-label'), role: t.getAttribute('role') }))); assert.ok(tiles.length >= 2 && tiles.every((t) => t.label && t.role === 'group'));
     // 3 a finding card opens and closes from the keyboard, and the checklist and rows table are reachable
     await page.focus('#f-1 details:not(.checklist-wrap) summary'); await page.keyboard.press('Enter'); await page.waitForSelector('#f-1 table');
     assert.ok(await page.$eval('#f-1 details:not(.checklist-wrap)', (d) => d.open), 'Enter opens the details'); await page.keyboard.press('Space');

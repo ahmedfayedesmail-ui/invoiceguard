@@ -40,22 +40,25 @@ export function partFigure(fil, key) {
   return { money: money.length ? money.join(' · ') : null, count: counts.length ? counts.reduce((a, b) => a + b, 0) : null, missing };
 }
 
-export function summaryEl(sum, heldNoCurrency, fileHeld = 0) {
-  const fil = filingOf(sum); if (!fil && !(Number.isSafeInteger(fileHeld) && fileHeld > 0)) return null;
-  const tiles = !fil ? [] : PARTS.map((p) => { const g = partFigure(fil, p.key); const big = g.count === 0 ? 'None' : g.money ? (p.key === 'ready' ? g.money + ' you can ask Amazon about' : g.money) : 'not stated';
+/** The claim-route part of the one In short card. Groups with no findings are collapsed into one line, never drawn as empty alarm tiles. Findings held for a bad FILE are counted in the group list above, not here. */
+export function summaryEl(sum, heldNoCurrency) {
+  const fil = filingOf(sum); if (!fil) return null;
+  const all = PARTS.map((p) => ({ p, g: partFigure(fil, p.key) }));
+  const shown = all.filter((x) => x.g.count !== 0), empty = all.filter((x) => x.g.count === 0);
+  const tiles = shown.map(({ p, g }) => { const big = g.money ? (p.key === 'ready' ? g.money + ' you can ask Amazon about' : g.money) : 'not stated';
     return el('div', { class: 'tile ' + p.cls, role: 'group', 'aria-label': p.label }, el('div', { class: 'n' }, p.label), el('div', { class: 'big' }, big + (g.money && g.missing ? ' (some currencies not stated)' : '')),
-      el('p', {}, g.count === 0 ? 'No findings in this group.' : (g.count === null ? '' : plural(g.count, 'finding') + '. ') + p.meaning)); });
-  // Findings held because their FILE does not add up or was not checked are a different thing from a route held for a missing item, so they get their own tile on this first card.
-  if (Number.isSafeInteger(fileHeld) && fileHeld > 0) tiles.push(el('div', { class: 'tile t-held', role: 'group', 'aria-label': TIERS.held.label }, el('div', { class: 'n' }, TIERS.held.label), el('div', { class: 'big' }, plural(fileHeld, 'finding')), el('p', {}, TIERS.held.meaning)));
+      el('p', {}, (g.count === null ? '' : plural(g.count, 'finding') + '. ') + p.meaning)); });
   // The report layer's own sentences, verbatim: the headline per currency and the no-deadline line.
   const heads = Object.entries(sum?.byCurrency ?? {}).filter(([, b]) => typeof b?.headline === 'string' && b.headline).map(([cur, b]) => `${cur}: ${b.headline}`);
   const lines = [...new Set(Object.values(sum?.byCurrency ?? {}).map((b) => b?.deadline?.text).filter((x) => typeof x === 'string' && x))];
   const held = typeof heldNoCurrency?.text === 'string' && heldNoCurrency.text ? heldNoCurrency.text : null;
-  return el('div', { class: 'card', id: 'summary' }, el('h3', {}, 'In short'), el('div', { class: 'tiles', id: 'filing-tiles' }, tiles),
+  return el('div', { id: 'summary' }, el('h4', {}, 'By claim route'),
+    tiles.length ? el('div', { class: 'tiles', id: 'filing-tiles' }, tiles) : el('div', { id: 'filing-tiles' }),
+    empty.length ? el('p', { class: 'small mut', id: 'filing-empty' }, 'No findings in: ' + empty.map((x) => x.p.label).join(', ') + '.') : null,
     heads.length ? el('ul', { class: 'small', id: 'summary-headline' }, heads.map((x) => el('li', {}, x))) : null,
     held ? el('p', { class: 'small', id: 'held-no-currency' }, held) : null,
     lines.length ? el('ul', { class: 'small', id: 'deadline-lines' }, lines.map((x) => el('li', {}, x))) : null,
-    el('p', { class: 'small mut' }, 'These four are the same money, grouped by what you can do about it. Nothing is counted twice. None of it means Amazon owes you money.'));
+    el('p', { class: 'small mut' }, 'These groups regroup the same money by what you can do about it. Nothing is counted twice. None of it means Amazon owes you money.'));
 }
 
 /** Per-finding state badge, or null when the engine did not give filingState (then the page falls back to the older badge). */

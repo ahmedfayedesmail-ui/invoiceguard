@@ -29,7 +29,7 @@ test('filing summary and route agreement (live engine run, real report layer): o
     await run(page, mkdtempSync(tmpdir() + '/sfa-fil-'));
     const sm = await page.$eval('#summary', (e) => e.textContent);
     for (const w of ['Has a stated claim route', 'Route held', 'No claim route stated', 'Past your window']) assert.ok(sm.includes(w), w);
-    assert.ok(sm.includes('These four are the same money, grouped by what you can do about it. Nothing is counted twice. None of it means Amazon owes you money.'));
+    assert.ok(sm.includes('These groups regroup the same money by what you can do about it. Nothing is counted twice. None of it means Amazon owes you money.'));
     assert.ok(!/\bready\b/i.test(sm) && !/claimable/i.test(sm), 'no ready or claimable word in the In short card: ' + sm);
     assert.ok(!/worth (chasing|pursuing)/i.test(sm));
     // a tile with no findings shows no money figure
