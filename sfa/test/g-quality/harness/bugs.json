@@ -30,15 +30,16 @@
     },
     {
       "id": "B3",
-      "status": "open",
+      "status": "fixed",
       "severity": "medium",
       "title": "Uploading the same settlement files in a different order changes finding ids and first dates (D6 firstDay shows 2026-10-13 instead of 2026-09-17 when the files are reversed)",
       "test": {
-        "file": "property/open-bugs.open.js",
+        "file": "property/invariants.test.js",
         "name": "B3 "
       },
       "found": "property PROP-7 order independence, seed 1004",
-      "owner": "A"
+      "owner": "A",
+      "fixedBy": "A (file-order independence; green on 28f1823 and later); verified by the QA owner: the test is red on 4e671135 and green on 28f1823, ecbf36e and de0e849, and moved to invariants.test.js"
     },
     {
       "id": "B4",
@@ -84,15 +85,16 @@
     },
     {
       "id": "B7",
-      "status": "open",
+      "status": "fixed",
       "severity": "medium",
       "title": "A fee line the tool recognises as an FBA fee but cannot attribute to a SKU is dropped from findings: the 9.90 survives only as a blind-spot note that gives a count and no amount, so the money is visible nowhere (a near-miss description such as FBAPerUnitFulfillmentFeeExtra lands in the same branch)",
       "test": {
-        "file": "property/open-bugs.open.js",
+        "file": "property/invariants.test.js",
         "name": "B7 "
       },
       "found": "QA gate, no-silent-loss property (G): the unrecognised-description case passed, the no-SKU branch did not",
-      "owner": "A (engine derive/fee-lines.js skips the row; D7 never sees it)"
+      "owner": "A (engine derive/fee-lines.js skips the row; D7 never sees it)",
+      "fixedBy": "A 3458490 (no-SKU FBA fee lines listed by D7 with amount); verified by the QA owner: the test is red on 4e671135 and green on 28f1823, ecbf36e and de0e849, and moved to invariants.test.js"
     }
   ],
   "observations": [

@@ -76,7 +76,7 @@ test('J4 the same settlement twice: the page refuses to count it twice', to, asy
 
 test('J5 hostile SKU text (formula plus HTML) is shown as text, runs no script, and the evidence CSV has an evidence download', to, async () => {
   const b = scenario('s27-hostile-sku-text'); const { page } = await open(); await upload(page, SEL.settle, b.input.settlements); await page.click(SEL.run); await page.waitForSelector(SEL.money, { timeout: 30000 });
-  assert.ok((await textOf(page, SEL.out)).includes('<img src=x>')); assert.equal(await page.$('#out img'), null); assert.equal(await page.evaluate(() => window.__pwned), undefined);
+  { const t = await textOf(page, SEL.out); assert.ok(!/HYPERLINK|<img/i.test(t), 'hostile SKU text must not reach the page at all: the page names the SKU by position ("SKU 1"), the exact text is only in the evidence file'); assert.match(t, /\bSKU 1\b/); } assert.equal(await page.$('#out img'), null); assert.equal(await page.evaluate(() => window.__pwned), undefined);
   assert.ok(await page.$('#out a[download^="evidence-1"]'), 'evidence download link missing'); // the CSV text itself is checked in scenario s27 (the page blocks fetch of blob URLs by design)
   noErrors(page); await page.close();
 });

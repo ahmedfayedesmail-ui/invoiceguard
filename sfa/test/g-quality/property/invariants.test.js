@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MUTATIONS, scenarioFor, invariants, runAudit, generate, rng, makeConfig, RUNS, BASE_SEED, splitFile, cents, isNum, NEVER_CLAIMABLE } from '../harness/lib.js';
 import { evidencePack } from '../../../src/export.js';
+import { generate as genRaw } from '../../../gen/generate.js';
 
 const seeds = Array.from({ length: RUNS }, (_, i) => BASE_SEED + i);
 const each = (fn) => { for (const s of seeds) { try { fn(s); } catch (e) { e.message = `[seed ${s}] ${e.message}`; throw e; } } };
@@ -119,4 +120,26 @@ test('B6 (fixed by D report rewrite, verified on the integrated tree) the case t
 
 test('B1 (fixed by A gate round 2, verified on the integrated tree) no estimate enters a claimable total: D4 is labelled "estimate-based" and must not be claimable or summed', () => {
   each((s) => { const { input } = scenarioFor(s); const r = runAudit(input); const v = invariants(r, input, { open: true }).filter((x) => x.startsWith('I10')); assert.deepEqual(v, [], v.slice(0, 3).join(' | ')); });
+});
+
+// Promoted from open-bugs.open.js: B3 and B7 were red on 4e671135 and are green from 28f1823 on (checked on both sides by the QA owner).
+test('B3 file order does not change findings: uploading the same settlements newest-first gives the same finding ids (D6 first day depends on file order today)', () => {
+  let tested = 0;
+  for (const s of seeds) { const { input } = scenarioFor(s); if (input.settlements.length < 2) continue; const a = runAudit(input), b = runAudit({ ...input, settlements: [...input.settlements].reverse() });
+    const key = (r) => r.findings.map((f) => `${f.id}|${f.money}|${f.claimable}`).sort(); assert.deepEqual(key(b), key(a), `[seed ${s}] reversed upload order changed findings`); tested++; }
+  assert.ok(tested > 0);
+});
+
+test('B7 a fee line recognised as an FBA fee but not attributable to a SKU must still show its money and its count, not vanish into a blind-spot note', () => {
+  // Same no-silent-loss property as no-silent-loss.test.js, one branch over: there the description is unrecognised and D7 lists it;
+  // here it classifies as an FBA fee, has no SKU, and fee-lines skips it. Today the only trace is "1 FBA fee line(s) were skipped
+  // because they have no SKU", which gives a count and no amount, so the seller's 9.90 is in no finding and in no total.
+  const g = genRaw({ faults: [{ kind: 'other_lump', day: 28, cents: 990, desc: 'FBAPerUnitFulfillmentFee' }] });
+  const r = runAudit({ settlements: g.files });
+  assert.equal(r.ok, true);
+  // The finding itself must carry the signed amount and the row count: a note somewhere else does not count.
+  const f = r.findings.find((x) => x.netAmount === -9.9 && x.lineCount === 1);
+  assert.ok(f, 'no finding carries the signed 9.90 with a line count of 1: the money is not in a finding of its own');
+  assert.ok(/9\.90/.test(f.title) && /\b1 line\b/.test(f.title), `the finding's title must state the amount and the count, got: ${f.title}`);
+  assert.notEqual(f.claimState, 'claimable', 'an unattributable line is listed, never claimable');
 });
