@@ -140,9 +140,9 @@ test('declared: duplicate SKU identical collapses, conflicting rejects all lines
   assert.deepEqual(r.rows.map((x) => x.sku), ['A', 'a']); assert.equal(r.stats.collapsedDuplicates, 1); assert.equal(r.stats.rejected.conflictingDuplicate, 2);
 });
 test('summary: every ignored thing has a code and a count', () => {
-  const H2 = ['settlement-id', 'amount-type', 'amount-description', 'amount', 'posted-date', 'posted-date-time', 'sku'].join('\t');
-  const L = (a, p, pt, sku) => ['S', 'ItemPrice', 'Principal', a, p, pt, sku].join('\t');
-  const text = [H2, L('1,00', '25.10.2024', 'bad', 'A'), L('zz', '25.10.2024', '', 'A'), L('1,00', '', '', 'A'), L('1,00', '03/04/2024', '', 'A') , L('1,00', '25.10.2024', '', 'A\tB'), 'S\tItemPrice'].join('\n') + '\n' + L('1,00', '25.10.2024', '', 'Z') + '\n';
+  const H2 = ['settlement-id', 'transaction-type', 'order-id', 'amount-type', 'amount-description', 'amount', 'posted-date', 'posted-date-time', 'sku'].join('\t');
+  const L = (a, p, pt, sku) => ['S', 'Order', '1', 'ItemPrice', 'Principal', a, p, pt, sku].join('\t');
+  const text = [H2, L('1,00', '25.10.2024', 'bad', 'A'), L('zz', '25.10.2024', '', 'A'), L('1,00', '', '', 'A'), L('1,00', '03/04/2024', '', 'A') , L('1,00', '25.10.2024', '', 'A\tB'), 'S\tOrder\t1\tItemPrice'].join('\n') + '\n' + L('1,00', '25.10.2024', '', 'Z') + '\n';
   const r = parseSettlement(text); const d = Object.fromEntries(describeSettlement(r).map((x) => [x.code, x.count]));
   assert.equal(d.LINES_NOT_READ_SHIFTED, 1); assert.equal(d.LINES_NOT_READ_AMOUNT, 1); assert.equal(d.LINES_NOT_READ_SHORT, 1);
   assert.equal(d.DATE_TIME_UNREADABLE_DAY_USED, 1); assert.equal(d.DATE_AMBIGUOUS, 1); assert.equal(r.stats.rowsNotRead, 3);
@@ -168,9 +168,9 @@ test('reconciliation: ok, mismatch, duplicate collapse, cut-off last line, NUL r
 });
 
 test('Japanese Shift_JIS settlement is refused with a named reason, never parsed as mojibake', () => {
-  const head = Buffer.from('settlement-id\tamount-type\tamount-description\tamount\tsku\n', 'latin1');
+  const head = Buffer.from('settlement-id\ttransaction-type\torder-id\tamount-type\tamount-description\tamount\tsku\n', 'latin1');
   const jp = Buffer.from([0x82, 0xA0, 0x82, 0xA2, 0x83, 0x41, 0x8A, 0xBF, 0x8E, 0x9A]); // hiragana, katakana, kanji in Shift_JIS
-  const rowb = Buffer.concat([Buffer.from('S\t', 'latin1'), jp, Buffer.from('\t', 'latin1'), jp, Buffer.from('\t1000\tSKU\n', 'latin1')]);
+  const rowb = Buffer.concat([Buffer.from('S\tOrder\t1\t', 'latin1'), jp, Buffer.from('\t', 'latin1'), jp, Buffer.from('\t1000\tSKU\n', 'latin1')]);
   const bytes = Buffer.concat([head, ...Array(30).fill(rowb)]);
   const d = decodeBytes(bytes); assert.ok(d.issues.some((i) => i.code === 'ENCODING_MAYBE_SHIFT_JIS'));
   const r = parseSettlement(d.text, { decode: d }); assert.equal(r.ok, false); assert.equal(r.error, 'ENCODING_JAPANESE');
@@ -193,5 +193,31 @@ test('BOM-less UTF-16 decodes cleanly, no replacement characters, and the UI sum
     assert.ok(r.notes.some((n) => /detected as utf-16/.test(n)));
     const it = describeSettlement(r).find((x) => x.code === 'ENCODING_DETECTED_UTF16'); assert.ok(it); assert.match(it.text, /detected, not declared/);
     assert.equal(describeSettlement(r).some((x) => x.code === 'ENCODING_GUESSED'), false);
+  }
+});
+
+test('B4: physical line numbers survive CRLF, BOM and doubled CR (CR CR LF); a spreadsheet row number matches', () => {
+  const plain = file(base, { ...base, sku: 'B' }, { ...base, sku: 'C' });
+  const phys = (t) => t.split('\n'); // physical lines as a spreadsheet shows them
+  for (const t of [plain, plain.replace(/\n/g, '\r\n'), '\uFEFF' + plain.replace(/\n/g, '\r\n'), '\uFEFF' + plain.replace(/\n/g, '\r\r\n')]) {
+    const r = parseSettlement(t); assert.equal(r.ok, true);
+    for (const w of r.rows) assert.ok(phys(t)[w.line - 1].replace(/^\uFEFF/, '').includes(`\t${w.sku}\t`), `line ${w.line} is the row for ${w.sku}`);
+    assert.deepEqual(r.rows.map((w) => w.line), [2, 3, 4]);
+  }
+  assert.equal(parseSettlement(plain.replace(/\n/g, '\r\r\n')).stats.oddLineEnd, 4);
+  assert.equal(describeSettlement(parseSettlement(plain.replace(/\n/g, '\r\r\n'))).some((x) => x.code === 'ODD_LINE_ENDINGS'), true);
+  const q = file({ ...base, sku: '"A\r\r\nB"' }, { ...base, sku: 'Z' }).replace(/\n(?!B")/g, '\r\r\n');
+  assert.equal(parseSettlement(q).rows.at(-1).line >= 3, true);
+});
+
+test('B5: a settlement file without transaction-type or order-id is refused with a named code (not read as reliable)', () => {
+  for (const col of ['transaction-type', 'order-id']) {
+    const drop = (t) => t.split('\n').map((l) => l.split('\t').filter((_, i) => i !== H.indexOf(col)).join('\t')).join('\n');
+    const f = drop(file(base, base));
+    const r = parseSettlement(f); assert.equal(r.ok, false); assert.equal(r.error, 'MISSING_CONTEXT_COLUMNS'); assert.deepEqual(r.missing, [col]);
+    assert.equal(describeSettlement(r)[0].severity, 'held');
+    const d = detectReportType(f); assert.equal(d.type, 'settlement_v2'); assert.equal(d.confidence, 'probable'); assert.deepEqual(d.missing, [col]);
+    const g = parseSettlement(f, { allowMissingContext: true }); assert.equal(g.ok, true); assert.equal(g.gaps[0].column, col); assert.equal(g.gaps[0].severity, 'needs_review');
+    assert.equal(describeSettlement(g).some((x) => x.code.startsWith('GAP_MISSING_COLUMN_') && x.severity === 'held'), true);
   }
 });

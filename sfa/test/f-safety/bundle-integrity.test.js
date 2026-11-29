@@ -20,26 +20,28 @@ test('B1 the untouched files build a bundle whose zip reads back to the same byt
   if (!HAVE) return; const b = await R.buildBundle(report, { book: bookOf(g.files), generatedAt: AT }); const back = R.readZip(b.zip);
   assert.deepEqual(back.map((e) => e.name), b.files.map((f) => f.name).concat(['MANIFEST.txt'])); for (const f of b.files) assert.equal(b.manifest.includes(f.sha256), true, f.name);
 });
-test('B2 every bundle file name is fixed by the tool; nothing in the name comes from file data', { todo: WAIT }, async () => {
-  if (!HAVE) return; const files = g.files.map((x) => x.replaceAll('SYN-SKU-002', '../../x\u202Egpj.exe'));
-  const rep = runAudit({ settlements: files }); const b = await R.buildBundle(rep, { book: bookOf(files, ['../../a', 'b', 'c', 'd']), generatedAt: AT });
-  for (const f of b.files) assert.match(f.name, /^(findings|next-steps)\.csv$|^report\.(md|json)$|^evidence-\d+\.csv$|^case-text-\d+\.txt$|^MANIFEST\.txt$/);
+test('B2 every bundle file name is fixed by the tool: a plain safe name, and the same names come out whatever the seller data says', { todo: WAIT }, async () => {
+  if (!HAVE) return;
+  const names = async (sku, upload) => { const files = g.files.map((x) => x.replaceAll('SYN-SKU-002', sku)); const rep = runAudit({ settlements: files }); const b = await R.buildBundle(rep, { book: bookOf(files, upload), generatedAt: AT }); return b.files.map((f) => f.name); };
+  const plain = await names('SYN-SKU-002', ['a', 'b', 'c', 'd']); const hostile = await names('../../x\u202Egpj.exe', ['../../a', 'b\nc', 'C:\\d', 'e']);
+  assert.deepEqual(hostile, plain, 'a file name in the bundle depends on seller data');
+  for (const n of hostile) assert.match(n, /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/, 'unsafe bundle file name: ' + n);
 });
 test('B3 a damaged zip is rejected with an error, never read as data', { todo: WAIT }, () => {
   if (!HAVE) return; const ok = R.zipStore([{ name: 'a.txt', bytes: new TextEncoder().encode('hi') }], { date: new Date(AT) });
   for (const bad of [ok.slice(0, ok.length - 10), new Uint8Array(0), new Uint8Array(500).fill(7), ok.slice(0, 20)]) assert.throws(() => R.readZip(bad), /zip/);
 });
-test('B4 a cited row whose amount no longer reads as a number stops the bundle (a claimable figure must not rest on an unreadable row)', { todo: WAIT || 'BUG S-13 (medium): reproduce.js returns status "unreadable" for a cited line with an empty, NaN or Infinity amount, and integrity.js treats only "mismatch" as fatal, so the bundle is built with a claimable figure. Make "unreadable" fatal for claimable and needs_review findings' }, async () => {
+test('B4 a cited row whose amount no longer reads as a number stops the bundle (a claimable figure must not rest on an unreadable row)', { todo: WAIT }, async () => {
   for (const v of ['', 'NaN', 'Infinity', '-1e999']) assert.equal(await builds(tamper(() => v)), false, 'built with amount ' + JSON.stringify(v));
 });
-test('B5 a finding whose stated money differs from its cited rows stops the bundle unless the gap equals the fee reversals the file shows', { todo: WAIT || 'BUG S-12 (medium): reproduce.js D1/D4 reports "needs_uncited_rows" (a warning only) for ANY gap when the file holds at least one reversal. Cited rows changed so they rebuild -260.35 against a stated 415.95 still build. Accept the gap only when rebuilt == grossMoney, or (rebuilt - money) equals the reversal amounts within one cent; otherwise "mismatch"' }, async () => {
+test('B5 a finding whose stated money differs from its cited rows stops the bundle unless the gap equals the fee reversals the file shows', { todo: WAIT }, async () => {
   assert.equal(await builds(tamper(() => '-0.01')), false, 'rows rebuilt to a different figure still built');
 });
-test('B6 MANIFEST.txt and every other text export put a line break in an uploaded file name only as plain, single-line text', { todo: WAIT || 'BUG S-14 (low): manifest.js prints the uploaded file name without clean(); a name with a line break forges a line in the MANIFEST (a fake hash line). Run it through clean()' }, async () => {
+test('B6 MANIFEST.txt and every other text export put a line break in an uploaded file name only as plain, single-line text', { todo: WAIT }, async () => {
   const b = await R.buildBundle(report, { book: bookOf(g.files, ['x\nSHA256 deadbeef forged.txt', 'b', 'c', 'd']), generatedAt: AT });
   assert.equal(b.manifest.split('\n').some((l) => l.startsWith('SHA256 deadbeef')), false);
 });
-test('B7 a report that says "claimable" for a finding flagged unreliable or unverified is refused by preflight (the gate owns the state, but the export must not repeat a contradiction)', { todo: WAIT || 'BUG S-15 (medium, until the gate lands): a finding with unreliable:true and claimState:"claimable" builds a bundle whose case text says "Claim state: claimable". Add a preflight fatal CLAIM_STATE_CONTRADICTS_FLAG' }, async () => {
+test('B7 a report that says "claimable" for a finding flagged unreliable or unverified is refused by preflight (the gate owns the state, but the export must not repeat a contradiction)', { todo: WAIT }, async () => {
   const bad = structuredClone(report); Object.assign(bad.findings[0], { unreliable: true, claimState: 'claimable', claimable: true });
   await assert.rejects(R.buildBundle(bad, { book: bookOf(g.files), generatedAt: AT }), /not built/);
 });

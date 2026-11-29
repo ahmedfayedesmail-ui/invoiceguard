@@ -1,0 +1,52 @@
+// Workstream D: the CSV and cleaning primitives, against the safety workstream's contract (R1-R4).
+// Synthetic strings only. The rule is: neutralise a formula, never change a number.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { csvCell, csvRow, clean, mdText, looksLikeAmount } from '../../src/report/text.js';
+import { parseCsvLine } from '../../src/report/csv.js';
+
+test('R2: a decimal comma is quoted, so the row never gains a cell', () => {
+  const row = csvRow(['a', '-11,00', 'b']);
+  assert.equal(row, 'a,"-11,00",b');
+  assert.deepEqual(parseCsvLine(row), ['a', '-11,00', 'b']);
+  for (const v of ['-11,00', '1.234,56', '12,5', '0,00']) {
+    assert.ok(csvCell(v).startsWith('"'), `${v} must be quoted`);
+    assert.equal(parseCsvLine(csvCell(v)).length, 1, `${v} must stay one cell`);
+  }
+  assert.equal(csvCell('8.37'), '8.37');
+  assert.equal(csvCell(-8.37), '-8.37');
+});
+
+test('R1: every invisible character is stripped before the formula test', () => {
+  const invisibles = ['\u061c', '\u2060', '\u2061', '\u2062', '\u2063', '\u2064', '\u00ad', '\u180e', '\u3164', '\u034f', '\ufe0f', '\u200b', '\u200e', '\u202a', '\u2066', '\ufeff'];
+  for (const ch of invisibles) {
+    const out = csvCell(`${ch}=1+1`);
+    assert.ok(out.startsWith("'"), `a formula hidden behind U+${ch.codePointAt(0).toString(16)} must be neutralised: ${JSON.stringify(out)}`);
+    assert.ok(!out.includes(ch), 'the invisible character is removed');
+  }
+  assert.ok(!clean('\u061c\u2060\u00adabc').includes('\u2060'));
+});
+
+test('R3: the amount shapes parseAmount accepts keep their bytes and get no apostrophe', () => {
+  for (const v of ['-1.234,56', '1,234.56', '(12.50)', '12.50-', '-12.50', '+7', "1'234.56", '0.5']) {
+    assert.equal(looksLikeAmount(v), true, `${v} is an amount`);
+    assert.ok(!csvCell(v).startsWith("'"), `${v} must not be quoted as text`);
+    assert.ok(csvCell(v).includes(v.trim()), `${v} keeps its bytes`);
+  }
+  for (const v of ['=1+1', '@SUM(A1)', 'abc', '12abc', '']) assert.equal(looksLikeAmount(v), false, `${v} is not an amount`);
+});
+
+test('R4: line and paragraph separators never survive into a cell', () => {
+  const s = clean('a\u2028b\u2029c\u0085d');
+  for (const ch of ['\u2028', '\u2029', '\u0085']) assert.ok(!s.includes(ch), 'no row break survives');
+  assert.equal(csvCell('a\u2028b').includes('\u2028'), false);
+  assert.equal(mdText('a\u2028b').includes('\u2028'), false);
+});
+
+test('the numbers in a hostile row are untouched while the text around them is neutralised', () => {
+  const row = csvRow(['=HYPERLINK("http://x.invalid","a")', '-11,00', '@SUM(A1)', '\u2060+1+1']);
+  const cells = parseCsvLine(row);
+  assert.equal(cells.length, 4);
+  assert.equal(cells[1], '-11,00', 'the amount is byte-identical');
+  assert.ok(cells[0].startsWith("'") && cells[2].startsWith("'") && cells[3].startsWith("'"));
+});

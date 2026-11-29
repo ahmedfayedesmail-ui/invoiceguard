@@ -1,0 +1,40 @@
+{
+ "declared": [
+  {
+   "sku": "SYN-SKU-001",
+   "longest": 24,
+   "median": 16,
+   "shortest": 6,
+   "dimUnit": "cm",
+   "weight": 0.4,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-002",
+   "longest": 25,
+   "median": 17,
+   "shortest": 7,
+   "dimUnit": "cm",
+   "weight": 0.5,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-003",
+   "longest": 26,
+   "median": 18,
+   "shortest": 8,
+   "dimUnit": "cm",
+   "weight": 0.6000000000000001,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-004",
+   "longest": 27,
+   "median": 19,
+   "shortest": 6,
+   "dimUnit": "cm",
+   "weight": 0.7000000000000001,
+   "weightUnit": "kg"
+  }
+ ]
+}

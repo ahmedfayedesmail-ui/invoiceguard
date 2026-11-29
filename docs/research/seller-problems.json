@@ -1,0 +1,1074 @@
+{
+  "meta": {
+    "name": "InvoiceGuard seller-problem database",
+    "version": "0.1",
+    "built": "2026-11-29",
+    "builder": "Instinct task agent, for the QA workstream and the product roadmap",
+    "purpose": "A structured corpus of real, publicly stated Amazon seller problems, each mapped to the rules InvoiceGuard has today. Uncovered entries are the roadmap; covered entries are QA scenario seeds.",
+    "scope": "Public sources only. No seller was contacted, no account was created, nothing identifies a seller. Fee problems and invoice problems first, as instructed.",
+    "rules_reference": {
+      "source": "github.com/ahmedfayedesmail-ui/invoiceguard at main, docs/PROBLEM-LOOP-ARCHITECTURE.md section 7 and src/rules.js, src/vidr.js, src/reconcile.js",
+      "families": {
+        "IG-F1": "SOURCE_INCOMPLETE: the file cannot support a conclusion",
+        "IG-F2": "UNMATCHED_DOCUMENT: a document with no match at Amazon, or an unconfirmed link",
+        "IG-F3": "DUPLICATE_DOCUMENT: one identity on several rows of one active file",
+        "IG-F4": "INVOICE_AMAZON_STATE: Amazon shows the invoice pending, rejected or not uploaded",
+        "IG-F5": "BOOKS_GAP: a document Amazon has and the books do not, or the reverse",
+        "IG-F6": "DATA_MISMATCH: currency or buyer tax id disagree on a confirmed pair",
+        "IG-F7": "CORRECTION_PAIR_OPEN: a correction with one side still open",
+        "IG-F8": "CREDIT_NOTE_AMAZON_STATE: credit note pending or rejected at Amazon",
+        "IG-E1": "VIES buyer VAT validation before issuing",
+        "IG-E2": "invoice deadline (one business day, 24h reading)",
+        "IG-E3": "country content rule (ES-INV-CONTENT and siblings)",
+        "IG-E4": "correction rules (rectificativa window, R-series, content)",
+        "IG-E5": "TransactionId classification (correction, reversal, corrected)",
+        "IG-E6": "rule-pack gating (unverified or overdue source holds documents)"
+      }
+    },
+    "counts": {
+      "total": 23,
+      "by_coverage": {
+        "uncovered": 9,
+        "covered": 12,
+        "partial": 2
+      },
+      "by_category": {
+        "fee": 8,
+        "invoice": 15
+      }
+    }
+  },
+  "problems": [
+    {
+      "id": "SP-001",
+      "title": "Inbound placement fee lands as an unplanned per-unit cost after the shipment split",
+      "category": "fee",
+      "process": "FBA inbound (Send to Amazon) placement fee",
+      "marketplaces": [
+        "US"
+      ],
+      "quote": "My last restock got split across 3 fulfillment centers and the inbound placement fee came out to $0.42 per unit on a $9.50 landed cost — call it 4% straight off the top before a single sale.",
+      "quote_lang": "en",
+      "summary": "Seller budgets a landed cost, then the placement fee for a multi-location split eats margin. The complaint is not that the fee exists but that the amount is only visible after the split is chosen, and the 'free' option needs carton counts the seller cannot meet.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread in this pass. Thread replies argue the 2026 rules (partial splits bulky-only, Amazon-optimized split with no fee at 5+ locations), so the same fee is widely misunderstood."
+      },
+      "money": {
+        "stated": true,
+        "text": "$0.42 per unit on a $9.50 landed cost, described as about 4% of landed cost"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "InvoiceGuard has no fee layer. Nothing in the rules engine reads the fee report or Send to Amazon options."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/Amazonsellercentral/comments/1x8v76j/inbound_placement_fee_added_042_per_unit_on_my/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2026-10-18",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Seed a fee report where the placement fee on a SKU exceeds 3% of landed cost and expect: nothing today (uncovered)."
+    },
+    {
+      "id": "SP-002",
+      "title": "Fulfilment fees charged on units that were still in transit and not checked in",
+      "category": "fee",
+      "process": "FBA fulfilment fee billing / fee report reconciliation",
+      "marketplaces": [
+        "US"
+      ],
+      "quote": "this morning's fee report already shows fulfillment charges on 40 of those units — about $214 I can't tie to any shipped order.",
+      "quote_lang": "en",
+      "summary": "A 43-unit inbound shipment had not been checked in, yet 40 fulfilment charges appeared. The seller reconciled twice; 28 charges later tied to real orders (reporting lag) and 12 tied to nothing.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread, but the replies confirm the pattern is routine ('reporting lag') and that some charges never tie out."
+      },
+      "money": {
+        "stated": true,
+        "text": "about $214 across 40 units; 12 charges unexplained"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "Fee report is not a source InvoiceGuard reads. No fee-to-order reconciliation exists."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/AmazonFBA/comments/1wur2w1/amazon_billed_me_fba_fulfillment_fees_on_43_units/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2026-10-01",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Fee report row with no matching order id. Expect today: no detection."
+    },
+    {
+      "id": "SP-003",
+      "title": "Fee overcharge after a re-measurement is corrected going forward but never refunded for past orders",
+      "category": "fee",
+      "process": "FBA fee remeasurement and reimbursement",
+      "marketplaces": [
+        "US",
+        "EU"
+      ],
+      "quote": "Once the fees are corrected in the Fee Preview, I follow up with a request for reimbursement for all orders within the past 90 days that were charged the inflated fees. However, the response is always the same, essentially stating that since the dimensions and fees are now correct, no re[imbursement]",
+      "quote_lang": "en",
+      "summary": "Seller wins the re-measurement, loses the refund. Support treats a corrected fee preview as closing the past overcharge. Replies describe it as hit or miss and say borderline size tiers are refused.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "Two independent threads (2023 and 2025) with the same shape; replies describe third-party reimbursement agencies charging 10% because in-house chasing fails."
+      },
+      "money": {
+        "stated": false,
+        "text": "90 days of orders at the inflated fee; no total stated"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "No fee audit. The pattern (a corrected measurement implies a past overcharge) is exactly the kind of arithmetic rule the engine could hold, but no fee source is read."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/1mev6xq/anyone_having_success_with_fba_fee_reimbursement/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2025-08-01",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/10yw96k/cant_get_reimbursement_for_overcharged_fba_fees/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2023-02-10",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Same SKU with two size tiers across two fee reports. Expect today: no detection."
+    },
+    {
+      "id": "SP-004",
+      "title": "Listings silently re-categorised, referral fee jumps from 8% to 15%",
+      "category": "fee",
+      "process": "Referral fee category",
+      "marketplaces": [
+        "US",
+        "EU"
+      ],
+      "quote": "Amazon had re-classified 3 of my ASINs into another category without any change on my side, pushing the referral fee from 8% to 15% at the same price. On about $4,200 of monthly sales through those listings, that's money I never budgeted for.",
+      "quote_lang": "en",
+      "summary": "Category drives the referral rate. A silent category change doubles the fee on every sale until someone notices. Seller Support is the only route and it moves slowly.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "This thread plus a separate r/AmazonSeller question on how the category is decided. The pattern (rate change without a listing change) is the detectable signal."
+      },
+      "money": {
+        "stated": true,
+        "text": "8% to 15% on about $4,200 of monthly sales through three ASINs"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "No referral-fee tracking. Would need the fee/preview report per ASIN over time."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/Amazonsellercentral/comments/1wtyi6o/3_of_my_listings_got_silently_moved_to_a/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2026",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Two fee reports where one ASIN's referral rate changes with no listing change. Expect today: no detection."
+    },
+    {
+      "id": "SP-005",
+      "title": "Referral fee charged at the wrong category rate for years; the offer to make it good is token",
+      "category": "fee",
+      "process": "Referral fee category / reimbursement",
+      "marketplaces": [
+        "IN"
+      ],
+      "quote": "Amazon had been charging me 18% referral fees instead 6.5% fees for my catagory for 3.5 years on one of my ASIN. Yep. I have sold around 4000+ units for that ASIN. I asked them for reimbursement and they have 25$.",
+      "quote_lang": "en",
+      "summary": "A long-running wrong rate. The seller's own estimate of the loss is thousands; the reimbursement offered was $25. Replies discuss hiring a firm for 10-15% of the recovered value.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "Single thread; the amounts and the duration make it the clearest example of the long-tail cost of not auditing rates."
+      },
+      "money": {
+        "stated": true,
+        "text": "18% charged instead of 6.5% for 3.5 years over 4,000+ units; $25 offered"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "Same gap as SP-004."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/AmazonFBA/comments/1gmckzz/referral_fees_reimbursement_urgent_help_pls/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2024-11-08",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Historical rate mismatch across many orders. Expect today: no detection."
+    },
+    {
+      "id": "SP-006",
+      "title": "Reimbursement claim windows compressed to 60 days, so an unaudited account loses money silently",
+      "category": "fee",
+      "process": "FBA reimbursement deadlines",
+      "marketplaces": [
+        "US",
+        "EU"
+      ],
+      "quote": "Before 2024, you had 18 months to file claims for lost or damaged inventory, overcharged fees, dimension mismeasurements, etc. Now you have 60 days. Some removal claims: as little as 15 days.",
+      "quote_lang": "en",
+      "summary": "The claim window is the deadline that makes every other fee problem expensive. A seller who does not reconcile monthly loses the right to claim. Reimbursement is now on manufacturing cost, which Amazon estimates low when the seller has not submitted a cost.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread, but it is the structural reason the fee complaints in SP-002/003/004 end in 'nothing recovered'."
+      },
+      "money": {
+        "stated": false,
+        "text": "no total stated; the post says accounts are 'permanently losing' money"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "InvoiceGuard's deadline machinery (IG-E2) is document deadlines. It has no fee-claim deadline concept, although the same countdown and hold logic would fit."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/AmazonFBA/comments/1t30e5j/amazon_compressed_reimbursement_claim_windows_to/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2026-05-03",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "A fee discrepancy older than the claim window. Expect today: no detection."
+    },
+    {
+      "id": "SP-007",
+      "title": "Storage and aged-inventory surcharges compound on slow movers until removal is the only exit",
+      "category": "fee",
+      "process": "FBA storage fees, aged inventory surcharge, removal",
+      "marketplaces": [
+        "US",
+        "EU"
+      ],
+      "quote": "The fees start climbing after 180 days and by 270 days they're painful enough to notice on my P&L. The obvious move is don't send slow movers to FBA but these products sell consistently through amazon and prime eligibility matters for the buy box.",
+      "quote_lang": "en",
+      "summary": "Storage cost against turnover: the seller is choosing between Prime eligibility and surcharges. The related thread is a seller asking for advice after being charged over $1k in storage fees in a month.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "Two threads in this pass (2023 and 2026); replies always point at the storage fee report as the only way to see it."
+      },
+      "money": {
+        "stated": true,
+        "text": "'over $1k in storage fees' in one thread; the other describes 180 to 270 day surcharge tiers without a figure"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "No inventory-age or storage-fee tracking."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/AmazonSeller/comments/1re54ow/slow_movers_racking_up_aged_inventory_surcharges/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2026",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://www.reddit.com/r/Amazonsellercentral/comments/10b2qdx/advice_wanted_charged_over_1k_in_storage_fees/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2023-01-13",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Inventory older than 180 days with surcharge rows. Expect today: no detection."
+    },
+    {
+      "id": "SP-008",
+      "title": "Lost-shipment reimbursement refused on a proof-of-delivery technicality",
+      "category": "fee",
+      "process": "FBA inbound loss reimbursement",
+      "marketplaces": [
+        "US"
+      ],
+      "quote": "Reimbursement for lost units denied because POD does not match with guideline",
+      "quote_lang": "en",
+      "summary": "Amazon loses or damages stock, then refuses the claim because the seller's proof of delivery does not match the required form. The seller carries the loss.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "Two threads surfaced with the same shape (denied on POD, denied on lost LTL shipment). Title-level evidence only: the thread bodies were not retrieved in this pass."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "No shipment or reimbursement tracking."
+      },
+      "evidence": {
+        "strength": "snippet_only",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/xjdrqc/reimbursement_for_lost_units_denied_because_pod/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/ri1fy0/amazon_freight_ltl_lost_my_shipment_support_is/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ],
+        "note": "Bodies not fetched; treat as a lead to confirm."
+      },
+      "qa_hint": "Not testable from document data today."
+    },
+    {
+      "id": "SP-009",
+      "title": "Invoice Defect Rate over the 5% threshold, and the seller does not know that FBA sellers still owe invoices",
+      "category": "invoice",
+      "process": "Invoice Defect Rate (IDR) / Amazon Business invoicing",
+      "marketplaces": [
+        "UK",
+        "EU"
+      ],
+      "quote": "I've recently started receiving orders on my UK account, and I'm VAT registered. How should I send invoices to customers as an FBA seller? Is it okay to use Amazon's automatic invoicing system?",
+      "quote_lang": "en",
+      "summary": "A UK seller gets the IDR warning email, is VAT registered, and does not know whether Amazon invoices for them or whether they must upload. This is the single most common shape of the complaint: the metric moves before the seller understands the duty.",
+      "frequency": {
+        "mentions_found": 4,
+        "note": "This thread plus r/AmazonFBATips '100 percent invoice defect rate', the FBA business-customer upload thread, and the upload-button thread. IDR questions recur across UK, DE and ES forums."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated directly; the consequence is account suspension"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2"
+        ],
+        "note": "The VIDR states, per shipment, whether the seller's own invoice is required (is-amazon-invoiced, invoice-status) and the deadline rule holds the shipment. InvoiceGuard can list exactly the shipments that need the seller's invoice. What it cannot do is warn a seller who never pulls the report, because there is no Amazon connection."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://seller-forum.com/t/invoice-defect-rate-has-exceeded-the-threshold/7195",
+            "site": "seller-forum.com",
+            "type": "forum-mirror",
+            "date": "2025-11-18",
+            "accessed": "2026-11-29",
+            "note": "Mirror of an Amazon Seller Forums thread; the original is on sellercentral.amazon.co.uk."
+          },
+          {
+            "url": "https://www.reddit.com/r/AmazonFBATips/comments/1jxex7v/does_anyone_know_why_i_have_this/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2025-04-12",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "VIDR rows where is-business-order=TRUE and invoice-status is pending for the seller. Expected: one held shipment per row with the deadline and the missing document."
+    },
+    {
+      "id": "SP-010",
+      "title": "100% invoice defect rate with no idea what an invoice defect is",
+      "category": "invoice",
+      "process": "Invoice Defect Rate",
+      "marketplaces": [
+        "US",
+        "EU"
+      ],
+      "quote": "I have 100 percent invoice defect rate? Is this a bad thing? I use Amazon fba so why would I need to do invoices.",
+      "quote_lang": "en",
+      "summary": "The seller reads the metric as an FBA problem, not an invoicing duty. Replies are other sellers asking the same question, not answers.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread; grouped with SP-009 as the same misunderstanding."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2"
+        ],
+        "note": "Detection is covered; the education gap is a content problem, not an engine problem."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/AmazonFBATips/comments/1jxex7v/does_anyone_know_why_i_have_this/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2025-04-12",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Same as SP-009."
+    },
+    {
+      "id": "SP-011",
+      "title": "Amazon does not tell the seller when a business order arrives, so the 24-hour upload is missed",
+      "category": "invoice",
+      "process": "Business order detection and the one-business-day deadline",
+      "marketplaces": [
+        "UK",
+        "EU"
+      ],
+      "quote": "Amazon have sent me an email saying my invoice defect rate is too high because I have missed business orders coming in and as such have failed to upload invoices within 24 hours. The problem is that Amazon doesn't actually tell me when I have a business order, so the only solution I can think of is to check it ever day manually for FBA business orders.",
+      "quote_lang": "en",
+      "summary": "The defect is caused by missing notification, not by refusing to invoice. The seller's workaround is a daily manual check. This is the exact pain the product claims to remove.",
+      "frequency": {
+        "mentions_found": 3,
+        "note": "This thread, the 'no invoice uploaded note' thread, and the IDR announcement thread all describe the same notification gap."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2"
+        ],
+        "note": "Covered once the seller supplies the VIDR: the report lists business orders and their invoice status, so the daily manual check becomes a filtered list. The residual gap is that detection is pull-based (manual report upload), not a push alert."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/1h0bvoi/help_uploading_invoices_for_fba_business_customers/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2024-11-26",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://seller-forum.com/t/no-invoice-uploaded-note/7835",
+            "site": "seller-forum.com",
+            "type": "forum-mirror",
+            "date": "2025-02-25",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "VIDR with several business orders and no invoice uploaded. Expected: each listed with days remaining against the deadline."
+    },
+    {
+      "id": "SP-012",
+      "title": "Seller cannot find where to upload an invoice, or whether Amazon is already invoicing for them",
+      "category": "invoice",
+      "process": "Seller Central invoice upload / VCS enrolment state",
+      "marketplaces": [
+        "CA",
+        "US",
+        "UK"
+      ],
+      "quote": "I see there's an option for Amazon to issue the invoices themselves, I am not sure how to do that or if it's already set. ... when I try to see if I can even upload an invoice there doesn't appear to be an option in the orders page.",
+      "quote_lang": "en",
+      "summary": "The seller cannot tell which mode they are in. The state that answers the question (who invoices this shipment) is in the VIDR but not in the order page the seller is looking at.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "This thread and the 'yellow Upload Invoice button not available' thread (title-level)."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2",
+          "IG-E3"
+        ],
+        "note": "The VIDR's is-amazon-invoiced flag answers 'who invoices this shipment' per row. Covered as a read-out; not covered as guidance about Seller Central navigation, which the product deliberately avoids."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://www.reddit.com/r/AmazonSeller/comments/1kyhlwa/how_do_i_upload_an_invoice_to_a_business_customer/",
+            "site": "reddit.com",
+            "type": "reddit",
+            "date": "2025-05-29",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Mixed VIDR where some shipments are Amazon-invoiced and some are seller-invoiced. Expected: only the seller-invoiced ones appear as work."
+    },
+    {
+      "id": "SP-013",
+      "title": "Account flagged for conflicting with the Amazon Business invoicing policy while not VAT registered",
+      "category": "invoice",
+      "process": "Amazon Business invoicing policy / receipt instead of VAT invoice",
+      "marketplaces": [
+        "UK"
+      ],
+      "quote": "As required by Amazon Business Invoicing Policy, you must provide a valid VAT invoice (or a receipt if you are not legally obliged to issue a VAT invoice) within one business day after shipment confirmation for orders placed by Amazon Business customers.",
+      "quote_lang": "en",
+      "summary": "A UK Ltd that is not VAT registered receives the policy warning. The policy allows a receipt in that case, but the seller does not know whether a receipt satisfies the metric, and the warning does not say.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread. The policy text is the same in the DE and ES forums."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "partial",
+        "rules": [
+          "IG-E3",
+          "IG-E2"
+        ],
+        "note": "The country content rules require VAT invoice fields, and a seller with no VAT number would be held rather than guessed (the engine holds instead of inventing). What is missing is the receipt path: a rule that says 'no VAT registration, so the correct document is a receipt with these fields' does not exist."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://seller-forum.com/t/your-account-is-in-conflict-with-amazon-business-invoicing-policy/731",
+            "site": "seller-forum.com",
+            "type": "forum-mirror",
+            "date": "2023-06-16",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Seller profile with no VAT registration and a business order. Expected today: held with a content error, no receipt path."
+    },
+    {
+      "id": "SP-014",
+      "title": "VCS stops generating invoices for a country, and Amazon refuses to create the missing ones afterwards",
+      "category": "invoice",
+      "process": "VCS outage and missing invoices",
+      "marketplaces": [
+        "DE",
+        "EU"
+      ],
+      "quote": "We have fixed the technical problem and invoices will be issued again in the future. Unfortunately, we are not able to create invoices for existing orders.",
+      "quote_lang": "en",
+      "summary": "Amazon's own invoicing service fails for a period. Support confirms the gap and says it cannot backfill. The seller is left with uninvoiced business orders and an IDR that keeps rising, which is exactly the case the product's repair path is built for.",
+      "frequency": {
+        "mentions_found": 3,
+        "note": "This vendor write-up quoting Amazon support, the IT VCS thread ('Italy VAT Calculation Service Not Generating Invoices', title-level), and the DE thread on VCS not creating invoices after shipment (title-level)."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2",
+          "IG-E5"
+        ],
+        "note": "This is the core covered case: the VIDR shows the orders with no invoice, InvoiceGuard issues the seller's own invoice and tracks acceptance. Residual gap: nothing tells the seller an outage is happening until they pull a report."
+      },
+      "evidence": {
+        "strength": "primary_article_fetched",
+        "sources": [
+          {
+            "url": "https://www.lautenbacher.io/en/ecommerce-en/amazon-vcs-is-not-generating-invoices/",
+            "site": "lautenbacher.io",
+            "type": "vendor-blog",
+            "date": "2025-04-25",
+            "accessed": "2026-11-29",
+            "note": "Quotes two Amazon Selling Partner Support replies verbatim."
+          },
+          {
+            "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/90a3cb3c-a022-47ca-9bea-87e0ecefcd7b",
+            "site": "sellercentral.amazon.co.uk",
+            "type": "seller-forum",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": "Title-level only: Amazon Seller Forums cannot be opened in the browser from this account."
+          }
+        ]
+      },
+      "qa_hint": "VIDR where business orders have invoice-status 'NoInvoice' for several weeks. Expected: each proposed as an invoice to issue, with the deadline already blown and shown."
+    },
+    {
+      "id": "SP-015",
+      "title": "VCS Lite stops creating invoices after a connector update",
+      "category": "invoice",
+      "process": "VCS Lite / ERP connector",
+      "marketplaces": [
+        "DE"
+      ],
+      "quote": "Haben letzte Woche Dienstag von 1.10.10.3 auf 1.10.14.3 geupdatet. Einen halben Tag später stoppte [die Rechnungserstellung]",
+      "quote_lang": "de",
+      "summary": "A connector update silently stops invoice creation. The seller discovers it later, from missing invoices rather than from an error.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread on the JTL support forum; the same failure mode appears in the VCS outage thread (SP-014)."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2"
+        ],
+        "note": "Same detection as SP-014."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://forum.jtl-software.de/threads/amazon-rechnungen-werden-seit-update-nicht-mehr-erstellt-vcs-lite-1-10-10-3-auf-1-10-14-3.241394/",
+            "site": "forum.jtl-software.de",
+            "type": "vendor-forum",
+            "date": "2025-10-27",
+            "accessed": "2026-11-29",
+            "note": "Quote is the opening post, truncated where the page cut it."
+          }
+        ]
+      },
+      "qa_hint": "Same as SP-014."
+    },
+    {
+      "id": "SP-016",
+      "title": "Amazon issues the invoice but the seller's accounting never receives the data",
+      "category": "invoice",
+      "process": "VCS to ERP/accounting data flow",
+      "marketplaces": [
+        "DE"
+      ],
+      "quote": "Aufträge werden übermittelt und auch Versand, jedoch kommen keine Rechnungsdaten von Amazon in die WAWI ... In der WAWI und bei Amazon steht beides auf VCS, Amazon stellt auch die Rechnungen dem Kunden zum Downloade bereit, aber uns fehlen hier die Rechnungsdaten.",
+      "quote_lang": "de",
+      "summary": "Amazon invoices the customer, the seller's ERP gets nothing, and the accountant cannot post the revenue. The seller is compliant with Amazon and non-compliant in their own books.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread; the same shape appears in the ES accountant forums where invoices arrive without usable issuer data (see SP-021)."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F5",
+          "IG-F2"
+        ],
+        "note": "BOOKS_GAP is designed for exactly this: the document exists at Amazon and not in the books. Covered only when the seller supplies an accounting export (phase 2 in the loop architecture); the P1 slice covers ordinary invoices only."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://forum.jtl-software.de/threads/fehlende-vcs-rechnungsdaten-brauchen-dringend-hilfe.208798/",
+            "site": "forum.jtl-software.de",
+            "type": "vendor-forum",
+            "date": "2023-07-25",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "VIDR with an accepted invoice plus a books export missing it. Expected: one BOOKS_GAP issue, with the period stated."
+    },
+    {
+      "id": "SP-017",
+      "title": "A return after invoicing needs a rectificativa, not an edited invoice",
+      "category": "invoice",
+      "process": "Returns and corrective invoices (Spain)",
+      "marketplaces": [
+        "ES"
+      ],
+      "quote": "Si un cliente de Amazon, Leroy Merlin o Carrefour devuelve lo que ya facturaste, toca factura rectificativa. ... Si ya emitiste la factura de un pedido y el cliente devuelve el producto, la factura no se borra ni se edita: se emite una factura rectificativa que resta lo devuelto.",
+      "quote_lang": "es",
+      "summary": "The obligation itself, stated by a Spanish accounting publication: own series, reference to the original, reason, negative amounts, and the 303 period in which it is issued. This is the rule the repair engine implements.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "This article plus the ES Seller Forums threads where buyers ask sellers to modify an invoice (SP-018)."
+      },
+      "money": {
+        "stated": true,
+        "text": "worked example: 1 unit returned, -49.50 EUR net, -10.40 EUR VAT at 21%, -59.90 EUR total"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F7",
+          "IG-E4",
+          "ES-RECT-WHEN",
+          "ES-RECT-CONTENT"
+        ],
+        "note": "Covered when the VIDR carries the correction row (CorrectionReversal / Correction pair). The uncovered part is a return that Amazon never records as a correction event: the product sees nothing to repair."
+      },
+      "evidence": {
+        "strength": "primary_article_fetched",
+        "sources": [
+          {
+            "url": "https://miross.io/es/blog/factura-rectificativa-marketplace-returns/",
+            "site": "miross.io",
+            "type": "vendor-blog",
+            "date": "2026-11-23",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "VIDR correction pair with one side accepted. Expected: CORRECTION_PAIR_OPEN until both sides are accepted."
+    },
+    {
+      "id": "SP-018",
+      "title": "Buyer asks the seller to change an invoice already issued",
+      "category": "invoice",
+      "process": "Buyer-requested invoice correction",
+      "marketplaces": [
+        "ES"
+      ],
+      "quote": "cliente me pide modificar factura / Cliente pide modificar factura, ¿se puede hacer?",
+      "quote_lang": "es",
+      "summary": "Spanish sellers are asked by business buyers to change the invoice after the fact. The lawful route is a rectificativa; editing the original is not.",
+      "frequency": {
+        "mentions_found": 3,
+        "note": "Three ES Seller Forums threads on this in one search (titles only; the forums cannot be opened from this account)."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "partial",
+        "rules": [
+          "IG-F7",
+          "IG-E4"
+        ],
+        "note": "The repair engine handles Amazon billing-data corrections (CorrectionReversal pairs) and can issue a rectificativa on approval. It does not have an entry point for 'buyer asked me, there is no Amazon correction row'."
+      },
+      "evidence": {
+        "strength": "snippet_only",
+        "sources": [
+          {
+            "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/309d90ba-7105-4103-8166-0af730d2e1af",
+            "site": "sellercentral.amazon.es",
+            "type": "seller-forum",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/38ebd799-d137-4c93-bf7f-f10a48bd8abe",
+            "site": "sellercentral.amazon.es",
+            "type": "seller-forum",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ],
+        "note": "Titles only; the seller's own words beyond the title were not retrieved."
+      },
+      "qa_hint": "No VIDR correction row, seller declares a buyer request. Expected today: no proposal."
+    },
+    {
+      "id": "SP-019",
+      "title": "The 24-hour obligation applies whether or not the buyer asks",
+      "category": "invoice",
+      "process": "Business customer invoicing duty",
+      "marketplaces": [
+        "UK",
+        "EU"
+      ],
+      "quote": "You are obligated by Amazon to upload an invoice to the order for all business customers within 24 hours whether they ask you or not and to any customer that requests it.",
+      "quote_lang": "en",
+      "summary": "The seller assumed invoices are only needed on request. A forum regular states the duty plainly: every business order, within 24 hours, requested or not.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "This thread and the IDR announcement thread."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-E2",
+          "IG-F4"
+        ],
+        "note": "The deadline rule is implemented (one business day, 24h as the stricter reading). Covered."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://seller-forum.com/t/no-invoice-uploaded-note/7835",
+            "site": "seller-forum.com",
+            "type": "forum-mirror",
+            "date": "2025-02-25",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Business order at day 0, no invoice. Expected: due date shown, then a defect-risk state after the deadline."
+    },
+    {
+      "id": "SP-020",
+      "title": "No invoice generator in Seller Central; sellers are told to make one themselves",
+      "category": "invoice",
+      "process": "Producing the invoice document",
+      "marketplaces": [
+        "UK",
+        "EU"
+      ],
+      "quote": "Is there an invoice generator tool within the seller app? Or can I just produce my own invoice",
+      "quote_lang": "en",
+      "summary": "A seller asked for an invoice cannot find a way to produce one in Seller Central and is pointed at free templates.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "One thread; the same need appears in SP-012."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-E3",
+          "ES-INV-CONTENT"
+        ],
+        "note": "Producing a numbered PDF invoice from the VIDR row is the product's original function. Covered."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://seller-forum.com/t/customer-asked-for-invoice/1411",
+            "site": "seller-forum.com",
+            "type": "forum-mirror",
+            "date": "2023-07-24",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Single business order, no invoice. Expected: invoice built with the country content rule applied."
+    },
+    {
+      "id": "SP-021",
+      "title": "Accountants cannot tell whether an Amazon marketplace invoice is intra-community, domestic or third-country",
+      "category": "invoice",
+      "process": "Bookkeeping of Amazon invoices (buyer side of the same documents)",
+      "marketplaces": [
+        "ES"
+      ],
+      "quote": "el vendedor/proveedor que tiene su tienda en esta gran plataforma, me ha enviado la factura y claro como nombre fiscal y dirección es todo en china ... y sin embargo me ponen en el recuadro la cantidad de VAT (IVA) del total y no se si tengo que contabilizar dicha factura con IVA o sin IVA",
+      "quote_lang": "es",
+      "summary": "The accountant receiving an Amazon seller invoice cannot classify it: Chinese issuer, VAT charged, no EU establishment shown. A second thread asks whether an Amazon Business invoice from Luxembourg is reverse charge, 349 or 303.",
+      "frequency": {
+        "mentions_found": 3,
+        "note": "Three Spanish accounting forum threads on Amazon invoices in this pass."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "uncovered",
+        "rules": [],
+        "note": "This is the buyer/accountant side of the document. InvoiceGuard issues and checks the seller's own documents; it does not read documents a seller receives. Adjacent rather than in scope, but it shows why the issuer fields matter."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://foros.plangeneralcontable.com/viewtopic.php?f=1&t=78958",
+            "site": "foros.plangeneralcontable.com",
+            "type": "accounting-forum",
+            "date": "2021-07-28",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://foros.plangeneralcontable.com/viewtopic.php?f=1&t=82579",
+            "site": "foros.plangeneralcontable.com",
+            "type": "accounting-forum",
+            "date": "2024-04-15",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ]
+      },
+      "qa_hint": "Out of scope for the current product."
+    },
+    {
+      "id": "SP-022",
+      "title": "Amazon changes the VAT invoice number format and every downstream system has to follow",
+      "category": "invoice",
+      "process": "Invoice numbering rule change",
+      "marketplaces": [
+        "EU"
+      ],
+      "quote": "Effective as of January 1, 2025, we'll change the format of invoice numbers created by VAT Calculation Services. This change will shorten invoice numbers to 14 characters",
+      "quote_lang": "en",
+      "summary": "A rule change that invalidates assumptions in numbering and matching. For a product whose identity keys are document numbers, this is a maintenance event, not a seller complaint, and it is included as a rule-pack item.",
+      "frequency": {
+        "mentions_found": 1,
+        "note": "Announcement repost on a forum mirror; the same change is in Amazon's own help pages."
+      },
+      "money": {
+        "stated": false,
+        "text": "n/a"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-E6",
+          "ES-INV-NUMBERING"
+        ],
+        "note": "The rules packs carry source, verified_on and review interval, and a gate rule holds documents when a source is unverified or overdue. Numbering changes are exactly what that machinery exists for. Coverage assumes the pack is updated; no rule currently cites this announcement."
+      },
+      "evidence": {
+        "strength": "primary_thread_fetched",
+        "sources": [
+          {
+            "url": "https://seller-forum.com/t/change-to-value-added-tax-vat-invoice-number-format-effective-as-of-january-1-2025/7613",
+            "site": "seller-forum.com",
+            "type": "forum-mirror",
+            "date": "2024-12-01",
+            "accessed": "2026-11-29",
+            "note": "Repost of an Amazon Europe announcement on a third-party mirror: secondary source, not an Amazon channel."
+          }
+        ]
+      },
+      "qa_hint": "Rules-pack review scenario: mark the numbering rule's source as changed and expect a flag, then a hold if gated."
+    },
+    {
+      "id": "SP-023",
+      "title": "IDR high enough that the seller fears losing the Buy Box",
+      "category": "invoice",
+      "process": "Invoice Defect Rate consequence",
+      "marketplaces": [
+        "US",
+        "EU"
+      ],
+      "quote": "High Invoice Defect Rate (16.67%) – Risk of Losing Buy Box?",
+      "quote_lang": "en",
+      "summary": "The metric is read as a commercial threat, not only an account-health one. Sellers connect IDR to visibility, not just suspension.",
+      "frequency": {
+        "mentions_found": 2,
+        "note": "This thread and the DE thread 'Account deactivated due to Invoice Defect Rate (IDR) exceeding 5%'. Both title-level only."
+      },
+      "money": {
+        "stated": false,
+        "text": "not stated"
+      },
+      "coverage": {
+        "status": "covered",
+        "rules": [
+          "IG-F4",
+          "IG-E2"
+        ],
+        "note": "The product reports the shipments behind the metric. It does not estimate Amazon's own IDR number, and it must not: the app's defect figure is stated as our own estimate, not an Amazon figure."
+      },
+      "evidence": {
+        "strength": "snippet_only",
+        "sources": [
+          {
+            "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/535c39b9-c5ee-4621-8868-50f14ae83a66",
+            "site": "sellercentral.amazon.com",
+            "type": "seller-forum",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": ""
+          },
+          {
+            "url": "https://sellercentral.amazon.de/seller-forums/discussions/t/f0b7d30f-3158-4431-a7d4-956efd20e46a",
+            "site": "sellercentral.amazon.de",
+            "type": "seller-forum",
+            "date": "unknown",
+            "accessed": "2026-11-29",
+            "note": ""
+          }
+        ],
+        "note": "Titles only; Amazon forums cannot be opened from this account."
+      },
+      "qa_hint": "Business orders with no invoice over a month. Expected: the list, plus the honest statement that the rate is our estimate."
+    }
+  ]
+}

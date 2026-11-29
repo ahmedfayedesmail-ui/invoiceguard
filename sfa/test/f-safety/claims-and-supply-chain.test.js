@@ -6,16 +6,18 @@ import { read, shippedFiles } from './helpers.js';
 // Claim registry. re = finds the claim text, test = the test in test/f-safety whose passing run substantiates it.
 // An unregistered claim fails S5.1 on purpose: add the proof first, then the entry. test starting with NONE = not substantiated, must be removed or reworded.
 export const CLAIMS = [
-  { re: /makes no network request/i, test: 'browser-egress S2.1 + net-static S1.2/S1.4' },
-  { re: /read on this page only/i, test: 'browser-egress S2.1 (no request) + S2.2 (no storage)' },
+  { re: /Your files are not uploaded/i, test: 'browser-egress S2.1 (canary server never reached) + net-static S1.2/S1.4' },
+  { re: /read(s)? (on|by) this page only/i, test: 'browser-egress S2.1 (no request) + S2.2 (no storage)' },
   { re: /keeps nothing after you close it/i, test: 'browser-egress S2.2 (no localStorage, sessionStorage, cookie, IndexedDB, Cache, service worker)' },
+  { re: /does not use browser storage|closing the tab discards everything/i, test: 'browser-egress S2.2 (no localStorage, sessionStorage, cookie, IndexedDB, Cache, service worker)' },
   { re: /Stays on this page/, test: 'browser-egress S2.1' },
-  { re: /refuse any network call|refuse every network request/i, test: 'browser-egress S2.1 (canary server never reached)' },
+  { re: /refuse (any|every) network (call|request|connection)/i, test: 'net-static S1.4 (CSP connect-src none) + browser-egress S2.1 (canary server never reached)' },
   { re: /Nothing was sent anywhere/i, test: 'browser-egress S2.1 + S2.2' },
-  { re: /Network requests made since the page loaded/, test: 'NONE: the counter reads Resource Timing, which does not list CSP-blocked attempts, so it can show 0 even when the page tried to send (BUG S-1)' },
   { re: /Nothing from this file is in use/i, test: 'ui.test.js P1-1 (failed upload clears state)' },
 ];
-const WORDS = /\b(offline|private(ly)?|privacy|secure(ly)?|encrypt\w*|anonymous\w*|confidential|never (leaves|sent|uploaded)|no (network|upload|tracking|telemetry|analytics|server)|not (uploaded|sent|stored|shared|tracked)|nothing (is |was )?(sent|stored|uploaded|leaves|leaving)|(sent|uploaded|stored) anywhere|stays? (on|in) (this|your)|keeps nothing|on this page only|your (data|files?) (stay|never)|network (request|call))\b/i;
+// Phrasings that must NOT ship: a claim the page cannot prove. The first is the removed Resource Timing counter (BUG S-1).
+export const BANNED_CLAIMS = [/Network requests made since the page loaded/, /\b0 network requests\b/i, /no network requests? (were |was )?made/i, /makes no network request/i];
+const WORDS = /\b(offline|private(ly)?|privacy|secure(ly)?|encrypt\w*|anonymous\w*|confidential|never (leaves|sent|uploaded)|no (network|upload|tracking|telemetry|analytics|server)|not (uploaded|sent|stored|shared|tracked)|nothing (is |was )?(sent|stored|uploaded|leaves|leaving)|(sent|uploaded|stored) anywhere|stays? (on|in) (this|your)|keeps nothing|on this page only|your (data|files?) (stay|never)|network (request|call|connection)|browser storage|discards everything|read (on|by) this page|refuse (any|every))\b/i;
 const sentences = (s) => s.split(/(?<=[.!?])\s+|<[^>]+>/).map((x) => x.trim()).filter(Boolean);
 const texts = () => shippedFiles().filter((x) => /web\/|src\/export|src\/report/.test(x)).map((f) => { const src = read(f); return [f, f.endsWith('.html') ? src.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, ' ') : [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n]){12,})\1/g)].map((m) => m[2]).join('\n')]; });
 
@@ -25,9 +27,10 @@ test('S5.1 every privacy / offline / network claim in the UI, methodology page a
   assert.deepEqual(unregistered, [], 'unregistered claims: add a proving test and a CLAIMS entry, or remove the claim');
 });
 
-test('S5.2 [BUG S-1, medium] no shipped claim is unsubstantiated: the "network requests made" counter cannot see blocked attempts', { todo: 'web/app.js tick() and index.html #netcard (owner E): remove the counter or reword it; Resource Timing never lists CSP-blocked requests' }, () => {
+test('S5.2 [was BUG S-1] no shipped claim is unsubstantiated: the counter that could not see blocked attempts is gone and no registry entry is NONE', () => {
   const blob = shippedFiles().map(read).join('\n');
-  assert.deepEqual(CLAIMS.filter((c) => c.test.startsWith('NONE') && c.re.test(blob)).map((c) => String(c.re)), []);
+  assert.deepEqual(CLAIMS.filter((c) => c.test.startsWith('NONE')).map((c) => String(c.re)), [], 'a registered claim has no proof');
+  assert.deepEqual(BANNED_CLAIMS.filter((re) => re.test(blob)).map(String), [], 'a removed or unprovable claim is back in the shipped text');
 });
 
 test('S5.3 every registered claim still appears in shipped text (stale registry entries are removed)', () => {

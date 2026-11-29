@@ -1,0 +1,55 @@
+// report.json: the audit report itself, without any raw file text, plus the export annotations a
+// reader needs to follow it (claim state, reason codes, normalised refs, next step, and how far
+// each number could be rebuilt from the rows it cites).
+import { exportView, rankInCurrency } from './view.js';
+import { SourceBook, refsOf } from './sources.js';
+import { claimStateOf, reasonCodesOf } from './state.js';
+import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
+import { reproduceFinding, reproducibilityMinor } from './reproduce.js';
+import { nextStep } from './next-step.js';
+import { TOOL } from './version.js';
+
+export const EXPORT_FORMAT = 'sfa-report.v2';
+
+export function reportJson(report, ctx = {}) {
+  report = exportView(report, ctx.book ?? (ctx.sources ? new SourceBook(ctx.sources) : undefined));
+  const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
+  const resolved = ctx.totals ?? resolveTotals(report ?? {});
+  const inCur = rankInCurrency(report?.findings ?? []);
+  const findings = (report?.findings ?? []).map((f, i) => {
+    const rank = i + 1;
+    const state = claimStateOf(f);
+    const refs = refsOf(f, book);
+    const { moneyMinor, extraMoneyMinor } = reproducibilityMinor(f);
+    return {
+      ...f,
+      rank,
+      rankInCurrency: inCur[i],
+      claimState: state,
+      reasons: reasonCodesOf(f),
+      moneyMinor,
+      extraMoneyMinor,
+      refs,
+      evidenceFile: `evidence-${rank}.csv`,
+      caseTextFile: `case-text-${rank}.txt`,
+      nextStep: nextStep(f, { rank, state, fileNames: ctx.fileNames ?? [] }),
+      reproducibility: reproduceFinding(f, { book, refs }),
+    };
+  });
+  return {
+    ...(report ?? {}),
+    schemaVersion: report?.schemaVersion ?? 2,
+    exportFormat: EXPORT_FORMAT,
+    tool: { name: TOOL.name, version: TOOL.version },
+    generatedAt: ctx.generatedAt ?? null,
+    inputs: ctx.inputs ?? [],
+    findings,
+    totals: report?.ok === false ? refusedTotals(report) : totalsForExport(resolved),
+    integrity: ctx.integrity ? { ok: ctx.integrity.ok, issues: ctx.integrity.issues } : null,
+    exportNotes: [
+      'Every finding is the engine finding plus claimState, reasons, normalised refs, nextStep, evidenceFile and reproducibility.',
+      'Raw file text is never included. Rows are identified by file name and 1-based line number.',
+      'moneyMinor and extraMoneyMinor are integer minor units of that finding currency; totals are never added across currencies.',
+    ],
+  };
+}

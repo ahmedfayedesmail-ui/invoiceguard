@@ -1,0 +1,17 @@
+{
+ "id": "s06-dimensions-remeasured",
+ "synthetic": true,
+ "complaint": "Amazon shows bigger dimensions for my product than the box I ship.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D3",
+    "sku": "SYN-SKU-003",
+    "claimable": false,
+    "money": null
+   }
+  ],
+  "noClaimable": true
+ }
+}

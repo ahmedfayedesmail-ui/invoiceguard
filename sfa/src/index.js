@@ -7,3 +7,4 @@ export { validatePack, tierOf, safePattern } from './rulepack.js';
 export * from './contracts/errors.js';
 export { validateReport } from './contracts/validate-report.js';
 export { CURRENCY_EXPONENT, exponentOf, toMinor, fromMinor, sumMinor } from './contracts/currency.js';
+export { detectReportType, parseDeclared, validateDeclared, DECLARED_COLUMNS, DECLARED_LIMITS, DECLARED_MESSAGES, declaredMessage } from './ingest/index.js';

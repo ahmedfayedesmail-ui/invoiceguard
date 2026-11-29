@@ -1,0 +1,15 @@
+{
+ "id": "s30-near-zero-earlier-fee",
+ "synthetic": true,
+ "complaint": "My earlier fee was a promotional 0.05. Now it is normal. Do not tell me I was overcharged.",
+ "expect": {
+  "ok": true,
+  "absent": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true
+   }
+  ]
+ }
+}

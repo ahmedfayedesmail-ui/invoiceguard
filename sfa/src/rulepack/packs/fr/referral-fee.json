@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 2,
+  "schemaKind": "referral_rates",
+  "id": "fr/referral-fee",
+  "label": "Amazon.fr: referral fee by fee category",
+  "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), pages 28-30",
+  "sourceUrls": [
+    "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+  ],
+  "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
+  "accessedOn": "2026-11-29",
+  "reviewedOn": "2026-11-29",
+  "validFrom": "2026-11-02",
+  "validTo": "2027-01-14",
+  "expiresOn": "2027-01-14",
+  "currency": "EUR",
+  "marketplacePattern": "amazon\\.fr",
+  "confidence": "high",
+  "rateBasis": "percent of the total price (card says \"offer price that you provide\"; the store pricing page says total price includes item price, shipping and gift wrapping)",
+  "categories": {
+    "Amazon Device Accessories": {
+      "model": "flat",
+      "pct": 45
+    },
+    "Automotive and Powersports": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 50,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 9
+        }
+      ]
+    },
+    "Baby Products": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Baby Pushchairs and Safety Equipment": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Rucksacks and Handbags": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Beauty, Health and Personal Care; Personal care appliances": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Reusable Work and Safety Gloves": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Beer, Wine and Spirits": {
+      "model": "flat",
+      "pct": 10
+    },
+    "Books": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Business, Industrial and Scientific Supplies": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Compact Appliances": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Clothing and Accessories": {
+      "model": "threshold_bands_whole_price",
+      "bands": [
+        {
+          "upTo": 15,
+          "pct": 5
+        },
+        {
+          "upTo": 20,
+          "pct": 10
+        },
+        {
+          "upTo": null,
+          "pct": 15
+        }
+      ],
+      "variantFbaOrSellerFulfilledPrime": {
+        "condition": "total price above 45",
+        "model": "marginal",
+        "segments": [
+          {
+            "upTo": 45,
+            "pct": 15
+          },
+          {
+            "upTo": null,
+            "pct": 7
+          }
+        ],
+        "note": "Card page 28: \"For FBA and Seller Fulfilled Prime selection with total price above £40/€45\". How the engine tells a Prime selection is unknown."
+      }
+    },
+    "Commercial Electrical and Energy Supplies": {
+      "model": "flat",
+      "pct": 12
+    },
+    "Computers": {
+      "model": "flat",
+      "pct": 7
+    },
+    "Consumer Electronics": {
+      "model": "flat",
+      "pct": 7
+    },
+    "Cycling Accessories": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Electronic Accessories; Computer accessories": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 100,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 8
+        }
+      ]
+    },
+    "Printer and Scanner Accessories": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 100,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 8
+        }
+      ]
+    },
+    "Eyewear": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Eyewear Protection": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Footwear": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Full-Size Appliances": {
+      "model": "flat",
+      "pct": 7
+    },
+    "Furniture": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 200,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 10
+        }
+      ]
+    },
+    "Furniture Accessories": {
+      "model": "flat",
+      "pct": 13
+    },
+    "Grocery and Gourmet": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 5,
+      "pctAbove": 15
+    },
+    "Handmade": {
+      "model": "flat",
+      "pct": 12
+    },
+    "Home Products": {
+      "model": "threshold_whole_price",
+      "upTo": 20,
+      "pctUpTo": 8,
+      "pctAbove": 15
+    },
+    "Kitchen": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Home Linen and Rugs": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Jewellery": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 250,
+          "pct": 20
+        },
+        {
+          "upTo": null,
+          "pct": 5
+        }
+      ]
+    },
+    "Lawn and Garden": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Luggage": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Luggage Accessories": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Mattresses": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Music, Video and DVD": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Musical Instruments and AV Production": {
+      "model": "flat",
+      "pct": 12
+    },
+    "Office Products": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Packing Materials": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Pet Supplies": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Pet Clothing and Food": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 5,
+      "pctAbove": 15
+    },
+    "Software": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Sports and Outdoors": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Tyres": {
+      "model": "flat",
+      "pct": 7
+    },
+    "Tools and Home Improvement": {
+      "model": "flat",
+      "pct": 13
+    },
+    "Door, Window and Shower Accessories": {
+      "model": "flat",
+      "pct": 13
+    },
+    "Home Adhesives and Cable Ties": {
+      "model": "flat",
+      "pct": 13
+    },
+    "Toys and Games": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Video Games and Gaming Accessories": {
+      "model": "flat",
+      "pct": 15
+    },
+    "Video Game Consoles": {
+      "model": "flat",
+      "pct": 8
+    },
+    "Vitamins, Minerals and Supplements": {
+      "model": "threshold_whole_price",
+      "upTo": 10,
+      "pctUpTo": 5,
+      "pctAbove": 15
+    },
+    "Watches": {
+      "model": "marginal",
+      "segments": [
+        {
+          "upTo": 250,
+          "pct": 15
+        },
+        {
+          "upTo": null,
+          "pct": 5
+        }
+      ]
+    },
+    "Everything else": {
+      "model": "flat",
+      "pct": 15
+    }
+  },
+  "perItemMinimum": 0.3,
+  "mediaClosingFee": {
+    "all media items": 0.61
+  },
+  "heavyOversizeFbaMinimumReferralFee": 20,
+  "heavyBulkyFbaMinimumReferralFee": 25,
+  "notes": [
+    "Fee is the greater of the percentage amount and the per-item minimum.",
+    "Heavy oversize (unit weight above 23 kg up to 31.5 kg) and heavy bulky items fulfilled via FBA have a minimum referral fee of 20 (GBP or EUR) and 25 respectively (card footnotes 1 and 2); the minimum for FBA-heavy items is taken as stated: GBP for UK, EUR for others.",
+    "Several euro threshold categories use a different cut-off from the UK (£ vs €): Automotive 45/50, Furniture 175/200, Jewellery and Watches 225/250, Clothing Prime variant 40/45. This file holds the numbers for its own store only.",
+    "The fee category of a SKU is assigned by Amazon (fee category guidelines). A settlement has no category column and the Fee Preview has only product-group, so the engine cannot map a SKU to a row here without a seller-supplied mapping.",
+    "The card column heading reads UK/DE/FR/IT/ES; France has a media closing fee of EUR 0.61 per media item, the other euro stores use the per-type figures (card footnote 4)."
+  ],
+  "categoriesNotInThisStoreColumn": [
+    "Cycling (shown as \"-\" for UK/DE/FR/IT/ES)"
+  ],
+  "verification": {
+    "checkedOn": "2026-11-29",
+    "status": "verified_twice_single_document",
+    "readings": 2,
+    "independentSources": 1,
+    "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), pages 28-30: all 52 category cells compared to the first-column text by row (separator lines) and number set; zero differences. Per-item minimum, media closing fees, heavy oversize 20 and heavy bulky 25 minimums re-read in footnotes 1 to 4: match.",
+    "caveat": "One Amazon document. The pack name \"Vitamins, Minerals and Supplements\" is spelled \"Vitamins, Minerals & Supplements\" on the card; match by meaning, not by string. \"Cycling\" is \"-\" in this column (not shipped, noted in the pack). The marginal and threshold pairings (which percentage applies below or above which price) were read by eye on each of the 15 banded rows; all correct."
+  }
+}
