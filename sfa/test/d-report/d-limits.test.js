@@ -47,3 +47,15 @@ test('report.md prints the D4 tolerance with the engine numbers when a D4 findin
   assert.match(md, /exceeds 9 percent and 0\.33 per unit/);
   assert.match(md, /Limits that change how to read these findings/);
 });
+
+test('the flat "no bulky or girth check" sentence goes red the day anything wires oversize/lookup', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../../src/', import.meta.url));
+  const walk = (d) => readdirSync(d).flatMap((n) => { const p = d + n; return statSync(p).isDirectory() ? walk(p + '/') : [p]; });
+  const files = walk(root).filter((p) => p.endsWith('.js'));
+  assert.ok(files.length > 20, 'vacuous: the source tree was not found');
+  const wired = files.filter((p) => !p.startsWith(root + 'oversize/') && /from\s+['"][^'"]*oversize\/lookup(\.js)?['"]|import\(\s*['"][^'"]*oversize\/lookup/.test(readFileSync(p, 'utf8')));
+  const flat = LIMITS.some((l) => l.id === 'derivedBulkyBox' && /does not classify items as bulky or oversize/.test(l.text));
+  assert.ok(!(wired.length && flat), `oversize/lookup is imported by ${wired.join(', ')} but limits.js still says this audit does not classify size: update derivedBulkyBox (see the comment above LIMITS)`);
+});

@@ -2,6 +2,11 @@
 // 14, 15, 17 and 19). Each one says what the audit assumes or cannot tell, and ends with something the seller
 // can check, so no row reads "not stated" and leaves the seller with nothing to do. These are statements about
 // this tool, not about Amazon: none says what Amazon does. Keyed by rule; a rule with no entry gets none.
+// SWAP WHEN oversize/lookup.js IS WIRED (R, 2026-11-29). derivedBulkyBox below is true only while nothing outside
+// src/oversize imports oversize/lookup (test d-limits guards this). When it is wired, replace its text with:
+//   "For EU oversize and selected-category fee types this audit classifies the size tier from your Fee Preview
+//    measurements using Amazon's rate card of 2026-11-02, pages 6 and 7; where the card's Bulky row and its
+//    girth test cannot both hold, it shows both fees and picks neither."
 export const LIMITS = [
   { id: 'weightBasis', rules: ['D3', 'D9'], text: 'Weight basis: this audit does not know whether a fee was set on the unit weight or on the dimensional weight (length x width x height in cm, divided by 5000, whichever is greater). Some categories use unit weight only.', check: 'Check which weight your fee table uses for this item before relying on the figure.' },
   { id: 'peakTable', rules: ['D3', 'D9'], text: 'Peak or non-peak table: Amazon publishes separate peak fee tables for the UK and Germany only, and the peak window ends 2027-01-14 for those two stores. No peak table is assumed unless you load your own rule pack; if you do, your pack is used and the result is an estimate.', check: 'Check the fee table for the date the charge was posted.' },
