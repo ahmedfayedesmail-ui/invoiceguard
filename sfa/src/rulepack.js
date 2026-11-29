@@ -29,12 +29,12 @@ export function validatePack(raw, asOf, marketplaces = []) {
     if (pack.validTo < pack.validFrom) return { ok: false, reason: 'The rule pack period ends before it starts. It is held.' };
     if (pack.reviewedOn < pack.validFrom) return { ok: false, reason: 'The rule pack was reviewed before its period starts, so the rates cannot have been checked. It is held.' };
     if (!isDay(asOf)) return { ok: false, reason: 'No date to compare the rule pack period with. It is held.' };
-    if (asOf < pack.validFrom || asOf > pack.validTo) return { ok: false, reason: `The rule pack covers ${pack.validFrom} to ${pack.validTo} and the files go up to ${asOf}, outside it. It does not apply to these files.` };
+    if (asOf < pack.validFrom || asOf > pack.validTo) return { ok: false, reason: `The rule pack covers ${pack.validFrom} to ${pack.validTo} and the files go up to ${asOf}, outside it. It does not apply to these files.`, code: 'PACK_OUT_OF_PERIOD' };
   } else {
   if (!isDay(pack.expiresOn)) return { ok: false, reason: 'The rule pack has no valid expiresOn date (YYYY-MM-DD). It is held.' };
   if (pack.expiresOn < pack.reviewedOn) return { ok: false, reason: 'The rule pack expires before it was reviewed. It is held.' };
   if (!isDay(asOf)) return { ok: false, reason: 'No date to compare the rule pack expiry with. It is held.' };
-  if (asOf > pack.expiresOn) return { ok: false, reason: `The rule pack expired on ${pack.expiresOn} and the files go up to ${asOf}. It is held until a reviewed pack is loaded.` };
+  if (asOf > pack.expiresOn) return { ok: false, reason: `The rule pack expired on ${pack.expiresOn} and the files go up to ${asOf}. It is held until a reviewed pack is loaded.`, code: 'PACK_OUT_OF_PERIOD' };
   }
   if (!Array.isArray(pack.tiers) || !pack.tiers.length || pack.tiers.length > 50) return { ok: false, reason: 'The rule pack has no tiers (or more than 50). It is held.' };
   const tiers = [];

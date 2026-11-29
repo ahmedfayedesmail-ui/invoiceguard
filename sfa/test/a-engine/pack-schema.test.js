@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validatePack, tierOf, feeOf } from '../../src/rulepack.js';
 import { runAudit } from '../../src/engine.js';
-import { tsv, run, rep } from './redteam/gen.mjs';
+import { tsv, run, rep, order } from './redteam/gen.mjs';
 
 const tier = (name, L, M, S, W, extra) => ({ name, maxLongest: L, maxMedian: M, maxShortest: S, maxWeight: W, ...extra });
 const mk = (o = {}) => ({ id: 't/x', source: 'synthetic test table', reviewedOn: '2026-11-29', validFrom: '2026-01-15', validTo: '2026-10-14', currency: 'EUR', marketplacePattern: 'amazon\\.de',
@@ -51,4 +51,21 @@ test('coverage.packsReached lists a pack only when a rule that reads it ran, and
   assert.deepEqual(runAudit({ settlements: [s] }).coverage.packsReached, []);
   const held = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-12-01' });
   assert.deepEqual(held.coverage.packsReached, []);
+});
+
+test('coverage.run and coverage.packs say what this run was given and what became of it', () => {
+  const s = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
+  const none = runAudit({ settlements: [s] }).coverage;
+  assert.deepEqual(none.packs, []); assert.equal(none.run.packSelection, 'seller_supplied_only'); assert.deepEqual(none.run.marketplaces, ['Amazon.de']);
+  const out = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-12-01' }).coverage.packs;
+  assert.equal(out.length, 1); assert.equal(out[0].disposition, 'out_of_period'); assert.ok(out[0].reason);
+  const held = runAudit({ settlements: [s], rulePack: JSON.stringify(mk({ marketplacePattern: 'amazon\\.fr' })), asOf: '2026-06-01' }).coverage.packs;
+  assert.equal(held[0].disposition, 'held');
+  const valid = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-06-01' }).coverage.packs;
+  assert.equal(valid[0].disposition, 'valid_not_used'); assert.deepEqual(valid[0].usedBy, []);
+});
+test('a D7 finding carries amountType as its own field, the raw value from the file', () => {
+  const rows = run(rep(3, 6), 'G1', 0, 4); const d = tsv([...rows, ...order(50, 9, 'G1', 1, 1, { desc: 'ZzUnknownFee' })]);
+  const r = runAudit({ settlements: [d] }); const d7 = r.findings.filter((f) => f.rule === 'D7');
+  assert.ok(d7.length && d7.every((f) => typeof f.amountType === 'string'));
 });

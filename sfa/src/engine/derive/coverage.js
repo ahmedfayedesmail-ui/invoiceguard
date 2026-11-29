@@ -30,6 +30,11 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
     distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
     // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
+    // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.
+    run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only' },
+    packs: (() => { const raw = c.input?.rulePack; if (raw == null || raw === '') return []; let id = null; try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; id = o?.id ? String(o.id).slice(0, 80) : null; } catch { /* unparseable: id stays null */ }
+      if (c.packV?.ok) { const used = (health.rulesRun ?? []).includes('D9'); return [{ id: c.packV.pack.id || id, disposition: used ? 'selected' : 'valid_not_used', usedBy: used ? ['D9'] : [], validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, reason: used ? null : 'The pack is valid for these files but the check that reads it did not run (it needs a Fee Preview file and declared dimensions).' }]; }
+      return [{ id, disposition: c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held', usedBy: [], validFrom: null, validTo: null, reason: c.packV?.reason ?? 'The pack was not accepted.' }]; })(),
     // The packs this run actually reached: loaded, valid for the files' dates, and read by a rule that ran. A pack that was only held is not listed.
     packsReached: c.packV?.ok && (health.rulesRun ?? []).includes('D9') ? [{ id: c.packV.pack.id, validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, usedBy: ['D9'] }] : [],
     ...(c.packV?.ok && c.packV.pack.validFrom && c.packV.pack.validTo ? { rulesPeriod: { from: c.packV.pack.validFrom, to: c.packV.pack.validTo } } : {}),
