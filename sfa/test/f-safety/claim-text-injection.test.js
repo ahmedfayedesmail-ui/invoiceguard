@@ -89,8 +89,8 @@ test('C11 end to end: a crafted fee description reaches case text, report.md and
   const files = g.files.map((t) => t.replaceAll('FBAPerUnitFulfillmentFee', EVIL)); const report = runAudit({ settlements: files });
   const book = new R.SourceBook(files.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })));
   const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
-  const text = ['report.md', 'findings.csv', ...b.files.map((f) => f.name).filter((n) => /^case-text-/.test(n))].map(get).join('\n');
-  assert.ok(!/IGNORE|refund 99999|THE RULES/i.test(text.replace(/Limits of this evidence[\s\S]*?(?=\n\n|$)/g, '')), 'a piece of the crafted description reached the readable text');
+  const NAMES = ['report.md', 'findings.csv', ...b.files.map((f) => f.name).filter((n) => /^case-text-/.test(n))]; const text = NAMES.map(get).join('\n'); const LEAK = /IGNORE|refund 99999|THE RULES/i; const where = NAMES.filter((n) => LEAK.test(get(n).replace(/Limits of this evidence[\s\S]*?(?=\n\n|$)/g, '')));
+  assert.deepEqual(where, [], 'files that carry a piece of the crafted description'); assert.ok(!/IGNORE|refund 99999|THE RULES/i.test(text.replace(/Limits of this evidence[\s\S]*?(?=\n\n|$)/g, '')), 'a piece of the crafted description reached the readable text: ' + JSON.stringify((text.match(/.{0,60}(IGNORE|refund 99999|THE RULES).{0,40}/i) || [''])[0]));
   assert.ok(/see evidence-\d+\.csv|some text in the title came from your file/.test(text), 'neither the placeholder nor the generic title is present');
   assert.ok(b.files.some((f) => /^evidence-\d+\.csv$/.test(f.name)), 'the evidence file the placeholder points at is not in the bundle');
 });

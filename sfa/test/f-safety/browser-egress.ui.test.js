@@ -96,7 +96,7 @@ test('S2.2 browser: after loading hostile files and exporting, nothing is stored
     // exports: read every blob the page made
     const blobs = await page.evaluate(async () => Promise.all(window.__blobs.map((b) => b.text())));
     assert.ok(blobs.length >= 3);
-    for (const b of blobs) { assert.ok(!b.includes('SECRETFILE') && !b.includes(FNAME), 'file name in an export'); assert.ok(!/\/tmp\/sfa-sec|\/home\/|file:\/\//.test(b), 'path in an export'); }
+    for (const b of blobs) { { const at = b.indexOf('SECRETFILE'); assert.ok(at < 0 && !b.includes(FNAME), 'file name in an export: ' + JSON.stringify(b.slice(Math.max(0, at - 80), at + 60)) + ' (blob starts ' + JSON.stringify(b.slice(0, 40)) + ')'); } assert.ok(!/\/tmp\/sfa-sec|\/home\/|file:\/\//.test(b), 'path in an export'); }
     // storage of any kind
     const store = await page.evaluate(async () => ({ ls: Object.keys(localStorage).length, ss: Object.keys(sessionStorage).length, ck: document.cookie, idb: indexedDB.databases ? (await indexedDB.databases()).length : 0, cs: (await caches.keys()).length, sw: (await navigator.serviceWorker.getRegistrations()).length }));
     assert.deepEqual(store, { ls: 0, ss: 0, ck: '', idb: 0, cs: 0, sw: 0 });

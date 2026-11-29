@@ -18,12 +18,14 @@ export const CLAIMS = [
 // Phrasings that must NOT ship: a claim the page cannot prove. The first is the removed Resource Timing counter (BUG S-1).
 export const BANNED_CLAIMS = [/Network requests made since the page loaded/, /\b0 network requests\b/i, /no network requests? (were |was )?made/i, /makes no network request/i];
 const WORDS = /\b(offline|private(ly)?|privacy|secure(ly)?|encrypt\w*|anonymous\w*|confidential|never (leaves|sent|uploaded)|no (network|upload|tracking|telemetry|analytics|server)|not (uploaded|sent|stored|shared|tracked)|nothing (is |was )?(sent|stored|uploaded|leaves|leaving)|(sent|uploaded|stored) anywhere|stays? (on|in) (this|your)|keeps nothing|on this page only|your (data|files?) (stay|never)|network (request|call|connection)|browser storage|discards everything|read (on|by) this page|refuse (any|every))\b/i;
+// Sentences that hit WORDS but make no privacy claim (exact text, each with the reason). Anything else must be registered.
+export const NOT_A_CLAIM = [/^Check that the file was not uploaded twice\.?$/]; // duplicate-row advice about uploading the same file twice, says nothing about where data goes
 const sentences = (s) => s.split(/(?<=[.!?])\s+|<[^>]+>/).map((x) => x.trim()).filter(Boolean);
 const texts = () => shippedFiles().filter((x) => /web\/|src\/export|src\/report/.test(x)).map((f) => { const src = read(f); return [f, f.endsWith('.html') ? src.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, ' ') : [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n]){12,})\1/g)].map((m) => m[2]).join('\n')]; });
 
 test('S5.1 every privacy / offline / network claim in the UI, methodology page and report strings is registered with a proving test', () => {
   const unregistered = [];
-  for (const [f, text] of texts()) for (const s of sentences(text)) if (WORDS.test(s) && !CLAIMS.some((c) => c.re.test(s))) unregistered.push(`${f}: ${s.slice(0, 140)}`);
+  for (const [f, text] of texts()) for (const s of sentences(text)) if (WORDS.test(s) && !NOT_A_CLAIM.some((re) => re.test(s)) && !CLAIMS.some((c) => c.re.test(s))) unregistered.push(`${f}: ${s.slice(0, 140)}`);
   assert.deepEqual(unregistered, [], 'unregistered claims: add a proving test and a CLAIMS entry, or remove the claim');
 });
 
