@@ -9,16 +9,17 @@ export const RULE_LABELS = Object.freeze({
 // One fixed sentence per pack disposition. reason is never null: every entry in packs carries its sentence, written here, never composed by a consumer from the code.
 const num = (v) => String(+Number(v).toFixed(4));
 /** Per rule: what the check can and cannot see. Composed from the parameters in force, so the text cannot drift from the check. Plain seller language, rendered verbatim. */
+export const GATE_LIMITS = ['Two findings are treated as counting the same charge when they cite the same row of your file. A second finding on the same charge that cites a different row would not be caught.'];
 export const LIMITS = {
   D1: (p) => [`A new fee level must last at least ${p.minRun} rows to count, so a step across fewer rows would not show.`, `A SKU needs at least ${p.minBase} earlier rows at its old level before a step can be seen.`, `A change under ${num(p.stepPct)} percent or ${num(p.stepAbs)} per unit is not treated as a step.`, 'A fee line that changes its name part way through is not compared with the line it replaced, so a change across the rename would not show.', 'Fee lines with no SKU are not followed over time. They are listed with their amount under unclassified lines.'],
   D2: (p) => [`An account-wide change is only listed when at least ${p.globalMinSkus} SKUs step by a similar percentage on the same day.`],
   D3: (p) => ['Only SKUs that appear in both the Fee Preview and your declared dimensions are compared.', `A difference under ${num(p.dimTolPct)} percent is not listed.`],
   D4: (p) => ['Only SKUs that appear in the Fee Preview with an expected fee are compared.', `A gap under ${num(p.previewTolPct)} percent or ${num(p.previewTolAbs)} per unit is not listed.`, 'A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared.'],
-  D5: () => ['The referral category is not in a settlement file, so this check can only hold a change for review. It never clears a fee and never reports one as a claim.'],
+  D5: () => ['The referral category is not in a settlement file, so this check can only hold a change for review. It never clears a fee.'],
   D6: (p) => ['Only the surcharge pattern, rate and start date you entered are checked. We have not verified that rate.', `A gap under ${num(p.surchargeTolAbs)} per line is not listed.`],
   D7: () => ['Only the rows that could be read are listed. Rows a file could not read are counted separately under rows skipped.'],
   D8: () => ['Lines are called identical only when the order, item, shipment, SKU, type, description, amount, date, quantity and currency all match. Lines that differ in any of these are not matched.'],
-  D9: () => ['This check needs a Fee Preview, your declared dimensions and a fee table you supplied. Its figure is an estimate from that table and is never counted as money to claim.', 'A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared.'],
+  D9: () => ['This check needs a Fee Preview, your declared dimensions and a fee table you supplied. Its figure is an estimate from that table.', 'A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared.'],
 };
 export const PACK_SENTENCES = Object.freeze({
   selected: 'This fee table was used by the size tier check on the files in this run.',
@@ -64,7 +65,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
     rowsSkipped: rowsSkippedByFile.reduce((a, x) => a + x.total, 0), rowsSkippedByFile, // rows a file could not read, with reasons: no silent data loss
     dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
-    distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
+    gateLimits: GATE_LIMITS, distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
     // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
     // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.
     run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false },

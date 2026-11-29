@@ -22,15 +22,15 @@ export const isStep = (a, b, p) => Math.abs(a - b) >= Math.max(p.stepAbs, Math.a
 export const fmt = (n, cur) => (n < 0 ? '-' : '') + Math.abs(r2(n)).toFixed(2) + (cur ? ' ' + cur : '');
 
 export const NOT_PROVE = {
-  D1: 'This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. Only your own measurement and Amazon\'s answer can settle that. It shows what the rows in your file say.',
-  D9: 'This does not show which tier is right or that Amazon used the tier you see in the Fee Preview when it charged you. It compares two tiers computed from a table you loaded. If the table or your measurements are wrong, so is this result. The amount is an estimate, not a charge found in the file.',
-  D2: 'This does not show why the fee changed for all items, nor that the change is correct. It only shows that most items changed on the same day by a similar amount, which looks like a general rate change rather than one item\'s data.',
-  D3: 'This does not show which value is right. It compares the dimensions or weight in Amazon\'s Fee Preview with the numbers you entered. If your numbers are wrong, so is this result.',
-  D4: 'This does not show an error. The Fee Preview is an estimate that can be up to 72 hours old and may use data different from what was applied when your orders were charged.',
-  D5: 'This does not show why the rate changed. Referral rates depend on category and price band, and this check only sees the price and commission in your file. It does not show a refund is due.',
-  D6: 'This does not show the surcharge was wrong. The rate and start date are numbers you entered, and they have not been checked by this tool.',
-  D7: 'This does not show that a line is wrong. It only lists lines it could not classify or could not link to an order or SKU.',
-  D8: 'This does not show a duplicate charge. Two identical lines can be legitimate, for example two shipments. It only shows that every field in the file is the same.',
+  D1: 'This compares the per-unit fee on each row of your file with the level before the change. It does not look at how Amazon measured or classified the item, or at the reason for the change. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. It shows what the rows in your file say.',
+  D9: 'This compares two tiers computed from a table you loaded, one from the Fee Preview dimensions and one from your measurements. It does not look at which tier Amazon used when it charged you. If the table or your measurements are wrong, so is this result. The amount is an estimate, not a charge found in the file.',
+  D2: 'This looks at how many items changed on the same day by a similar amount, which is what a general rate change looks like. It does not look at why the fee changed.',
+  D3: 'This compares the dimensions or weight in Amazon\'s Fee Preview with the numbers you entered. It does not look at which value is right. If your numbers are wrong, so is this result.',
+  D4: 'This compares the fee charged with the Fee Preview estimate. The Fee Preview is an estimate that can be up to 72 hours old and may use data different from what was applied when your orders were charged.',
+  D5: 'This looks at the price and commission in your file. It does not see the category or the price band that set the referral rate.',
+  D6: 'This recomputes the surcharge from the rate and start date you entered. This tool has not checked those numbers.',
+  D7: 'This lists lines it could not classify or could not link to an order or SKU.',
+  D8: 'This lists lines where every field in the file is the same. It does not look at the order history behind them. Two identical lines can be two shipments.',
 };
 
 /** Excess paid on one fee row over a base per-unit level, after deducting the amount actually credited back on the same order line (never below 0). */
