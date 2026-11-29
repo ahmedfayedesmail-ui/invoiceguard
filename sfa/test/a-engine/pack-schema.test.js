@@ -106,3 +106,11 @@ test('D7 title prints a plain description as-is and a non-token one as a positio
   for (const x of t) assert.ok(!/[<>;]/.test(x), x);
   assert.ok(t.some((x) => /"description 1"/.test(x)), t.join(' | '));
 });
+
+test('the loader passes periodEndDate and periodEndSource through unchanged, and null when absent or not a date', () => {
+  const a = ok(mk({ periodEndDate: '2027-01-14', periodEndSource: 'ours' }));
+  assert.equal(a.ok, true); assert.equal(a.pack.periodEndDate, '2027-01-14'); assert.equal(a.pack.periodEndSource, 'ours');
+  const b = ok(mk({ periodEndDate: '2027-01-14', periodEndSource: 'amazon_stated' })); assert.equal(b.pack.periodEndSource, 'amazon_stated');
+  const c = ok(mk()); assert.equal(c.pack.periodEndDate, null); assert.equal(c.pack.periodEndSource, null);
+  assert.equal(ok(mk({ periodEndDate: 'soon' })).pack.periodEndDate, null);
+});

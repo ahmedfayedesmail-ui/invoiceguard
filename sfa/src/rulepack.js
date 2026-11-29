@@ -66,7 +66,7 @@ export function validatePack(raw, asOf, marketplaces = []) {
   const named = marketplaces.filter((m) => String(m ?? '').trim());
   if (!named.length) return { ok: false, reason: 'The files carry no marketplace name, so the rule pack cannot be matched to your marketplace. Tier checks are held.' };
   if (!named.some((m) => re.test(m))) return { ok: false, reason: `The rule pack is for a different marketplace (${String(pack.marketplacePattern).slice(0, 60)}) than the files (${named.join(', ').slice(0, 100)}). It is held.` };
-  return { ok: true, pack: { id: String(pack.id ?? '').slice(0, 80), label: String(pack.label ?? '').slice(0, 120), source: String(pack.source).slice(0, 300), reviewedOn: pack.reviewedOn, expiresOn: pack.expiresOn ?? pack.validTo, validFrom: pack.validFrom ?? null, validTo: pack.validTo ?? pack.expiresOn, currency: pack.currency ? String(pack.currency).slice(0, 3) : null, tiers } };
+  return { ok: true, pack: { id: String(pack.id ?? '').slice(0, 80), label: String(pack.label ?? '').slice(0, 120), source: String(pack.source).slice(0, 300), reviewedOn: pack.reviewedOn, expiresOn: pack.expiresOn ?? pack.validTo, validFrom: pack.validFrom ?? null, validTo: pack.validTo ?? pack.expiresOn, currency: pack.currency ? String(pack.currency).slice(0, 3) : null, periodEndDate: isDay(pack.periodEndDate) ? pack.periodEndDate : null, periodEndSource: pack.periodEndSource == null ? null : String(pack.periodEndSource).slice(0, 40), tiers } };
 }
 
 /** First tier (in the order given, smallest first) whose four limits all hold. Sides are sorted longest to shortest. */

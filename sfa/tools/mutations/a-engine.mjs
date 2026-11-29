@@ -70,5 +70,6 @@ export default [
   { id: 144, m: ['D5 reads Principal under any amount-type again', 'src/engine/rules/d5-referral-rate.js', "x.cls === 'item_price' && x.desc === 'Principal' && x.amount > 0", "x.desc === 'Principal' && x.amount > 0"] },
   { id: 148, m: ['a claimable finding with an unrecognised confidence label is no longer held (gate)', 'src/gate/apply.js', "if (f.confidenceCode === 'unspecified' && state === 'claimable') {", "if (false && state === 'claimable') {"] },
   { id: 149, m: ['reversal rows lose their type', 'src/engine/derive/fee-lines.js', ", kind: 'fee_reversal', amountType: x.amountType }", ' }'] },
+  { id: 150, m: ['the loader drops periodEndDate', 'src/rulepack.js', 'periodEndDate: isDay(pack.periodEndDate) ? pack.periodEndDate : null, ', ''] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
