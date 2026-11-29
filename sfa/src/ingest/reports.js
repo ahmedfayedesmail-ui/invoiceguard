@@ -88,12 +88,12 @@ export function describeReportContribution(res) {
   } else if (res.kind === 'inventory_ledger') {
     const r = range(rows, (x) => x.eventDay);
     add('IL_EVENTS', rows.length, `${rows.length} inventory event(s)${r ? ` from ${r.from} to ${r.to}` : ''}, each with Amazon's own event type, reference id, quantity and date, per SKU and FNSKU. A claim for lost or damaged units needs the date and quantity of the loss; this is where Amazon records them.`);
-    add('IL_EVENT_TYPES', tally(rows, (x) => x.eventType).length, `Event types in this file (Amazon's own labels): ${tally(rows, (x) => x.eventType).slice(0, 8).map((t, i) => `${shown(t.value, i + 1)} (${t.count})`).join(', ')}. We have not found which labels mean a loss, so this tool does not decide that.`);
+    add('IL_EVENT_TYPES', tally(rows, (x) => x.eventType).length, `${tally(rows, (x) => x.eventType).length} event type(s) in this file (Amazon's own labels; a label with spaces or unusual characters is shown by position only, the labels are in your own file): ${tally(rows, (x) => x.eventType).slice(0, 8).map((t, i) => `${shown(t.value, i + 1)} (${t.count})`).join(', ')}. We have not found which labels mean a loss, so this tool does not decide that.`);
     add('IL_UNRECONCILED', rows.filter((x) => x.unreconciledQty).length, `${rows.filter((x) => x.unreconciledQty).length} event(s) show a non-zero unreconciled quantity, as Amazon reports it.`);
     add('IL_NOT_PROVEN', 1, 'The ledger records what Amazon logged. It does not show that a unit was lost through Amazon\'s fault.');
   } else if (res.kind === 'customer_returns') {
     add('CR_RETURNS', rows.length, `${rows.length} customer return line(s), each with Amazon's own disposition and status for the returned units. This shows whether a returned unit reached a fulfilment centre and what Amazon did with it.`);
-    add('CR_DISPOSITIONS', tally(rows, (x) => x.detailedDisposition).length, `Dispositions in this file (Amazon's own labels): ${tally(rows, (x) => x.detailedDisposition).slice(0, 8).map((t, i) => `${shown(t.value, i + 1)} (${t.count})`).join(', ')}. We have not found what each label entitles you to, so this tool does not decide that.`);
+    add('CR_DISPOSITIONS', tally(rows, (x) => x.detailedDisposition).length, `${tally(rows, (x) => x.detailedDisposition).length} disposition(s) in this file (Amazon's own labels; a label with spaces or unusual characters is shown by position only, the labels are in your own file): ${tally(rows, (x) => x.detailedDisposition).slice(0, 8).map((t, i) => `${shown(t.value, i + 1)} (${t.count})`).join(', ')}. We have not found what each label entitles you to, so this tool does not decide that.`);
     if (res.stats.piiColumnsDropped.length) add('CR_PII_DROPPED', res.stats.piiColumnsDropped.length, `The ${res.stats.piiColumnsDropped.join(', ')} column was not kept, because it can hold customer personal data.`);
     add('CR_NOT_PROVEN', 1, 'A return line shows a unit came back. It does not show that a refund was wrong.');
   }
@@ -110,7 +110,7 @@ export function describeReport(res, label = 'The file') {
   for (const [c, n] of Object.entries(t.badDate)) add('DATE_UNREADABLE_' + c.toUpperCase().replace(/-/g, '_'), n, `${n} date(s) in the column ${c} could not be read. Those lines cannot be placed in time.`, 'degraded');
   for (const [c, n] of Object.entries(t.ambiguousDate)) add('DATE_AMBIGUOUS_' + c.toUpperCase().replace(/-/g, '_'), n, `${n} date(s) in the column ${c} could mean two different days (day/month or month/day). They were not guessed.`, 'degraded');
   add('PII_COLUMN_DROPPED', t.piiColumnsDropped.length, `The ${t.piiColumnsDropped.join(', ')} column was not kept, because it can hold customer personal data.`, 'info');
-  add('COLUMNS_IGNORED', res.unknownColumns.length, `Columns this tool does not use were ignored: ${shownList(res.unknownColumns, 'column')}.`, 'info');
+  add('COLUMNS_IGNORED', res.unknownColumns.length, `${res.unknownColumns.length} column(s) this tool does not use were ignored: ${shownList(res.unknownColumns, 'column')}${res.unknownColumns.length > 8 ? ', and more' : ''}. A name with spaces or unusual characters is shown by position only; the names are in your own file.`, 'info');
   add('ODD_LINE_ENDINGS', t.oddLineEnd, `${t.oddLineEnd} line end(s) had more than one carriage return before the line feed and were read as one line end.`, 'info');
   return out;
 }

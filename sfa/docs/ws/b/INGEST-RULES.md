@@ -60,3 +60,7 @@ One reader, one spec per report. Detected by header signature (fba_reimbursement
 - Lookups (`reimbursementsFor`, `ledgerEventsFor`, `returnsFor`): byte-exact keys, every match returned, an empty key matches nothing.
 - Contribution (`describeReportContribution`): what the file shows and what it does not prove. Reimbursements show payments made, not claims owed. The ledger shows what Amazon logged, not fault. A return line shows a unit came back, not that a refund was wrong.
 - Nothing in the money engine depends on these yet.
+
+## Seller values in our sentences (ingest/plain.js)
+A value from the seller's file (column name, amount-type, description, transaction-type, event type, disposition, currency, encoding label) prints in a sentence we built only when it is a plain token: starts with a letter or digit, then letters, digits and . _ : -, at most 60 characters, no spaces. Anything else prints by position ("column 1", "value 2", "pair 1") and the sentence says how many there were. Raw values stay in the stats data; only prose is guarded.
+Known limit, stated on purpose: a value with spaces or unusual characters prints by position only. A seller with multi-word column names sees "column 1, column 2" and has to open their own file for the names. The strict rule stays: a rule that allowed spaces would allow a sentence from the seller's file into ours.

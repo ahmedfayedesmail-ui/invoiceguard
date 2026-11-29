@@ -38,7 +38,7 @@ export function detectReportType(bytesOrText) {
     if (!t) return out('unknown', 'none', encoding, delimiter, header, [], `This looks like another Amazon report (${m.ids[0]}) that SFA does not audit. Choose a slot or remove it.`);
     const miss = missingRequired(m.ids[0], header) || [];
     const dupes = m.duplicateColumns.length;
-    return out(t, miss.length || dupes ? 'probable' : 'certain', encoding, delimiter, header, miss, dupes ? `The header repeats: ${shownList(m.duplicateColumns, 'column')}. Confirm the report type.` : '');
+    return out(t, miss.length || dupes ? 'probable' : 'certain', encoding, delimiter, header, miss, dupes ? `The header repeats ${m.duplicateColumns.length} column(s): ${shownList(m.duplicateColumns, 'column')}. Confirm the report type.` : '');
   }
   if (m.status === 'ambiguous') return out('unknown', 'probable', encoding, delimiter, header, [], 'More than one report type fits this header. Choose which slot the file belongs to.');
   // partial: some of the settlement or fee-preview signature present

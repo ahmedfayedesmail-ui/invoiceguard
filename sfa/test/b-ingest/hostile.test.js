@@ -52,3 +52,20 @@ test('duplicate-column refusals name only the tool\'s own column name, in every 
   const rb = parseReimbursements('reimbursement-id\tamount-total\tsku\treimbursement-id\nR\t1\tA\tZ\n'); assert.match(rb.message, /repeats the column reimbursement-id,/);
   const st = parseSettlement('settlement-id\tamount-type\tamount-description\tamount\tamount\nS\ta\tb\t1\t2\n'); assert.equal(st.error, 'MISSING_COLUMNS'); assert.match(st.message, /repeats the column "amount"/);
 });
+test('positional forms always carry a count and say where the real names are', () => {
+  const cols = ['a b', 'c d', 'e f', 'ok-name']; const H2 = ['settlement-id', 'transaction-type', 'order-id', 'amount-type', 'amount-description', 'amount', ...cols];
+  const r = parseSettlement(H2.join('\t') + '\nS\tOrder\t1\tItemPrice\tPrincipal\t1,00\t1\t2\t3\t4\n');
+  const t = describeSettlement(r).find((x) => x.code === 'COLUMNS_IGNORED').text;
+  assert.match(t, /^4 column\(s\) this tool does not use were ignored: column 1, column 2, column 3, ok-name\./); assert.match(t, /names are in your own file/);
+  assert.match(r.notes.find((n) => /not in the known list/.test(n)), /^4 column\(s\)/);
+  const many = parseSettlement(H2.concat(Array.from({ length: 12 }, (_, i) => 'x y' + i)).join('\t') + '\nS\tOrder\t1\tItemPrice\tPrincipal\t1,00' + '\t1'.repeat(16) + '\n');
+  assert.match(describeSettlement(many).find((x) => x.code === 'COLUMNS_IGNORED').text, /^16 column\(s\).*, and more\./);
+  const tx = parseSettlement(mk([row({ 'transaction-type': 'Two Words' }), row({ 'transaction-type': 'Other Words', 'order-id': '2' })]));
+  assert.match(describeSettlement(tx).find((x) => x.code === 'HELD_UNKNOWN_TRANSACTION_TYPE').text, /^2 line\(s\) have a transaction-type we have not seen before \(2 kind\(s\), for example: value 1; value 2\)/);
+  const il = parseInventoryLedger('msku\tevent-type\tquantity\nA\tTwo Words\t1\nA\tOther Words\t1\n');
+  assert.match(describeReportContribution(il).find((x) => x.code === 'IL_EVENT_TYPES').text, /^2 event type\(s\) in this file .*shown by position only, the labels are in your own file\): value 1 \(1\), value 2 \(1\)/);
+  const cr = parseCustomerReturns('order-id\tsku\tquantity\tdetailed-disposition\nO\tA\t1\tNot Sellable\n');
+  assert.match(describeReportContribution(cr).find((x) => x.code === 'CR_DISPOSITIONS').text, /^1 disposition\(s\) in this file/);
+  const fp = parseFeePreview('sku\tfnsku\tasin\tyour-price\tq r\nA\tB\tC\t1.00\tx\n'); assert.match(describeFeePreview(fp).find((x) => x.code === 'COLUMNS_IGNORED').text, /^1 Fee Preview column\(s\)/);
+  const rp = parseInventoryLedger('msku\tevent-type\tquantity\tq r\nA\tE\t1\tx\n'); assert.match(describeReport(rp).find((x) => x.code === 'COLUMNS_IGNORED').text, /^1 column\(s\)/);
+});
