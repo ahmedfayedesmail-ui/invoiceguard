@@ -124,6 +124,17 @@ export function legacyTotalsMismatches(report, resolved) {
   return out;
 }
 
+/** worth chasing + held + no route + past the window must equal the gate's claimable figure, per currency. A gap means money was lost between the engine and the page. */
+export function filingSplitMismatches(resolved) {
+  const out = [];
+  for (const [cur, b] of Object.entries(resolved?.byCurrency ?? {})) {
+    const f = b.filing; if (!f) continue;
+    const sum = ['ready', 'held', 'noRoute', 'pastWindow'].reduce((a, k) => a + (f[k]?.minor ?? 0), 0);
+    if (sum !== b.claimable.minor) out.push({ currency: cur, splitMinor: sum, claimableMinor: b.claimable.minor, text: `${cur}: the filing split adds up to ${formatMinor(sum, cur)} but the claimable total is ${formatMinor(b.claimable.minor, cur)}` });
+  }
+  return out;
+}
+
 /** Public shape per 2.11: money in major units, count, plus the exact minor integer. */
 export function totalsForExport(resolved) {
   const byCurrency = {};
