@@ -62,4 +62,6 @@ export default [
   { id: 138, m: ['D9 adds units of every marketplace to one Fee Preview row', 'src/engine/rules/d9-tier-crossing.js', ' && sameStore(c.store, mkt)) rows', ') rows'] },
   { id: 139, m: ['D3 stops naming the marketplace of the Fee Preview row', 'src/engine/rules/d3-dimensions.js', 'marketplace: pr.store || null, rule:', 'rule:'] },
   { id: 140, m: ['coverage clean ignores whether the rule flagged anything', 'src/engine/derive/coverage.js', ' && row.examined > 0 && fs.length === 0);', ' && row.examined > 0);'] },
+  { id: 141, m: ['D6 id takes the first row of the file order again (B3)', 'src/engine/rules/d6-surcharge.js', "id: `D6:${sku}:${pos.map((x) => x.day).sort()[0]}`", "id: `D6:${sku}:${pos[0].day}`"] },
+  { id: 142, m: ['D7 id takes the first row of the file order again (B3)', 'src/engine/rules/d7-unclassified.js', "id: `D7:${d || '(blank)'}:${u.rows.map((x) => x.day).filter(Boolean).sort()[0] ?? ''}`", "id: `D7:${d || '(blank)'}:${u.rows[0].day ?? ''}`"] },
 ];

@@ -3,6 +3,7 @@ import { classifyPair, classifyPairDetailed, HELD_UNKNOWN_VALUE } from '../../in
 // The engine classifies by exact observed (amount-type, amount-description) pairs from src/ingest/dictionary.js (case-insensitive). Anything else is 'unclassified' (listed by D7), never guessed by a prefix.
 const classify = (amountType, desc) => { const c = classifyPair(amountType, desc); return c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };
 
+const cmpStr = (x, y) => { const a = String(x ?? ''), b = String(y ?? ''); return a < b ? -1 : a > b ? 1 : 0; };
 const amt = (rows) => { const by = {}; for (const x of rows) by[x.currency] = (by[x.currency] ?? 0) + x.amount; return Object.entries(by).map(([cur, v]) => `${v < 0 ? '-' : ''}${Math.abs(Math.round(v * 100) / 100).toFixed(2)} ${cur}`).join(', ') || 'no amount'; };
 export function deriveFeeLines(c) {
   const { p, health, all, files } = c;
@@ -38,7 +39,7 @@ export function deriveFeeLines(c) {
 
   const series = new Map();
   for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + x.currency + '\u0000' + (x.marketplace ?? ''); /* marketplace is part of the series: fees differ legitimately per marketplace */ if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
-  for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || a.file - b.file || a.line - b.line);
+  for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || cmpStr(a.orderId, b.orderId) || cmpStr(a.orderItemCode, b.orderItemCode) || cmpStr(a.shipmentId, b.shipmentId) || a.amount - b.amount || cmpStr(a.type, b.type) || a.file - b.file || a.line - b.line); /* ties are broken by the row's own content first, so the order the files arrived in does not change the result */
 
   // description renames: series are keyed by SKU + description, so a rename splits the history
   const renameNotes = new Map(); { const bySku = new Map();

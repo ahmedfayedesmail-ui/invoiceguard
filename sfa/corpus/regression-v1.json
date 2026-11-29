@@ -455,7 +455,7 @@
      "refsTotal": 1
     },
     {
-     "id": "D8:SYN-000-0000105:FBAPerUnitFulfillmentFee:17",
+     "id": "D8:SYN-000-0000105:OIC00000105:FBAPerUnitFulfillmentFee:2026-09-23:-395",
      "rule": "D8",
      "money": 3.95,
      "units": null,
@@ -760,7 +760,7 @@
      "refsTotal": 1
     },
     {
-     "id": "D8:SYN-000-0000086:FBAPerUnitFulfillmentFee:21",
+     "id": "D8:SYN-000-0000086:OIC00000086:FBAPerUnitFulfillmentFee:2026-09-23:-930",
      "rule": "D8",
      "money": 9.3,
      "units": null,
@@ -1250,7 +1250,7 @@
      "refsTotal": 32
     },
     {
-     "id": "D8:SYN-000-0000064:FBAPerUnitFulfillmentFee:206",
+     "id": "D8:SYN-000-0000064:OIC00000064:FBAPerUnitFulfillmentFee:2026-09-17:-930",
      "rule": "D8",
      "money": 9.3,
      "units": null,
