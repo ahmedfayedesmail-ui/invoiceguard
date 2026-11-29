@@ -1,13 +1,15 @@
 // The audit job itself, independent of where it runs (Worker or main-thread fallback). Easy to unit test in Node.
 import * as api from '../index.js';
 import { preflight } from './budget.js';
-import { MSG } from './protocol.js';
+import { MSG, normalizeProgress } from './protocol.js';
 
 const bytesOf = (f) => (f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes));
 /** Runs one audit. post(msg) receives progress/result/error. yieldFn lets the fallback hand the thread back between steps. */
 export async function runJob(id, input, post, { inline = false, yieldFn = async () => {}, isCancelled = () => false, deps = api } = {}) {
   const { decodeBytes, runAudit } = deps; // deps is injectable so tests can prove what the engine receives
-  let lastPost = 0; const prog = (stage, done, total, force) => { const n = Date.now(); if (force || n - lastPost >= 100) { lastPost = n; post({ type: MSG.PROGRESS, id, stage, done, total }); } };
+  let lastPost = 0, lastRule = null; const prog = (stage, done, total, force) => { const n = Date.now(); if (force || n - lastPost >= 100) { lastPost = n; post({ type: MSG.PROGRESS, id, stage, done, total }); } };
+  // Engine progress (stage, rule id, rules done/total, rows) is forwarded as is. A hook that is absent, partial or throwing degrades to stage-only; it can never fail the run.
+  const engineProgress = (...a) => { try { const d = normalizeProgress(...a); if (!d.stage) d.stage = 'rules'; const n = Date.now(); if (d.rule !== lastRule || n - lastPost >= 100) { lastRule = d.rule ?? lastRule; lastPost = n; post({ type: MSG.PROGRESS, id, ...d }); } } catch { /* progress is advisory */ } };
   try {
     const files = input.settlements ?? [];
     prog('read', 0, files.length, true);
@@ -37,7 +39,7 @@ export async function runJob(id, input, post, { inline = false, yieldFn = async 
     const run = { settlements: texts, feePreview: side(input.feePreview), declared, rulePack: side(input.rulePack), surcharge: input.surcharge, claimWindow: input.claimWindow };
     prog('rules', 0, 1, true); await yieldFn();
     if (isCancelled()) { post({ type: MSG.ERROR, id, code: 'CANCELLED', message: 'Cancelled.' }); return; }
-    const report = runAudit(run, { ...(input.params ?? {}) }); // no in-engine progress hook yet: see docs/ws/c/REQUESTS.md R1 (the report embeds params, so a function there cannot cross the boundary)
+    const report = runAudit(run, { ...(input.params ?? {}) }, { onProgress: engineProgress }); // the hook is the THIRD argument, never in params: the report embeds params and a function in it cannot cross postMessage (R1)
     if (declaredNote && report && Array.isArray(report.dataQuality)) report.dataQuality.push(declaredNote); // partial use of the declared file is stated, never silent
     prog('gate', 1, 1, true);
     post({ type: MSG.RESULT, id, report });

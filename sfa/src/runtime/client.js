@@ -12,7 +12,7 @@ export function createRunner({ workerUrl, WorkerCtor = typeof Worker !== 'undefi
     const promise = new Promise((resolve) => {
       finish = (v) => { if (!settled) { settled = true; resolve(v); } };
       const handle = (m) => {
-        if (m.type === MSG.PROGRESS) onProgress({ stage: m.stage, done: m.done, total: m.total });
+        if (m.type === MSG.PROGRESS) { const { type, id: _i, ...detail } = m; onProgress(detail); } // stage, done, total and, when the engine reports them, rule, rulesDone, rulesTotal, rows
         else if (m.type === MSG.NOTICE) onNotice(m.message);
         else if (m.type === MSG.RESULT) finish({ ok: true, report: m.report, via: w ? 'worker' : 'inline' });
         else if (m.type === MSG.ERROR) finish({ ok: false, code: m.code, message: m.message });
