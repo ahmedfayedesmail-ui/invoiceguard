@@ -40,6 +40,7 @@ export function windowsSlow(sorted, p, need, globalMembers) {
 // percentage ranks; members are added in the same order as before, visiting only steps not yet added (a skip list), so one account-wide change of n steps no longer costs n x n.
 export function windowsFast(sorted, p, need, globalMembers) {
   const n = sorted.length; if (!n) return; const W = 2 * 86400000;
+  for (let i = 1; i < n; i++) if (sorted[i].seg.rows[0].t < sorted[i - 1].seg.rows[0].t) return windowsSlow(sorted, p, need, globalMembers); // the two-pointer window needs time order; never return a different answer if the sort changes
   const t = sorted.map((s) => s.seg.rows[0].t), pct = sorted.map((s) => s.pct);
   const vals = [...new Set(pct)].sort((x, y) => x - y), rank = new Map(vals.map((v, i) => [v, i + 1])), R = vals.length, bit = new Int32Array(R + 1);
   const add = (r, d) => { for (; r <= R; r += r & -r) bit[r] += d; };
