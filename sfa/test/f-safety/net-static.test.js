@@ -198,3 +198,33 @@ test('S1.1g the exemption registry is complete: every path in it is unique and h
   for (const e of URL_EXEMPTIONS) { assert.ok(e.reason && e.proof && ['data-only', 'citation-text', 'exact-literal'].includes(e.kind), e.path); }
   assert.deepEqual([...URL_TEXT_ALLOWED].sort(), URL_EXEMPTIONS.filter((e) => e.kind !== 'exact-literal').map((e) => e.path).sort());
 });
+
+// S1.1h: allow-list by FIELD NAME and structure, not by URL pattern. In a data-only file a URL may sit only in a citation field (source, sources, sourceUrls) or inside a prose field (policy, route, closedStatus, note, reportFields) where it is part of a sentence.
+// A URL under any other key, a bare URL in a prose field, and any key named like something a program would open or fetch (url, href, src, uri, link, endpoint, action, api*, fetch*, download*, ping, poster) all fail.
+// What would make this wrong: a program that reads a citation field and opens it. S1.2 bans every network primitive in shipped code, so there is no such reader today; this test plus S1.2 together are the distinction between "a string in a field nobody fetches" and "a string something might fetch".
+export const CITATION_KEYS = new Set(['source', 'sources', 'sourceUrls']);
+export const PROSE_KEYS = new Set(['policy', 'route', 'closedStatus', 'note', 'reportFields']);
+const FETCHABLE_KEY = /^(url|urls|href|src|srcset|uri|link|links|endpoint|endpoints|action|api\w*|fetch\w*|download\w*|ping|poster)$/i;
+const URL_IN_TEXT = /\b(?:https?:\/\/|www\.)\S+/i;
+export function urlFieldProblems(value, where = '') {
+  const out = [];
+  (function walk(o, key, path) {
+    if (typeof o === 'string') {
+      if (!URL_IN_TEXT.test(o)) return;
+      if (CITATION_KEYS.has(key)) return;
+      if (PROSE_KEYS.has(key)) { if (/^\s*(?:https?:\/\/|www\.)\S+\s*$/i.test(o)) out.push(`${where}${path}: a bare URL in prose field "${key}"`); return; }
+      out.push(`${where}${path}: URL under field "${key}"`);
+    } else if (Array.isArray(o)) o.forEach((x, i) => walk(x, key, `${path}[${i}]`));
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (FETCHABLE_KEY.test(k)) out.push(`${where}${path}.${k}: a key named like something to fetch or open`); walk(v, k, `${path}.${k}`); }
+  })(value, '(root)', '');
+  return out;
+}
+test('S1.1h in every data-only file a URL sits only in a citation field or inside a prose sentence, and no key is named like an endpoint', () => {
+  for (const rel of URL_EXEMPTIONS.filter((e) => e.kind === 'data-only').map((e) => e.path)) { if (!existsSync(ROOT + rel)) continue;
+    const src = read(rel).replace(/^\/\/[^\n]*\n/gm, '');
+    for (const part of src.split(/^export const /m).slice(1)) { const m = part.match(/^([A-Z_0-9]+) = ([\s\S]*?);\s*$/); assert.ok(m, rel); assert.deepEqual(urlFieldProblems(JSON.parse(m[2]), rel + ' ' + m[1]), []); } }
+});
+test('S1.1i the field rule can see what it guards: a URL under an endpoint-like or unknown field, a bare URL in prose, and an endpoint-named key all fail; citations and sentences pass', () => {
+  assert.deepEqual(urlFieldProblems({ source: 'https://a.test/x', sources: ['https://a.test/y'], sourceUrls: ['https://a.test/z'], note: 'See https://a.test/n for the rule.' }), []);
+  for (const bad of [{ endpoint: 'https://a.test/x' }, { url: 'https://a.test/x' }, { href: 'x' }, { data: { link: 'https://a.test/x' } }, { title: 'https://a.test/x' }, { note: 'https://a.test/x' }, { items: [{ api: 1 }] }, { rate: 'www.a.test' }]) assert.ok(urlFieldProblems(bad).length > 0, JSON.stringify(bad));
+});
