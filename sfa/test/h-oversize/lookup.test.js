@@ -182,3 +182,9 @@ test('H17 the supplement describes girth from the published definition and does 
   assert.equal(SUPP.girth.note, undefined);
   assert.deepEqual(Object.keys(SUPP).filter((k) => /rate|fee/i.test(k)), []);
 });
+
+test('H18 a girth hold with a stated weight uncertainty still shows both readings when the tier does not change', () => {
+  const r = L({ store: 'UK', sidesCm: [150, 60, 60], unitWeightKg: 20, unitWeightUncertaintyKg: 0.05, ...base });
+  assert.equal(r.status, 'held_conflict'); assert.equal(r.reasons[0].code, 'GIRTH_CONTRADICTION');
+  assert.equal(r.range.min.minor, 1622); assert.equal(r.range.max.minor, 3612);
+});
