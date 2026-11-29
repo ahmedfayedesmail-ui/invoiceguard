@@ -133,7 +133,7 @@ export function caseText(report, finding, book, opts = {}) {
     if (next.claimType) v.push('What to ask for: ' + clean(next.claimType, 120));
     if (next.attach?.length) v.push('Attach from this bundle: ' + clean(next.attach.join('; '), 400));
     if (next.attachBySeller?.length) v.push('You must also attach (your own): ' + clean(next.attachBySeller.join('; '), 400));
-    if (next.deadlineText) v.push('Timing: ' + clean(next.deadlineText, 400));
+    if (next.deadlineText) v.push('Timing: ' + clean(next.deadlineText, 1100));
     if (next.checklist?.loaded) {
       if (next.checklist.route) v.push('Where to open this claim (Amazon\'s own route): ' + clean(next.checklist.route, 1600));
       if (next.checklist.window) { v.push('Claim window as the research found it: ' + clean(next.checklist.window, 700)); const wr = windowReasonLine(next.checklist); if (wr) v.push(clean(wr, 1000)); }

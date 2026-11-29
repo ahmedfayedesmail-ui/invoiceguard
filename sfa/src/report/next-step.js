@@ -85,10 +85,13 @@ export function nextStep(finding, ctx = {}) {
   let deadline = null;
   let deadlineText;
   if (d && d.date) {
-    deadline = { date: d.date, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
-    deadlineText = d.windowPassed
-      ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
-      : `The window you entered ends on ${d.date}. ${d.basis ?? ''}`.trim();
+    const se = d.sellerEntered === true;
+    deadline = { date: d.date, windowPassed: !!d.windowPassed, sellerEntered: se, basis: d.basis ?? '' };
+    // A date the seller typed always prints with the engine's basis sentence (it says this tool does not know the real window). A date from a
+    // researched window prints under its own wording, so it never reads "you entered".
+    const who = se ? 'The window you entered' : 'The window read from the cited source';
+    const tail = d.windowPassed ? ' You can still ask, but state the date the fee posted and that the window has passed.' : '';
+    deadlineText = `${who} ${d.windowPassed ? "passed" : "ends"} on ${d.date}.${tail} ${d.basis ?? ''}`.replace(/\s+/g, ' ').trim();
   } else {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
@@ -102,7 +105,7 @@ export function nextStep(finding, ctx = {}) {
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
   // Whether the window is settled is said beside the date the seller entered, so a date never reads as a deadline we stand behind.
-  if (deadline && !deadline.windowPassed) deadlineText += windowSettled(checklist) ? ' The Amazon pages we hold state this window as settled.' : ' We have not settled the real window for this claim, so treat this as the date you entered, not a deadline we confirm.';
+  if (deadline) deadlineText += deadline.sellerEntered ? ' This is the date you entered, not a deadline we confirm.' : windowSettled(checklist) ? ' The Amazon pages we hold state this window as settled.' : ' We have not settled the real window for this claim, so treat this as an estimate, not a deadline we confirm.';
   const conflict = windowConflict(finding, { checklist });
   if (conflict?.holds) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
 
