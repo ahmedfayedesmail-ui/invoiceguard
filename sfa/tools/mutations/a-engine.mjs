@@ -84,5 +84,6 @@ export default [
   { id: 161, m: ['the D1 limit text is a literal, not the parameter in force', 'src/engine/derive/coverage.js', 'must last at least ${p.minRun} rows to count', 'must last at least 3 rows to count'] },
   { id: 162, m: ['D5 loses its hold-only limit', 'src/engine/derive/coverage.js', 'can only hold a change for review', 'can hold a change for review'] },
   { id: 163, m: ['figures with an invalid currency are no longer counted as held', 'src/gate/apply.js', 'noCurrency++; continue; }', 'continue; }'] },
+  { id: 164, m: ['D1 loses the no-SKU limit', 'src/engine/derive/coverage.js', "'Fee lines with no SKU are not followed over time.", "'Fee lines are followed over time."] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

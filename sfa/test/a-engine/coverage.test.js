@@ -63,6 +63,8 @@ test('every check carries limits composed from the parameters in force: D1 names
   const r = ra({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'LM1', 0, 1))] });
   for (const x of r.coverage.perRule) { assert.ok(Array.isArray(x.limits) && x.limits.length >= 1, x.rule); assert.ok(x.limits.every((t) => typeof t === 'string' && !/\(s\)|undefined|NaN/.test(t)), x.rule); }
   const d1 = r.coverage.perRule.find((x) => x.rule === 'D1').limits.join(' ');
+  assert.match(d1, /with no SKU are not followed/);
+  for (const id of ['D4', 'D9']) assert.match(r.coverage.perRule.find((x) => x.rule === id).limits.join(' '), /only compared with settlement lines of the same marketplace/);
   assert.match(d1, /at least 3 rows to count/); assert.match(d1, /changes its name/);
   assert.match(r.coverage.perRule.find((x) => x.rule === 'D5').limits.join(' '), /only hold a change for review/);
   const r5 = ra({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'LM1', 0, 1))] }, { minRun: 5 });
