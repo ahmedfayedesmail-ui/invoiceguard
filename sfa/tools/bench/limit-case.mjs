@@ -23,7 +23,13 @@ else if (name === 'engine-boundary') { // page and engine refusal at the same by
   const pre = (n) => { const r = preflightFn([{ name: 'a', bytes: Buffer.alloc(n, 32) }]); return { ok: r.ok, code: r.code ?? null }; };
   const engine = { at: probe(LIM), over: probe(LIM + 1) }, page = { at: pre(LIM), over: pre(LIM + 1) };
   const engineRefusesOver = engine.over.code === 'TOO_LARGE', engineRefusesAt = engine.at.code === 'TOO_LARGE';
-  console.log(JSON.stringify({ case: name, limit: LIM, page, engine, agree: engineRefusesAt === !page.at.ok && engineRefusesOver === !page.over.ok, tree: process.env.TREE ?? null })); process.exit(0);
+  // multibyte: every 'é' is 2 UTF-8 bytes, so 30,000,000 of them are exactly 60,000,000 bytes and 30,000,001 are 60,000,002 bytes. Engine counts characters.
+  const mb = (chars) => ({ chars, bytes: chars * 2 }); const mAt = mb(LIM / 2), mOver = mb(LIM / 2 + 1);
+  const mpage = (m) => { const r = preflightFn([{ name: 'a', bytes: Buffer.from('é'.repeat(m.chars)) }]); return { ok: r.ok, code: r.code ?? null }; };
+  const mprobe = (m) => { const r = runAudit({ settlements: ['é'.repeat(m.chars)] }); return { code: r.health?.rejected?.[0]?.error ?? null }; };
+  const multibyte = { at: { ...mAt, page: mpage(mAt), engine: mprobe(mAt) }, over: { ...mOver, page: mpage(mOver), engine: mprobe(mOver) } };
+  const mAgree = multibyte.at.engine.code === 'TOO_LARGE' === !multibyte.at.page.ok && multibyte.over.engine.code === 'TOO_LARGE' === !multibyte.over.page.ok;
+  console.log(JSON.stringify({ case: name, limit: LIM, multibyte, agreeMultibyte: mAgree, page, engine, agreeAscii: engineRefusesAt === !page.at.ok && engineRefusesOver === !page.over.ok, tree: process.env.TREE ?? null })); process.exit(0);
 }
 else { console.error('unknown case'); process.exit(2); }
 const bytes = files.reduce((a, f) => a + f.length, 0), msgs = []; let lagMax = 0, last = performance.now();
