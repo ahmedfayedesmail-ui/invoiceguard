@@ -1,0 +1,69 @@
+// Preflight: the checks that run before any export file is produced. A fatal issue means the
+// bundle is not built at all, because an export that cites a line that does not exist, or that
+// shows an estimate in a claimable column, is worse than no export.
+import { claimStateOf, isClaimState, CLAIM_STATES } from './state.js';
+import { lineAt, refsOf } from './sources.js';
+import { reproduceFinding } from './reproduce.js';
+import { resolveTotals, legacyTotalsMismatches } from './totals.js';
+
+export class ExportIntegrityError extends Error {
+  constructor(issues) {
+    const fatal = issues.filter((i) => i.severity === 'fatal');
+    super(`The evidence bundle was not built: ${fatal.length} integrity problem(s). ${fatal.slice(0, 3).map((i) => i.text).join(' ')}`);
+    this.name = 'ExportIntegrityError';
+    this.issues = issues;
+  }
+}
+
+const issue = (severity, code, text, extra = {}) => ({ severity, code, text, ...extra });
+
+export function preflight(report, book, opts = {}) {
+  if (!report || typeof report !== 'object') return { ok: false, issues: [issue('fatal', 'NO_REPORT', 'There is no report to export.')], totals: null, reproduction: [] };
+  const issues = [];
+  const findings = Array.isArray(report.findings) ? report.findings : [];
+  const v2 = Number(report.schemaVersion) >= 2;
+  if (opts.requireGeneratedAt && !opts.generatedAt) issues.push(issue('fatal', 'NO_GENERATED_AT', 'The export was asked for without a generatedAt value; exports never read the clock.'));
+
+  const seen = new Set();
+  const reproduction = [];
+  findings.forEach((f, i) => {
+    const rank = i + 1;
+    const where = `finding ${rank}${f.id ? ` (${f.id})` : ''}`;
+    if (f.id && seen.has(f.id)) issues.push(issue('warn', 'DUPLICATE_FINDING_ID', `${where}: the same finding id appears more than once.`, { findingId: f.id }));
+    if (f.id) seen.add(f.id);
+    if (!f.formula || String(f.formula).length < 10) issues.push(issue('fatal', 'NO_FORMULA', `${where} has no formula, so the number cannot be followed.`, { findingId: f.id }));
+    if (!f.doesNotProve) issues.push(issue('fatal', 'NO_LIMITS_LINE', `${where} has no "what this does not prove" line.`, { findingId: f.id }));
+
+    let state;
+    if (f.claimState == null && v2) { issues.push(issue('fatal', 'CLAIM_STATE_MISSING', `${where} has no claimState although the report is schemaVersion ${report.schemaVersion}.`)); state = 'needs_review'; }
+    else { state = claimStateOf(f); if (!isClaimState(state)) issues.push(issue('fatal', 'CLAIM_STATE_UNKNOWN', `${where} has claim state "${state}", which is not one of ${CLAIM_STATES.join(', ')}.`)); }
+
+    const hasMoney = typeof f.money === 'number' && Number.isFinite(f.money);
+    const hasExtra = typeof f.extraMoney === 'number' && Number.isFinite(f.extraMoney);
+    if (state === 'estimate_only' && hasMoney) issues.push(issue('fatal', 'ESTIMATE_IN_CLAIMABLE', `${where} is an estimate but carries a charge figure in the money field. An estimate must never sit in a claimable column.`, { findingId: f.id }));
+    if (state === 'claimable' && !hasMoney) issues.push(issue('fatal', 'CLAIMABLE_WITHOUT_MONEY', `${where} is claimable but has no money figure, so a total would silently miss it.`, { findingId: f.id }));
+    if ((state === 'claimable' || state === 'needs_review') && hasMoney && !f.currency) issues.push(issue('fatal', 'MONEY_WITHOUT_CURRENCY', `${where} has money but no currency, so it cannot be placed in a currency total.`, { findingId: f.id }));
+
+    const refs = refsOf(f, book);
+    if (refs.length === 0 && state !== 'listing_only' && f.rule !== 'D3') issues.push(issue('warn', 'NO_REFS', `${where} cites no rows, so its figure cannot be traced to a line.`, { findingId: f.id }));
+    for (const r of refs) {
+      const line = lineAt(book, r);
+      if (!line.ok) issues.push(issue('fatal', 'REF_NOT_FOUND', `${where} cites ${r.fileName ?? `file ${r.file + 1}`} line ${r.line}, which cannot be shown: ${line.reason}.`, { findingId: f.id, ref: r }));
+    }
+    if (f.refsTruncated) issues.push(issue('warn', 'REFS_TRUNCATED', `${where} cites the first ${refs.length} of ${f.refsTotal} rows; the rest are counted but not listed.`, { findingId: f.id }));
+
+    if (hasMoney || hasExtra) {
+      const rep = reproduceFinding(f, { book, refs });
+      reproduction.push({ rank, id: f.id, rule: f.rule, state, ...rep });
+      if (rep.status === 'mismatch' && (state === 'claimable' || state === 'needs_review')) issues.push(issue('fatal', 'MONEY_NOT_REPRODUCIBLE', `${where}: ${rep.note}`, { findingId: f.id }));
+      if (rep.status === 'needs_uncited_rows') issues.push(issue('warn', 'MONEY_NEEDS_UNCITED_ROWS', `${where}: ${rep.note}`, { findingId: f.id }));
+    }
+  });
+
+  const totals = resolveTotals(report);
+  for (const m of totals.mismatches) issues.push(issue('fatal', 'TOTALS_DISAGREE', m.text, { currency: m.currency }));
+  for (const m of legacyTotalsMismatches(report, totals)) issues.push(issue('fatal', 'LEGACY_TOTAL_DISAGREE', m.text, { currency: m.currency }));
+  if (!totals.gate) issues.push(issue('warn', 'TOTALS_DERIVED', 'The report carries no gate totals, so the totals in this bundle were built from the findings. They follow the same rule, but the gate owns totals.'));
+
+  return { ok: !issues.some((i) => i.severity === 'fatal'), issues, totals, reproduction };
+}

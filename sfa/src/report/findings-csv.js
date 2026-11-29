@@ -1,0 +1,111 @@
+// findings.csv: one row per finding, in the report's own order (the engine sorts by money), with
+// the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
+// the end and live in their own three columns, so an estimate can never sit in a claimable column.
+import { clean, csvRow } from './text.js';
+import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
+import { resolveTotals } from './totals.js';
+import { formatMinor, toMinor } from './money.js';
+import { nextStep } from './next-step.js';
+import { refsOf } from './sources.js';
+
+export const FINDINGS_HEADER = [
+  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'state_meaning', 'reason_codes', 'currency',
+  'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
+  'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
+  'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
+  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate',
+];
+
+const moneyCell = (value, currency) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return { text: '', minor: '' };
+  const minor = toMinor(value, currency);
+  return { text: formatMinor(minor, currency), minor: minor == null ? '' : String(minor) };
+};
+
+export function findingsCsv(report, opts = {}) {
+  const findings = Array.isArray(report?.findings) ? report.findings : [];
+  const resolved = opts.totals ?? resolveTotals(report ?? {});
+  const dq = (report?.dataQuality ?? []).join(' | ') || 'no data-quality problems detected (this does not mean the file is complete)';
+  const out = [csvRow(FINDINGS_HEADER)];
+  findings.forEach((f, i) => {
+    const rank = i + 1;
+    const state = claimStateOf(f);
+    const reasons = reasonCodesOf(f);
+    const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [] });
+    const money = moneyCell(f.money, f.currency);
+    const extra = moneyCell(f.extraMoney, f.currency);
+    out.push(csvRow(FINDINGS_HEADER.map((h) => ({
+      rank,
+      finding_id: f.id ?? '',
+      rule: f.rule ?? '',
+      kind: f.kind ?? '',
+      claim_state: state,
+      state_meaning: STATE_TEXT[state] ?? '',
+      reason_codes: reasonText(reasons),
+      currency: f.currency ?? '',
+      money: money.text,
+      money_minor: money.minor,
+      extra_money: extra.text,
+      extra_money_minor: extra.minor,
+      units: f.units ?? '',
+      orders: f.orders ?? '',
+      sku: f.sku ?? '',
+      first_posted_date: f.firstDay ?? '',
+      last_posted_date: f.lastDay ?? '',
+      confidence: f.confidence ?? '',
+      title: f.title ?? '',
+      formula: f.formula ?? '',
+      what_this_does_not_prove: f.doesNotProve ?? '',
+      next_step: next.action,
+      next_step_attach: next.attach.join('; '),
+      next_step_deadline: next.deadlineText,
+      rows_cited: (f.refs ?? []).length,
+      rows_total: f.refsTotal ?? (f.refs ?? []).length,
+      rows_truncated: f.refsTruncated ? 'yes' : 'no',
+      file_data_quality: dq,
+      total_claimable: '',
+      total_needs_review: '',
+      total_estimate: '',
+    })[h])));
+  });
+
+  for (const [cur, b] of Object.entries(resolved.byCurrency)) {
+    for (const [bucket, col] of [['claimable', 'total_claimable'], ['needsReview', 'total_needs_review'], ['estimate', 'total_estimate']]) {
+      const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
+      row.finding_id = `TOTAL_${bucket.toUpperCase()}`;
+      row.rule = 'TOTAL';
+      row.kind = bucket;
+      row.claim_state = bucket === 'needsReview' ? 'needs_review' : bucket;
+      row.currency = cur;
+      row[col] = formatMinor(b[bucket].minor, cur);
+      row.title = bucket === 'claimable'
+        ? `Total of claimable findings in ${cur} (${b[bucket].count} finding(s))`
+        : bucket === 'needsReview'
+          ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} finding(s)); never added to claimable`
+          : `Total of estimates in ${cur} (${b[bucket].count} finding(s)); never added to claimable`;
+      row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
+      row.file_data_quality = dq;
+      out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
+    }
+  }
+  for (const x of resolved.excluded) {
+    const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
+    row.finding_id = `EXCLUDED:${x.id ?? ''}`;
+    row.rule = 'EXCLUDED';
+    row.kind = x.state;
+    row.claim_state = x.state;
+    row.currency = x.currency ?? '';
+    row.money = x.minor == null ? '' : formatMinor(x.minor, x.currency);
+    row.title = `Figure kept out of every total: ${x.why}`;
+    out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
+  }
+
+  const note = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
+  note.rule = 'NOTE';
+  note.title = 'Read the file_data_quality column before using any number in this file';
+  note.formula = clean(resolved.note ?? '', 500);
+  note.what_this_does_not_prove = 'Evidence from your own file. It is not a ruling and does not show that Amazon owes you anything.';
+  note.file_data_quality = dq;
+  out.push(csvRow(FINDINGS_HEADER.map((h) => note[h])));
+  return out.join('\n') + '\n';
+}

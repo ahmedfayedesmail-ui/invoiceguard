@@ -1,0 +1,164 @@
+// Workstream D: round trip. Every number in an export must come back from the rows it cites.
+// Expectations here are built from the generator's independent fault ledger and from the source
+// text, never from the engine's own figures.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, evidenceBlocks, findingWith, GEN_AT } from './d-helpers.js';
+import {
+  SourceBook, preflight, buildBundle, ExportIntegrityError, evidenceCsv, findingsCsv,
+  resolveTotals, refsOf, reproduceFinding, parseCsv, toMinor, numOrNull,
+} from '../../src/report/index.js';
+
+const { g, report, sources, book } = fixture();
+
+const refKey = (r) => `${r.file}:${r.line}`;
+
+test('the rows a finding cites are the rows the fault actually sits on (single file, independent ledger)', () => {
+  const f = findingWith(report, 'D1');
+  const ledger = g.ledger.find((x) => x.kind === 'fee_step');
+  const want = new Set(ledger.rows.map(refKey));
+  const got = new Set(refsOf(f, book).map(refKey));
+  assert.equal(got.size, f.refsTotal);
+  for (const k of want) assert.ok(got.has(k), `the finding does not cite ledger row ${k}`);
+  assert.equal(got.size, want.size, 'the finding cites exactly the rows the fault sits on');
+});
+
+test('the fee figure rebuilds from the evidence CSV alone, using only the cells and the stated inputs', () => {
+  const f = findingWith(report, 'D1');
+  const refs = refsOf(f, book);
+  const blocks = evidenceBlocks(evidenceCsv(f, book, { refs }));
+  const header = blocks[0].header.slice(3);
+  const at = (row, name) => row[3 + header.indexOf(name)];
+  let gross = 0;
+  for (const row of blocks[0].rows) {
+    const q = numOrNull(at(row, 'quantity-purchased'));
+    const amount = numOrNull(at(row, 'amount'));
+    assert.ok(q > 0 && amount != null, 'a cited fee line must carry its quantity and amount');
+    gross += q * (-amount / q - f.baselinePerUnit);
+  }
+  gross = Math.round(gross * 100) / 100;
+  const declaredGross = f.grossMoney ?? f.money;
+  assert.ok(Math.abs(gross - declaredGross) <= 0.011, `rebuilt ${gross} vs stated ${declaredGross}`);
+  assert.equal(blocks[0].rows.length, refs.length);
+});
+
+test('the unclassified-lines figure rebuilds from its evidence rows', () => {
+  const f = findingWith(report, 'D7');
+  const refs = refsOf(f, book);
+  const blocks = evidenceBlocks(evidenceCsv(f, book, { refs }));
+  const header = blocks[0].header.slice(3);
+  const sum = blocks[0].rows.reduce((a, row) => a + numOrNull(row[3 + header.indexOf('amount')]), 0);
+  assert.equal(Math.round(sum * 100) / 100, f.netAmount);
+  assert.equal(Math.round(-sum * 100) / 100, f.money);
+});
+
+test('the duplicate-lines figure rebuilds from one cited line and the stated row count', () => {
+  const f = findingWith(report, 'D8');
+  const refs = refsOf(f, book);
+  const blocks = evidenceBlocks(evidenceCsv(f, book, { refs }));
+  const header = blocks[0].header.slice(3);
+  const amount = numOrNull(blocks[0].rows[0][3 + header.indexOf('amount')]);
+  const rebuilt = Math.round(-amount * (f.refsTotal - 1) * 100) / 100;
+  assert.equal(rebuilt, f.money);
+});
+
+test('the reproducibility report says which figures rebuild and which need rows that are not cited', () => {
+  const pre = preflight(report, book);
+  const statuses = Object.fromEntries(pre.reproduction.map((r) => [r.rule, r.status]));
+  assert.equal(statuses.D1, 'needs_uncited_rows', 'D1 nets fee reversals from rows it does not cite');
+  assert.equal(statuses.D5, 'inputs_rounded');
+  assert.equal(statuses.D7, 'exact');
+  assert.equal(statuses.D8, 'exact');
+  for (const r of pre.reproduction.filter((x) => x.status === 'needs_uncited_rows')) assert.ok(r.note.length > 20 && r.missing.length);
+});
+
+test('the bundle totals equal the claimable rows of findings.csv, in minor units', async () => {
+  const b = await buildBundle(report, { generatedAt: GEN_AT, sources });
+  const rows = parseCsv(new TextDecoder().decode(b.files.find((f) => f.name === 'findings.csv').bytes));
+  const header = rows[0];
+  const at = (r, n) => r[header.indexOf(n)];
+  const json = JSON.parse(new TextDecoder().decode(b.files.find((f) => f.name === 'report.json').bytes));
+  for (const [cur, buckets] of Object.entries(b.totals.byCurrency)) {
+    const sum = rows.filter((r) => at(r, 'rule') !== 'TOTAL' && at(r, 'claim_state') === 'claimable' && at(r, 'currency') === cur)
+      .reduce((a, r) => a + Number(at(r, 'money_minor') || 0), 0);
+    assert.equal(sum, buckets.claimable.minor, `claimable ${cur}`);
+    assert.equal(json.totals.byCurrency[cur].claimable.minor, buckets.claimable.minor);
+  }
+  void findingsCsv; void resolveTotals; void toMinor;
+});
+
+// ---- Negative cases: the bundle must refuse rather than ship something that cannot be traced.
+
+function feeLine(text) {
+  const lines = text.split('\n');
+  const header = lines[0].split('\t').map((h) => h.trim());
+  const i = header.indexOf('amount-description');
+  const j = header.indexOf('quantity-purchased');
+  const a = header.indexOf('amount');
+  for (let k = 1; k < lines.length; k++) {
+    const c = lines[k].split('\t');
+    if (c[i] === 'FBAPerUnitFulfillmentFee' && numOrNull(c[a]) < 0 && numOrNull(c[j]) > 0) return { line: k + 1, amount: numOrNull(c[a]), qty: numOrNull(c[j]) };
+  }
+  throw new Error('no fee line in the fixture');
+}
+
+function tinyReport(finding) {
+  return {
+    schemaVersion: 2, ok: true, reliable: true, completenessChecked: true,
+    findings: [finding], explained: [], unchecked: [], dataQuality: [],
+    health: { files: [{ file: 0, rows: 10, summaryRows: 1, skipped: { badAmount: 0, badDate: 0, ambiguousDate: 0, shortLine: 0 }, convention: 'dot', truncated: false, settlementIds: ['SYN-SET-1'], reconcile: [{ settlementId: 'SYN-SET-1', status: 'ok' }] }], rejected: [], rulesRun: ['D1'], rulesNotRun: [], notes: [], dictionary: 'test', blindSpots: [], dataQuality: [] },
+    params: {},
+    totalsByCurrency: finding.currency && typeof finding.money === 'number' ? { [finding.currency]: finding.money } : {},
+  };
+}
+
+test('a finding that cites a line that does not exist stops the bundle', async () => {
+  const text = g.files[0];
+  const f = { id: 'D1:X', rule: 'D1', kind: 'sku_fee_step', currency: 'EUR', money: 1, title: 't', formula: 'a formula that is long enough', doesNotProve: 'limits', claimState: 'claimable', assumptions: [], refs: [{ file: 0, line: 99999 }], refsTotal: 1, refsTruncated: false };
+  const rep = tinyReport(f);
+  const b = new SourceBook([{ source: 'settlement', fileName: 'settlement-1.txt', text }]);
+  const pre = preflight(rep, b);
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'REF_NOT_FOUND' && i.severity === 'fatal'));
+  await assert.rejects(() => buildBundle(rep, { generatedAt: GEN_AT, sources: [{ source: 'settlement', fileName: 'settlement-1.txt', text }] }), ExportIntegrityError);
+});
+
+test('an estimate that carries a charge figure stops the bundle', () => {
+  const text = g.files[0];
+  const fee = feeLine(text);
+  const f = { id: 'D9:X', rule: 'D9', kind: 'tier_crossing', currency: 'EUR', money: 12, extraMoney: 12, title: 't', formula: 'a formula that is long enough', doesNotProve: 'limits', claimState: 'estimate_only', assumptions: [], refs: [{ file: 0, line: fee.line }], refsTotal: 1, refsTruncated: false };
+  const pre = preflight(tinyReport(f), new SourceBook([{ source: 'settlement', fileName: 's.txt', text }]));
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'ESTIMATE_IN_CLAIMABLE'));
+});
+
+test('a claimable figure that its own rows do not support stops the bundle', () => {
+  const text = g.files[0];
+  const fee = feeLine(text);
+  const unit = -fee.amount / fee.qty;
+  const good = { id: 'D1:X', rule: 'D1', kind: 'sku_fee_step', currency: 'EUR', money: Math.round(fee.qty * 100) / 100, title: 't', formula: 'a formula that is long enough', doesNotProve: 'limits', claimState: 'claimable', assumptions: [], refs: [{ file: 0, line: fee.line }], refsTotal: 1, refsTruncated: false, baselinePerUnit: Math.round((unit - 1) * 10000) / 10000 };
+  const b = new SourceBook([{ source: 'settlement', fileName: 's.txt', text }]);
+  assert.equal(preflight(tinyReport(good), b).ok, true, 'the honest figure passes');
+  const bad = { ...good, money: good.money + 5 };
+  const pre = preflight(tinyReport(bad), b);
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'));
+  void reproduceFinding;
+});
+
+// Characterization of a known engine defect (reported in docs/ws/d/REQUESTS.md): refList stamps
+// every row with one file index. Until the engine is fixed, a multi-file audit cannot be traced,
+// and the export refuses it instead of quoting the wrong lines.
+test('a multi-file audit whose refs all point at one file is refused, and the ledger shows why', () => {
+  const multi = fixture({ periodDays: 14 });
+  const f = multi.report.findings.find((x) => x.rule === 'D5');
+  assert.ok(f, 'the fixture has a D5 finding');
+  const files = [...new Set(f.refs.map((r) => r.file))];
+  assert.equal(files.length, 1, 'the engine stamps one file index for every row (known defect)');
+  const ledger = multi.g.ledger.find((x) => x.kind === 'referral_step');
+  const ledgerFiles = [...new Set(ledger.rows.map((r) => r.file))];
+  assert.ok(ledgerFiles.length > 1, 'the fault really sits in more than one file');
+  const pre = preflight(multi.report, multi.book);
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'));
+});

@@ -1,0 +1,118 @@
+// The "next logical step" layer. Every word here is derived from data the engine already holds:
+// the rule and kind, the claim state and its reason codes, the rows cited, and the claim window
+// the seller entered (if any). Nothing is invented, and when the data does not say, the export
+// says that it does not say.
+import { STATE_TEXT, reasonCodesOf } from './state.js';
+
+const ACTIONS = {
+  D1: {
+    claimType: 'Fulfilment fee correction',
+    action: 'Ask Seller Support to check the fulfilment fee on the order items listed and to correct the fee that was charged.',
+    needs: 'the rows below, the date the higher per-unit fee first appears, and the earlier per-unit fee it replaced',
+  },
+  D2: {
+    claimType: 'Fee schedule question (account level)',
+    action: 'Ask Seller Support which fee change took effect on that date and to send the fee schedule it came from. This is a question about the change, not a per-order correction.',
+    needs: 'the date the change appears, the items it covers, and the percentage change',
+  },
+  D3: {
+    claimType: 'Product dimension or weight correction',
+    action: 'Check the product dimensions and weight in Seller Central against the measurements you entered, and ask for a re-measure if they differ.',
+    needs: 'your own measurements, the Fee Preview row, and a dated size-tier table if a fee tier is to be named',
+  },
+  D4: {
+    claimType: 'Charged fee vs Fee Preview',
+    action: 'Ask Seller Support why the charged fulfilment fee is higher than the Fee Preview figure for these SKUs.',
+    needs: 'the Fee Preview row for the SKU, the charged fee lines, and the date the Fee Preview was downloaded',
+  },
+  D5: {
+    claimType: 'Referral fee correction',
+    action: 'Ask Seller Support why the referral rate changed at a similar item price, and to correct the commission charged on the order lines listed.',
+    needs: 'the order lines on both sides of the change and the item price in each',
+  },
+  D6: {
+    claimType: 'Surcharge correction',
+    action: 'Compare the surcharge lines with the rate and start date you entered, and ask Seller Support to explain or correct the difference.',
+    needs: 'the surcharge lines, the FBA fee lines they are based on, and the source of the rate you entered',
+  },
+  D7: {
+    claimType: 'Line classification question',
+    action: 'Ask Seller Support what these lines are and which order they belong to, before treating them as a fee problem.',
+    needs: 'the lines below with their amount type and description',
+  },
+  D8: {
+    claimType: 'Duplicate charge investigation',
+    action: 'Ask Seller Support whether every field being identical means the line was charged twice, and to reverse one if it was.',
+    needs: 'every identical line, with its shipment and adjustment ids',
+  },
+  D9: {
+    claimType: 'Size tier review',
+    action: 'Confirm your measurements first. Only then ask whether the size tier used for the fee differs from the tier your measurements fall in.',
+    needs: 'your measurements, the tier table you loaded with its source and dates, and the Fee Preview dimensions',
+  },
+};
+
+const BLOCKERS = {
+  needs_review: 'Do not treat the figure as settled yet: confirm the condition named above first.',
+  estimate_only: 'This figure needs a table you load and your own measurements. It is not a charge found in your file.',
+  unreliable_file: 'Re-download the settlement report first: the copy you uploaded does not add up to its own total.',
+  unverified_file: 'Re-download the settlement report with its summary row, so completeness can be checked before anything is sent.',
+  listing_only: 'There is no money figure here to act on; this is a list to review.',
+};
+
+export function nextStep(finding, ctx = {}) {
+  const rank = ctx.rank ?? 1;
+  const state = ctx.state ?? finding.claimState ?? 'needs_review';
+  const reasons = reasonCodesOf(finding);
+  const map = ACTIONS[finding.rule] ?? null;
+  const attach = [`evidence-${rank}.csv (the rows this finding is built from)`];
+  for (const name of ctx.fileNames ?? []) if (!attach.some((a) => a.includes(name))) attach.push(name);
+  if (finding.rule === 'D3' || finding.rule === 'D9') attach.push('your own measurements (the values you entered)');
+  if (finding.rule === 'D9' || finding.rule === 'D6') attach.push('the dated source of the rate or tier table you loaded');
+
+  const d = finding.deadline;
+  let deadline = null;
+  let deadlineText;
+  if (d && d.date) {
+    deadline = { date: d.date, daysLeft: d.daysLeft ?? null, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
+    deadlineText = d.windowPassed
+      ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
+      : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left on the window you entered). ${d.basis ?? ''}`.trim();
+  } else {
+    deadlineText = 'No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.';
+  }
+
+  const action = map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
+  const blockers = [];
+  const stateBlocker = BLOCKERS[state];
+  if (stateBlocker) blockers.push(stateBlocker);
+  for (const r of reasons) blockers.push(`${r.code}: ${r.text}`);
+  if (finding.windowNote) blockers.push(finding.windowNote);
+  if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
+
+  const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
+  const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
+  const figure = state === 'claimable' ? (money ? `Calculated difference: ${money}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
+
+  const paste = [
+    `About ${finding.sku ? `SKU ${finding.sku}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${finding.title}.`,
+    figure,
+    map ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
+    map ? `Attached: ${map.needs}.` : '',
+    state === 'claimable' ? '' : `State: ${state} (${STATE_TEXT[state] ?? ''}).`,
+  ].filter(Boolean).join(' ');
+
+  return {
+    claimType: map?.claimType ?? null,
+    action,
+    attach,
+    needs: map?.needs ?? null,
+    deadline,
+    deadlineText,
+    blockers,
+    paste,
+    state,
+    stateText: STATE_TEXT[state] ?? '',
+    basis: [`rule ${finding.rule ?? 'unknown'}`, `claim state ${state}`, finding.deadline?.basis ? 'claim window entered by the seller' : 'no claim window in the data'],
+  };
+}

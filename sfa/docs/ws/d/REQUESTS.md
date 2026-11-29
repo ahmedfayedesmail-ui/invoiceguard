@@ -1,0 +1,65 @@
+# Workstream D (report and evidence engine) - change requests
+
+Requests to other owners. Nothing here is done by D; each item names the owner, the contract it comes from, the evidence, and what D needs back.
+
+## 1. Engine (workstream A): `refList` stamps one file index on every cited row
+
+Contract: ARCHITECTURE-V2.md 2.9 (`Ref {source, file, fileName, line}` - a ref must point at the file the line is in).
+
+Evidence: `src/engine.js:41`
+
+```js
+function refList(rows, file, max) { const all = rows.map((r) => ({ file, line: r.line })); ... }
+```
+
+Every caller passes `rows[0].file`, so a finding that spans several uploaded files cites all of its rows as living in the first one.
+
+Reproduction (synthetic, generator seed 41, `periodDays: 14`, one `referral` fault): the D5 finding cites 50 rows, all with `file: 1`; the generator's own fault ledger places those rows in files 1, 2 and 3, and only 5 of the 50 match. Any multi-file audit therefore produces refs that point at the wrong file, and an evidence export built from them quotes the wrong line.
+
+Fix (one line, engine owner): pass each row's own file index, e.g. `rows.map((r) => ({ file: r.file ?? file, line: r.line }))`.
+
+What D does meanwhile: `src/report/integrity.js` refuses a multi-file export whose refs all point at one file (fatal `REF_NOT_FOUND`), and `test/d-report/d-roundtrip.test.js` has a test that characterizes the refusal. That test must be flipped to a passing multi-file trace test when the fix lands.
+
+## 2. Integration: regenerate the golden master for the new exports
+
+Contract: `test/integration/golden.test.js` ("a mismatch is a behavior change ... regenerate with `node tools/golden.mjs`").
+
+Evidence: on `feat/sfa-v2-report`, 24 of 24 golden cases differ in exactly three digests - `csv`, `md`, `evidence` - while `report` (the engine's own AuditReport) and `findings` (count) are byte-identical for every case. So the engine output did not move; the export bytes did, on purpose: findings.csv carries the claim state, reason codes, next step and three separate total columns; report.md carries the per-finding claim state and next step; the evidence CSV quotes whole original lines under the source file's own header.
+
+Request: after review, run `node tools/golden.mjs` on the merged branch and commit the regenerated `test/integration/golden.json`. D does not regenerate a shared golden file unilaterally.
+
+Knock-on: `tools/mutate.mjs` runs the whole non-browser suite against each mutant, so while the golden master is red every mutation reads as "caught" for the wrong reason. Mutation results are only meaningful after the regeneration.
+
+## 3. Engine (workstream A): `Ref.fileName` is not populated
+
+Contract: 2.9 lists `fileName` on a ref; 2.12 requires the evidence export to name the file a row came from.
+
+Current state: the engine's refs carry `file` (an index into `health.files`) and `line` only. D resolves `fileName` from the uploaded sources in `src/report/sources.js` (`SourceBook`), so the exports do name the file - but the ref the engine hands to a consumer is incomplete, and any other consumer has to do the same lookup.
+
+Request: either populate `fileName` on each ref in the engine, or confirm in the architecture doc that the index plus the `health.files` order is the contract and the name is derived. D's `report.json` emits both (`file`, `fileName`).
+
+## 4. Contracts owner: `contracts/currency.js` minor-unit table is JPY only
+
+Contract: 2.11 requires integer minor units per currency and a totals shape that never adds across currencies.
+
+Current state: `src/contracts/currency.js` knows JPY as the zero-decimal case and defaults everything else to 2. That is wrong for KWD/BHD/OMR/JOD/TND (3 decimals) and for ISK, CLP, VND, KRW and the other zero-decimal currencies. D ships a working exponent table and integer conversion in `src/report/money.js` (`exponentOf`, `toMinor`, `fromMinor`, `formatMinor`, `sumMinor`, all via decimal strings, no float multiplication), with tests for JPY and KWD.
+
+Request: adopt `report/money.js` as the single implementation behind `contracts/currency.js`, or send D the canonical table so the two cannot drift. Until then there are two exponent tables in the tree and only D's is exercised.
+
+## 5. Gate owner: claim state is a bridge in D until `src/gate/**` lands
+
+Contract: 2.6 fixes the claim-state set; wave 0 shipped `src/contracts/validate-report.js` but no gate.
+
+Current state: `src/report/state.js` derives the state from the fields the engine already sets (`claimable`, `confidence`, `unreliable`, `money`/`extraMoney`) in `claimStateOf`, and maps reason codes in `reasonCodesOf`. This is the temporary bridge main approved.
+
+Request: when the gate lands, publish the exact field names it sets (state plus reason codes) and D replaces the bridge with a read of that field. Until then, no export claims a state the gate decided.
+
+## 6. Safety (workstream F): who owns the text sanitiser
+
+Current state: there is no `src/safety/**` in wave 0, so D owns the sanitiser it needs: `src/report/text.js` (`clean`, `csvCell`, `mdText`). It removes control and bidi characters, prefixes formula-looking text with an apostrophe without touching numeric values, and escapes HTML and Markdown so a crafted SKU or description cannot become markup in report.md.
+
+Request: if F ships a shared sanitiser, D will call it and delete the local one; if not, this file is the single sanitiser and F should review it rather than add a second.
+
+## 7. Note for the record: the frozen v1 tests S8 and the CSV shape
+
+`test/hardening.test.js` S8 (frozen) asserts that findings.csv contains `,TOTAL,` and `double count`, and that report.md contains a `## Total` section with the EUR figure and the same caveat. D keeps all four: findings.csv still writes a row whose `rule` is `TOTAL` for each currency and bucket, the totals note still carries the engine's "can double count" sentence, and report.md prints the per-currency totals without thousands separators. The v2 columns are additive; no v1 column changed meaning.
