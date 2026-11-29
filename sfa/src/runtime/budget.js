@@ -58,3 +58,7 @@ export function preflight(files, { inline = false, budget = BUDGET, extras = {} 
   const advisory = !inline && rows > budget.provenSlowDeviceRows ? `Your files have about ${rows.toLocaleString('en-US')} rows. This size is only verified on a desktop browser. A run needs about 7 to 8 times the file size in memory (about ${Math.round(total * 7.5 / 1e6)} MB for yours), so on a phone it may be slow or run out of memory. If it does, run it on a desktop.` : undefined;
   return { ok: true, rows, bytes: total, ...(advisory ? { advisory } : {}) };
 }
+
+/** Status (not an error) shown when a run has gone this long with no progress message. It states the clock only: no cause, no diagnosis, no time estimate. */
+export const STALL_MS = 5 * 60 * 1000;
+export const STALL_STATUS = 'This is taking longer than usual. It may still finish. You can wait, or cancel and run the report in smaller date ranges.';

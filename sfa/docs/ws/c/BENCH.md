@@ -38,3 +38,6 @@ The audit itself costs the same: the Worker moves it off the page, it does not m
 1. Memory, not time, is the real ceiling: about 2.2 KB per row (1.1 GB at 500k, killed at 1M on a 2 GB box). Causes: every row object holds about 15 separate strings, `lines` array plus the `keys` array hold every raw line, every row is spread-copied again into `fee`, and GC took about a third of the time (762 of about 2300 ms at 200k). These are in parse.js and engine.js, which C does not own: see REQUESTS.md R2 to R4.
 2. The audit is one synchronous block inside the Worker, so there is no progress inside it and cancel is a Worker terminate. See R1.
 3. The no-Worker fallback blocks the page for about the audit time (about 0.5 s at its 50k cap on the reference box, more on a slow phone). It is held to 50,000 rows and says so.
+
+## Note for later: engine cost at the limit (not optimised on purpose, Main 09:50)
+Integrated tree, 60 MB (415k rows): 7.4 to 8.2 s in node, 17.9 s in real Chrome on the 1 vCPU box; the older engine took 3.6 s in node on a different CPU (EPYC vs Xeon 8375C). The cause of the roughly 2x was NOT profiled, so it is unattributed between the larger report surface (coverage block, finding shape) and the CPU. If it matters later: profile runAudit at 415k rows on this box first. No time is published anywhere.

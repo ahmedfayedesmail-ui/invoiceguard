@@ -89,3 +89,18 @@ test('a worker that dies mid-run (out of memory) gives a loud WORKER_DIED refusa
   const failed = await run((w) => w.onerror(new Event('error'))); assert.equal(failed.code, 'WORKER_FAILED'); assert.match(failed.message, /could not start/);
   const bad = await run((w) => { w.onmessage({ data: { type: 'progress', stage: 'decode' } }); w.onmessageerror(new Event('messageerror')); }); assert.equal(bad.code, 'WORKER_DIED');
 });
+
+test('watchdog: 5 minutes without progress is the declared bound; a quiet run gets a status (no cause, no time, no stop), progress re-arms it, and cancel still works', async () => {
+  const { createRunner } = await import('../../src/runtime/client.js'); const { STALL_MS, STALL_STATUS } = await import('../../src/runtime/budget.js');
+  assert.equal(STALL_MS, 300000);
+  assert.doesNotMatch(STALL_STATUS, /memory|crash|slow device|seconds|minutes|\d/i); assert.match(STALL_STATUS, /taking longer than usual/); assert.match(STALL_STATUS, /cancel/);
+  const ctx = { base: 'https://seller.example/web/index.html', origin: 'https://seller.example' }; let worker;
+  const W = class { constructor() { worker = this; } postMessage() {} terminate() { this.ended = true; } };
+  const r = createRunner({ workerUrl: 'worker/audit.worker.js', WorkerCtor: W, originOverride: ctx, stallMs: 60 }); const status = [];
+  const { promise, cancel } = r.start({ settlements: [{ name: 'a', bytes: Buffer.from('x') }] }, { onStatus: (m) => status.push(m) });
+  await new Promise((x) => setTimeout(x, 40)); worker.onmessage({ data: { type: 'progress', stage: 'rules' } }); // progress re-arms
+  await new Promise((x) => setTimeout(x, 40)); assert.equal(status.length, 0, 'progress re-armed the timer');
+  await new Promise((x) => setTimeout(x, 60)); assert.deepEqual(status, [STALL_STATUS], 'quiet for the bound: one status');
+  cancel(); const res = await promise; assert.equal(res.code, 'CANCELLED'); assert.ok(worker.ended, 'cancel still ends the worker after the status');
+  await new Promise((x) => setTimeout(x, 100)); assert.equal(status.length, 1, 'no status after the run ended');
+});
