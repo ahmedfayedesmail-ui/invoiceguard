@@ -78,3 +78,6 @@ R5 E4 and E5. E4 governs the arithmetic: limits are inclusive, no tolerance, bec
 R6 supplement.json review (feat/sfa-v2-oversize): effectiveFrom, peak window and stores, 0.26 note (with the card's silence), excludedAddOns (surcharge 2%, 0.10 add-on), divisor 5000, tier order, all match the card, packs and spec. Two lines are not on the card: (a) validTo is my choice (R2); the file says "peak window end", which is accurate, but the card has no end date. (b) girth.note calls 175 x 60 x 60 "the card's own Bulky box": the card does not state it, it is derived from the 126 kg cap and longest side 175. Replace the girth block with R1.
 
 R7 UK Small oversize. Pages 6 and 7 are the only places the cell appears. I searched the card text for other mentions and the Amazon UK help page; nothing resolves it. HELD stays.
+
+
+Status note: R1 and the girth and bulky-box logic are specified but not implemented in the integrated engine (no girth, 360 or bulky-box code at feat/sfa-v2, per A). They become reachable only when the oversize lookup is built and integrated.
