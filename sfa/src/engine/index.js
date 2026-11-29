@@ -1,6 +1,6 @@
 // Engine orchestration. Rules run in one fixed order; each rule returns its own findings, explained, unchecked and health lines,
 // merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
-import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList } from './shared.js';
+import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList, plainToken } from './shared.js';
 import { DICTIONARY_SOURCE } from '../dictionary.js';
 import { loadFiles } from './derive/load.js';
 import { deriveFeeLines } from './derive/fee-lines.js';
@@ -47,7 +47,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   // Same settlement id in several files is normal (Amazon splits a settlement). Only repeated ORDER LINES make a duplicate upload.
   if (c.overlap.length) { const t = 'Uploaded files ' + c.overlap.map((o) => `${o.files[0] + 1} and ${o.files[1] + 1} share ${o.shared} of ${o.of} order lines`).join('; ') + '. Findings were not run, so no row is counted twice.'; health.notes.push(t); return { ok: false, findings, explained, unchecked, health, params: p, error: 'DUPLICATE_UPLOAD', message: 'Some of the same order lines appear in more than one uploaded file (' + t.replace(/\.$/, '') + '). Remove the copy and run again.' }; }
 
-  Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); Object.assign(c, deriveGlobals(c));
+  Object.assign(c, deriveFeeLines(c)); Object.assign(c, deriveSteps(c)); for (const sk of c.shortChangeSkus.slice(0, 5)) c.health.notes.push(`SKU ${plainToken(sk, 'one SKU')}: a fee change lasted fewer than ${c.p.minRun} rows and then went back. It is counted in coverage and not listed as a finding.`); Object.assign(c, deriveGlobals(c));
   emit({ stage: 'prepare', rows: all.length, rowsTotal: all.length, rulesDone: 0 });
   rules('D1', runD1); rules('D2', runD2);
   Object.assign(c, derivePreview(c)); rules('D4', runD4);
