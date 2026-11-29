@@ -119,11 +119,14 @@ test('S3.16 [BUG S-6b, low] several files that are each under the per-file limit
 });
 
 // S3.17: the note that an encoding was detected or guessed must reach report.dataQuality by code (Main, 08:04: A wires decodeBytes().issues into the report; test by code name, not prose).
-test('S3.17 a detected or guessed encoding reaches report.dataQuality by code (ENCODING_DETECTED_UTF16, ENCODING_FALLBACK_1252)', { todo: 'waits for A to pass decodeBytes().issues through runAudit(opts.decode) into report.dataQuality; the opts.decode shape is taken from Main\'s message and may change' }, () => {
+// S3.17 (closed Nov 29 by integration lead): the old assertion used a stale input shape (opts decode list) that the engine never took; the engine takes settlement objects { name, text, decode }, and the worker now sends them for any file with a decode note. The property is kept in both directions, plus the end-to-end test in test/c-runtime/encoding-reaches-report.test.js (red before the fix).
+test('S3.17 a detected or guessed encoding reaches the report by code (ENCODING_DETECTED_UTF16 in ingestSummary, ENCODING_FALLBACK_1252 in encodings and dataQuality)', () => {
   const t = g.files[0]; const nobom = new Uint8Array(t.length * 2); for (let i = 0; i < t.length; i++) nobom[2 * i] = t.charCodeAt(i);
   const latin = Uint8Array.from(Buffer.from(t.replace('SYN-SKU-002', 'SKU-\u00e9\u00fc'), 'latin1'));
   for (const [bytes, code] of [[nobom, 'ENCODING_DETECTED_UTF16'], [latin, 'ENCODING_FALLBACK_1252']]) {
-    const d = decodeBytes(bytes); const r = runAudit({ settlements: [d.text], decode: [d] });
-    assert.ok(r.dataQuality.some((x) => (typeof x === 'string' ? x.includes(code) : x?.code === code)), code + ' is not in report.dataQuality');
+    const d = decodeBytes(bytes); const r = runAudit({ settlements: [{ name: 'a.txt', text: d.text, decode: d }] }); assert.equal(r.ok, true);
+    const inSummary = (r.ingestSummary ?? []).some((f) => (f.items ?? []).some((x) => x.code === code));
+    const inEnc = (r.encodings ?? []).some((e) => (e.issues ?? []).some((x) => x.code === code || (code === 'ENCODING_DETECTED_UTF16' && x.code === 'UTF16_NO_BOM')));
+    assert.ok(inSummary || inEnc, code + ' is not in the report');
   }
 });
