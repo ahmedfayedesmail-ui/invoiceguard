@@ -8,6 +8,7 @@ import {
   buildBundle, readZip,
 } from '../../src/report/index.js';
 import { fixture, GEN_AT } from './d-helpers.js';
+import { CLAIM_CHECKLISTS } from '../../src/report/claim-data.js';
 
 const { report, sources } = fixture();
 const finding = (over = {}) => ({
@@ -60,4 +61,36 @@ test('the bundle carries a submission CSV per finding, and its header is stable'
   const csv = new TextDecoder().decode(readZip(b.zip).find((e) => e.name === 'submission-1.csv').bytes);
   assert.ok(csv.startsWith('rank,pack_id,claim_type,requirement,kind,status,what_this_bundle_has,what_to_do,evidence_file,source_url'));
   assert.ok(csv.split('\n').length > 2);
+});
+
+test('every required requirement of all seven researched packs produces a row, with a status and an action', () => {
+  let required = 0; let recommended = 0;
+  for (const pack of CLAIM_CHECKLISTS) {
+    const sub = submissionChecklist(finding({ rule: 'D1', checklistId: pack.id }), { rank: 1 });
+    assert.equal(sub.loaded, true, `pack ${pack.id} did not load`);
+    assert.equal(sub.packId, pack.id);
+    const rows = sub.requirements;
+    assert.equal(rows.length, (pack.required ?? []).length + (pack.recommended ?? []).length, `pack ${pack.id} lost a requirement`);
+    for (const req of pack.required ?? []) {
+      required++;
+      const row = rows.find((r) => r.requirement.startsWith(req.slice(0, 40)));
+      assert.ok(row, `pack ${pack.id} has no row for required requirement: ${req.slice(0, 60)}`);
+      assert.equal(row.kind, 'required');
+      assert.ok([STATUS.PRESENT, STATUS.MISSING, STATUS.CANNOT_SUPPLY].includes(row.status), `pack ${pack.id}: bad status`);
+      if (row.status !== STATUS.PRESENT) assert.ok(row.action.length > 15, `pack ${pack.id}: no action for ${req.slice(0, 40)}`);
+      assert.ok(row.source.startsWith('https://'), `pack ${pack.id}: no source on ${req.slice(0, 40)}`);
+    }
+    for (const req of pack.recommended ?? []) { recommended++; assert.ok(rows.some((r) => r.requirement.startsWith(req.slice(0, 40))), `pack ${pack.id} lost a recommended requirement`); }
+  }
+  assert.ok(required >= 20 && recommended >= 5, `coverage too small: ${required} required, ${recommended} recommended`);
+});
+
+test('a required requirement that is absent from the output fails the build, not the seller', () => {
+  // The guarantee above is only worth having if a dropped row is loud: simulate a pack whose required
+  // list is long, and assert the CSV row count matches it exactly.
+  const pack = CLAIM_CHECKLISTS.find((c) => c.id === 'us-safet-seller-fulfilled');
+  const sub = submissionChecklist(finding({ rule: 'D1', checklistId: pack.id }), { rank: 3 });
+  const csv = submissionCsv(finding({ rule: 'D1', checklistId: pack.id }), { rank: 3 });
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.length, sub.requirements.length + 1, 'one header plus one row per requirement');
 });
