@@ -1,8 +1,7 @@
-// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit c9e6a53).
+// Generated from docs/research/data/claim-checklists.json (branch feat/sfa-v2-rules, commit c5d02a4).
 // The JSON is the research artifact; this module is the copy the exports use so the browser bundle
 // needs no JSON loader. test/d-report/d-claim-data.test.js asserts the two stay identical.
-// requiredProducedBy / recommendedProducedBy say, per requirement and in the same order, what produces
-// it. The submission pack reads those and nothing else: it never classifies a requirement by its words.
+// Regenerated after the artifact gained `amazonDecides` per pack (R, 6030689); the earlier copy predated it.
 export const CLAIM_CHECKLISTS_ACCESSED_ON = "2026-11-29";
 export const CLAIM_CHECKLISTS_NOTE = "Observed from public Amazon help pages (via search excerpts, because Seller Central help pages need JavaScript) and Amazon staff forum posts. Where sources conflict the window is not an active value.";
 export const PRODUCED_BY_VOCABULARY = {
@@ -91,6 +90,20 @@ export const CLAIM_CHECKLISTS = [
         "producedBy": "seller_record",
         "note": "Previous case ID."
       }
+    ],
+    "amazonDecides": [
+      {
+        "text": "Seller account exceeded the monthly remeasurement request limit (limit value not published)",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "No available units for the listing in the fulfillment center",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      }
     ]
   },
   {
@@ -178,6 +191,28 @@ export const CLAIM_CHECKLISTS = [
         "producedBy": "seller_document",
         "note": "Invoices proving ownership."
       }
+    ],
+    "amazonDecides": [
+      {
+        "text": "Account not in normal status (blocked, terminated, fraud) at filing, review or appeal",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Item defective or damaged by a customer",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Item not registered in FBA when lost",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "ASIN restricted, prohibited or suppressed (staff posts)",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Carrier damage before reaching the fulfillment center",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      }
     ]
   },
   {
@@ -261,6 +296,20 @@ export const CLAIM_CHECKLISTS = [
         "producedBy": "seller_statement",
         "note": "Additional item details asked for by the tool."
       }
+    ],
+    "amazonDecides": [
+      {
+        "text": "Item came back within 60 days and was sellable (returned to inventory, no reimbursement)",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Item returned unsellable because of customer damage, defect, recall or policy violation",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Refunded items that cannot be returned, unless Amazon is responsible",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      }
     ]
   },
   {
@@ -336,7 +385,8 @@ export const CLAIM_CHECKLISTS = [
         "producedBy": "advice",
         "note": "A step, not a document: check the fee schedule first."
       }
-    ]
+    ],
+    "amazonDecides": []
   },
   {
     "id": "us-inbound-shipment-discrepancy",
@@ -409,6 +459,12 @@ export const CLAIM_CHECKLISTS = [
       {
         "producedBy": "seller_document"
       }
+    ],
+    "amazonDecides": [
+      {
+        "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      }
     ]
   },
   {
@@ -469,6 +525,12 @@ export const CLAIM_CHECKLISTS = [
       },
       {
         "producedBy": "seller_document"
+      }
+    ],
+    "amazonDecides": [
+      {
+        "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
     ]
   },
@@ -546,6 +608,16 @@ export const CLAIM_CHECKLISTS = [
       },
       {
         "producedBy": "seller_document"
+      }
+    ],
+    "amazonDecides": [
+      {
+        "text": "FBA orders, chargebacks, A-to-z claims, recalled products",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+      },
+      {
+        "text": "Claim for a non-eligible program",
+        "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
       }
     ]
   }
