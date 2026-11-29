@@ -149,6 +149,16 @@ Pure functions in `report/`, deterministic: they take a `generatedAt` argument a
 - Whole report: `findings.csv`, `report.md`, and `report.json` (AuditReport without raw file text, with `schemaVersion`).
 - Bundle: a store-only ZIP built in pure JS (`report/zip.js`, no dependency, no compression) containing the files above, plus `MANIFEST.txt` with tool version, `generatedAt`, per-input SHA-256 (from `crypto.subtle`, offline) and per-file SHA-256 of every export file. Every export escapes spreadsheet formulas, strips control and bidi characters, and states which `claimState` each finding has. The download is a Blob in the page; nothing is uploaded.
 
+
+### 2.13 submitState: arithmetic confidence and submit readiness are two fields, never merged (binding, 2026-11-29)
+`claimState` (2.3) says how sure the arithmetic is. It says nothing about whether the seller can submit the case today. A second field does that:
+- `submitState: 'ready' | 'blocked'` on every finding whose `claimState` is `claimable` or `needs_review`. Findings in other states carry `submitState: 'blocked'` with blocker `NOT_CLAIMABLE`, so the field is always present in v2.
+- `submitBlockers: {code, text}[]`, closed set in `contracts/errors.js`: `HELD_CLAIM_ID_MISSING` (no Transaction Item ID or other required identifier), `HELD_CLAIM_ATTACH` (a required attachment is missing), `NOT_CLAIMABLE`. New codes only through Integration; each cites its source in `docs/research/claim-submission-requirements.md`.
+- Invariants: `submitState==='ready'` iff `submitBlockers` is empty; a blocker never changes `claimState`, `money` or the claimable total; the gate (A) is the only writer of both fields; report and web only read them.
+- Totals: `report.totals.byCurrency[cur].claimable` gains `blocked: {money, count}` (the part of the claimable money whose findings are `blocked`) and `ready: {money, count}`; `ready + blocked == claimable`. Every total line the seller sees prints both, for example "claimable 415.95, of which 118.00 is blocked until you add the Transaction Item ID". The UI, CSV, markdown, case text and bundle never imply that a hold gates or reduces the total, and never say "you can claim" about a `blocked` finding. A blocked finding is shown with its blockers next to its figure.
+- Evidence export (2.12): `findings.csv` gets columns `claim_state, submit_state, submit_blockers`; `report.json` carries both fields; `case-text-<n>.txt` of a blocked finding begins with the blockers and what the seller must add; `MANIFEST.txt` lists the counts of ready and blocked findings.
+- Field names for A (gate writes them) and D (report reads them): `submitState`, `submitBlockers`, `totals.byCurrency[cur].claimable.{ready,blocked}`. `validateReport` (I) is extended in the merge that lands the gate: blocked money inside `ready`, or a blocker with `submitState==='ready'`, is a contract failure.
+
 ## 3. Data flow, one audit end to end
 
 1. Seller picks files. `web` reads each `File` (size check against `safety/limits`), decodes with `ingest/decode` (UTF-8, UTF-16 BOM). On failure of any input the page clears that input and all earlier results (v1 fix P1-1 kept).
@@ -248,9 +258,10 @@ After each merge: full non-UI suite, then the mutation manifests of the merged w
 ## 7. Mutation id ranges (manifests must not collide; the runner fails on a duplicate id)
 | ids | owner |
 |---|---|
-| 0 to 37 | legacy v1 mutations, kept in `a-engine`, `b-ingest`, `d-report`, `f-safety` manifests by file |
+| 0 to 37 | legacy v1 mutations, kept by file: A 0-19, B ids 8, 13-16, 36, D 22-24, F 25-37 (as reported 2026-11-29; the runner is the authority and fails on a duplicate) |
+| 38 to 41 | D (report, added after wave 0) |
 | 100 to 199 | A (engine, rules, gate) |
-| 200 to 299 | B (ingest) |
+| 200 to 299 | B (ingest; 200-219 used) |
 | 300 to 399 | C (runtime) |
 | 400 to 499 | D (report) |
 | 500 to 599 | E (web) |
@@ -258,3 +269,9 @@ After each merge: full non-UI suite, then the mutation manifests of the merged w
 | 700 to 799 | G (quality) |
 | 800 to 899 | I (integration, contracts) |
 Currency exponents live only in `src/contracts/currency.js` (ISO 4217: 0, 2 and 3 decimal currencies). `src/report/money.js` must import it. A second table is a bug.
+
+## 8. Research and generated data: one home
+- Prose research stays where it was delivered, repo-root `docs/research/` (amazon-report-formats.md, amazon-fee-rules.md, claim-submission-requirements.md, settlement-value-sets.md). It is the record of sources, not code. Per-workstream notes stay in `sfa/docs/ws/<letter>/`. No third location.
+- The JSON under repo-root `docs/research/data/` is the **single source of truth** for sourced values (value sets, packs inputs). Nobody copies it. Code under `sfa/` consumes only a **generated artifact that is committed** (for example `src/ingest/value-sets.js`), whose header names its source file and generator command. The owning workstream (B for value sets, R for packs) adds a test that regenerates the artifact in memory and requires it to equal the committed file, so the two cannot drift.
+- Moving the JSON under `sfa/` is not done mid-flight (it would conflict with R and B). It can be done in Wave 4 as one mechanical move if the owner wants everything under `sfa/`.
+- `SETTLEMENT_INPUT_OBJECTS` is not exported yet: the engine does not accept `{name, text, decode}` inputs until A lands it. A declares the flag when its code accepts them; the runtime then flips.
