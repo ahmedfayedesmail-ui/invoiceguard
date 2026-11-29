@@ -3,6 +3,10 @@
 const UNIT = {
   D1: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
   D2: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D3: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D4: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D6: ['fee lines with SKU, quantity and date', (c) => c.fee.length],
+  D9: ['per-unit fee lines', (c, all) => all.filter((x) => x.cls === 'fba_fee' && /perunit/i.test(x.desc ?? '')).length],
   D5: ['rows of the item-price class', (c, all) => all.filter((x) => x.cls === 'item_price').length],
   D7: ['rows read', (c, all) => all.length],
   D8: ['rows with an order id', (c, all) => all.filter((x) => x.orderId).length],
@@ -31,7 +35,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
     // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
     // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.
-    run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only' },
+    run: { marketplaces: c.mkts ?? [], currencies: c.curs ?? [], dateRange: days.length ? { first: days[0], last: days[days.length - 1] } : null, packSelection: 'seller_supplied_only', bundledFeeTablesConsulted: false },
     packs: (() => { const raw = c.input?.rulePack; if (raw == null || raw === '') return []; let id = null; try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; id = o?.id ? String(o.id).slice(0, 80) : null; } catch { /* unparseable: id stays null */ }
       if (c.packV?.ok) { const used = (health.rulesRun ?? []).includes('D9'); return [{ id: c.packV.pack.id || id, disposition: used ? 'selected' : 'valid_not_used', usedBy: used ? ['D9'] : [], validFrom: c.packV.pack.validFrom ?? null, validTo: c.packV.pack.validTo ?? null, reason: used ? null : 'The pack is valid for these files but the check that reads it did not run (it needs a Fee Preview file and declared dimensions).' }]; }
       return [{ id, disposition: c.packV?.code === 'PACK_OUT_OF_PERIOD' ? 'out_of_period' : 'held', usedBy: [], validFrom: null, validTo: null, reason: c.packV?.reason ?? 'The pack was not accepted.' }]; })(),

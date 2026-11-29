@@ -69,3 +69,9 @@ test('a D7 finding carries amountType as its own field, the raw value from the f
   const r = runAudit({ settlements: [d] }); const d7 = r.findings.filter((f) => f.rule === 'D7');
   assert.ok(d7.length && d7.every((f) => typeof f.amountType === 'string'));
 });
+
+test('every check that ran carries a numeric examined and flagged; the run says no bundled table was consulted', () => {
+  const cov = runAudit({ settlements: [tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' })] }).coverage;
+  assert.equal(cov.run.bundledFeeTablesConsulted, false);
+  for (const r of cov.perRule.filter((x) => x.ran)) { assert.equal(typeof r.examined, 'number', r.rule); assert.equal(typeof r.flagged, 'number', r.rule); }
+});
