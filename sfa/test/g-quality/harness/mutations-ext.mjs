@@ -5,7 +5,7 @@
 //   --manifest FILE and --tests LIST are for the enforcement self-test only (it plants its own anchors and a one-file test list). A normal run uses M and the whole layered suite.
 // ANCHORS ARE KEPT AGAINST THE INTEGRATED TREE, NOT AGAINST ONE BRANCH: src/engine.js was split into src/engine/ (rules/, derive/, shared.js), the claim gate moved to src/gate/apply.js and settlement parsing lives in src/ingest/settlement.js. A mutation keeps its id when it is re-anchored; the id is what the mutation table and the report refer to.
 // ENF-4 (harness/enforcement.test.js) checks that every anchor below still occurs exactly once, so code moving under a mutation is reported in milliseconds instead of after a four-minute run.
-import { cpSync, readFileSync, writeFileSync, rmSync, mkdtempSync, readdirSync, existsSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync, rmSync, mkdtempSync, readdirSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -50,16 +50,20 @@ if (arg('--manifest')) M = JSON.parse(readFileSync(arg('--manifest'), 'utf8')); 
 const ONLY_TESTS = arg('--tests') ? arg('--tests').split(',').map((s) => s.trim()).filter(Boolean) : null; // self-test only
 const testList = (dir) => ONLY_TESTS ? (ONLY_TESTS.filter((f) => { if (!existsSync(dir + '/' + f)) { console.log('NOT RUN  --tests names a file that does not exist: ' + f); process.exit(1); } return true; })) : ['test/g-quality/property/invariants.test.js', 'test/g-quality/property/export.test.js', 'test/g-quality/fuzz/fuzz.test.js', 'test/g-quality/harness/scenarios.test.js', ...readdirSync(dir + '/test').filter((f) => f.endsWith('.test.js') && !['ui.test.js', 'eval.test.js'].includes(f)).map((f) => 'test/' + f)].filter((f) => existsSync(dir + '/' + f));
 const mutEnv = (runs) => { const e = { ...process.env, SFA_PROP_RUNS: runs, SFA_FUZZ_RUNS: runs }; delete e.NODE_TEST_CONTEXT; return e; };
+// The copy drops node_modules (it is large), but a test that imports a declared dependency then cannot run in it, and the
+// baseline comes back red for a reason that has nothing to do with the mutation. Link the real node_modules into the copy
+// instead of copying it, so the dependency resolves and the baseline means what it says.
+const copyTree = (dir) => { cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git|test\/g-quality\/e2e|\/docs\//.test(s) }); if (existsSync(ROOT + '/node_modules')) symlinkSync(ROOT + '/node_modules', dir + '/node_modules', 'dir'); };
 function run() {
   if (process.argv.includes('--list')) { M.forEach((m, i) => console.log(i, m[0])); return 0; }
   const lo = Number(arg('--from', 0)), hi = Number(arg('--to', M.length)); const runs = String(arg('--runs', 25));
   let survived = 0, notRun = 0, timedOut = 0, caught = 0; const lines = [];
   { // baseline: the unmutated copy must be green, otherwise every mutation looks "caught"
-    const dir = mkdtempSync(tmpdir() + '/sfa-mutx-'); cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git|test\/g-quality\/e2e|\/docs\//.test(s) });
+    const dir = mkdtempSync(tmpdir() + '/sfa-mutx-'); copyTree(dir);
     const b = spawnSync('node', ['--test', '--no-warnings', ...testList(dir)], { cwd: dir, encoding: 'utf8', timeout: 240000, env: mutEnv(runs), maxBuffer: 1 << 28 }); rmSync(dir, { recursive: true, force: true });
     if (b.status !== 0) { console.log(`BASELINE NOT GREEN: the unmutated code fails ${(b.stdout?.match(/^# fail (\d+)/m) || [])[1] ?? '?'} test(s), so no mutation result can be trusted`); console.log('MUTATION_EXT_SUMMARY ' + JSON.stringify({ total: 0, caught: 0, survived: 0, notRun: 0, timedOut: 0, baselineRed: true })); return 1; } }
   for (const [name, file, from, to] of M.slice(lo, hi)) {
-    const dir = mkdtempSync(tmpdir() + '/sfa-mutx-'); cpSync(ROOT, dir, { recursive: true, filter: (s) => !/node_modules|\.git|test\/g-quality\/e2e|\/docs\//.test(s) });
+    const dir = mkdtempSync(tmpdir() + '/sfa-mutx-'); copyTree(dir);
     const p = dir + '/' + file; const src = readFileSync(p, 'utf8'); const n = src.split(from).length - 1;
     if (n !== 1 || from === to) { lines.push(`NOT RUN  ${name}: anchor found ${n} times`); notRun++; rmSync(dir, { recursive: true, force: true }); continue; }
     writeFileSync(p, src.replace(from, () => to));
