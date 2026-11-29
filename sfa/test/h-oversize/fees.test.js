@@ -169,3 +169,22 @@ test('F17 shipping weight exactly 0.76 kg is still the base fee, and 0.77 kg sta
   const over = L({ store: 'FR', sidesCm: [46, 5, 5], unitWeightKg: 0.77, ...nsel }); // excess 0.01: started 0.20, pro rata 0.002
   assert.equal(over.status, 'held_conflict'); assert.equal(over.range.min.minor, 705); assert.equal(over.range.max.minor, 725);
 });
+
+test('F18 Bulky oversize is still reachable, computed, where a side is over the Large box and girth is 360 or less', () => {
+  // UK 125x20x20, 20.76 kg: longest over 120 so Bulky; girth 125 + 80 = 205; dimensional weight 10 kg; shipping weight 20.76; 10.20 + 0.24 x 20 = 15.00
+  const r = L({ store: 'UK', sidesCm: [125, 20, 20], unitWeightKg: 20.76, ...nsel });
+  assert.equal(r.tier, 'Bulky oversize'); assert.equal(r.status, 'computed'); assert.equal(r.fee.minor, 1500);
+  // 121x59x59: girth 121 + 236 = 357, Bulky, not held. One cm more on a side (121x60x60, girth 361) is held.
+  assert.notEqual(L({ store: 'FR', sidesCm: [121, 59, 59], unitWeightKg: 10, ...nsel }).reasons[0]?.code, 'GIRTH_CONTRADICTION');
+  assert.equal(L({ store: 'FR', sidesCm: [121, 60, 60], unitWeightKg: 10, ...nsel }).reasons[0].code, 'GIRTH_CONTRADICTION'); // 121 + 240 = 361
+});
+test('F19 a Bulky result that is computed or held on rounding never has dimensional weight near the card 126 kg cap; that cap is only reachable in a girth hold', () => {
+  let n = 0, maxDim = 0;
+  for (let l = 121; l <= 175; l += 2) for (let m = 10; m <= l; m += 5) for (let s = 10; s <= m; s += 5) {
+    const r = L({ store: 'UK', sidesCm: [l, m, s], unitWeightKg: 10, ...nsel });
+    if (r.tier !== 'Bulky oversize') continue;
+    if (l + 2 * (m + s) <= 360) { assert.notEqual(r.reasons[0]?.code, 'GIRTH_CONTRADICTION'); assert.notEqual(r.status, 'not_auditable', `${l}x${m}x${s}`); n++; maxDim = Math.max(maxDim, (l * m * s) / 5000); }
+    else assert.equal(r.reasons[0].code, 'GIRTH_CONTRADICTION', `${l}x${m}x${s}`);
+  }
+  assert.ok(n > 500, 'reachable Bulky shapes: ' + n); assert.ok(maxDim < 87, 'largest dimensional weight in a non-held Bulky result: ' + maxDim);
+});
