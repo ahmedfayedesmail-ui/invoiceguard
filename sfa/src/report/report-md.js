@@ -89,9 +89,13 @@ export function reportMarkdown(report, opts = {}) {
     summary.push(`- ${cur}: ${sm.headline}`);
     if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those ${nounFor(sm.deadline.count, 'finding')}: ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
-    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+    // The same words the page uses for this figure; "claimable" stays the internal field name. Each route label is printed beside the money it applies to.
+    const routeCounts = new Map();
+    for (const f of findings) if (claimStateOf(f) === 'claimable' && typeof f.money === 'number' && (f.currency ?? '') === cur && f.routeLabel) routeCounts.set(f.routeLabel, (routeCounts.get(f.routeLabel) ?? 0) + 1);
+    const routeText = routeCounts.size ? `: ${[...routeCounts].map(([label, n]) => (routeCounts.size === 1 && n === b.claimable.count ? label : `${n} with "${label}"`)).join(', ')}` : '';
+    L.push(`- ${cur}: money you can point to in your own files ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}${routeText}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
-  if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
+  if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');
   if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with what each figure does not prove, are further down.', '');
   for (const x of resolved.excluded) {
@@ -185,14 +189,14 @@ export function reportMarkdown(report, opts = {}) {
 
   L.push('## What to send, in order', '');
   const claimable = findings.map((f, i) => ({ rank: i + 1, f })).filter((x) => claimStateOf(x.f) === 'claimable');
-  L.push('1. findings.csv: the list. Every row states whether it is claimable, needs a person to decide, or is only an estimate.');
+  L.push('1. findings.csv: the list. Every row states whether it is money we can point to in your files, needs a person to decide, or is only an estimate.');
   if (claimable.length) {
     const first = claimable[0];
     L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (rule ${mdText(first.f.rule, 20)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
     L.push(`3. case-text-${first.rank}.txt: paste this into the claim description for finding ${first.rank}; it carries the same figure and its limits.`);
-    if (claimable.length > 1) L.push(`   The other claimable findings are ${claimable.slice(1).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv and case-text-<n>.txt.`);
+    if (claimable.length > 1) L.push(`   The other findings with money we can point to are ${claimable.slice(1).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv and case-text-<n>.txt.`);
   } else {
-    L.push('2. Nothing here is claimable as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
+    L.push('2. There is no money here we can point to in your files as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
   }
   L.push('4. report.md: this file, if a reviewer asks how a figure was reached or what was not checked.');
   L.push('5. report.json: only if you are handing the bundle to a program; it carries the same numbers for a machine.');

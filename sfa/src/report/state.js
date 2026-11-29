@@ -9,10 +9,10 @@ export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unre
 export const STATE_TEXT = {
   claimable: 'arithmetic on rows of a file that is complete and adds up',
   needs_review: 'arithmetic on your rows, but a condition needs a person to decide before the figure is used',
-  estimate_only: 'an estimate that needs a table you load; never added to claimable totals',
+  estimate_only: 'an estimate that needs a table you load; never added to the money we can point to in your files',
   unreliable_file: 'the file these rows come from does not add up to its own total, so nothing from it is counted',
   unverified_file: 'no readable summary total, so completeness of the file could not be checked',
-  listing_only: 'listed for review; no claimable figure by design',
+  listing_only: 'listed for review; no money figure by design',
   advisory: 'a cost observation, not money to recover; shown as cost and never counted in any total',
 };
 export const IN_TOTALS = new Set(['claimable', 'needs_review', 'estimate_only']);
@@ -79,7 +79,13 @@ export const reasonText = (reasons) => (reasons ?? []).map(reasonLine).join(' | 
  * sentence and the raw code, never silence. A reason that moved a figure carries both ends of the move, in
  * integer minor units of the finding's currency, and both are printed.
  */
-export const KNOWN_REASON_CODES = new Set(['NEEDS_TABLE', 'BASELINE_NEAR_ZERO', 'WINDOW_PASSED', 'NO_MONEY_BY_DESIGN', 'FILE_MISMATCH', 'NO_SUMMARY', 'LOW_CONFIDENCE', 'HELD_CLAIM_REPORT_MISSING', 'HELD_CLAIM_ATTACH', 'HELD_CLAIM_WINDOW_CONFLICT']);
+// The gate owns its reason codes (GATE_REASON_CODES in src/gate/apply.js); this report keeps no copy of them. The codes below are only the ones this
+// report adds itself. A code in neither list is "unrecognised": it is shown with its code and a plain sentence, never blank and never a safe default.
+import * as GATE from '../gate/apply.js';
+const OWN_REASON_CODES = ['NEEDS_TABLE', 'BASELINE_NEAR_ZERO', 'WINDOW_PASSED', 'NO_MONEY_BY_DESIGN', 'FILE_MISMATCH', 'NO_SUMMARY', 'LOW_CONFIDENCE', 'HELD_CLAIM_REPORT_MISSING', 'HELD_CLAIM_ATTACH', 'HELD_CLAIM_WINDOW_CONFLICT'];
+const gateCodes = () => { const g = GATE.GATE_REASON_CODES; return Array.isArray(g) ? g : g && typeof g === 'object' ? (g instanceof Set ? [...g] : Object.keys(g)) : []; };
+export const KNOWN_REASON_CODES = new Set([...OWN_REASON_CODES, ...gateCodes()]);
+export const NO_WORDING_TEXT = 'The audit named this reason but sent no words for it. Do not rely on the figure until you know what it means; the code is shown so you can ask.';
 export const UNKNOWN_REASON_TEXT = 'The audit gave a reason this report has no wording for. Do not rely on the figure until you know what it means; the code is shown so you can ask.';
 const intOrNull = (v) => (Number.isInteger(v) ? v : (typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : null));
 export function normaliseReason(r, finding = {}) {
@@ -87,7 +93,7 @@ export function normaliseReason(r, finding = {}) {
   const code = String(x.code ?? '').trim() || 'UNSPECIFIED_REASON';
   const given = String(x.text ?? '').trim();
   const known = KNOWN_REASON_CODES.has(code);
-  const out = { code, text: given || (known ? '' : UNKNOWN_REASON_TEXT), known };
+  const out = { code, text: given || (known ? NO_WORDING_TEXT : UNKNOWN_REASON_TEXT), known };
   const before = intOrNull(x.beforeMinor); const after = intOrNull(x.afterMinor);
   if (before != null || after != null) { out.beforeMinor = before; out.afterMinor = after; out.currency = String(x.currency ?? finding.currency ?? ''); }
   return out;

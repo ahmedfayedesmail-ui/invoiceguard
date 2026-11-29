@@ -48,7 +48,7 @@ for (const [label, opts] of [['seed 41', {}], ['seed 7', { seed: 7 }], ['seed 99
       const total = json.totals.byCurrency[cur]?.claimable?.minor ?? 0;
       assert.equal(sumCsv, sumJson, `${cur}: findings.csv claimable rows sum to ${sumCsv}, report.json findings to ${sumJson}`);
       assert.equal(total, sumJson, `${cur}: report.json totals say ${total}, its own claimable findings sum to ${sumJson}`);
-      const line = new RegExp(`^- ${cur}: claimable (-?\\d+\\.\\d{2}) `, 'm').exec(md);
+      const line = new RegExp(`^- ${cur}: money you can point to in your own files (-?\\d+\\.\\d{2}) `, 'm').exec(md);
       assert.ok(line, `report.md has no ${cur} total line`);
       assert.equal(minorOf(line[1]), total, `${cur}: report.md says ${line[1]}, report.json says ${total} minor units`);
     }

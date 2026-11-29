@@ -114,7 +114,7 @@ const ROUTE_ONLY_IF = 'That route applies only to fees charged on inaccurate wei
 export const CONDITIONAL = {
   D1: `The fee for this SKU changed on the date shown, and we cannot tell from your settlement file why. If Amazon changed the weight or dimensions and you believe its values are wrong, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
   D3: `Your declared dimensions differ from the Fee Preview row for this SKU. If you believe your own figures are right, the remeasurement route below applies. ${ROUTE_ONLY_IF}`,
-  D9: `This is an estimate, not a claimable amount. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
+  D9: `This is an estimate, not an amount we can point to in your files. If Amazon's weight or dimensions are wrong and you believe your own are right, the remeasurement route below may apply. ${ROUTE_ONLY_IF}`,
 };
 export function claimChecklist(finding, opts = {}) {
   const f = finding ?? {};
@@ -226,7 +226,7 @@ const dayNum = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? Date.parse(
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * The stated window for a case, with the charge age and the days left when a reference date is given
+ * The stated window for a case, with the dates it implies from the charge date (never a day count)
  * (`asOf`). Nothing here reads the clock: without `asOf` the case states the window and the charge
  * date and says that the days remaining need a reference date.
  */
@@ -244,18 +244,12 @@ export function statedWindow(finding, opts = {}) {
     source: (checklist.sources ?? [])[0] ?? '',
     accessedOn: opts.accessedOn ?? (checklist.id === FORM_PACK_ID ? FORM_ACCESSED_ON : CLAIM_CHECKLISTS_ACCESSED_ON),
     chargeDate: f.firstDay ?? null,
-    asOf: null, ageDays: null, daysLeft: null, earliestDate: null, latestDate: null, passed: null,
+    earliestDate: null, latestDate: null,
   };
-  const asOf = dayNum(opts.asOf ?? f.deadline?.asOf);
+  // Dates only, from the charge date and the window's own length. No day count is made or printed anywhere.
   const charge = dayNum(out.chargeDate);
-  if (Number.isFinite(asOf) && Number.isFinite(charge)) {
-    out.asOf = iso(asOf);
-    out.ageDays = Math.floor((asOf - charge) / DAY_MS);
-    if (w.days) {
-      out.daysLeft = Math.floor(w.days - out.ageDays);
-      out.passed = out.daysLeft < 0;
-      out.latestDate = iso(charge + w.days * DAY_MS);
-    }
+  if (Number.isFinite(charge)) {
+    if (w.days) out.latestDate = iso(charge + w.days * DAY_MS);
     if (w.minDays) out.earliestDate = iso(charge + w.minDays * DAY_MS);
   }
   return out;

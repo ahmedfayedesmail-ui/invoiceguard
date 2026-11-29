@@ -6,7 +6,7 @@ import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './s
 import { dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { EU_STORES } from './eu.js';
-import { marketOf, EU_UNVERIFIED, claimChecklist, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
+import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -65,18 +65,6 @@ const BLOCKERS = {
   advisory: 'This is a cost observation, not an amount to claim. Do not open a case for it.',
 };
 
-// The days left are counted from an as-of date the audit was given, not from today. The as-of date is date minus daysLeft
-// (exact arithmetic on the engine's own two fields), and it is printed, with a warning when it is before the day this report
-// was generated.
-function asOfText(d, ctx) {
-  const t = Date.parse(`${d.date}T00:00:00Z`);
-  if (!Number.isFinite(t) || !Number.isInteger(d.daysLeft)) return ' on the window you entered, counted from a date this report cannot state';
-  const asOf = new Date(t - d.daysLeft * 86400000).toISOString().slice(0, 10);
-  const gen = ctx?.generatedAt ? String(ctx.generatedAt).slice(0, 10) : null;
-  const stale = gen && /^\d{4}-\d{2}-\d{2}$/.test(gen) && asOf < gen ? ` That as-of date is before this report was generated on ${gen}, so the real time left is shorter${d.date < gen ? ' and this deadline date has already passed' : ''}.` : '';
-  return `, counted from ${asOf}, the as-of date given with the window${stale ? '.' + stale.replace(/\.$/, '') : ''}`;
-}
-
 export function nextStep(finding, ctx = {}) {
   const rank = ctx.rank ?? 1;
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
@@ -97,10 +85,10 @@ export function nextStep(finding, ctx = {}) {
   let deadline = null;
   let deadlineText;
   if (d && d.date) {
-    deadline = { date: d.date, daysLeft: d.daysLeft ?? null, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
+    deadline = { date: d.date, windowPassed: !!d.windowPassed, basis: d.basis ?? '' };
     deadlineText = d.windowPassed
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
-      : `Aim to send this by ${d.date} (${d.daysLeft} ${nounFor(d.daysLeft, 'day')} left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
+      : `The window you entered ends on ${d.date}. ${d.basis ?? ''}`.trim();
   } else {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
@@ -113,20 +101,21 @@ export function nextStep(finding, ctx = {}) {
   if (finding.windowNote) blockers.push(finding.windowNote);
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
+  // Whether the window is settled is said beside the date the seller entered, so a date never reads as a deadline we stand behind.
+  if (deadline && !deadline.windowPassed) deadlineText += windowSettled(checklist) ? ' The Amazon pages we hold state this window as settled.' : ' We have not settled the real window for this claim, so treat this as the date you entered, not a deadline we confirm.';
   const conflict = windowConflict(finding, { checklist });
   if (conflict?.holds) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
 
   // The claim window the researched page states, counted from the earliest charge in the finding: that is the deadline that runs out first.
   const sw = statedWindow(finding, { checklist, asOf: ctx.asOf });
   if (sw?.chargeDate && sw.latestDate) {
-    const left = sw.daysLeft == null ? ' Days left need a reference date, so none is counted here.' : sw.passed ? ` As of ${sw.asOf} that date has passed by ${Math.abs(sw.daysLeft)} ${nounFor(Math.abs(sw.daysLeft), 'day')}.` : ` As of ${sw.asOf}, ${sw.daysLeft} ${nounFor(sw.daysLeft, 'day')} remain.`;
-    deadlineText = `Amazon's page for this claim gives ${sw.text}. The earliest charge in this finding posted on ${sw.chargeDate}, so the earliest deadline is ${sw.latestDate}; later charges in the finding run out later, not on the same day.${left} Confirm the window in Seller Central. ${deadlineText}`;
+    deadlineText = `Amazon's page for this claim gives ${sw.text}. The earliest charge in this finding posted on ${sw.chargeDate}, so the window counted from it ends on ${sw.latestDate}; later charges in the finding run out later, not on the same day. Confirm the window in Seller Central. ${deadlineText}`;
   }
 
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const canClaim = claimLanguageAllowed(finding, state);
-  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not claimable): ${estimate}.` : '') : money ? `Amount in question, not claimable as it stands: ${money}.` : estimate ? `Amount in question, not claimable as it stands: ${estimate}.` : '';
+  const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not money we can point to in your files): ${estimate}.` : '') : money ? `Amount in question, not money we can point to in your files as it stands: ${money}.` : estimate ? `Amount in question, not money we can point to in your files as it stands: ${estimate}.` : '';
 
   const paste = [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,

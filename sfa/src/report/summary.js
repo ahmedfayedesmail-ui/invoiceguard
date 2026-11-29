@@ -42,7 +42,7 @@ export function summaryOf(report, opts = {}) {
     if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
     if (pw.count || pw.minor) parts.push(`${formatMinor(pw.minor, cur)} that is past the window you entered, so it cannot be claimed now on that window (${pw.count})`);
     if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
-    if (!cl.count && !cl.minor) headline = (`nothing claimable. ${notClaimed}`);
+    if (!cl.count && !cl.minor) headline = (`no money we can point to in your files. ${notClaimed}`);
     else if (parts.length === 1 && (rd.count || rd.minor)) headline = (`${formatMinor(rd.minor, cur)} you can ask Amazon about (${rd.count} ${nounFor(rd.count, 'finding')}). ${notClaimed}`);
     else if (parts.length === 1 && (hd.count || hd.minor)) headline = (`${formatMinor(hd.minor, cur)} found in ${hd.count} ${nounFor(hd.count, 'finding')}, and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
     else if (parts.length === 1 && (pw.count || pw.minor)) headline = (`${formatMinor(pw.minor, cur)} found in ${pw.count} ${nounFor(pw.count, 'finding')}, and none of it can be claimed now: the window you entered has passed. ${notClaimed}`);

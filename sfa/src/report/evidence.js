@@ -104,9 +104,9 @@ export function caseText(report, finding, book, opts = {}) {
   const extra = typeof finding.extraMoney === 'number' ? formatMinor(toMinor(finding.extraMoney, finding.currency), finding.currency) : null;
   const canClaim = claimLanguageAllowed(finding, state);
   if (canClaim && money) t.push(`Calculated difference: ${money} ${finding.currency ?? ''}`.trim());
-  else if (money) t.push(`Amount in question, not claimable as it stands (${state}): ${money} ${finding.currency ?? ''}${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim()) ? `, ${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim())}` : ''}`.trim());
+  else if (money) t.push(`Amount in question, not money we can point to in your files as it stands (${state}): ${money} ${finding.currency ?? ''}${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim()) ? `, ${directionClause(finding, (x) => `${formatMinor(toMinor(x, finding.currency), finding.currency)} ${finding.currency ?? ''}`.trim())}` : ''}`.trim());
   else if (extra && state === 'advisory') t.push(`Cost observation, not an amount to claim (advisory): ${extra} ${finding.currency ?? ''}`.trim());
-  else if (extra) t.push(`Estimate, not claimable (${state}): ${extra} ${finding.currency ?? ''}`.trim());
+  else if (extra) t.push(`Estimate, not money we can point to in your files (${state}): ${extra} ${finding.currency ?? ''}`.trim());
   else t.push('Money figure: none calculated for this finding.');
   const refl = referralStatement(finding, finding.marketplace);
   if (refl) v.push(`Referral category: ${refl}`);
@@ -152,14 +152,8 @@ export function caseText(report, finding, book, opts = {}) {
     if (next.statedWindow) {
       const w = next.statedWindow;
       v.push(`Amazon's stated window: ${clean(w.text, 300)}${w.source ? ` (source ${clean(w.source, 200)}, accessed ${clean(w.accessedOn, 40)})` : ''}.`);
-      if (w.daysLeft != null) {
-        const tail = w.passed
-          ? `that window has passed by ${Math.abs(w.daysLeft)} ${nounFor(Math.abs(w.daysLeft), 'day')}`
-          : `${w.daysLeft} ${nounFor(w.daysLeft, 'day')} remain (latest ${w.latestDate})`;
-        v.push(`Calculated from Amazon's stated window, not a deadline Amazon confirmed: the charge posted on ${clean(w.chargeDate, 20)}, ${w.ageDays} ${nounFor(w.ageDays, 'day')} before ${clean(w.asOf, 20)}, and ${tail}${w.earliestDate ? `; not before ${w.earliestDate}` : ''}. Confirm in Seller Central before relying on this date.`);
-      } else {
-        v.push(`The charge posted on ${clean(w.chargeDate ?? 'a date this case does not carry', 20)}. Days remaining need a reference date, so none is calculated here; confirm the window in Seller Central.`);
-      }
+      if (w.latestDate) v.push(`Calculated from Amazon's stated window, not a deadline Amazon confirmed: the charge posted on ${clean(w.chargeDate, 20)}, so the window counted from that charge ends ${w.latestDate}${w.earliestDate ? `; not before ${w.earliestDate}` : ''}. Confirm in Seller Central before relying on this date.`);
+      else v.push(`The charge posted on ${clean(w.chargeDate ?? 'a date this case does not carry', 20)}. No end date is calculated for it here; confirm the window in Seller Central.`);
     }
     if (next.duplicateWarning) v.push('Amazon states a claim like this is declined: ' + clean(next.duplicateWarning.text, 300));
     if (next.blockers?.length) { v.push('Before sending, note:'); for (const b of next.blockers) v.push('- ' + clean(b, 300)); }
