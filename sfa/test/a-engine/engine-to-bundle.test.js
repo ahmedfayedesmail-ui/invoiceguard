@@ -32,3 +32,12 @@ test('headline totals equal the sum of findings by state, in integer minor units
     assert.equal(t.needsReview.minor, held.reduce((n, f) => n + toMinor(f.money ?? f.extraMoney ?? 0, cur), 0));
   }
 });
+
+const demo = generate({ seed: 7, faults: [{ kind: 'fee_step', sku: 'SYN-SKU-002', day: 20, newFee: 1100 }, { kind: 'referral_step', sku: 'SYN-SKU-004', day: 25, rate: 25 }, { kind: 'other_lump', day: 30, cents: 4250 }, { kind: 'dup_line', sku: 'SYN-SKU-005', day: 10 }, { kind: 'dim_inflate', sku: 'SYN-SKU-005', factor: 1.5 }] });
+test('demo (seed 7): D1 and D4 state the gross figure before fee reversals, so each reconciles to its cited rows', () => {
+  const r = runAudit({ settlements: demo.files, feePreview: demo.feePreview, declared: demo.declared });
+  const D1 = r.findings.find((f) => f.rule === 'D1'), D4 = r.findings.find((f) => f.rule === 'D4');
+  assert.ok(D1.refundLines > 0 && D4.refundLines > 0);
+  assert.equal(D1.grossMoney, 507.6); assert.equal(D4.grossMoney, 507.6);
+  assert.equal(D1.money, 479.4); assert.equal(D4.extraMoney, 479.4);
+});

@@ -42,4 +42,5 @@ export default [
   { id: 118, m: ['F12c dedupe never drops a repeated order line', 'src/engine/derive/load.js', 'if (have > 0) {', 'if (false) {'] },
   { id: 119, m: ['F12d dedupe key is sku+day, not order identity', 'src/engine/derive/load.js', 'const k = sig(x); const have', "const k = [x.sku, x.day].join('|'); const have"] },
   { id: 120, m: ['F18 baseline files do not count for reliability', 'src/engine/rules/d1-unit-fee-step.js', 'F.refsFiles = [...new Set(s.prev.rows.map((x) => x.file))];', ''] },
+  { id: 121, m: ['D4 omits grossMoney (S-12 again)', 'src/engine/rules/d4-charged-vs-preview.js', 'F.grossMoney = r2(grossMoney); F.refundLines = refLines;', ''] },
 ];

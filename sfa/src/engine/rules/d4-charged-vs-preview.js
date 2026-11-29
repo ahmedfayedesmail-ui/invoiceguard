@@ -17,7 +17,9 @@ export function runD4(c) {
       const lvl = lastSegOf.get(k).level; const gap = lvl - pr.expectedFee;
       if (gap >= Math.max(p.previewTolAbs, pr.expectedFee * p.previewTolPct / 100)) {
         const money = lastSeg.reduce((a, x) => a + netExcess(x, pr.expectedFee), 0); const units = lastSeg.reduce((a, x) => a + x.q, 0);
+        const grossMoney = lastSeg.reduce((a, x) => a + x.q * (x.unit - pr.expectedFee), 0); const refLines = lastSeg.filter((x) => x.refFrac > 0).length;
         findings.push({ id: `D4:${sku}:${lastSeg[0].day}`, rule: 'D4', kind: 'charged_vs_preview', sku, firstDay: lastSeg[0].day, lastDay: lastSeg[lastSeg.length - 1].day, currency: cur, feeLine: desc, units, orders: new Set(lastSeg.map((x) => x.orderId)).size, baselinePerUnit: r4(pr.expectedFee), newPerUnit: r4(lvl), deltaPerUnit: r4(gap), money: r2(money), title: `${sku}: charged ${fmt(lvl)} per unit, Fee Preview expects ${fmt(pr.expectedFee)}`, formula: `sum over ${lastSeg.length} fee line(s) of units x (per-unit fee charged - Fee Preview ${pr.expectedFeeColumn} ${fmt(pr.expectedFee)}) = ${fmt(money, cur)}`, confidence: 'estimate-based', ...refList(lastSeg, lastSeg[0].file, p.maxRefs), refsFiles: [...new Set(lastSeg.map((x) => x.file))], doesNotProve: NOT_PROVE.D4, assumptions: ['The Fee Preview is an estimate and can be up to 72 hours old (Amazon documentation).', 'Column used: ' + pr.expectedFeeColumn + '. Fees for Pan-European or cross-border (EFN) sales are not compared.'], proposal: 'estimate' });
+        if (refLines) { const F = findings[findings.length - 1]; F.grossMoney = r2(grossMoney); F.refundLines = refLines; }
       }
     }
   }
