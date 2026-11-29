@@ -65,3 +65,19 @@ test('f5 identifier columns by type: FBAFees shipment id in order-id does not cr
   assert.equal(a.ok, true);
   assert.ok(!a.findings.some((x) => /FBA[0-9A-Z]{6,}/.test(JSON.stringify(x))), 'a shipment id must not be shown as an order');
 });
+
+// Order-less lines (empty order-id, with SKU and date) in overlapping files. Requested by engine owner A. Fixtures g1a/g1b/g1c are written by
+// the ingest owner from the layout only; the engine was not read to pick values. Whether Amazon repeats lines across settlement ids is UNVERIFIED.
+// These tests pin what the engine does TODAY, including the gaps, so a change has to be deliberate.
+const T = (f) => readFileSync(new URL(f, D), 'utf8');
+const d7 = (a) => a.findings.find((x) => x.rule === 'D7');
+test('g1 single file: 4 order-less lines, 6.75 in total', () => { const a = runAudit({ settlements: [T('g1a-orderless-base.tsv')] }); assert.equal(d7(a).extraMoney, 6.75); });
+test('g1 full duplicate (same settlement id twice): doubled lines are caught only by the settlement-total check, files marked not reliable', () => {
+  const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1b-orderless-full-duplicate.tsv')] });
+  assert.ok(a.dataQuality.some((s) => /does NOT add up/.test(s))); assert.equal(a.health.files.length, 2);
+});
+test('g1 KNOWN GAP partial repeat under a NEW settlement id: both files reconcile ok, 2 repeated lines are counted twice, no overlap note', () => {
+  const a = runAudit({ settlements: [T('g1a-orderless-base.tsv'), T('g1c-orderless-partial-repeat-new-id.tsv')] });
+  assert.equal(d7(a).extraMoney, 14.5); // 6.75 + 7.75; the 2 repeated lines (3.75) are inside both
+  assert.deepEqual(a.dataQuality, []);
+});

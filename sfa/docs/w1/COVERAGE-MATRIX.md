@@ -26,3 +26,10 @@ Every source below is third-party and unverified. No real Amazon file was read. 
 1. f1 layout: held and counted, not lost, but every D rule that needs a currency does nothing on such files. Proposed fix (design decision, not done): carry the summary row's currency to blank-currency detail rows of the same settlement-id, only if valid, counted and disclosed.
 2. Order-id is not always an order (issue 5353). Any rule that treats a non-empty order-id as an order can misfire on FBAFees rows.
 3. Dates from the summary row are not read, so a settlement split across periods is judged only by posted dates.
+
+## Order-less lines in overlapping files (engine owner A's request; fixtures g1a, g1b, g1c)
+Lines with empty order-id, a SKU and a date (ServiceFee, FBA Inventory Fee). Engine behaviour observed, not a claim about real files:
+- One file: counted once.
+- Same file twice (same settlement id): lines counted twice. Caught only because the settlement total no longer adds up, so both files are marked not reliable.
+- Partial repeat under a different settlement id (2 of 4 lines repeated, own summary total correct): both files reconcile ok, the 2 repeated lines are counted twice, no overlap note. Cross-file overlap detection and the F12c merge both skip lines with no order-id, by design.
+Open question: a real recurring charge (same SKU, date, amount) is legitimate, so merging order-less lines by sku+date+amount is unsafe. Needs a rule from engine owner A, with a disclosure, not a silent merge.
