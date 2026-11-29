@@ -39,7 +39,7 @@ export let M = [
   ["X24 control and bidi characters kept in exports", "src/report/text.js", "const clean = (s, max = 200) => String(s ?? '').replace(CTRL, '')", "const clean = (s, max = 200) => String(s ?? '')"],
   ["X25 duplicate upload guard never fires", "src/engine/derive/load.js", "if (hit / small.size >= 0.5) overlap.push(", "if (hit / small.size > 1) overlap.push("],
   ["X26 a failed parse of one file is silently ignored in health", "src/engine/derive/load.js", "if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: ingestText(r.message) });", "if (!r.ok) {"],
-  ["X31 a day count reaches the seller in the next step (replaces X15)", "src/report/next-step.js", "The window you entered ends on ${d.date}. ${d.basis", "The window you entered ends on ${d.date} (31 days left). ${d.basis"],
+  ["X31 a day count reaches the seller in the next step (replaces X15)", "src/report/next-step.js", "on ${d.date}.${tail} ${d.basis ?? ''}`", "on ${d.date} (31 days left).${tail} ${d.basis ?? ''}`"],
   ["X27 D4 preview tolerance of 10 cents raised to 5 euros", "src/engine/shared.js", "previewTolAbs: 0.10,", "previewTolAbs: 5,"],
   ["X28 unreadable amounts counted as 0 instead of skipped", "src/ingest/settlement.js", "stats.badAmount++", "stats.badAmount += 0"],
   ["X29 CSV formula guard lets \"+\" through", "src/report/text.js", "if (/^[\\s]*[=+\\-@]/.test(s)) s = \"'\" + s;", "if (/^[\\s]*[=\\-@]/.test(s)) s = \"'\" + s;"],
