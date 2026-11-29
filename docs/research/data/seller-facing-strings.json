@@ -41,5 +41,11 @@
   "line": "On Amazon.de, sellers registered outside Germany are charged FBA fees on their certified package dimensions, measured with a tape measure or similar EU-compliant instrument. If you think Amazon's measurement is wrong, you can request a re-measurement. This applies to Amazon.de only.",
   "source": "Amazon.de seller forum post of 2026-02-19",
   "flag": "singleSource"
+ },
+ "referralCategoryUnknown": {
+  "en": "Referral fees depend on a category Amazon assigns to each ASIN. We cannot see it. Tell us the category for this SKU, or check it in Seller Central.",
+  "status": "PERMANENT_LIMITATION",
+  "evidence": "referral-fee.json verification.categoryAssignment (checked 2026-11-29)",
+  "note": "Never guess a category. No seller-input field built this phase."
  }
 }
