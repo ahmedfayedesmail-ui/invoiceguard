@@ -17,6 +17,7 @@
   "test:f": "node tools/run-tests.mjs test/f-safety",
   "test:g": "node tools/run-tests.mjs test/g-quality",
   "test:v1": "node --test --no-warnings test/*.test.js",
+  "gate": "node tools/gate.mjs",
   "bench": "node tools/bench/run.mjs"
  },
  "devDependencies": {
