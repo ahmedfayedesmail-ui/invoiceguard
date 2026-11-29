@@ -10,6 +10,7 @@
 import { clean } from './text.js';
 import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON, WINDOW_STATUS_VALUES, WINDOW_STATUS_SETTLED } from './claim-data.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
+import { routeVerified } from './routes.js';
 import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
 /**
@@ -69,12 +70,12 @@ export const marketOf = (f, opts = {}) => {
  * (marketplace, rule) -> pack. A pack is returned only when it was researched for the finding's own
  * marketplace. `why` says plainly why nothing is returned, so the case never shows a borrowed list.
  */
-export const EU_UNVERIFIED = (market) => `We have not verified how to file this on the ${market} marketplace, so no filing step is given here.`;
+export const EU_UNVERIFIED = (market) => (market ? `We have not verified how to file this on the ${market} marketplace, so no filing step is given here.` : 'We could not tell which marketplace these rows are from, so no filing step is given here.');
 function findChecklist(finding, opts) {
   const r = findChecklistInner(finding, opts);
   const market = marketOf(finding ?? {}, opts);
   // A store with no verified route: the pack is research, and a route printed is an instruction a seller acts on. Only the window candidates stay.
-  if (market && EU_STORES.includes(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
+  if (!routeVerified(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
   return r;
 }
 function findChecklistInner(finding, opts) {

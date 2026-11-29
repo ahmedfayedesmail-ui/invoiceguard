@@ -88,11 +88,13 @@ test('case text carries the formula, the rows, the state and the limits, and say
 });
 
 test('case text for a listing-only finding carries no claim figure and asks a question rather than claiming money', () => {
-  const f = findingWith(report, 'D7');
+  const f = { ...findingWith(report, 'D7'), marketplace: 'US' }; // a store with a verified route (routes.js); a blank or unknown store prints no route
   const { text } = evidencePack(report, f, sources, { rank: 1, state: claimStateOf(f) });
   assert.ok(!text.includes('Calculated difference:'));
   assert.ok(text.includes('Next step: '));
   assert.ok(text.includes('What to ask for: Line classification question'), text.split('\n').filter((l) => l.startsWith('What to ask')).join());
+  const blank = evidencePack(report, { ...f, marketplace: null }, sources, { rank: 1, state: claimStateOf(f) }).text;
+  assert.ok(!blank.includes('What to ask for:'), 'a blank marketplace prints no route: we cannot name the store');
 });
 
 test('a finding that cites a fee preview row gets a block under that file\'s own header', () => {
