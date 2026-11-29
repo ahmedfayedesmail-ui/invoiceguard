@@ -1,7 +1,7 @@
 # Oversize lookup contract (workstream H)
 
 Module: `src/oversize/lookup.js`, `lookupOversizeFee(input)`. Pure, synchronous, never throws on bad input (it returns `not_auditable`). Not yet wired into the engine.
-Source of every number: `src/oversize/data/` (Amazon FBA Rate Card Europe, effective 2026-11-02, pages 6, 7, 8, 9). It prices only the card window 2026-11-02 to 2027-01-14.
+Source of every number: `src/oversize/data/` (Amazon FBA Rate Card Europe, effective 2026-11-02, pages 6, 7, 8, 9). It prices charges from 2026-11-02 (the card's effective date) to 2027-01-14 (the end of the peak window, the research owner's choice; the card states no end date).
 
 ## Input
 
@@ -27,13 +27,16 @@ Source of every number: `src/oversize/data/` (Amazon FBA Rate Card Europe, effec
 - `table`: `{document, url, effective, pages}`. Always cite it. Empty `pages` means no table was reached.
 - `inputs`: normalised echo (sorted sides, peak flag). Absent on early refusals.
 - `excludes`: add-ons not in the fee (fuel and logistics surcharge, lithium or hazmat 0.10). Never add them in.
-- `assumptions`: card readings the lookup had to make (Special oversize bands, selected-category tier order). Show to anyone checking the number.
+- `assumptions`: card readings the lookup had to make that are not stated by the card (selected-category first-fit tier order, ruling R4). Show to anyone checking the number.
+- `basis`: Special oversize only. How the card's bands and the over-60 kg line are read, with ruling R3.
+- `notes`: present on computed and held results. Non-empty when a declared weight or side sits exactly on a published limit (computed inclusively, no tolerance, Amazon measures the packaged item). Show it.
+- `alternativeTier`: only with `GIRTH_CONTRADICTION`: `'Special oversize'`. `tier` is then the Bulky or Heavy row, and `readings` carry both, labelled.
 - `conditional`: only on `CATEGORY_UNKNOWN`: `{hypothetical: true, assumes, status, tier, fee, range}`. Never use it as the result.
 
 ## Statuses
 
 - `computed`: terminal. Every reading agrees to the cent. Safe to compare against the charge.
-- `held_conflict`: held. The card or its rounding does not decide the fee. Show `range` and `reasons`. Never claim a discrepancy or an amount from it. Reasons: `CARD_CONFLICT`, `ROUNDING_NOT_STATED`, `DE_ONLY_SURCHARGE_UNDECIDED` (DE-only is never `computed`). Becomes decidable only if the card's rule is learned.
+- `held_conflict`: held. The card or its rounding does not decide the fee. Show `range` and `reasons`. Never claim a discrepancy or an amount from it. Reasons: `CARD_CONFLICT`, `ROUNDING_NOT_STATED`, `DE_ONLY_SURCHARGE_UNDECIDED` (DE-only is never `computed`), `GIRTH_CONTRADICTION` (girth over 360 cm, longest + 2 x (median + shortest), on a Bulky or Heavy item: both the Bulky/Heavy fee and the Special oversize fee are shown, neither picked; when one of the two cannot be computed the result is `not_auditable` with `GIRTH_CONTRADICTION` first). Becomes decidable only if the card's rule is learned.
 - `not_auditable`: no number. Terminal until an input is supplied or the data grows. Some codes are fixable by the caller (`CATEGORY_UNKNOWN`, `PROGRAM_UNKNOWN`, `DATE_INVALID`, `INPUT_INVALID`).
 
 ## NOT_AUDITABLE codes
@@ -44,12 +47,11 @@ Source of every number: `src/oversize/data/` (Amazon FBA Rate Card Europe, effec
 - `PROGRAM_UNKNOWN`: Germany has CEP and DE-only columns, so the programme must be known.
 - `DATE_INVALID`: the charge date is missing or not a real date.
 - `DATE_BEFORE_CARD`: before 2026-11-02 rates were different (changes on 2025-12-15 and 2026-02-01) and those tables are not read.
-- `DATE_AFTER_CARD_WINDOW`: after 2027-01-14, no later card has been read.
+- `DATE_AFTER_CARD_WINDOW`: after 2027-01-14. Peak window ended, next rate card not read. The card itself states no end date.
 - `NETWORK_NOT_SUPPORTED`: EFN and Remote Fulfilment columns are not read.
 - `CATEGORY_UNKNOWN`: Amazon assigns the category per item, so which table applies is unknown.
 - `SELECTED_CATEGORY_TOO_LARGE`: selected-category items above Large Parcel 2 or 11.9 kg have no table in the data.
 - `NOT_OVERSIZE_STANDARD_PARCEL`: the item is parcel-sized and not a selected category, so use the standard fulfilment pack.
-- `GIRTH_DEFINITION_NOT_IN_DATA`: the item may be Special oversize by girth, and the card does not define girth.
 - `TIER_AMBIGUOUS_WITHIN_UNCERTAINTY`: the tier changes inside the stated weight uncertainty.
 - `DIM_WEIGHT_ABOVE_TIER_LIMIT`: dimensional weight exceeds the card's limit for the tier.
 - `CELL_NOT_ON_CARD`: the card has no value for this store and tier (CEP has no Special oversize).
