@@ -9,6 +9,7 @@ import { resolveTotals } from './totals.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { refsOf } from './sources.js';
+import { partialInfo } from './partial.js';
 
 export const FINDINGS_HEADER = [
   'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'submit_state', 'submit_blockers', 'state_meaning', 'reason_codes', 'currency',
@@ -29,6 +30,7 @@ export function findingsCsv(report, opts = {}) {
   const findings = Array.isArray(report?.findings) ? report.findings : [];
   const resolved = opts.totals ?? resolveTotals(report ?? {});
   const dq = (report?.dataQuality ?? []).join(' | ') || 'no data-quality problems detected (this does not mean the file is complete)';
+  const pInfo = partialInfo(report, opts.book);
   const out = [csvRow(FINDINGS_HEADER)];
   const inCur = rankInCurrency(findings);
   findings.forEach((f, i) => {
@@ -90,6 +92,7 @@ export function findingsCsv(report, opts = {}) {
         : bucket === 'needsReview'
           ? `Total of findings that need a person to decide first, in ${cur} (${b[bucket].count} finding(s)); never added to claimable`
           : `Total of estimates in ${cur} (${b[bucket].count} finding(s)); never added to claimable`;
+      if (pInfo.partial) row.title += ' | ' + pInfo.sentence;
       row.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
       row.file_data_quality = dq;
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
@@ -99,7 +102,7 @@ export function findingsCsv(report, opts = {}) {
           const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
           r.finding_id = `TOTAL_${part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
           r[col] = formatMinor(b.claimable[part].minor, cur);
-          r.title = `Total ${label} in ${cur} (${b.claimable[part].count} finding(s))`;
+          r.title = `Total ${label} in ${cur} (${b.claimable[part].count} finding(s))${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
           r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
           r.file_data_quality = dq;
           out.push(csvRow(FINDINGS_HEADER.map((h) => r[h])));
@@ -124,6 +127,7 @@ export function findingsCsv(report, opts = {}) {
   note.title = 'Read the file_data_quality column before using any number in this file';
   note.formula = clean(resolved.note ?? '', 500);
   note.what_this_does_not_prove = 'Evidence from your own file. It is not a ruling and does not show that Amazon owes you anything.';
+  if (pInfo.partial) note.formula = (note.formula ? note.formula + ' ' : '') + pInfo.sentence;
   note.file_data_quality = dq;
   out.push(csvRow(FINDINGS_HEADER.map((h) => note[h])));
   return out.join('\n') + '\n';

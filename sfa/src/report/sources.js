@@ -65,6 +65,7 @@ export function neutralFileName(source, index = 0, uploadName = '') {
 // The extension is the only part of the upload name that survives, and only from a fixed list, so the
 // seller can tell a TXT from a CSV. Anything else (including a hostile "extension") falls back to the role default.
 const EXT_OK = new Set(['.txt', '.csv', '.tsv', '.json', '.xls', '.xlsx']);
+// declared: .csv is a GUESS. No evidence says a declared-values file has any particular format; it is only a default.
 const EXT_DEFAULT = { settlement: '.txt', fee_preview: '.txt', declared: '.csv', rulepack: '.json' };
 function extensionOf(source, uploadName) {
   const m = /(\.[A-Za-z0-9]{2,5})$/.exec(String(uploadName ?? ''));

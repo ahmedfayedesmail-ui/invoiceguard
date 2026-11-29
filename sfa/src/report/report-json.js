@@ -8,6 +8,7 @@ import { claimStateOf, reasonCodesOf } from './state.js';
 import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
 import { reproduceFinding, reproducibilityMinor } from './reproduce.js';
 import { nextStep } from './next-step.js';
+import { partialInfo } from './partial.js';
 import { TOOL } from './version.js';
 
 export const EXPORT_FORMAT = 'sfa-report.v2';
@@ -47,6 +48,7 @@ export function reportJson(report, ctx = {}) {
     findings,
     blindSpots: blindSpotsOf(report),
     // true when the engine sent a health.blindSpots array (possibly empty); false when it omitted the key. An empty list with false means "the engine did not say", never "nothing is missing".
+    partialStatement: partialInfo(report, book).sentence ?? null,
     blindSpotsEngineListed: Array.isArray(report?.health?.blindSpots),
     totals: report?.ok === false ? refusedTotals(report) : totalsForExport(resolved),
     integrity: ctx.integrity ? { ok: ctx.integrity.ok, issues: ctx.integrity.issues } : null,

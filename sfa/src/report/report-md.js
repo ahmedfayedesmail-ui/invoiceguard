@@ -10,6 +10,7 @@ import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
+import { partialInfo } from './partial.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
@@ -29,6 +30,13 @@ export function reportMarkdown(report, opts = {}) {
   if (opts.fileNames?.length) L.push(`Files used: ${(opts.book ? opts.book.all().map((e) => neutralFileName(e.source, e.index, e.fileName)) : opts.fileNames.map((n, i) => neutralFileName('settlement', i, n))).join(', ')} (named by role; MANIFEST.txt ties each to its exact bytes by SHA-256)`);
   L.push('');
 
+  const part = partialInfo(report, opts.book);
+  if (part.partial) {
+    L.push('## Partial run: read this before any number', '');
+    L.push(mdText(part.sentence, 700));
+    for (const n of part.notRead) if (n.error) L.push(`- ${mdText(n.name, 60)}: ${mdText(n.error, 240)}`);
+    L.push('');
+  }
   if (report?.dataQuality?.length) {
     L.push('## Read this first: problems with your file', '');
     for (const d of report.dataQuality) L.push('- ' + mdText(d, 700));
@@ -61,6 +69,7 @@ export function reportMarkdown(report, opts = {}) {
       : '';
     const rd = b.claimable?.ready ?? { minor: b.claimable.minor, count: b.claimable.count }; const bl = b.claimable?.blocked ?? { minor: 0, count: 0 };
     L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to claim (${rd.count} finding(s)). ${bl.minor || bl.count ? `A further ${formatMinor(bl.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'} (${bl.count}). ` : ''}${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`);
+    if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
