@@ -5,6 +5,8 @@ Synthetic-data prototype. Isolated in this directory. It imports nothing from th
 ## What it does
 A seller drops an Amazon Flat File V2 settlement report (and optionally an FBA Fee Preview file and their own true dimensions). Everything runs in the page. The output is a findings list sorted by money, and per finding an evidence CSV and paste-ready case text. Each finding carries a formula, row references, assumptions, and a "what this does not prove" line. The word used is "evidence".
 
+V2 status (Draft PR, not merged, not deployed, synthetic data only): today the tool detects a file's own internal consistency. After pack selection is wired into the fee check, it will detect divergence from Amazon's published rates; that step is a known follow-up and is not claimed. Accuracy on real Amazon files has not been tested and is not claimed. Money derived from our own rate data is never claimable, only needs_review or estimate_only; a surcharge figure built on a rate the seller typed is estimate_only. See docs/COMPLETION.md and docs/ws/g/FALSE-CLAIMS.md.
+
 Rules D1-D8 are described in docs/SPEC-ADJUSTMENTS.md. Official schema facts and doc URLs are in docs/SCHEMA-VERIFIED.md.
 
 ## Architecture and why
