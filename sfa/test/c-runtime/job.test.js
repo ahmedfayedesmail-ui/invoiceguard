@@ -29,11 +29,11 @@ test('transferList moves each buffer once (no copies of 70 MB files across the b
   const a = new ArrayBuffer(8); const l = transferList({ settlements: [{ bytes: a }, { bytes: a }], feePreview: { bytes: new ArrayBuffer(4) } }); assert.equal(l.length, 2);
 });
 
-test('multi-file upload over the aggregate limit: one OVER_BUDGET error, no result, no file decoded or half-processed', async () => {
-  const files = [1, 2, 3, 4].map((i) => ({ name: 'f' + i, bytes: Buffer.alloc(30e6, 97) }));
+test('multi-file upload over the aggregate limit: one TOO_LARGE error, no result, no file decoded or half-processed', async () => {
+  const files = [1, 2, 3, 4].map((i) => ({ name: 'f' + i, bytes: Buffer.alloc(15e6 + 1, 97) }));
   const m = await collect({ settlements: files });
-  assert.equal(m.at(-1).code, 'OVER_BUDGET'); assert.ok(!m.some((x) => x.type === 'result' || (x.type === 'progress' && x.stage === 'decode')));
-  assert.ok(files.every((f) => f.bytes.length === 30e6), 'inputs untouched');
+  assert.equal(m.at(-1).code, 'TOO_LARGE'); assert.match(m.at(-1).message, /up to 60 MB/); assert.ok(!m.some((x) => x.type === 'result' || (x.type === 'progress' && x.stage === 'decode')));
+  assert.ok(files.every((f) => f.bytes.length === 15e6 + 1), 'inputs untouched');
 });
 
 test('an oversize-for-phones run sends a notice message before the audit, then still runs', async () => {
@@ -69,4 +69,13 @@ test('createRunner refuses a worker URL that is not same-origin http(s): remote,
   assert.equal(assertSameOriginWorkerUrl(new URL('https://seller.example/web/worker/audit.worker.js'), ctx), 'https://seller.example/web/worker/audit.worker.js');
   assert.throws(() => createRunner({ workerUrl: 'https://evil.example/w.js', WorkerCtor: class { constructor() { throw new Error('must never be constructed'); } }, originOverride: ctx }), /WORKER_URL_REFUSED/);
   assert.doesNotThrow(() => createRunner({ workerUrl: 'worker/audit.worker.js', WorkerCtor: null, originOverride: ctx }));
+});
+
+test('AT the declared limit (a real file just under 60 MB) the whole job completes and returns a report; one byte-padded file over it is refused without decoding', { timeout: 180000 }, async () => {
+  const { synth } = await import('../../tools/bench/synth.js'); const { BUDGET } = await import('../../src/runtime/budget.js');
+  let rows = 420_000, bytes = Buffer.from(synth(rows, 'mixed')); assert.ok(bytes.length <= BUDGET.maxTotalBytes && bytes.length > 0.95 * BUDGET.maxTotalBytes, 'fixture is at the limit: ' + bytes.length);
+  const m = await collect({ settlements: [{ name: 'at-limit.txt', bytes }] }); assert.equal(m.at(-1).type, 'result', JSON.stringify(m.at(-1)).slice(0, 200)); assert.equal(m.at(-1).report.ok, true);
+  assert.ok(m.some((x) => x.type === 'notice' && /run out of memory/.test(x.message)), 'above 100k rows the memory advisory is shown');
+  const over = Buffer.concat([bytes, Buffer.alloc(BUDGET.maxTotalBytes - bytes.length + 1, 32)]); bytes = null;
+  const m2 = await collect({ settlements: [{ name: 'over.txt', bytes: over }] }); assert.equal(m2.at(-1).code, 'TOO_LARGE'); assert.ok(!m2.some((x) => x.type === 'progress' && x.stage === 'decode'));
 });
