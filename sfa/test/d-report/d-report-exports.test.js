@@ -126,3 +126,20 @@ test('evidence CSV blocks are readable with the shared parser', () => {
   assert.deepEqual(blocks[0].rows[0], ['settlement', 's1.txt', '4', '1']);
   assert.equal(blocks[1].header[3], 'raw_line');
 });
+
+test('report.md tells the seller what to send, in order, starting with the first claimable finding', () => {
+  const md = reportMarkdown(report, { generatedAt: GEN_AT, totals: resolveTotals(report), book });
+  assert.ok(md.includes('## What to send, in order'));
+  const claimable = report.findings.map((f, i) => ({ f, rank: i + 1 })).filter((x) => claimStateOf(x.f) === 'claimable');
+  if (claimable.length) {
+    const first = claimable[0];
+    assert.ok(md.includes(`evidence-${first.rank}.csv`), 'the first claimable finding names its evidence file');
+    assert.ok(md.includes(`case-text-${first.rank}.txt`), 'the first claimable finding names its paste-ready text');
+    assert.ok(md.indexOf('1. findings.csv') < md.indexOf(`2. evidence-${first.rank}.csv`), 'the list comes before the evidence');
+    assert.ok(md.indexOf(`2. evidence-${first.rank}.csv`) < md.indexOf(`3. case-text-${first.rank}.txt`), 'the evidence comes before the paste text');
+  } else {
+    assert.ok(md.includes('Nothing here is claimable as it stands'));
+  }
+  assert.ok(md.indexOf('4. report.md') < md.indexOf('5. report.json'));
+  assert.ok(md.indexOf('5. report.json') < md.indexOf('6. MANIFEST.txt'), 'the manifest comes last');
+});

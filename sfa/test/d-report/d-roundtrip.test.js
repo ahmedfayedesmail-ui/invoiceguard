@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, evidenceBlocks, findingWith, GEN_AT } from './d-helpers.js';
 import {
-  SourceBook, preflight, buildBundle, ExportIntegrityError, evidenceCsv, findingsCsv,
+  SourceBook, preflight, buildBundle, ExportIntegrityError, evidenceCsv, findingsCsv, lineAt,
   resolveTotals, refsOf, reproduceFinding, parseCsv, toMinor, numOrNull,
 } from '../../src/report/index.js';
 
@@ -161,4 +161,45 @@ test('a multi-file audit whose refs all point at one file is refused, and the le
   const pre = preflight(multi.report, multi.book);
   assert.equal(pre.ok, false);
   assert.ok(pre.issues.some((i) => i.code === 'MONEY_NOT_REPRODUCIBLE'));
+});
+
+// Ref.fileName (2.9): a ref that names its file is quoted from the file it names. When the name and
+// the file index disagree the export is refused, because the row would otherwise be quoted from a
+// different file than the one the evidence claims.
+test('a ref that names its file is quoted from that file, and a name/index disagreement is refused', () => {
+  const f = findingWith(report, 'D1');
+  const book2 = new SourceBook([
+    { source: 'settlement', fileName: 'settlement-1.txt', text: g.files[0] },
+    { source: 'settlement', fileName: 'settlement-2.txt', text: g.files[0] },
+  ]);
+  const base = refsOf(f, book2)[0];
+  const named = { ...base, fileName: 'settlement-2.txt', file: 0 };
+  const line = lineAt(book2, named);
+  assert.equal(line.ok, true, 'the named file exists and the line is inside it');
+  assert.equal(line.fileName, 'settlement-2.txt');
+  assert.equal(line.raw, book2.byName('settlement-2.txt').lines[named.line - 1]);
+  assert.ok(line.fileDisagreement, 'the disagreement is reported, not hidden');
+
+  const tampered = { ...report, findings: report.findings.map((x) => (x.id === f.id ? { ...x, refs: [named], refsTotal: 1, refsTruncated: false } : x)) };
+  const pre = preflight(tampered, book2);
+  assert.equal(pre.ok, false);
+  assert.ok(pre.issues.some((i) => i.code === 'REF_FILE_DISAGREES'), 'a ref that names one file and indexes another is fatal');
+
+  const csv = evidenceCsv({ ...f, refs: [named], refsTotal: 1 }, book2, { refs: [named] });
+  const blocks = evidenceBlocks(csv);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].header[1], 'file_name');
+  assert.equal(blocks[0].rows[0][1], 'settlement-2.txt', 'the quoted row is labelled with the file it came from');
+
+  const missing = { ...base, fileName: 'settlement-9.txt', file: 0 };
+  assert.ok(lineAt(book2, missing).fileDisagreement, 'a name the audit does not hold is a disagreement too');
+});
+
+test('refs that agree on name and index are quoted once per file, in source order', () => {
+  const f = findingWith(report, 'D1');
+  const refs = refsOf(f, book).map((r) => ({ ...r, fileName: book.resolve(r.source, r.file).fileName }));
+  const pre = preflight({ ...report, findings: [{ ...f, refs, refsTotal: refs.length }] }, book);
+  assert.ok(!pre.issues.some((i) => i.code === 'REF_FILE_DISAGREES'), 'an agreeing name is not a disagreement');
+  const blocks = evidenceBlocks(evidenceCsv(f, book, { refs }));
+  assert.equal(new Set(blocks.map((b) => b.rows[0][1])).size, blocks.length, 'one block per file');
 });

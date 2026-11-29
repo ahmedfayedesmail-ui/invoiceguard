@@ -12,7 +12,14 @@ const SOURCE_ORDER = ['settlement', 'fee_preview', 'declared', 'rulepack'];
 
 function blocks(refs, book) {
   const groups = new Map();
-  for (const r of refs) { const k = `${r.source}\u0000${r.file}`; if (!groups.has(k)) groups.set(k, { source: r.source, file: r.file, refs: [] }); groups.get(k).refs.push(r); }
+  // Group by the file a row is actually read from: a ref that names its file is grouped by that name,
+  // so a finding that cites two files always produces two blocks even if the indexes disagree.
+  for (const r of refs) {
+    const name = r.fileName ?? book?.resolve(r.source, r.file)?.fileName ?? null;
+    const k = `${r.source}\u0000${name ?? `#${r.file}`}`;
+    if (!groups.has(k)) groups.set(k, { source: r.source, file: r.file, name, refs: [] });
+    groups.get(k).refs.push(r);
+  }
   const list = [...groups.values()].sort((a, b) => (SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source)) || a.file - b.file);
   return list.map((g) => {
     const rows = [];

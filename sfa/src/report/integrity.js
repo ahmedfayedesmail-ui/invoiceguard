@@ -49,6 +49,7 @@ export function preflight(report, book, opts = {}) {
     for (const r of refs) {
       const line = lineAt(book, r);
       if (!line.ok) issues.push(issue('fatal', 'REF_NOT_FOUND', `${where} cites ${r.fileName ?? `file ${r.file + 1}`} line ${r.line}, which cannot be shown: ${line.reason}.`, { findingId: f.id, ref: r }));
+      else if (line.fileDisagreement) issues.push(issue('fatal', 'REF_FILE_DISAGREES', `${where} names ${line.fileDisagreement.named} but its file index ${line.fileDisagreement.file + 1} is ${line.fileDisagreement.indexed}, so the row would be quoted from a different file than the one it names.`, { findingId: f.id, ref: r }));
     }
     if (f.refsTruncated) issues.push(issue('warn', 'REFS_TRUNCATED', `${where} cites the first ${refs.length} of ${f.refsTotal} rows; the rest are counted but not listed.`, { findingId: f.id }));
 

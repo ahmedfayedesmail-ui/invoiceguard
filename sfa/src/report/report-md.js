@@ -118,6 +118,21 @@ export function reportMarkdown(report, opts = {}) {
     L.push('');
   }
 
+  L.push('## What to send, in order', '');
+  const claimable = findings.map((f, i) => ({ rank: i + 1, f })).filter((x) => claimStateOf(x.f) === 'claimable');
+  L.push('1. findings.csv: the list. Every row states whether it is claimable, needs a person to decide, or is only an estimate.');
+  if (claimable.length) {
+    const first = claimable[0];
+    L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (rule ${mdText(first.f.rule, 20)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
+    L.push(`3. case-text-${first.rank}.txt: paste this into the claim description for finding ${first.rank}; it carries the same figure and its limits.`);
+    if (claimable.length > 1) L.push(`   The other claimable findings are ${claimable.slice(1).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv and case-text-<n>.txt.`);
+  } else {
+    L.push('2. Nothing here is claimable as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
+  }
+  L.push('4. report.md: this file, if a reviewer asks how a figure was reached or what was not checked.');
+  L.push('5. report.json: only if you are handing the bundle to a program; it carries the same numbers for a machine.');
+  L.push('6. MANIFEST.txt: keep it with the bundle. It is how anyone checks that no file changed after export.', '');
+
   L.push('## How to use this bundle', '');
   L.push('- findings.csv is the list; report.md is this file; report.json is the same data for a program.');
   L.push('- evidence-<n>.csv quotes the original line from your own file for every row a finding is built on, under that file\'s own column names.');

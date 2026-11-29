@@ -38,6 +38,18 @@ Current state: the engine's refs carry `file` (an index into `health.files`) and
 
 Request: either populate `fileName` on each ref in the engine, or confirm in the architecture doc that the index plus the `health.files` order is the contract and the name is derived. D's `report.json` emits both (`file`, `fileName`).
 
+Proposed field (what D needs, and what it already consumes):
+
+```js
+Ref = { source, file, fileName, line }
+```
+
+- `fileName: string` is the file's own name as the seller uploaded it - the same string the UI shows and the same one `health.files[i].fileName` carries. It is not a label invented by the export.
+- `file` stays the 0-based index inside `source` for compatibility. When both are present `fileName` is authoritative; `file` is kept so a consumer that only has the index still works.
+- It is a plain string, never an object, so it survives the runtime boundary unchanged: the report crosses into the UI and into the export as JSON, and nothing on that path may re-key or rename it.
+- If the engine cannot name a file, omit the key rather than send `null`; D then falls back to the source book built from the uploaded files in `health.files` order.
+- D's side is already implemented and waiting: `normaliseRef` prefers `ref.fileName`, `lineAt` reads the row out of the file the ref names, `preflight` makes a name/index disagreement fatal (`REF_FILE_DISAGREES`), and evidence blocks are grouped by the resolved name. The day the engine supplies the field, the exports use it with no change on D's side.
+
 ## 4. Contracts owner: `contracts/currency.js` minor-unit table is JPY only
 
 Contract: 2.11 requires integer minor units per currency and a totals shape that never adds across currencies.

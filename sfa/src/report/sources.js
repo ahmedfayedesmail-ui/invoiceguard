@@ -48,10 +48,23 @@ export function refsLabel(refs) {
   return (refs ?? []).map((r) => `${r.fileName ?? `file ${r.file + 1}`}:${r.line}`).join(', ');
 }
 
-/** The original line and its cells, or a plain reason why it cannot be shown. */
+/** The original line and its cells, or a plain reason why it cannot be shown. A ref that names its
+ * file is read from the file it names; when the name and the file index disagree, the line is still
+ * read from the named file and the disagreement is reported, because a quote taken from the wrong
+ * file is the failure this export exists to prevent. */
 export function lineAt(book, ref) {
   if (!book) return { ok: false, reason: 'no source files were given to the export' };
-  const src = book.resolve(ref.source, ref.file);
+  let src = book.resolve(ref.source, ref.file);
+  let fileDisagreement = null;
+  if (ref.fileName) {
+    const named = book.byName(ref.fileName);
+    if (named) {
+      if (src && src !== named) fileDisagreement = { named: named.fileName, indexed: src.fileName, file: ref.file };
+      src = named;
+    } else if (src && src.fileName !== ref.fileName) {
+      fileDisagreement = { named: ref.fileName, indexed: src.fileName, file: ref.file };
+    }
+  }
   if (!src) return { ok: false, reason: `no ${ref.source} file ${ref.file + 1} in this audit` };
   if (!Number.isInteger(ref.line) || ref.line < 1) return { ok: false, reason: 'line reference is not a positive whole number' };
   if (ref.line > src.lines.length) return { ok: false, reason: `line ${ref.line} is past the end of ${src.fileName} (${src.lines.length} lines)` };
@@ -60,7 +73,7 @@ export function lineAt(book, ref) {
   const tabular = headerLine.includes('\t');
   const header = tabular ? headerLine.split('\t').map((h) => h.trim()) : null;
   const cells = tabular ? raw.split('\t') : [raw];
-  return { ok: true, raw, cells, header, tabular, fileName: src.fileName, source: src.source, file: ref.file, line: ref.line };
+  return { ok: true, raw, cells, header, tabular, fileName: src.fileName, source: src.source, file: ref.file, line: ref.line, fileDisagreement };
 }
 
 /** A cell as a number, accepting the dot and comma decimal marks the parser accepts. */
