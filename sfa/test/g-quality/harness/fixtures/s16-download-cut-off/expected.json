@@ -1,0 +1,15 @@
+{
+ "id": "s16-download-cut-off",
+ "synthetic": true,
+ "complaint": "My browser stopped the download half way. I uploaded what I got.",
+ "expect": {
+  "ok": true,
+  "reliable": false,
+  "dq": [
+   {
+    "re": "do NOT add up"
+   }
+  ],
+  "totalsEUR": "noneFromBadFile"
+ }
+}

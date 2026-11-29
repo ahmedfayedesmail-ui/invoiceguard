@@ -1,0 +1,23 @@
+{
+ "id": "s02-fee-step-two-skus",
+ "synthetic": true,
+ "complaint": "Two of my products got a higher fee in the same month, at different dates.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true,
+    "money": "ledger"
+   },
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-003",
+    "claimable": true,
+    "money": "ledger"
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "id": "s26-two-currencies",
+ "synthetic": true,
+ "complaint": "I sell on the .es and the .co.uk marketplaces and uploaded both.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "currencies": [
+   "EUR",
+   "GBP"
+  ]
+ }
+}

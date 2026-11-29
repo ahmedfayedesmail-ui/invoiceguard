@@ -1,0 +1,17 @@
+{
+ "id": "s22-fee-rows-without-quantity",
+ "synthetic": true,
+ "complaint": "My fee lines have no quantity on them.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true,
+    "money": "ledger"
+   }
+  ]
+ }
+}

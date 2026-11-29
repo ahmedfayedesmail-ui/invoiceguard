@@ -1,0 +1,16 @@
+{
+ "id": "s15-fee-charged-twice",
+ "synthetic": true,
+ "complaint": "The same fee line for one order appears twice.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D8",
+    "sku": "SYN-SKU-002",
+    "claimable": false
+   }
+  ],
+  "noClaimable": true
+ }
+}
