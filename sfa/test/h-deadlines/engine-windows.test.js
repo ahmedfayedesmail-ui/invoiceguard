@@ -32,10 +32,15 @@ test('E3 a finding that mixes marketplaces is not given one window', () => {
   assert.equal(f.window.status, 'marketplace_undetermined'); assert.match(f.window.text, /more than one marketplace \(DE, US\)/); assert.equal(f.deadline, undefined);
 });
 
-test('E4 an unreadable marketplace name is not guessed', () => {
+test('E4 an unreadable marketplace name is not guessed; a store name with a suffix is read as that store (src/engine/market.js)', () => {
   const f = { rule: 'D3', refs: [{ file: 0, line: 2 }], firstDay: '2026-09-01' };
-  stage([f], [row(2, 'Amazon.es (SYNTHETIC)', '2026-09-01')], { asOf: '2026-10-01' });
+  stage([f], [row(2, 'Amazon.xx', '2026-09-01')], { asOf: '2026-10-01' });
   assert.equal(f.window.status, 'marketplace_undetermined'); assert.equal(f.deadline, undefined);
+  for (const mk of ['Amazon.es (SYNTHETIC)', 'Amazon.ca']) {
+    const g = { rule: 'D3', refs: [{ file: 0, line: 2 }], firstDay: '2026-09-01' };
+    stage([g], [row(2, mk, '2026-09-01')], { asOf: '2026-10-01' });
+    assert.equal(g.window.status, 'not_researched', mk); assert.equal(g.deadline, undefined, mk + ': no researched window, so no deadline');
+  }
 });
 
 test('E5 no_window_stated: a referral finding never gets a deadline, whatever the seller typed (US-006 style)', () => {

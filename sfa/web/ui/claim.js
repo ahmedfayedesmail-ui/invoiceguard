@@ -5,12 +5,10 @@ import { proseToken } from './token.js';
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
-import * as RS from '../../src/report/state.js';
-const { claimStateOf } = RS;
-// The report owner moved the submit axis to the filing axis (filingStateOf / filingBlockersOf). A namespace import reads whichever the tree has, so a rename on
-// either side cannot kill the module at load. held is what the older tree called blocked.
-const submitStateOf = (f) => { const v = RS.filingStateOf ? RS.filingStateOf(f) : RS.submitStateOf ? RS.submitStateOf(f) : null; return v === 'held' || v === 'blocked' ? 'blocked' : v === 'ready' ? 'ready' : v == null ? null : 'other'; };
-const submitBlockersOf = (f) => (RS.filingBlockersOf ? RS.filingBlockersOf(f) : RS.submitBlockersOf ? RS.submitBlockersOf(f) : []);
+import { claimStateOf, filingStateOf, filingBlockersOf } from '../../src/report/state.js';
+// held is what the older tree called blocked. The merged names are the only names read here: no namespace import, no fallback.
+const submitStateOf = (f) => { const v = filingStateOf(f); return v === 'held' ? 'blocked' : v === 'ready' ? 'ready' : v == null ? null : 'other'; };
+const submitBlockersOf = (f) => filingBlockersOf(f);
 import { formatMinor, moneyText as minorText } from '../../src/report/money.js';
 
 /** Cells {money, minor, count} per currency to text. Formats from the integer minor units, never from a float. Currencies are listed apart, never added. */
@@ -41,8 +39,6 @@ const ST = {
   [STATUS.MISSING]: { cls: 'cl-missing', mark: '✗', head: 'You must get this' },
   [STATUS.ACTION_REQUIRED]: { cls: 'cl-action', mark: '→', head: 'You must do this' },
 };
-/** True when the checklist found published requirements for this finding, false when it did not, null when it could not be built. */
-export function routeLoaded(f, rank, book) { try { return !!submissionChecklist(f, { rank, book }).loaded; } catch { return null; } }
 /** Amazon's published asks for one finding. Missing first, then actions, then what is already covered, then what only Amazon can supply. */
 export function checklistEl(f, rank, book) {
   let sub; try { sub = submissionChecklist(f, { rank, book }); } catch { return el('p', { class: 'small err' }, 'The submission checklist could not be built for this finding. Read Amazon\'s claim form before sending.'); }

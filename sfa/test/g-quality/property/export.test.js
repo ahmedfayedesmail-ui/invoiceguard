@@ -3,17 +3,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { requireSample } from '../harness/sample.mjs';
 import { scenarioFor, runAudit, RUNS, BASE_SEED, splitFile } from '../harness/lib.js';
+import { applyGate } from '../../../src/gate/apply.js';
 import { findingsCsv, reportMarkdown, evidencePack } from '../../../src/export.js';
 
 const seeds = Array.from({ length: Math.min(RUNS, 60) }, (_, i) => BASE_SEED + 2000 + i);
 const OVERCLAIM = /\bproof\b|guarantee|you are owed|you will (?:get|receive)|refund (?:is )?(?:due|owed)/i;
 const stripAllowed = (t) => t.replace(/does not (?:show|prove)[^\n]*/gi, '').replace(/What this does not prove:[^\n]*/gi, '').replace(/not a (?:refund|proof)[^\n]*/gi, '');
 
-test('EXP-1 every export of every random report is free of overclaiming words, carries the double-count caveat when it has money, and the evidence text says it is independent and unconfirmed', () => {
+test('EXP-1 every export of every random report is free of overclaiming words, and the evidence text says it is independent and unconfirmed', () => {
   for (const s of seeds) { const { input } = scenarioFor(s); const r = runAudit(input); const md = reportMarkdown(r), csv = findingsCsv(r);
     assert.ok(!OVERCLAIM.test(stripAllowed(md)), `[seed ${s}] report.md overclaims: ${md.match(OVERCLAIM)?.[0]}`); assert.ok(!OVERCLAIM.test(stripAllowed(csv)), `[seed ${s}] findings.csv overclaims`);
-    if (Object.keys(r.totalsByCurrency).length) { assert.match(md, /double count|overlap/i, `[seed ${s}] totals without the overlap caveat`); assert.match(csv, /double count|overlap/i); }
     for (const f of r.findings.slice(0, 6)) { const p = evidencePack(r, f, input.settlements); assert.ok(!OVERCLAIM.test(stripAllowed(p.text)), `[seed ${s}] ${f.id} case text overclaims`); assert.match(p.text, /independent tool/); assert.match(p.text, /Amazon has not confirmed/); } }
+});
+
+// The overlap is prevented by the gate, not described in a sentence: one charge line is counted once, the second finding that cites it is held
+// with HELD_OVERLAP and names the first, and both stay visible to the seller. Known limit (not asserted): two claims on one charge citing different rows.
+test('EXP-1b no charge line is cited by two claimable findings; a finding that overlaps is held with HELD_OVERLAP and names the one that counts', () => {
+  let held = 0, checked = 0;
+  for (const s of seeds) { const { input } = scenarioFor(s); const r = runAudit(input); const seen = new Map();
+    for (const f of r.findings) { if (f.claimState !== 'claimable') continue;
+      for (const k of (f.refs ?? []).map((x) => x.file + ':' + x.line)) { assert.ok(!seen.has(k), `[seed ${s}] line ${k} is counted by both ${seen.get(k)} and ${f.id}`); seen.set(k, f.id); checked++; } }
+    for (const f of r.findings) { if (f.overlapsWith === undefined) continue; held++;
+      assert.equal(f.claimState, 'needs_review', `[seed ${s}] ${f.id}`); assert.equal(f.claimable, false);
+      assert.ok((f.reasons ?? []).some((x) => x.code === 'HELD_OVERLAP'), `[seed ${s}] ${f.id} overlaps but carries no HELD_OVERLAP`);
+      const first = r.findings.find((x) => x.id === f.overlapsWith); assert.ok(first && first.claimState === 'claimable', `[seed ${s}] ${f.id} names ${f.overlapsWith}, which is not a claimable finding in the report`); } }
+  requireSample(checked, 20, 'EXP-1b claimable lines checked');
+  console.log(`# EXP-1b: ${checked} claimable lines, ${held} held overlaps`);
 });
 
 // A whole cell that is one plain number is not a formula, whatever decimal separator the seller's file uses: "-41,10" is the product's deliberate behaviour
@@ -51,4 +66,18 @@ test('EXP-4 the evidence CSV quotes the original line verbatim next to its refer
 
 test('EXP-5 an empty or refused report still exports without throwing', () => {
   for (const input of [{ settlements: [''] }, { settlements: [] }, {}, { settlements: ['<?xml?>'] }]) { const r = runAudit(input); assert.doesNotThrow(() => { findingsCsv(r); reportMarkdown(r); }); }
+});
+
+// The random data never overlaps (0 held in 60 seeds), so the held branch is proved on a built case: two claimable findings cite one line.
+test('EXP-1c the same charge line claimed by two findings is counted once; the smaller one is held with HELD_OVERLAP and overlapsWith, and both stay in the report', () => {
+  const mk = (id, money, refs) => ({ id, rule: 'D1', proposal: 'claim', confidence: 'pattern', currency: 'EUR', money, refs });
+  const findings = [mk('small', 3, [{ file: 0, line: 7 }]), mk('big', 10, [{ file: 0, line: 7 }, { file: 0, line: 8 }]), mk('other', 2, [{ file: 0, line: 9 }])];
+  const out = applyGate({ input: {}, health: { dataQuality: [] }, unchecked: [], badFiles: [], unverifiedFiles: [], findings });
+  const by = Object.fromEntries(findings.map((f) => [f.id, f]));
+  assert.equal(findings.length, 3, 'all three stay visible');
+  assert.equal(by.big.claimState, 'claimable'); assert.equal(by.other.claimState, 'claimable');
+  assert.equal(by.small.claimState, 'needs_review'); assert.equal(by.small.overlapsWith, 'big');
+  assert.ok(by.small.reasons.some((r) => r.code === 'HELD_OVERLAP'));
+  assert.equal(out.totals.byCurrency.EUR.claimable.money, 12, 'the shared line is in the claimable total once (10 + 2, not 15)');
+  assert.equal(out.totals.byCurrency.EUR.needsReview.money, 3, 'the held figure is shown as review money, not dropped');
 });
