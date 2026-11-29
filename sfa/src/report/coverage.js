@@ -29,7 +29,7 @@ function packOf(p) {
   const d = typeof p?.disposition === 'string' && DISPOSITIONS.includes(p.disposition) ? p.disposition : null;
   return {
     id: typeof p?.id === 'string' && ID.test(p.id) ? p.id : null, label: typeof p?.label === 'string' && p.label.trim() ? mdText(p.label, 80) : null, disposition: d, usedBy: list(p?.usedBy),
-    validFrom: DATE(p?.validFrom), validTo: DATE(p?.validTo), reason: typeof p?.reason === 'string' ? mdText(p.reason, 240) : '',
+    validFrom: DATE(p?.validFrom), validTo: DATE(p?.validTo), reason: typeof p?.reason === 'string' ? p.reason.replace(/[\u0000-\u001f]+/g, ' ').trim() : '',
   };
 }
 
