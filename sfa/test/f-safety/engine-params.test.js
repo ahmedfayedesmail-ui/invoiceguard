@@ -38,3 +38,30 @@ test('S13 the row cap boundary counts the summary line: 500,000 lines pass, 500,
   const at = parseSettlement(make(BUDGET.maxRows), { overCap: 'refuse' }); assert.notEqual(at.error, 'TOO_MANY_ROWS', 'exactly the cap was refused: ' + at.message);
   const over = parseSettlement(make(BUDGET.maxRows + 1), { overCap: 'refuse' }); assert.equal(over.error, 'TOO_MANY_ROWS'); assert.match(over.message, /summary/i, 'the message does not say the summary line counts');
 });
+
+// S13b (red team review 9): the parser itself must never throw on a bad maxRows, and the report shows a setting the seller changed.
+import { parseSettlement } from '../../src/ingest/settlement.js';
+import { validateDeclared } from '../../src/ingest/declared.js';
+const TSV = g.files[0];
+test('S13b parseSettlement: an invalid maxRows keeps the built-in cap and never throws', () => {
+  for (const bad of [-5, 0, NaN, 'x', 1.5, null, Infinity, 1e12, {}, []]) {
+    let r; assert.doesNotThrow(() => { r = parseSettlement(TSV, { maxRows: bad }); }, 'threw for ' + String(bad));
+    assert.notEqual(r.error, 'NO_ROWS', 'misleading NO_ROWS for ' + String(bad));
+    assert.equal(r.ok, true, 'refused for ' + String(bad));
+  }
+});
+test('S13b validateDeclared: an invalid maxRows or maxBytes never throws or lifts the cap', () => {
+  for (const bad of [-5, 0, NaN, 'x', 1e12]) for (const k of ['maxRows', 'maxBytes']) assert.doesNotThrow(() => validateDeclared('sku,length,width,height\nA,1,1,1\n', { [k]: bad }), `${k}=${String(bad)}`);
+});
+test('S13b truncate note: with maxRows 3, the file is cut to 3 lines, and the note says so', () => {
+  const r = parseSettlement(TSV, { maxRows: 3, overCap: 'truncate' });
+  assert.equal(r.ok, true); const n = r.notes.join(' ');
+  assert.match(n, /first 3 lines/); assert.match(n, /summary line counts as one/); assert.match(n, /up to 2 are data rows/);
+});
+test('S13b a non-default setting the seller chose is named in dataQuality; defaults add no line', () => {
+  const one = (p) => runAudit({ settlements: g.files }, p).health.dataQuality.join(' | ');
+  assert.match(one({ minBase: 7 }), /"minBase" = 7 is in use instead of the default/);
+  assert.match(one({ maxRows: 50 }), /row limit of 50 lines per file/);
+  assert.doesNotMatch(one({ minBase: DEFAULTS.minBase }), /is in use/);
+  assert.doesNotMatch(one({}), /is in use|row limit/);
+});

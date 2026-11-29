@@ -50,7 +50,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
     const r = RANGE[k];
     if (!r) { if (!(k in DEFAULTS)) p[k] = v; continue; } // keys the engine does not know are passed through unchanged, as before
     const [lo, hi, int] = r; const ok = typeof v === 'number' && Number.isFinite(v) && v <= hi && (int ? Number.isInteger(v) && v >= lo : v > lo);
-    if (ok) p[k] = v; else health.dataQuality.push(`The setting "${k}" was not ${int ? `a whole number from ${lo} to ${hi}` : `a number above ${lo} and up to ${hi}`}, so ${k in DEFAULTS ? `its default (${DEFAULTS[k]})` : 'the built-in limit'} was used.`);
+    if (ok) { p[k] = v; if (v !== DEFAULTS[k]) health.dataQuality.push(k === 'maxRows' ? `Your row limit of ${v} lines per file is in use (a summary line counts as one).` : `Your setting "${k}" = ${v} is in use instead of the default ${DEFAULTS[k]}.`); } else health.dataQuality.push(`The setting "${k}" was not ${int ? `a whole number from ${lo} to ${hi}` : `a number above ${lo} and up to ${hi}`}, so ${k in DEFAULTS ? `its default (${DEFAULTS[k]})` : 'the built-in limit'} was used.`);
   }
   const findings = [], explained = [], unchecked = [];
   if (input.declared != null && !Array.isArray(input.declared)) { input = { ...input, declared: undefined }; health.dataQuality.push('The declared dimensions were not a list, so they were ignored and the dimension check did not run.'); } // F S-5
