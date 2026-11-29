@@ -121,3 +121,13 @@ test('the sku column is raw join data but never a live formula in findings.csv o
     }
   }
 });
+
+test('S-24: a D7 type with its own parentheses, a link or a fake tail never reaches the title raw', async () => {
+  const { titleText } = await import('../../src/report/text.js');
+  const evil = ['ZQ (a) <img src=x> ItemFees', 'x [y](http://evil.example) z', 'a) total -1.00 EUR, "b" (c', 'q) total -1.00 EUR (r'];
+  for (const at of evil) {
+    const out = titleText({ rule: 'D7', title: `1 line(s) "Other" (${at}) total -1.00 EUR` }, 2, 300, {});
+    assert.ok(!/img|evil\.example|ZQ|\bq\)|"b"/.test(out), `file text reached the title: ${out}`);
+  }
+  assert.equal(titleText({ rule: 'D7', title: '1 line(s) "Other" (ItemFees) total -1.00 EUR, 2 without an order or SKU' }, 2, 300, {}), '1 line(s) "Other" (ItemFees) total -1.00 EUR, 2 without an order or SKU', 'a plain type still prints');
+});

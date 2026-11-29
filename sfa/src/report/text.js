@@ -162,11 +162,13 @@ export function titleText(finding, rank, max = 300, known = {}) {
     if (safe(m[1])) continue;
     title = title.slice(0, m.index) + `"[description with unusual characters, see evidence-${rank}.csv]"` + title.slice(m.index + m[0].length);
   }
-  if (f.rule === 'D7') { // "(<transaction type>)" is file text too
-    for (const m of [...title.matchAll(/\(([^()]*)\)/g)].reverse()) {
-      if (safe(m[1]) || /^line\(s\)$/.test(m[1])) continue;
-      title = title.slice(0, m.index) + `([type with unusual characters, see evidence-${rank}.csv])` + title.slice(m.index + m[0].length);
-    }
+  if (f.rule === 'D7') {
+    // The transaction type is file text too, and the engine does not carry it in its own field. Match the engine's exact shape
+    // (count, quoted description, one parenthesised type, " total ") and nothing else. A type with its own parentheses or quotes, or any
+    // other shape, does not match, so the title is withheld (generic) rather than letting a raw value through. S-24.
+    const m = /^(\d+ line\(s\) "[^"]*")(?: \(([^()"]*)\))?( total -?[\d.,]+ [A-Z]{3}(?:, \d+ without an order or SKU)?)$/.exec(title);
+    if (!m) return generic();
+    if (m[2] != null && !(safe(m[2]) || /^line\(s\)$/.test(m[2]))) title = `${m[1]} ([type with unusual characters, see evidence-${rank}.csv])${m[3]}`;
   }
   if (f.rule === 'D8') {
     const c = title.indexOf(': ');
