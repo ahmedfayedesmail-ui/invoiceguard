@@ -64,4 +64,5 @@ export default [
   { id: 140, m: ['coverage clean ignores whether the rule flagged anything', 'src/engine/derive/coverage.js', ' && row.examined > 0 && fs.length === 0);', ' && row.examined > 0);'] },
   { id: 141, m: ['D6 id takes the first row of the file order again (B3)', 'src/engine/rules/d6-surcharge.js', "id: `D6:${sku}:${pos.map((x) => x.day).sort()[0]}`", "id: `D6:${sku}:${pos[0].day}`"] },
   { id: 142, m: ['D7 id takes the first row of the file order again (B3)', 'src/engine/rules/d7-unclassified.js', "id: `D7:${d || '(blank)'}:${u.rows.map((x) => x.day).filter(Boolean).sort()[0] ?? ''}`", "id: `D7:${d || '(blank)'}:${u.rows[0].day ?? ''}`"] },
+  { id: 143, m: ['a finding with no currency stays claimable (gate)', 'src/gate/apply.js', "if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null)", "if (f.money != null || f.extraMoney != null)"] },
 ];

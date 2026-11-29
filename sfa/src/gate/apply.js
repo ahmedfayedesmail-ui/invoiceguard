@@ -30,6 +30,8 @@ function decide(f) {
   else if (f.rule === 'D7') base = ['LISTING_ONLY', 'This description is not one of the line types we know. That is a gap in our list. It is listed with its amount so you can look at it.'];
   if (base) reasons.push({ code: base[0], text: base[1] });
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
+  // A figure with no currency is not money anyone can claim. The file had no currency column or a blank one: hold it, keep the figure visible, never print it as "null", never add it to a total.
+  if (!/^[A-Z]{3}$/.test(String(f.currency ?? ''))) { f.currency = null; if (state === 'claimable') state = 'needs_review'; if (f.money != null || f.extraMoney != null) reasons.push({ code: 'HELD_CURRENCY_UNKNOWN', text: 'The file has no currency for these lines, so the figure cannot be stated as money in any currency. It is listed for review and is in no total.' }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
   // Signed direction on every finding. netAmount: negative = an amount charged to the seller, positive = a credit to the seller. D7 and D8 send their own (signed sum of the lines).
@@ -58,6 +60,7 @@ export function applyGate(c) {
   const minor = {};
   const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { claim: 0, claimN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
   for (const f of findings) {
+    if (f.currency == null) continue;
     if (f.claimState === 'claimable' && f.money) bump(f.currency, 'claim', toMinor(f.money, f.currency));
     else if (f.claimState === 'needs_review' && (f.money ?? f.extraMoney)) bump(f.currency, 'review', toMinor(f.money ?? f.extraMoney, f.currency));
     else if (f.claimState === 'estimate_only' && f.extraMoney) bump(f.currency, 'est', toMinor(f.extraMoney, f.currency));

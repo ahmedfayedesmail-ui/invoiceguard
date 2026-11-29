@@ -38,7 +38,7 @@ export function deriveFeeLines(c) {
   if (undated) health.notes.push(`${undated} FBA fee line(s) had no readable posting date and were excluded from time-based checks.`);
 
   const series = new Map();
-  for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + x.currency + '\u0000' + (x.marketplace ?? ''); /* marketplace is part of the series: fees differ legitimately per marketplace */ if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
+  for (const x of fee) { const k = x.sku + '\u0000' + x.desc + '\u0000' + (x.currency ?? '') + '\u0000' + (x.marketplace ?? ''); /* marketplace is part of the series: fees differ legitimately per marketplace */ if (!series.has(k)) series.set(k, []); series.get(k).push(x); }
   for (const arr of series.values()) arr.sort((a, b) => a.t - b.t || cmpStr(a.orderId, b.orderId) || cmpStr(a.orderItemCode, b.orderItemCode) || cmpStr(a.shipmentId, b.shipmentId) || a.amount - b.amount || cmpStr(a.type, b.type) || a.file - b.file || a.line - b.line); /* ties are broken by the row's own content first, so the order the files arrived in does not change the result */
 
   // description renames: series are keyed by SKU + description, so a rename splits the history
