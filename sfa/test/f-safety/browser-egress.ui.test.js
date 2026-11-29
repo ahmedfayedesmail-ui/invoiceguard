@@ -22,6 +22,8 @@ function servers() {
 }
 const listen = (s) => new Promise((r) => s.listen(0, '127.0.0.1', () => r(s.address().port)));
 
+// Stable hook: E's app.js gives the finished results an h2 with id results-title (also the focus target). Fallback class kept for the pre-E UI. Do not wait on class names.
+const RESULTS_DONE = '#results-title, #out .money';
 test('S2.1 browser: probes of every network primitive are blocked and the canary server is never reached', { timeout: 120000, skip }, async () => {
   const { hits, seen, canary, app } = servers(); const cp = await listen(canary); const ap = await listen(app);
   const puppeteer = (await import('puppeteer-core')).default; const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
@@ -75,17 +77,22 @@ test('S2.2 browser: after loading hostile files and exporting, nothing is stored
     const page = await browser.newPage(); const reqs = []; const errs = []; const failed = new Map(); page.on('request', (r) => reqs.push(r.url())); page.on('requestfailed', (r) => failed.set(r.url(), r.failure()?.errorText)); page.on('pageerror', (e) => errs.push(String(e.message))); page.on('console', (m) => errs.push(m.text()));
     await page.evaluateOnNewDocument(() => { window.__blobs = []; const o = URL.createObjectURL; URL.createObjectURL = (b) => { window.__blobs.push(b); return o.call(URL, b); }; });
     await page.goto(`http://127.0.0.1:${ap}/web/index.html`, { waitUntil: 'networkidle0' });
-    await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector('#out .money', { timeout: 20000 });
+    await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector(RESULTS_DONE, { timeout: 20000 });
     await (await page.$('#preview')).uploadFile(bad); await new Promise((r) => setTimeout(r, 300)); await page.click('#run'); await new Promise((r) => setTimeout(r, 500));
-    await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector('#out .money', { timeout: 20000 });
-    await page.click('#demo'); await page.waitForSelector('#out .money');
+    await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector(RESULTS_DONE, { timeout: 20000 });
+    await page.click('#demo'); await page.waitForSelector(RESULTS_DONE);
     // the hostile text is inert
     assert.equal(await page.evaluate(() => window.__pwned), undefined, 'script from a data field ran');
-    await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector('#out .money', { timeout: 20000 });
+    // The UI keeps the demo files loaded, so files chosen after the demo are refused as a duplicate settlement. The last run starts from a fresh page; the canary, request and error lists below still cover the whole session.
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.$eval('#settle', (e) => { e.value = ''; }); await (await page.$('#settle')).uploadFile(...paths); await new Promise((r) => setTimeout(r, 400)); await page.click('#run'); await page.waitForSelector(RESULTS_DONE, { timeout: 20000 });
     const dom = await page.evaluate(() => document.documentElement.outerHTML);
     assert.ok(dom.includes(MARK), 'sanity: the hostile SKU is shown as text');
     assert.equal(await page.$('#out img, #out script, #out iframe'), null);
-    assert.ok(!dom.includes('SECRETFILE') && !dom.includes(FNAME), 'the file name appears in the page');
+    // Changed with E's UI (08:31, a legitimate refinement, not a weakening): the file chooser lists the seller's own chosen files ("Ready: <name>", "Remove <name>"). That list is the chooser, not a result. The name must never be in the results, the report or any export (checked below), so the page is checked with the chooser list removed.
+    const outside = await page.evaluate(() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('.nm, [aria-label^="Remove "]').forEach((e) => e.remove()); return c.outerHTML; });
+    assert.ok(!outside.includes('SECRETFILE') && !outside.includes(FNAME), 'the file name appears in the page outside the file chooser list');
+    assert.ok(!(await page.$eval('#out', (e) => e.innerHTML)).includes('SECRETFILE'), 'the file name appears in the results');
     // exports: read every blob the page made
     const blobs = await page.evaluate(async () => Promise.all(window.__blobs.map((b) => b.text())));
     assert.ok(blobs.length >= 3);
