@@ -18,4 +18,8 @@ export default [
   { id: 716, m: ['calendar: any FBA line is looked at, not only known fulfilment lines', C, 'FULFILMENT_LINES.has(norm(desc))', '/^fba/.test(norm(desc))'] },
   { id: 717, m: ['window: a possibly superseded post yields one deadline', W, "e.status !== 'single_source_may_be_superseded' && cands.length === 1", 'cands.length === 1'] },
   { id: 718, m: ['gate: a derive-stage hold no longer blocks the claim', 'src/gate/apply.js', "if (f.holds?.length) {", "if (false) {"] },
+  { id: 719, m: ['globals: marketplaces share one group again', 'src/engine/derive/globals.js', "const key = gk(s.cur, s.mkt) + '|' + s.desc;", "const key = s.cur + '|' + s.desc;"] },
+  { id: 720, m: ['globals: share counted over all marketplaces again', 'src/engine/derive/globals.js', '(activeByGroup.get(gk(sorted[a].cur, sorted[a].mkt))?.size ?? activeSkus.size)', 'activeSkus.size'] },
+  { id: 721, m: ['globals: late joiner ignores marketplace and description', 'src/engine/derive/globals.js', "gk(s.cur, s.mkt) + '|' + s.desc === k &&", "s.cur === k.split('|')[0] &&"] },
+  { id: 722, m: ['D2: one finding mixes marketplaces', 'src/engine/rules/d2-global-change.js', "const k = s.cur + '|' + (s.mkt ?? '');", 'const k = s.cur;'] },
 ];
