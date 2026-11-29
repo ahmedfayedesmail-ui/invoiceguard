@@ -93,5 +93,6 @@ export default [
   { id: 170, m: ['derive-stage holds are ignored by the gate', 'src/gate/apply.js', 'if (f.holds?.length) {', 'if (false) {'] },
   { id: 171, m: ['D4 not-run rule drops its unlock text', 'src/engine/rules/d4-charged-vs-preview.js', "whatWouldUnlockIt: 'Use a Fee Preview file that has the expected fulfilment fee column.', ", ''] },
   { id: 172, m: ['Fee Preview not provided drops its unlock text', 'src/engine/derive/preview.js', "whatWouldUnlockIt: 'Upload the Fee Preview file for the same period.', ", ''] },
+  { id: 173, m: ['marketCode maps an unknown name to a store', 'src/engine/market.js', "return Object.prototype.hasOwnProperty.call(STORE_CODES, tld) ? STORE_CODES[tld] : null;", "return STORE_CODES[tld] ?? 'US';"] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];
