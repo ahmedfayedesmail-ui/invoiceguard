@@ -68,7 +68,7 @@ test('the answer comes before what was read: the money headline sits above "What
   assert.ok(short > 0 && short < read && read < totals, `order is wrong: summary ${short}, read ${read}, totals ${totals}`);
   const block = md.slice(short, read);
   assert.match(block, /- EUR: .*(you can ask Amazon about|found in|nothing claimable)/);
-  assert.match(block, /is not claimed|Nothing is held as not claimed/);
+  assert.match(block, /is not claimed|None of this money is set aside as not claimed/);
 });
 
 test('a file that starts before the rules we hold says so plainly, apart from "a line type we have not seen"', () => {
