@@ -55,7 +55,7 @@ test('a non-US store gets the one plain sentence about fee names, once; a US rep
   for (const m of ['ES', 'DE']) {
     const md = mk(m);
     assert.equal(md.split('This tool has not yet seen a real settlement file from your store').length - 1, 1, `${m}: sentence not printed exactly once`);
-    assert.match(md, /has not yet seen a real file from it/);
+    assert.match(md, /knows no fee spelling used in one/);
     assert.ok(!/(read|reads|parsed) (your|an|a) (EU|European|Spanish|German) file correctly/i.test(md));
   }
   assert.ok(!/This tool has not yet seen a real settlement file from your store/.test(mk('US')));
