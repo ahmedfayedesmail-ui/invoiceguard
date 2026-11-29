@@ -163,6 +163,7 @@ test('UX-11 demo (live): the first thing in the results is not a red warning', {
     const kids = await page.$$eval('#out > *', (k) => k.map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${x.className}`.slice(0, 60)));
     const firstAlarm = kids.findIndex((k) => /t-held|alert/.test(k)); const title = kids.findIndex((k) => /#results-title/.test(k));
     assert.ok(firstAlarm === -1 || firstAlarm > title, 'no red card before the results heading: ' + kids.slice(0, 5).join(' | '));
+    await page.evaluate(() => new Promise((res) => { let last = -1, same = 0; const tick = () => { const y = scrollY; same = y === last ? same + 1 : 0; last = y; same >= 5 ? res() : requestAnimationFrame(tick); }; tick(); })); // smooth scrolling: measure once it has stopped
     const sy = await page.evaluate(() => { const t = document.querySelector('#results-title').getBoundingClientRect().top; return t; });
     assert.ok(sy < 900, 'the results heading is near the top of the first screen: ' + sy);
   });
@@ -206,4 +207,35 @@ test('UX-16 the No claim route tile says the amount is in the file, not that the
 test('UX-17 repeated-line counts carry thousands separators', async () => {
   const { validateSettlement } = await import('../../web/ui/validate.js'); void validateSettlement;
   const src = readFileSync(ROOT + 'web/ui/validate.js', 'utf8'); assert.match(src, /\$\{num\(n\)\} repeated/);
+});
+
+// ---- QA mutation survivors: live tests ----
+test('UX-16b live: the rendered No claim route tile on the page says the amount is in the file (no "looks wrong")', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page, { add, run }) => {
+    await add('rt.txt', redTeam()); await run();
+    const t = await page.$eval('#filing-tiles', (e) => e.textContent);
+    assert.match(t, /No claim route stated/); assert.match(t, /The amount is in your file but no claim route is stated/); assert.ok(!/looks wrong/i.test(t), t);
+  });
+});
+test('UX-17b live: a file with thousands of repeated lines shows the count with thousands separators on the add-time card', { timeout: 120000, skip }, async () => {
+  const l = redTeam().split('\n').filter(Boolean); const repeated = [l[0], ...Array.from({ length: 600 }, () => l.slice(1)).flat()].join('\n') + '\n';
+  await withPage({}, async (page, { add }) => {
+    await add('repeated-big.txt', repeated);
+    const chip = await page.$eval('#list-settle', (e) => e.textContent);
+    assert.match(chip, /\b\d{1,3}(,\d{3})+ repeated lines were counted once/, 'grouped digits expected: ' + chip);
+  });
+});
+test('UX-18 the per-finding badge for a held filing state reads "Route held" (unit, on the real filingBadge in the page)', { timeout: 120000, skip }, async () => {
+  await withPage({}, async (page) => {
+    const r = await page.evaluate(async () => { const m = await import('/web/ui/filing.js'); const out = {}; for (const s of ['held', 'ready', 'past_window']) { const b = m.filingBadge({ filingState: s }); out[s] = b && [b.textContent, b.dataset.filing]; } return out; });
+    assert.deepEqual(r.held, ['Route held', 'held']); assert.deepEqual(r.ready, ['Has a stated claim route', 'ready']); assert.deepEqual(r.past_window, ['Past your window', 'past_window']);
+  });
+});
+test('UX-3b long unbroken seller tokens (a 120-character SKU, a 100-character file name) do not widen the page at 360 or at a 32px root font', { timeout: 120000, skip }, async () => {
+  for (const [width, rootPx] of [[360, null], [360, 32]]) await withPage({ width, rootPx }, async (page, { add, run }) => {
+    await add('F'.repeat(100) + '.txt', redTeam().replaceAll('RDY-', 'W'.repeat(120) + '-'));
+    let o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: innerWidth })); assert.ok(o.sw <= o.vw, 'files added: ' + JSON.stringify(o));
+    await run(); await page.$$eval('#findings details', (d) => d.forEach((x) => { x.open = true; }));
+    o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: innerWidth })); assert.ok(o.sw <= o.vw, 'results: ' + JSON.stringify(o));
+  });
 });
