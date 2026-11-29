@@ -7,3 +7,9 @@
 5. **I (tests).** `window.__report` and `window.__netAfterLoad` are removed from the shipped page (security finding S-1, S-8). `test/ui.test.js` (frozen v1) asserts both and fails. It needs its two assertions removed, and the live counter assertions replaced. `test/e-web/ui-states.test.js` covers the same ground without hooks.
 6. **G (web/demo).** `app.js` imports `gen/generate.js` for the demo. Replace with `web/demo/**` when it exists.
 7. **I (CSP).** No change needed. The page uses inline `<style>` only, same-origin module scripts, and a same-origin module worker.
+
+## 8. submitState and blocked money (architect)
+The UI needs these exact names before it can show the second axis:
+- per finding: submitState ("ready" | "blocked") and submitBlockers[] (each with a code and a seller-readable sentence from the engine)
+- per currency in totals.byCurrency: the blocked amount of the claimable money, and the blockers that cause it, so the page can print "claimable X, of which Y is blocked until Z" without adding anything itself.
+Until these exist the page will say submit-readiness is unknown and will not imply claimable money is ready to claim.
