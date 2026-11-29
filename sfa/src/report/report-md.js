@@ -41,7 +41,11 @@ export function reportMarkdown(report, opts = {}) {
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
   for (const cur of currencies) {
     const b = resolved.byCurrency[cur];
-    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+    const blockedCodes = Object.keys(b.claimable?.blockedBy ?? {});
+    const blockedNote = b.claimable?.blocked?.minor
+      ? `, of which ${formatMinor(b.claimable.blocked.minor, cur)} is blocked until ${blockedCodes.length ? blockedCodes.join(', ') : 'the named blocker is cleared'}`
+      : '';
+    L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)${blockedNote}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   if (currencies.length) L.push('- Amounts are added in whole minor units within one currency. Two currencies are never added together, and nothing is converted.', '');
   for (const x of resolved.excluded) {

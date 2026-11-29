@@ -3,13 +3,32 @@
 // The gate owns report.totals; when it is present this module only re-checks it and never
 // overwrites it. When it is absent (pre-gate reports) the same rule is applied to the findings
 // the gate would have read, and `source` says so in every export.
-import { claimStateOf } from './state.js';
+import { claimStateOf, submitStateOf, submitBlockerCodes } from './state.js';
 import { toMinor, fromMinor, formatMinor } from './money.js';
 
 const BUCKET_OF = { claimable: 'claimable', needs_review: 'needsReview', estimate_only: 'estimate' };
 
 export function emptyBuckets() {
-  return { claimable: { minor: 0, count: 0 }, needsReview: { minor: 0, count: 0 }, estimate: { minor: 0, count: 0 } };
+  return {
+    // ready + blocked always equal the claimable total: blocked money stays inside claimable.
+    claimable: { minor: 0, count: 0, ready: { minor: 0, count: 0 }, blocked: { minor: 0, count: 0 }, blockedBy: {} },
+    needsReview: { minor: 0, count: 0 },
+    estimate: { minor: 0, count: 0 },
+  };
+}
+
+/** Split claimable money into ready and blocked, and name the blockers (2.13). */
+function addClaimable(bucket, minor, finding) {
+  add(bucket, minor);
+  const blocked = submitStateOf(finding) === 'blocked';
+  const side = blocked ? bucket.blocked : bucket.ready;
+  side.minor += minor;
+  side.count += 1;
+  if (blocked) for (const code of submitBlockerCodes(finding)) {
+    bucket.blockedBy[code] ??= { minor: 0, count: 0 };
+    bucket.blockedBy[code].minor += minor;
+    bucket.blockedBy[code].count += 1;
+  }
 }
 
 function add(bucket, minor) {
@@ -34,6 +53,7 @@ export function deriveTotals(report) {
     byCurrency[cur] ??= emptyBuckets();
     const bucket = BUCKET_OF[state];
     if (state === 'estimate_only') { add(byCurrency[cur].estimate, hasExtra ? toMinor(f.extraMoney, cur) : null); if (!hasExtra && hasMoney) excluded.push({ id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
+    if (bucket === 'claimable' && hasMoney) { addClaimable(byCurrency[cur].claimable, toMinor(f.money, cur), f); continue; }
     if (bucket && hasMoney) { add(byCurrency[cur][bucket], toMinor(f.money, cur)); continue; }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
     excluded.push({ id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no money figure by design' : 'no figure in a form that can be totalled'}` });

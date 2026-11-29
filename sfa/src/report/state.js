@@ -60,3 +60,20 @@ export const reasonText = (reasons) => (reasons ?? []).map((r) => `${r.code}: ${
 export const CLAIM_LANGUAGE_RULES = new Set(['D1', 'D4', 'D5', 'D6', 'D8']);
 export const claimLanguageAllowed = (finding, state) =>
   (state ?? claimStateOf(finding)) === 'claimable' && CLAIM_LANGUAGE_RULES.has(String((finding ?? {}).rule ?? ''));
+
+/**
+ * The submit axis (ARCHITECTURE-V2 2.13): orthogonal to the claim state and read from the report,
+ * never derived from it. `ready` means the case can be submitted; `blocked` means the arithmetic
+ * holds but something named in submitBlockers must happen first. Null means the report did not say.
+ */
+export const SUBMIT_STATES = ['ready', 'blocked'];
+export const submitStateOf = (finding) => {
+  const v = (finding ?? {}).submitState;
+  return v == null ? null : String(v);
+};
+export const submitBlockersOf = (finding) => {
+  const raw = (finding ?? {}).submitBlockers;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((b) => ({ code: String(b?.code ?? ''), text: String(b?.text ?? '') }));
+};
+export const submitBlockerCodes = (finding) => submitBlockersOf(finding).map((b) => b.code).filter(Boolean);

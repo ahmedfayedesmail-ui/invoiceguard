@@ -2,14 +2,14 @@
 // the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
 // the end and live in their own three columns, so an estimate can never sit in a claimable column.
 import { clean, csvRow } from './text.js';
-import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
+import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, submitStateOf, submitBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { refsOf } from './sources.js';
 
 export const FINDINGS_HEADER = [
-  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'state_meaning', 'reason_codes', 'currency',
+  'rank', 'finding_id', 'rule', 'kind', 'claim_state', 'submit_state', 'submit_blockers', 'state_meaning', 'reason_codes', 'currency',
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
@@ -40,6 +40,8 @@ export function findingsCsv(report, opts = {}) {
       rule: f.rule ?? '',
       kind: f.kind ?? '',
       claim_state: state,
+      submit_state: submitStateOf(f) ?? '',
+      submit_blockers: submitBlockersOf(f).map((b) => b.code).join('; '),
       state_meaning: STATE_TEXT[state] ?? '',
       reason_codes: reasonText(reasons),
       currency: f.currency ?? '',
