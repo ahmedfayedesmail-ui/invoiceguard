@@ -141,7 +141,7 @@ export function parseSettlement(text, opts = {}) {
     else reconcile.push({ settlementId: id, status: 'mismatch', expected: exp / 100, actual: b.raw / 100, diff: (b.raw - exp) / 100, line: arr[0].line });
   }
   for (const id of by.keys()) if (!sumById.has(id)) reconcile.push({ settlementId: id, status: 'no_summary' });
-  if (drop.size) { const kept = rows.filter((_, ix) => !drop.has(ix)); rows.length = 0; rows.push(...kept); }
+  if (drop.size) { const kept = rows.filter((_, ix) => !drop.has(ix)); rows.length = 0; for (const k of kept) rows.push(k); } // never spread a row-sized array into push(): above ~125k elements it overflows the stack
   stats.used = rows.length;
   if (!rows.length) return { ok: false, error: 'NO_ROWS', message: 'The file has a header but no readable fee or price lines.' };
   return { ok: true, rows, stats, summaries, reconcile, notes, missingOptional, gaps, convention: conv };

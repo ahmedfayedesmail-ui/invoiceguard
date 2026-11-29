@@ -27,8 +27,10 @@ export { DEFAULTS, NOT_PROVE, RunMedian };
 export const RULE_ORDER = ['D1', 'D2', 'D4', 'D3', 'D9', 'D5', 'D6', 'D7', 'D8'];
 
 function merge(c, res) {
-  c.findings.push(...res.findings); c.explained.push(...res.explained); c.unchecked.push(...res.unchecked);
-  for (const k of ['rulesRun', 'rulesNotRun', 'dataQuality', 'notes']) c.health[k].push(...res.health[k]);
+  // Loops, never push(...array): one entry per SKU can exceed ~125k elements, which overflows the call stack.
+  const addAll = (to, from) => { for (const x of from) to.push(x); };
+  addAll(c.findings, res.findings); addAll(c.explained, res.explained); addAll(c.unchecked, res.unchecked);
+  for (const k of ['rulesRun', 'rulesNotRun', 'dataQuality', 'notes']) addAll(c.health[k], res.health[k]);
 }
 
 export function runAudit(input = {}, userParams = {}, hooks = {}) {
