@@ -107,5 +107,7 @@ export default [
   { id: 184, m: ['D6 seller-rate figure claimable', 'src/gate/apply.js', "f.rateSource != null && state === 'claimable'", "f.rateSource === 1 && state === 'claimable'"] },
   { id: 185, m: ['order-less lines skipped by the overlap check', 'src/engine/derive/load.js', 'r.rows.filter(hasIdentity).map(sig)', 'r.rows.filter((x) => x.orderId).map(sig)'] },
   { id: 186, m: ['order-less repeats not held', 'src/engine/index.js', 'if (c.orderlessRepeat?.size) for', 'if (false) for'] },
+  { id: 187, m: ['D7 ignores possible repeats', 'src/engine/rules/d7-unclassified.js', 'const rep = u.rows.filter((x) => x.repeatedElsewhere);', 'const rep = [];'] },
+  { id: 188, m: ['refused upload still says counted in each file', 'src/engine/derive/load.js', 'if (overlap.length) orderlessRepeat.clear();', ''] },
   { id: 145, m: ['an unlinked positive fee line no longer holds the finding (gate)', 'src/gate/apply.js', "if (f.unlinkedReversals && state === 'claimable') {", "if (false && state === 'claimable') {"] },
 ];

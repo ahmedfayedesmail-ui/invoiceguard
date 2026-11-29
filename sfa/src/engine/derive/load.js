@@ -95,7 +95,7 @@ export function loadFiles(c) {
     const mine = new Map();
     for (const x of r.rows) {
       x.file = fi;
-      if (!x.orderId && hasIdentity(x)) { const k = sig(x); mine.set(k, (mine.get(k) ?? 0) + 1); if ((seenBefore.get(k) ?? 0) > 0) { orderlessRepeat.set(x.sku, (orderlessRepeat.get(x.sku) ?? 0) + 1); } }
+      if (!x.orderId && hasIdentity(x)) { const k = sig(x); mine.set(k, (mine.get(k) ?? 0) + 1); if ((seenBefore.get(k) ?? 0) > 0) { orderlessRepeat.set(x.sku, (orderlessRepeat.get(x.sku) ?? 0) + 1); x.repeatedElsewhere = true; } }
       if (x.orderId) { const k = sig(x); const have = (seenBefore.get(k) ?? 0) - (usedFromBefore.get(k) ?? 0); mine.set(k, (mine.get(k) ?? 0) + 1); if (have > 0) { usedFromBefore.set(k, (usedFromBefore.get(k) ?? 0) + 1); dropped[fi] = (dropped[fi] ?? 0) + 1; continue; } }
       all.push(x);
     }
@@ -103,6 +103,7 @@ export function loadFiles(c) {
     usedFromBefore.clear();
   });
   { const nDup = Object.values(dropped).reduce((s, n) => s + (n || 0), 0); if (nDup) health.dataQuality.push(`${pl(nDup, 'order line', 'order lines')} also ${vb(nDup, 'appears', 'appear')} in another file you uploaded (same order, item, description, date and amount) and ${vb(nDup, 'was', 'were')} counted once.`); }
+  if (overlap.length) orderlessRepeat.clear();
   { const n = [...orderlessRepeat.values()].reduce((s, v) => s + v, 0); if (n) health.dataQuality.push(`${pl(n, 'line with no order id', 'lines with no order id')} also ${vb(n, 'appears', 'appear')} in another file you uploaded (same SKU, description, date and amount). ${n === 1 ? 'It was' : 'They were'} counted in each file, so figures for ${n === 1 ? 'that SKU are' : 'those SKUs are'} held for review.`); }
   return { files, all, badFiles, unverifiedFiles, overlap, orderlessRepeat };
 }

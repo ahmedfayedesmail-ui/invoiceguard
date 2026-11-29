@@ -26,3 +26,24 @@ test('A a partial repeat of order-less lines is not claimable: it is held for re
   assert.ok(d1.length > 0); for (const f of d1) { assert.notEqual(f.claimState, 'claimable'); assert.ok(f.reasons.some((x) => /no order id/.test(x.text) && /more than one file/.test(x.text))); }
   assert.ok(r.health.dataQuality.some((t) => /2 lines with no order id also appear in another file/.test(t)));
 });
+// Independent fixture shape (formats workstream g1a/g1c): ServiceFee storage lines, no order id, USD, unclassified description, so D7 lists them.
+const st = (sku, day, amount) => ({ currency: 'USD', 'transaction-type': 'ServiceFee', 'amount-type': 'FBA Inventory Fee', 'amount-description': 'FBA Long-Term Storage Fee', amount, 'posted-date': day, sku });
+const fileUsd = (rows, id) => COLS.join('\t') + '\n' + row({ 'settlement-id': id, 'total-amount': rows.reduce((a, r) => a + Number(r.amount), 0).toFixed(2), currency: 'USD' }) + '\n' + rows.map((r) => row({ ...r, 'settlement-id': id })).join('\n') + '\n';
+const A = [st('SKU-1', '2026-07-03', '-1.50'), st('SKU-2', '2026-07-03', '-1.50'), st('SKU-3', '2026-07-04', '-2.25'), st('SKU-1', '2026-07-10', '-1.50')];
+test('A D7 lists order-less lines and says how many may be counted twice when another file repeats them (listing, field possibleRepeat)', () => {
+  const C = [st('SKU-2', '2026-07-03', '-1.50'), st('SKU-9', '2026-07-12', '-4.00'), st('SKU-8', '2026-07-13', '-4.00'), st('SKU-7', '2026-07-14', '-4.00')];
+  const r = runAudit({ settlements: [fileUsd(A, '96100000001'), fileUsd(C, '96100000002')] });
+  assert.equal(r.ok, true);
+  const d7 = r.findings.find((f) => f.rule === 'D7');
+  assert.deepEqual(d7.possibleRepeat, { lines: 1, amount: 1.5 });
+  assert.ok(d7.assumptions.some((t) => /1 of these lines have no order id and also appear in another file/.test(t)));
+  assert.ok(r.health.dataQuality.some((t) => /1 line with no order id also appears in another file/.test(t)));
+  const none = runAudit({ settlements: [fileUsd(A, '96100000001')] });
+  assert.equal(none.findings.find((f) => f.rule === 'D7').possibleRepeat, undefined);
+});
+test('A a refused duplicate upload does not also say its lines were counted in each file', () => {
+  const C = [st('SKU-2', '2026-07-03', '-1.50'), st('SKU-3', '2026-07-04', '-2.25'), st('SKU-9', '2026-07-12', '-4.00')];
+  const r = runAudit({ settlements: [fileUsd(A, '96100000001'), fileUsd(C, '96100000002')] });
+  assert.equal(r.ok, false); assert.equal(r.error, 'DUPLICATE_UPLOAD');
+  assert.ok(!r.health.dataQuality.some((t) => /counted in each file/.test(t)));
+});
