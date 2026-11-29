@@ -32,3 +32,13 @@ The checks are mine; where an owner believes the expected value is wrong, argue 
 Needs env: SFA_SRC=<clone>/sfa (engine) and, for tot.mjs, sub.mjs, sub2.mjs, SFA_REPORT_SRC=<report-branch clone>/sfa.
 - t1 baseline step; t2 and t3 and t4 and t6 and t7 and t8 the individual adversarial files; t5 evidence CSV (findings 9, 10); tot.mjs totals integrity across EUR, JPY, GBP and a non-reconciling file (held: totals equal parts); sub.mjs lists requirements classified "present" (finding 14); sub2.mjs prints every requirement's status per pack plus RULE_TO_CHECKLIST (findings 15, 16).
 They print results rather than assert. lib.mjs is their shared generator.
+
+## Added in round 2
+- F12c (12): overlapping downloads, 30% shared. Expect 6.00 (single-file truth) or a refusal. Bug @69aebbd: 8.00, 16 units.
+- F18 (18): baseline in a non-reconciling file. Expect claimable=false. Bug @69aebbd: claimable 3.00, no reason.
+Pass mechanisms @69aebbd (by hand): F3 real fix (series keyed by marketplace); F8 real detection; F12a real fix; F12b passes by a refusal at >=50% shared lines only; F1 passes by a blanket D5 hold (needs_review for every D5 finding, true faults included); F4, F6, F7 netting and zero-net rules.
+- F12d (12 guard): separate orders with identical sku/date/amount in two files must both count: expect 6.00, 12 units. Protects against over-eager dedupe. @69aebbd it passes (nothing is deduped below 50%).
+- F8b (8, known limit): 2-row temporary step. Silent today.
+
+## Fixtures (round 3)
+fixtures/submit-states-report.json + fixtures/submit-states-settlement.txt: a schemaVersion-2-shaped report with three findings: D1 RDY-1 (claimable, submitState ready, no blockers), D1 BLK-1 (claimable, submitState blocked, blockers HELD_CLAIM_ID_MISSING and HELD_CLAIM_ATTACH), D5 HLD-1 (needs_review, blocked, NOT_CLAIMABLE). Totals EUR: claimable 5.40 (ready 3.00, blocked 2.40), needsReview 20.40. Builds a full bundle with src/report buildBundle (13 files). Totals use the report module's shape (money, minor, count per bucket), see the integration finding 21. Regenerate: legacy/fixture.mjs.

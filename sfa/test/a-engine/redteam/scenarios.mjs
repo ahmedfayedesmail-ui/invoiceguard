@@ -1,4 +1,3 @@
-// Independent QA reviewer acceptance scenarios (SYNTHETIC), copied verbatim from the reviewer package. Checks are the reviewer's; do not edit them.
 import {tsv,order,run,rep,commissionOrder} from './gen.mjs';
 // Each scenario: id, finding (reviewer finding number), what, expected (text, exact numbers), build() -> {settlements:[...]}, check(report) -> {pass, got}
 const D1=(r)=>(r.findings||[]).filter(f=>f.rule==='D1');
@@ -64,4 +63,19 @@ export const SCENARIOS=[
  {id:'F13',finding:13,what:'Posted-date 2026-10-06..., posted-date-time written as T23:30:00-08:00 (07:30 UTC next day). Step 3.00 -> 3.50 after 5 orders.',expected:'firstDay 2026-10-06 (the posted-date the seller sees), or the finding states its time-zone basis in assumptions. A bare firstDay 2026-10-07 with no basis is the bug.',
   build:()=>({settlements:[tsv(run([...rep(3,5),...rep(3.5,5)],'AAA',0,1,1,{dt:undefined}).map(x=>({...x,'posted-date-time':x['posted-date']+'T23:30:00-08:00'})))]}),
   check:r=>{const f=D1(r)[0];return{pass:!!f&&(f.firstDay==='2026-10-06'||/time ?zone|utc/i.test((f.assumptions||[]).join(' '))),got:f&&[f.firstDay,f.assumptions]}}},
+
+ // ---- added after review round 2
+ {id:'F12c',finding:12,what:'Two overlapping downloads of one run (different settlement ids): orders 0-12 and 9-19 of a 20-order run (8 at 3.00 then 12 at 3.50); about 30% of the smaller file is shared.',expected:'claimable D1 money 6.00 (12 units), same as the single-file truth, or refused. Bug: 8.00 with 16 units and D8 listings.',
+  build:()=>{const L=run([...rep(3,8),...rep(3.5,12)],'AAA',0,1);return{settlements:[tsv(L.slice(0,26),{sid:'1'}),tsv(L.slice(18),{sid:'2'})]}},
+  check:r=>({pass:r.ok===false||r2(money(r,'D1'))===6,got:{ok:r.ok,money:r2(money(r,'D1'))}})},
+ {id:'F18',finding:18,what:'Baseline (6 orders at 3.00) in a file whose summary total is wrong (999.00); new level (6 orders at 3.50) in a file that reconciles.',expected:'the D1 finding is NOT claimable (claimable=false), because its earlier level comes from a file that does not add up. Bug: claimable 3.00, no reason.',
+  build:()=>({settlements:[tsv(run(rep(3,6),'AAA',0,1),{sid:'A1',total:999}),tsv(run(rep(3.5,6),'AAA',100,10),{sid:'B1'})]}),
+  check:r=>({pass:money(r,'D1')===0,got:r2(money(r,'D1'))})},
+
+ {id:'F12d',finding:12,what:'GUARD for the F12 fix: two files with different settlement ids and DIFFERENT order ids but identical SKU, dates and fee amounts (genuinely separate orders). File 1: 6 orders at 3.00 then 6 at 3.50 (days 1-12). File 2: the same pattern with order ids 100+.',expected:'both files counted: claimable D1 money 6.00, 12 units. Deduping on sku+date+amount (instead of order identity) would swallow file 2 and give 3.00: that is a failure.',
+  build:()=>{const a=run([...rep(3,6),...rep(3.5,6)],'AAA',0,1),b=run([...rep(3,6),...rep(3.5,6)],'AAA',100,1);return{settlements:[tsv(a,{sid:'1'}),tsv(b,{sid:'2'})]}},
+  check:r=>({pass:r.ok!==false&&r2(money(r,'D1'))===6&&D1(r).reduce((a,f)=>a+f.units,0)===12,got:{ok:r.ok,err:r.error,money:r2(money(r,'D1')),units:D1(r).map(f=>f.units)}})},
+ {id:'F8b',finding:8,what:'KNOWN LIMIT: fee 3.00 x5, 3.50 x2, 3.00 x5 (a 2-row temporary step, 1.00 overcharge).',expected:'Currently silent (known limit, below the 3-row minimum run). Pass = a D1 finding with money 1.00, or any entry in unchecked/explained/notes that names SKU TMP2. Fail = nothing at all. If the owner declines to fix it, change this scenario to assert the stated limit in the report instead of silence.',
+  build:()=>({settlements:[tsv(run([...rep(3,5),...rep(3.5,2),...rep(3,5)],'TMP2',0,1))]}),
+  check:r=>({pass:D1(r).some(f=>r2(f.money)===1)||/TMP2/.test(JSON.stringify([r.unchecked,r.explained,r.health?.notes])),got:{d1:D1(r).length,unchecked:(r.unchecked||[]).length}})},
 ];
