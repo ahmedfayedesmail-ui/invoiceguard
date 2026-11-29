@@ -2,7 +2,7 @@
 import { r2 } from '../engine/shared.js';
 import { toMinor, fromMinor } from '../contracts/currency.js';
 
-const STATE = { claim: 'claimable', review: 'needs_review', estimate: 'estimate_only', listing: 'listing_only' };
+const STATE = { claim: 'claimable', review: 'needs_review', estimate: 'estimate_only', listing: 'listing_only', advisory: 'advisory' };
 /** Reason codes live here and nowhere else. The report, the CSV and the page carry them verbatim. */
 const BASE_REASON = {
   D1: { review: ['HELD_LOW_BASELINE', 'The earlier per-unit fee is very small next to the new level, so the earlier level must be checked first.'] },
@@ -10,6 +10,8 @@ const BASE_REASON = {
   D3: { review: ['NEEDS_REVIEW', 'The dimensions comparison needs a person to check the listing and the Fee Preview.'] },
   D4: { estimate: ['ESTIMATE_ONLY', 'This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows.'] },
   D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: Amazon sets the fee category per ASIN and it is not visible in the files we read. Listed for your review, not a claim.'] },
+  FR001: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information. It is not something to claim back.'] },
+  FR007: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information. It is not something to claim back.'] },
   D7: { listing: ['LISTING_ONLY', 'These lines could not be classified. They are listed so you can look at them.'] },
   D8: { listing: ['LISTING_ONLY', 'Identical lines are listed for you to check. They are not a claim.'] },
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
@@ -25,7 +27,7 @@ function decide(f) {
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
   delete f.proposal;
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
-  if ((state === 'estimate_only' || state === 'listing_only') && f.money != null) { f.extraMoney = f.money; f.money = null; }
+  if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
   f.submitState = f.claimable ? 'ready' : 'blocked';
   f.submitBlockers = f.claimable ? [] : [{ code: 'NOT_CLAIMABLE', text: 'This finding is not claimable, so there is nothing to submit.' }];
