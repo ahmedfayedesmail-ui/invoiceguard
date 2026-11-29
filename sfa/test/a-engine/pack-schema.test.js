@@ -1,3 +1,4 @@
+import { PACK_SENTENCES } from '../../src/engine/derive/coverage.js';
 // validatePack reads the weight-banded packs the research branch ships, and a pack whose period has ended is valid data. SYNTHETIC packs. Real packs are R's data and are not copied here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,11 +59,11 @@ test('coverage.run and coverage.packs say what this run was given and what becam
   const none = runAudit({ settlements: [s] }).coverage;
   assert.deepEqual(none.packs, []); assert.equal(none.run.packSelection, 'seller_supplied_only'); assert.deepEqual(none.run.marketplaces, ['Amazon.de']);
   const out = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-12-01' }).coverage.packs;
-  assert.equal(out.length, 1); assert.equal(out[0].disposition, 'out_of_period'); assert.ok(out[0].reason);
+  assert.equal(out.length, 1); assert.equal(out[0].disposition, 'out_of_period'); assert.equal(out[0].reason, PACK_SENTENCES.out_of_period);
   const held = runAudit({ settlements: [s], rulePack: JSON.stringify(mk({ marketplacePattern: 'amazon\\.fr' })), asOf: '2026-06-01' }).coverage.packs;
-  assert.equal(held[0].disposition, 'held');
+  assert.equal(held[0].disposition, 'held'); assert.equal(held[0].reason, PACK_SENTENCES.held);
   const valid = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-06-01' }).coverage.packs;
-  assert.equal(valid[0].disposition, 'valid_not_used'); assert.deepEqual(valid[0].usedBy, []);
+  assert.equal(valid[0].disposition, 'valid_not_used'); assert.deepEqual(valid[0].usedBy, []); assert.equal(valid[0].reason, PACK_SENTENCES.valid_not_used);
 });
 test('a D7 finding carries amountType as its own field, the raw value from the file', () => {
   const rows = run(rep(3, 6), 'G1', 0, 4); const d = tsv([...rows, ...order(50, 9, 'G1', 1, 1, { desc: 'ZzUnknownFee' })]);
@@ -91,5 +92,7 @@ test('file-controlled values in seller-read text are plain tokens or a positiona
   assert.deepEqual(plainList(['EUR', 'E U R'], 'currency'), ['EUR', 'currency 2']);
   const s = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
   const r = runAudit({ settlements: [s] });
+  const hostile = runAudit({ settlements: [s.split('Amazon.de').join('<b>x</b>')] });
+  for (const m of hostile.health.coverage.marketplaces) assert.match(m, /^[A-Za-z0-9._:-]{1,64}$|^marketplace \d+$/); assert.ok(!hostile.health.coverage.marketplaces.some((m) => /[<>]/.test(m)));
   for (const c of r.health.coverage.currencies) assert.match(c, /^[A-Za-z0-9._:-]{1,64}$|^currency \d+$/);
 });

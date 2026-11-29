@@ -20,12 +20,12 @@ test('coverage: a rule that ran and flagged nothing says so, a rule that did not
   const d6 = r.coverage.perRule.find((x) => x.rule === 'D6'); assert.equal(d6.cleanOrEmpty, null); assert.equal(d6.status, 'not_run'); assert.ok(d6.reasonNotRun);
 });
 
-test('coverage: clean is a boolean, true only when the rule ran, examined more than nothing and flagged nothing; D5 and uncounted rules are never clean', () => {
+test('coverage: status is not_run, flagged, nothing_flagged or nothing_to_examine; D5 never reads as cleared; there is no clean boolean', () => {
   const r = runAudit({ settlements: [tsv(run([...rep(3, 14)], 'CV3', 0, 1))] });
-  for (const x of r.coverage.perRule) assert.equal(typeof x.clean, 'boolean', x.rule);
+  for (const x of r.coverage.perRule) assert.equal(x.clean, undefined, x.rule);
   const by = Object.fromEntries(r.coverage.perRule.map((x) => [x.rule, x]));
-  assert.equal(by.D1.clean, true); assert.equal(by.D2.clean, true); assert.equal(by.D5.clean, false); assert.equal(by.D6.clean, false); assert.equal(by.D3.clean, false);
-  const f = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'CV4', 0, 1))] }).coverage.perRule.find((x) => x.rule === 'D1'); assert.equal(f.clean, false);
+  assert.equal(by.D1.status, 'nothing_flagged'); assert.equal(by.D6.status, 'not_run'); assert.match(by.D5.cleanOrEmpty ?? '', /never clear/);
+  const f = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'CV4', 0, 1))] }).coverage.perRule.find((x) => x.rule === 'D1'); assert.equal(f.status, 'flagged');
 });
 
 test('state sentences carry no completeness words and D7 has its own sentence; status separates not_run from nothing_flagged', () => {
