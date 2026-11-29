@@ -17,6 +17,7 @@ import { partialInfo } from './partial.js';
 import { marketplaceOf } from './marketplace.js';
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { summaryOf } from './summary.js';
+import { calendarLine } from './calendar-line.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
@@ -121,6 +122,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`### ${rank}. ${mdText(titleText(f, rank, 300, KNOWN), 300)}`, '');
       L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
+      { const cl2 = calendarLine(f); if (cl2) L.push(`- Fee calendar: ${mdText(cl2, 700)}`); }
       { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
       if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionOf(f) ? `, ${directionOf(f) === 'charged' ? 'an amount charged to you' : 'an amount credited to you'}${typeof f.netAmount === 'number' ? `; the lines net to ${formatMinor(toMinor(f.netAmount, f.currency), f.currency)} ${f.currency ?? ''}` : ''}` : ''}`.trim());

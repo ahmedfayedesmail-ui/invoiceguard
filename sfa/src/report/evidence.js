@@ -4,6 +4,7 @@
 // than one file gets one block per source, separated by one blank line, each with its own header.
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { clean, csvRow, dataText, skuText, titleText } from './text.js';
+import { calendarLine } from './calendar-line.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
 import { directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, filingStateOf, filingBlockerCodes } from './state.js';
@@ -76,6 +77,7 @@ export function caseText(report, finding, book, opts = {}) {
   const pInfo = partialInfo(report, book);
   if (pInfo.partial) t.push(pInfo.sentence);
   t.push(`What I found: ${titleText(finding, rank, 300, KNOWN)}`);
+  { const cl2 = calendarLine(finding); if (cl2) t.push(`Fee calendar: ${cl2}`); }
   t.push(`Rule: ${finding.rule}${finding.kind ? ` (${finding.kind})` : ''}`);
   t.push(`Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
   const fil = filingStateOf(finding);
