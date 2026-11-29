@@ -167,3 +167,13 @@ test('UX-11 demo (live): the first thing in the results is not a red warning', {
     assert.ok(sy < 900, 'the results heading is near the top of the first screen: ' + sy);
   });
 });
+
+// ---- 6. phone: the run button is reachable once a file is loaded ----------------------------------------------------------------
+test('UX-6 at 360 wide the "Check my fees" bar is on screen without scrolling once a file is loaded (live page)', { timeout: 120000, skip }, async () => {
+  await withPage({ width: 360, rootPx: 16 }, async (page, { add }) => {
+    await add('rt.txt', redTeam());
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const r = await page.evaluate(() => { const b = document.querySelector('.runbar').getBoundingClientRect(); return { bottom: b.bottom, top: b.top, vh: innerHeight, doc: document.documentElement.scrollHeight }; });
+    assert.ok(r.bottom <= r.vh + 1 && r.top >= 0, 'run bar not on the first screen: ' + JSON.stringify(r));
+  });
+});
