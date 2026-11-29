@@ -10,6 +10,6 @@ test('an advisory proposal gets claimState advisory, no money, and adds to no bu
   const by = Object.fromEntries(findings.map((f) => [f.id, f]));
   for (const id of ['a', 'c']) { assert.equal(by[id].claimState, 'advisory'); assert.equal(by[id].claimable, false); assert.equal(by[id].money, null); assert.ok(by[id].extraMoney > 0); }
   const t = out.totals.byCurrency.EUR;
-  assert.equal(t.claimable.ready.minor, 300);
+  assert.equal(t.claimable.minor, 300);
   assert.equal(t.needsReview.count + t.estimate.count, 0);
 });

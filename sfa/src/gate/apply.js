@@ -11,7 +11,7 @@ const BASE_REASON = {
   D2: { listing: ['LISTING_ONLY', 'An account-wide fee change is listed for you to check against Amazon announcements. It is not a claim.'] },
   D3: { review: ['NEEDS_REVIEW', 'The dimensions comparison needs a person to check the listing and the Fee Preview.'] },
   D4: { estimate: ['ESTIMATE_ONLY', 'This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows.'] },
-  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: Amazon sets the fee category per ASIN and it is not visible in the files we read. Listed for your review, not a claim.'] },
+  D5: { review: ['HELD_REFERRAL_CATEGORY', 'Referral rate changes cannot be assessed in this version: the fee category is set per ASIN and is not in your settlement file. The Fee Preview report may carry it, but we have not verified the column for your store or matched its names to published categories. Listed for your review, not a claim.'] },
   FR001: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information. It is not something to claim back.'] },
   FR007: { advisory: ['ADVISORY_COST', 'This is a cost shown for your information. It is not something to claim back.'] },
   D7: { listing: ['LISTING_ONLY', 'These lines could not be classified. They are listed so you can look at them.'] },
@@ -19,7 +19,7 @@ const BASE_REASON = {
   D9: { estimate: ['ESTIMATE_ONLY', 'The tier comparison is an estimate from your dimensions and your rule pack. It is not claimable.'] },
 };
 
-/** The only place that sets claimState, claimable, reasons, submitState and submitBlockers. Rules only propose. */
+/** The only place that sets claimState, claimable, reasons and totals. Rules only propose. */
 function decide(f) {
   const reasons = [];
   let state = STATE[f.proposal] ?? 'needs_review';
@@ -29,12 +29,14 @@ function decide(f) {
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }
+  // Signed direction on every finding. netAmount: negative = an amount charged to the seller, positive = a credit to the seller. D7 and D8 send their own (signed sum of the lines).
+  // Every other money figure here is an excess FEE CHARGE (fee step, preview gap, surcharge, tier, advisory cost), so it is stated as negative. A finding with no figure states none.
+  if (f.netAmount == null) { const v = f.money ?? f.extraMoney; f.netAmount = v != null && v > 0 ? -v : null; }
+  f.netDirection = f.netAmount == null ? 'not_stated' : f.netAmount < 0 ? 'charged' : f.netAmount > 0 ? 'credit' : 'zero';
   delete f.proposal;
   // An estimate or a listing never carries a claimable-looking amount: the figure moves to extraMoney, money is null (S-17).
   if ((state === 'estimate_only' || state === 'listing_only' || state === 'advisory') && f.money != null) { f.extraMoney = f.money; f.money = null; }
   f.claimState = state; f.claimable = state === 'claimable'; f.reasons = reasons;
-  f.submitState = f.claimable ? 'ready' : 'blocked';
-  f.submitBlockers = f.claimable ? [] : [{ code: 'NOT_CLAIMABLE', text: 'This finding is not claimable, so there is nothing to submit.' }];
 }
 
 export function applyGate(c) {
@@ -47,16 +49,16 @@ export function applyGate(c) {
   findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
   // Totals in integer minor units. Currency comes from file data: own-property define, never assignment (S-3).
   const minor = {};
-  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { ready: 0, blocked: 0, readyN: 0, blockedN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
+  const bump = (cur, field, v) => { if (!Object.hasOwn(minor, cur)) Object.defineProperty(minor, cur, { value: { claim: 0, claimN: 0, review: 0, reviewN: 0, est: 0, estN: 0 }, enumerable: true, writable: true, configurable: true }); const m = minor[cur]; m[field] += v; m[field + 'N'] += 1; };
   for (const f of findings) {
-    if (f.claimState === 'claimable' && f.money) bump(f.currency, f.submitState === 'ready' ? 'ready' : 'blocked', toMinor(f.money, f.currency));
+    if (f.claimState === 'claimable' && f.money) bump(f.currency, 'claim', toMinor(f.money, f.currency));
     else if (f.claimState === 'needs_review' && (f.money ?? f.extraMoney)) bump(f.currency, 'review', toMinor(f.money ?? f.extraMoney, f.currency));
     else if (f.claimState === 'estimate_only' && f.extraMoney) bump(f.currency, 'est', toMinor(f.extraMoney, f.currency));
   }
   const totalsByCurrency = {}, byCurrency = {}; const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
-  for (const cur of Object.keys(minor)) { const m = minor[cur], all = m.ready + m.blocked;
+  for (const cur of Object.keys(minor)) { const m = minor[cur];
     const cell = (mi, n) => ({ money: fromMinor(mi, cur), minor: mi, count: n });
-    put(totalsByCurrency, cur, fromMinor(all, cur));
-    put(byCurrency, cur, { claimable: { ready: cell(m.ready, m.readyN), blocked: cell(m.blocked, m.blockedN), total: cell(all, m.readyN + m.blockedN) }, needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
-  return { totalsByCurrency, totals: { byCurrency, note: 'Claimable is ready plus blocked only. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. Blocked money needs a seller action first.' } };
+    if (m.claimN > 0) put(totalsByCurrency, cur, fromMinor(m.claim, cur)); // legacy figure: only where something is claimable, never a 0.00 for held-only currencies
+    put(byCurrency, cur, { claimable: cell(m.claim, m.claimN), needsReview: cell(m.review, m.reviewN), estimate: cell(m.est, m.estN) }); }
+  return { totalsByCurrency, totals: { byCurrency, note: 'claimable is the money of findings the gate set claimable. needsReview (held) and estimate are separate buckets and are never added into claimable. Amounts are in integer minor units (minor) with a finding count. What a seller must still gather before filing is report-side knowledge, not stated here.' } };
 }

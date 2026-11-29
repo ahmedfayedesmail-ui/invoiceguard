@@ -48,5 +48,5 @@ test('F18: baseline in file A (summary does not add up), new level in file B (re
     assert.ok(x.reasons.some((z) => z.code === 'UNRELIABLE_FILE'));
     assert.ok(x.baselineRefs.length > 0 && x.baselineRefs.some((q) => q.file === 0));
   }
-  assert.equal((r.totals.byCurrency.EUR?.claimable.ready.minor ?? 0), 0);
+  assert.equal((r.totals.byCurrency.EUR?.claimable.minor ?? 0), 0);
 });

@@ -18,12 +18,9 @@ test('a clean step case: engine output builds a bundle without throwing', { todo
 test('headline totals equal the sum of findings by state, in integer minor units, with counts', () => {
   for (const [cur, t] of Object.entries(report.totals.byCurrency)) {
     const sum = (pred) => report.findings.filter((f) => f.currency === cur && pred(f));
-    const ready = sum((f) => f.claimState === 'claimable' && f.submitState === 'ready');
-    const blocked = sum((f) => f.claimState === 'claimable' && f.submitState !== 'ready');
-    assert.equal(t.claimable.ready.minor, ready.reduce((n, f) => n + toMinor(f.money, cur), 0));
-    assert.equal(t.claimable.ready.count, ready.length);
-    assert.equal(t.claimable.blocked.minor, blocked.reduce((n, f) => n + toMinor(f.money, cur), 0));
-    assert.equal(t.claimable.blocked.count, blocked.length);
+    const claim = sum((f) => f.claimState === 'claimable');
+    assert.equal(t.claimable.minor, claim.reduce((n, f) => n + toMinor(f.money, cur), 0));
+    assert.equal(t.claimable.count, claim.length);
     const est = sum((f) => f.claimState === 'estimate_only');
     assert.equal(t.estimate.minor, est.reduce((n, f) => n + toMinor(f.extraMoney, cur), 0));
     assert.equal(t.estimate.count, est.length);
@@ -40,4 +37,14 @@ test('demo (seed 7): D1 and D4 state the gross figure before fee reversals, so e
   assert.ok(D1.refundLines > 0 && D4.refundLines > 0);
   assert.equal(D1.grossMoney, 507.6); assert.equal(D4.grossMoney, 507.6);
   assert.equal(D1.money, 479.4); assert.equal(D4.extraMoney, 479.4);
+});
+
+test('demo (seed 7): D1 and D4 expose the reversal lines they netted off (file, line, amount) reversalNetted is exactly the gap to grossMoney', () => {
+  const r = runAudit({ settlements: demo.files, feePreview: demo.feePreview, declared: demo.declared });
+  for (const rule of ['D1', 'D4']) {
+    const f = r.findings.find((x) => x.rule === rule);
+    assert.ok(f.reversalRows.length > 0 && f.reversalRowsTotal >= f.reversalRows.length);
+    for (const q of f.reversalRows) { assert.ok(Number.isInteger(q.file) && Number.isInteger(q.line) && q.amount > 0); }
+    assert.equal(Math.round((f.grossMoney - (f.money ?? f.extraMoney)) * 100), Math.round(f.reversalNetted * 100)); assert.ok(f.reversalAmount >= f.reversalNetted, 'reversal lines used can exceed what was netted (each line is floored at 0)');
+  }
 });
