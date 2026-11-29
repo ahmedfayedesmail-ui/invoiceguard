@@ -10,7 +10,7 @@ import { blockerSentence } from './claim.js';
 
 // The four words a seller sees. The word "ready" is not one of them. They describe what happened to the money; they are not grades.
 export const PARTS = [
-  { key: 'ready', label: 'Worth chasing', cls: 't-confirmed', meaning: 'The money looks wrong and a claim route is stated for it. Amazon decides. This is not a refund.' },
+  { key: 'ready', label: 'Worth chasing', cls: 't-confirmed', meaning: 'Your file shows money that looks wrong, and a claim route is stated for it. It is worth pursuing. It is not a confirmed error, and Amazon decides.' },
   { key: 'held', label: 'Held', cls: 't-blockedc', meaning: 'We can route it, but the claim needs something your file does not carry. Fetch that first. Each finding says what.' },
   { key: 'noRoute', label: 'No route found', cls: 't-needs_review', meaning: 'The money looks wrong but we could not find a documented claim route for this rule and store. You can still ask Amazon. We cannot tell you the route.' },
   { key: 'pastWindow', label: 'Past your window', cls: 't-held', meaning: 'Real money, but the claim window you entered has passed. It is never counted as worth chasing.' },

@@ -157,7 +157,7 @@ async function run() {
     if (state.feePreview) input.feePreview = await bytesOf(state.feePreview, NEUTRAL.preview); if (state.declared) input.declared = await bytesOf(state.declared, NEUTRAL.declared); if (state.rulePack) input.rulePack = await bytesOf(state.rulePack, NEUTRAL.rulepack);
     if (inp.surcharge.pat || inp.surcharge.rate || inp.surcharge.start || inp.surcharge.src) input.surcharge = { descPattern: inp.surcharge.pat, ratePct: inp.surcharge.rate, startDate: inp.surcharge.start, source: inp.surcharge.src };
     if (inp.window.days || inp.window.asOf || inp.window.src) input.claimWindow = { days: inp.window.days, asOf: inp.window.asOf, source: inp.window.src };
-    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, progressText(d, hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. Nothing is wrong.'), null), onNotice: (m) => pc.advise(m) });
+    handle = runner.start(input, { onProgress: (d) => pc.set(d.stage, progressText(d, hasWorker ? 'Running in the background. You can keep reading this page.' : 'This browser checks on the page itself, so the page can pause. That is expected.'), null), onNotice: (m) => pc.advise(m) });
     activeHandle = handle; const res = await handle.promise; activeHandle = null;
     if (mine !== epoch) { running = false; return; }
     running = false;
@@ -204,7 +204,8 @@ function show(report, settlements, meta = {}) {
   const num_ = new Map(orderByCurrency(report.findings).map((f, i) => [f, i + 1])); // the same numbers as evidence-N.csv in the download
   let TOTALS = null; try { TOTALS = resolveTotals(report); } catch { /* totals stay unstated */ }
   if (meta.synthetic) out.append(el('p', { class: 'badge b-warn' }, 'SYNTHETIC demo data, not a real seller file'));
-  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title); { const sm = summaryEl(report); if (sm) out.append(sm); }
+  const title = el('h2', { id: 'results-title', tabindex: '-1' }, report.findings.length ? `${report.findings.length} finding(s) in ${settlements.length} file(s)` : 'No findings'); out.append(title); { const dq0 = dataQualityView(report, rnames()); if (dq0.partial) out.append(el('div', { class: 'card t-held', id: 'partial-note', role: 'alert' }, el('p', {}, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.'))); }
+  { const sm = summaryEl(report); if (sm) out.append(sm); }
   // readout: groups kept apart, engine totals only
   const specs = [];
   for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {
@@ -220,8 +221,7 @@ function show(report, settlements, meta = {}) {
   const tiles = specs.map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : x.count ? `${x.count} finding${x.count > 1 ? 's' : ''}` : 'None'), el('p', {}, (x.money ? `${x.count} finding${x.count > 1 ? 's' : ''}. ` : x.count ? '' : 'Nothing in this group. ') + x.meaning)));
   const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
-    dqv0.partial ? el('p', { class: 'small err', id: 'partial-note' }, el('b', {}, 'Partial run. '), 'At least one file was not read, so every figure here covers only the files that were. A figure from a partial run is not the whole picture.') : null,
-    el('div', { class: 'tiles' }, tiles),
+        el('div', { class: 'tiles' }, tiles),
     legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
     TOTALS && !filingActive(report) && claimableLines(report).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(report).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,

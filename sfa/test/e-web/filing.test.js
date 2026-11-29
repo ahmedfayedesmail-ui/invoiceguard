@@ -16,7 +16,7 @@ const SECRET = 'Acme-Wholesale-GmbH-DE-account-48151623';
 // to the real engine's report on the red-team fixture. It proves the page reads those names and honours absent-means-nothing, not that D's engine emits them.
 const mkWorker = (mode) => `import { runJob } from '/src/runtime/worker-core.js';
 const cell = (m, n) => ({ money: String(m / 100), minor: m, count: n });
-self.onmessage = (e) => { const m = e.data; if (m && m.type === 'run') runJob(m.id, m.input, (x) => { if (x && x.type === 'result' && ${JSON.stringify(mode)} === 'with') { const r = x.report; if (!r.totals) { r.totals = { byCurrency: {} }; for (const f of r.findings) r.totals.byCurrency[String(f.currency).toUpperCase()] = r.totals.byCurrency[String(f.currency).toUpperCase()] ?? {}; } for (const b of Object.values(r.totals.byCurrency)) b.filing = { ready: cell(300, 1), held: cell(240, 1), noRoute: cell(0, 0), pastWindow: cell(1234, 2), heldBy: {}, readyDeadlineUnconfirmed: 1 }; const st = ['ready', 'held', 'past_window']; r.findings.forEach((f, i) => { f.filingState = st[i % 3]; if (f.filingState === 'held') f.filingBlockers = [{ code: 'HELD_CLAIM_ID_MISSING' }]; }); } self.postMessage(x); }); };
+self.onmessage = (e) => { const m = e.data; if (m && m.type === 'run') runJob(m.id, m.input, (x) => { if (x && x.type === 'result' && ${JSON.stringify(mode)} === 'with') { const r = x.report; r.partial = true; r.filesNotRead = [{ file: 0, reason: 'x' }]; if (!r.totals) { r.totals = { byCurrency: {} }; for (const f of r.findings) r.totals.byCurrency[String(f.currency).toUpperCase()] = r.totals.byCurrency[String(f.currency).toUpperCase()] ?? {}; } for (const b of Object.values(r.totals.byCurrency)) b.filing = { ready: cell(300, 1), held: cell(240, 1), noRoute: cell(0, 0), pastWindow: cell(1234, 2), heldBy: {}, readyDeadlineUnconfirmed: 1 }; const st = ['ready', 'held', 'past_window']; r.findings.forEach((f, i) => { f.filingState = st[i % 3]; if (f.filingState === 'held') f.filingBlockers = [{ code: 'HELD_CLAIM_ID_MISSING' }]; }); } self.postMessage(x); }); };
 self.postMessage({ type: 'ready' });`;
 
 for (const mode of ['with', 'without']) test(`filing summary (shape from D's contract, not a live run): ${mode} the filing block`, { timeout: 120000, skip: process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1' }, async () => {
@@ -37,7 +37,7 @@ for (const mode of ['with', 'without']) test(`filing summary (shape from D's con
       assert.equal(await page.$('#summary'), null, 'no filing block means no summary card at all'); assert.ok(!out.includes('Worth chasing') && !out.includes('Past your window'), 'and no filing figure is invented');
       return;
     }
-    const nextId = await page.$eval('#results-title', (e) => e.nextElementSibling?.id); assert.equal(nextId, 'summary', 'the summary sits directly under the results heading');
+    const nextId = await page.$eval('#results-title', (e) => e.nextElementSibling?.id); assert.equal(nextId, 'partial-note', 'a partial-run warning sits between the heading and the summary'); assert.equal(await page.$eval('#partial-note', (e) => e.nextElementSibling?.id), 'summary', 'the summary follows the warning directly');
     const sm = await page.$eval('#summary', (e) => e.textContent);
     for (const w of ['Worth chasing', 'Held', 'No route found', 'Past your window']) assert.ok(sm.includes(w), w);
     assert.ok(!/\bready\b/i.test(sm), 'the word ready is not in the summary: ' + sm);
