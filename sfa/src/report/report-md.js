@@ -153,8 +153,10 @@ export function reportMarkdown(report, opts = {}) {
   }
 
   L.push('## Report health', '');
-  L.push(`- Rules run: ${(h.rulesRun ?? []).join(', ') || 'none'}`);
-  for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(dataText(n.reason, 400), 400)}`);
+  // What ran and what did not is printed once, under "What was read", when the engine's coverage says it per rule.
+  const perRuleShown = Array.isArray(report?.coverage?.perRule) && report.coverage.perRule.length > 0;
+  if (!perRuleShown) L.push(`- Rules run: ${(h.rulesRun ?? []).join(', ') || 'none'}`);
+  if (!perRuleShown) for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${n.rules.join(', ')}): ${mdText(dataText(n.reason, 400), 400)}`);
   for (const n of h.rejected ?? []) L.push(`- File ${n.file + 1} rejected: ${mdText(dataText(n.message, 300), 300)}`);
   for (const n of h.notes ?? []) L.push('- ' + mdText(dataText(n, 300), 300));
   for (const n of h.blindSpots ?? []) L.push('- Blind spot: ' + mdText(dataText(n, 300), 300));
