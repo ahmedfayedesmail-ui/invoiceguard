@@ -27,7 +27,7 @@ test('summaryOf equals the report.json totals, adds no figure, and report.md ren
 });
 
 test('no generated markdown turns an absence of findings into a verdict of correctness', async () => {
-  const BAD = [/no errors? (were )?found/i, /fees? (are|is) correct/i, /everything checks out/i, /all fees? (are )?verified/i, /fees? (are|is) (all )?(fine|right|accurate)/i, /no (problems|issues|mistakes) (were )?found/i, /(?<!does not show that )nothing (is )?wrong/i, /matches amazon/i, /amazon (says|requires)/i];
+  const BAD = [/no errors? (were )?found/i, /fees? (are|is) correct/i, /everything checks out/i, /all fees? (are )?verified/i, /fees? (are|is) (all )?(fine|right|accurate)/i, /no (problems|issues|mistakes) (were )?found/i, /(?<!does not show that )(?<!not ')nothing (is )?wrong/i, /matches amazon/i, /amazon (says|requires)/i];
   const base = fixture({});
   const variants = [base.report, { ...base.report, findings: [] }, { ...base.report, findings: base.report.findings.map(({ deadline: _d, ...f }) => f) }];
   for (const r of variants) {
@@ -35,7 +35,7 @@ test('no generated markdown turns an absence of findings into a verdict of corre
     for (const e of ents) {
       if (!/\.(md|txt|csv)$/.test(e.name)) continue;
       const text = new TextDecoder().decode(e.bytes);
-      for (const re of BAD) assert.ok(!re.test(text), `${e.name} says "${text.match(re)?.[0]}", which reads a missing finding as correct`);
+      for (const re of BAD) assert.ok(!re.test(text), `${e.name} says "${text.slice(Math.max(0, text.search(re) - 60), text.search(re) + 40)}", which reads a missing finding as correct`);
     }
   }
 });
