@@ -16,7 +16,7 @@
       "validFrom": "2026-02-16",
       "supersedes": "60 days before 2026-02-16",
       "conditions": [
-        "Wait 15 business days after refund for return related claims (2026-02-25 post); the help page says 15 days.",
+        "UNVERIFIED: a wait of 15 business days after refund for return related claims. The phrase was not found in either cited forum post (d95b0e44, 7dc3a61b) on 2026-11-29, and the help page could not be read. Nothing in the engine depends on it.",
         "Not available when Amazon issued an automatic refund after the 4 calendar day refund window, except for items lost in transit (post of 2026-02-04)."
       ],
       "sourceUrls": [
