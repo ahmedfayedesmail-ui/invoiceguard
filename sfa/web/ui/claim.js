@@ -3,12 +3,12 @@
 import { el } from './dom.js';
 import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
-import { submitStateOf, submitBlockersOf } from '../../src/report/state.js';
+import { submitStateOf, submitBlockersOf, claimStateOf } from '../../src/report/state.js';
 import { formatMinor } from '../../src/report/money.js';
 
 const BLOCKER_SENTENCE = { // plain next step per blocker code; unknown codes fall back to the engine's own text
-  NO_TRANSACTION_ITEM_ID: 'Add the Transaction Item ID for this order from your Amazon data. Without it the case cannot be submitted.',
-  MISSING_TRANSACTION_ITEM_ID: 'Add the Transaction Item ID for this order from your Amazon data. Without it the case cannot be submitted.',
+  HELD_CLAIM_ID_MISSING: 'Get the Transaction Item ID for this order. Your settlement file does not contain it. The case text says where to find it.',
+  HELD_CLAIM_ATTACH: 'Attach the items listed under "You must get this" below. Only you can supply them.',
   NOT_CLAIMABLE: 'This is not a claimable amount, so there is nothing to submit yet. Read the reason shown on this card.',
 };
 export const blockerSentence = (b) => BLOCKER_SENTENCE[b.code] ?? (clean(b.text, 300) || 'Something must be added before this case can be submitted. Open the checklist below.');
@@ -46,12 +46,13 @@ export function checklistEl(f, rank, book) {
 }
 
 /** One line per currency, the blocked part named. Reads the engine's ready and blocked cells, never adds. */
-export function claimableLines(totals) {
+export function claimableLines(totals, findings = []) {
   const out = [];
   for (const [cur, b] of Object.entries(totals?.byCurrency ?? {})) {
     const c = b.claimable; if (!c || !c.count) continue;
     const money = (x) => formatMinor(x.minor, cur) + ' ' + cur;
-    if (!c.blocked) { out.push(`${cur}: claimable ${money(c)}. Whether the cases can be submitted is not stated, so do not read this as ready to claim.`); continue; }
+    const unstated = findings.some((f) => String(f.currency ?? '').toUpperCase() === cur && claimStateOf(f) === 'claimable' && submitStateOf(f) == null);
+    if (!c.blocked || unstated) { out.push(`${cur}: claimable ${money(c)}. Whether the cases can be submitted is not stated, so do not read this as ready to claim.`); continue; }
     const names = Object.entries(c.blockedBy ?? {}).map(([code, v]) => `${money(v)} (${blockerSentence({ code, text: '' }).replace(/\.$/, '')})`);
     out.push(c.blocked.minor > 0 ? `${cur}: claimable ${money(c)}, of which ${money(c.blocked)} is blocked${names.length ? ': ' + names.join('; ') : ''}. The rest, ${money(c.ready)}, has nothing blocking it.` : `${cur}: claimable ${money(c)}. Nothing is blocked.`);
   }

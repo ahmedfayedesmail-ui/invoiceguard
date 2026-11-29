@@ -198,7 +198,7 @@ function show(report, settlements, meta = {}) {
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'What this file shows'),
     el('div', { class: 'tiles' }, tiles),
     legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Confirmed findings can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.'),
-    TOTALS && claimableLines(TOTALS).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(TOTALS).map((x) => el('li', {}, x))) : null,
+    TOTALS && claimableLines(TOTALS, report.findings).length ? el('ul', { class: 'small', id: 'claimlines' }, claimableLines(TOTALS, report.findings).map((x) => el('li', {}, x))) : null,
     report.reliable === false ? el('p', { class: 'small err' }, 'At least one file does not add up or could not be verified. Findings from it are held.') : null,
     el('p', { class: 'small mut' }, 'Nothing here shows that Amazon owes you money. It shows what your file says, so you can ask Amazon about it.')));
   // biggest problems
