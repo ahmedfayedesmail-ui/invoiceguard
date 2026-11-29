@@ -283,7 +283,7 @@ function findingCard(f, n, report, settlements) {
   const rows = el('div'); const det = el('details', {}, el('summary', {}, 'Show the rows, assumptions and downloads'), rows);
   det.addEventListener('toggle', () => { if (!det.open || rows.childNodes.length) return;
     rows.append(el('h4', {}, `Underlying rows (${f.refsTotal})`), rowsTable(f, settlements), f.assumptions?.length ? el('div', {}, el('h4', {}, 'Assumptions'), el('ul', { class: 'small' }, f.assumptions.map((a) => el('li', {}, clean(a, 300))))) : null,
-      f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). This is the window you entered, and this tool does not know Amazon's real window. ${clean(f.deadline.basis, 300)}`) : null,
+      f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}), from the window you entered. This tool does not know Amazon's real window. ${clean(f.deadline.basis, 300)}`) : null,
       ); });
   // downloads must exist without opening the details (stable names, same numbering as the zip)
   const dls = BUNDLE ? el('p', { class: 'small' }, fileLink(`evidence-${n}.csv`, null, 'text/csv'), ' ', fileLink(`case-text-${n}.txt`, null, 'text/plain'), ' ', fileLink(`submission-${n}.csv`, null, 'text/csv')) : null;
@@ -295,7 +295,7 @@ function findingCard(f, n, report, settlements) {
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
     el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${f.refsTotal} row(s), confidence: ${confidenceText(f)}`),
     f.status ? el('p', { class: 'small mut' }, clean(f.status, 200)) : null,
-    f.deadline ? el('p', { class: 'small' }, `Deadline from the window you entered: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}). This is the window you entered, and this tool does not know Amazon's real window.`) : null,
+    f.deadline ? el('p', { class: 'small' }, `Deadline: ${f.deadline.date} (${f.deadline.windowPassed ? 'the window you entered has passed' : f.deadline.daysLeft + ' day(s) left'}), from the window you entered. This tool does not know Amazon's real window.`) : null,
     f.windowNote ? el('p', { class: 'small err' }, clean(f.windowNote, 400)) : null,
     flags.length ? el('ul', { class: 'flags' }, flags.map((x) => el('li', {}, x))) : null,
     el('p', { class: 'dnp' }, el('b', {}, 'What this does not prove: '), f.doesNotProve),

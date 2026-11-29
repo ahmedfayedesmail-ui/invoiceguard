@@ -20,5 +20,5 @@ On the synthetic demo, buildBundle refuses: D1 finding 1 cites rows that add to 
 ## 10. Coverage per run
 Done: the page renders the engine's canonical coverage.run, coverage.packs and coverage.perRule (7ee7bc2). Absent coverage prints that the run did not say which tables or checks it used. Unknown dispositions are counted, never listed as used or checked. The page uses no coverage shape of its own.
 
-## 11. web/methodology.html still carries the old privacy sentence (not an E path)
-Line 8 says "The page asks your browser to refuse every network request". The agreed wording is the one now on index.html: "Your files are read by this page only and are never sent anywhere. The page's code makes no network requests, its security policy blocks them, and a test tries every route a page can use to send data and finds none. Opening the page or the methodology link loads it from where it is hosted; your files are not part of that." Line 24 also says "Amazon does not publish a list of fee description values..." and should be checked against the same rule: never state a limit of Amazon's publishing when the limit is ours. The E sweep test excludes this file for that reason.
+## 11. web/methodology.html (closed)
+Main extended E's scope to this file. The privacy sentence and the Amazon-publishing sentence are fixed, and the no-verdict sweep now covers it.
