@@ -4,14 +4,14 @@ const rd = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'
 const bad = [];
 const us = rd('./claim-checklists.json'), eu = rd('./eu-claim-checklists.json'), w = rd('./claim-windows-eu.json');
 const TAGS = new Set([null, 'already_reimbursed', 'duplicate_fee_claim']);
-const WS = new Set(['conflict', 'single_source', 'unassessed', 'no_window', 'agreed', 'no_window_stated']);
+const WS = new Set(['agreed', 'single_source', 'conflict', 'unassessed', 'no_window']);
 for (const c of us.checklists) {
-  if (typeof c.windowConflict !== 'boolean' || c.windowConflict !== (c.windowStatus === 'conflict')) bad.push(`us ${c.id} windowConflict`);
-  for (const r of c.rejection) if (typeof r.text !== 'string' || !TAGS.has(r.tag)) bad.push(`us ${c.id} rejection shape`);
+  if (!WS.has(c.windowStatus) || 'windowConflict' in c) bad.push(`us ${c.id} windowStatus`);
+  for (const r of c.rejection) if (typeof r.text !== 'string' || !TAGS.has(r.tag) || typeof r.amazonDecides !== 'boolean') bad.push(`us ${c.id} rejection shape`);
 }
 eu.checklists.forEach((c, i) => {
   if (!WS.has(c.windowStatus)) bad.push(`eu ${i} windowStatus`);
-  if (c.windowConflict !== (c.windowStatus === 'conflict')) bad.push(`eu ${i} windowConflict`);
+  if ('windowConflict' in c) bad.push(`eu ${i} windowConflict must not exist`);
 });
 const byAnchor = {};
 for (const c of w.candidates) {

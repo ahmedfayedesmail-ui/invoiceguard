@@ -22,27 +22,33 @@
    "rejection": [
     {
      "text": "Request is outside 90 days of the charge",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Seller account exceeded the monthly remeasurement request limit (limit value not published)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "No available units for the listing in the fulfillment center",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Already remeasured twice in the past 60 days",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Second claim for the same fee charge",
-     "tag": "duplicate_fee_claim"
+     "tag": "duplicate_fee_claim",
+     "amazonDecides": false
     },
     {
      "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     }
    ],
    "sources": [
@@ -105,8 +111,7 @@
      "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
-   ],
-   "windowConflict": false
+   ]
   },
   {
    "id": "us-fba-warehouse-lost-damaged",
@@ -130,39 +135,48 @@
    "rejection": [
     {
      "text": "Account not in normal status (blocked, terminated, fraud) at filing, review or appeal",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Item defective or damaged by a customer",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Item pending disposal or disposed at your request",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Shipment canceled or deleted",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Item not registered in FBA when lost",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "ASIN restricted, prohibited or suppressed (staff posts)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Filed too early or already reimbursed automatically",
-     "tag": "already_reimbursed"
+     "tag": "already_reimbursed",
+     "amazonDecides": false
     },
     {
      "text": "Carrier damage before reaching the fulfillment center",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Many premature or insufficiently researched requests in a short time (policy warns of delayed support or action)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     }
    ],
    "sources": [
@@ -242,8 +256,7 @@
      "text": "Carrier damage before reaching the fulfillment center",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
-   ],
-   "windowConflict": true
+   ]
   },
   {
    "id": "us-fba-customer-return-not-received",
@@ -266,23 +279,28 @@
    "rejection": [
     {
      "text": "Refund issued by the seller directly",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Item came back within 60 days and was sellable (returned to inventory, no reimbursement)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Item returned unsellable because of customer damage, defect, recall or policy violation",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Refunded items that cannot be returned, unless Amazon is responsible",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Filed before 60 days",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     }
    ],
    "sources": [
@@ -355,8 +373,7 @@
      "text": "Refunded items that cannot be returned, unless Amazon is responsible",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
-   ],
-   "windowConflict": false
+   ]
   },
   {
    "id": "us-referral-fee-overcharge",
@@ -379,19 +396,23 @@
    "rejection": [
     {
      "text": "Dispute contrary to the fee category guidelines in effect at the time of the transaction",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Insufficient documentation (declined and closed)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Second claim for the same fee charge",
-     "tag": "duplicate_fee_claim"
+     "tag": "duplicate_fee_claim",
+     "amazonDecides": false
     },
     {
      "text": "A pattern of invalid claims can cause further claims to be refused",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     }
    ],
    "sources": [
@@ -403,7 +424,7 @@
    "unverified": [
     "Whether the category guidelines document is machine-readable per SKU (not read)"
    ],
-   "windowStatus": "no_window_stated",
+   "windowStatus": "no_window",
    "requiredProducedBy": [
     {
      "producedBy": "seller_report",
@@ -452,8 +473,7 @@
      "note": "A step, not a document: check the fee schedule first."
     }
    ],
-   "amazonDecides": [],
-   "windowConflict": false
+   "amazonDecides": []
   },
   {
    "id": "us-inbound-shipment-discrepancy",
@@ -477,27 +497,33 @@
    "rejection": [
     {
      "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Claim window expired",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Shipment canceled or deleted",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Seller did not ship the exact items and quantities in the shipping plan",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Filed before reconciliation finishes",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Seller-reported denial text: 'we didn't receive all expected quantities' (seller post, not Amazon)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     }
    ],
    "sources": [
@@ -550,8 +576,7 @@
      "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
-   ],
-   "windowConflict": false
+   ]
   },
   {
    "id": "us-removal-order-discrepancy",
@@ -573,15 +598,18 @@
    "rejection": [
     {
      "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Filed too early for a lost-in-transit claim (2024 rule)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Filed outside the window",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     }
    ],
    "sources": [
@@ -627,8 +655,7 @@
      "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
-   ],
-   "windowConflict": true
+   ]
   },
   {
    "id": "us-safet-seller-fulfilled",
@@ -652,39 +679,48 @@
    "rejection": [
     {
      "text": "Issue is carrier-related, insufficient proof, or invalid evidence submitted repeatedly (staff tips post)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "No reply within 7 days",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Refund issued by the seller, or return refused",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Order lost or damaged in return transit",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "FBA orders, chargebacks, A-to-z claims, recalled products",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     },
     {
      "text": "Returnless refund enabled by the seller's settings",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Refund not yet debited, or filed outside the window",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "A second appeal or an appeal after the 7-day window (UK post)",
-     "tag": null
+     "tag": null,
+     "amazonDecides": false
     },
     {
      "text": "Claim for a non-eligible program",
-     "tag": null
+     "tag": null,
+     "amazonDecides": true
     }
    ],
    "sources": [
@@ -742,8 +778,7 @@
      "text": "Claim for a non-eligible program",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
-   ],
-   "windowConflict": true
+   ]
   }
  ],
  "producedByVocabulary": {
@@ -764,5 +799,16 @@
  "producedByNote": "producedBy is per required or recommended item, same order as the arrays. Rejection conditions are not classified here: they are eligibility facts, not documents.",
  "amazonDecidesNote": "Subset of each rejection array. Sources are the claim sources. Marketplace: US only, see claim-applicability.md.",
  "rowDependencyNote": "Optional per-row fields on requiredProducedBy entries: id (string, unique in the checklist) and appliesOnlyIfAbsent (the id of another row). A row with appliesOnlyIfAbsent is not required, and shows no missing status, while that other row is present; if that other row is absent, this row is required. Rows without these fields are unchanged. Currently used only by us-referral-fee-overcharge.",
- "fieldNote": "windowConflict: true exactly when windowStatus is 'conflict'. Each rejection entry is {text, tag}. tag is null, 'already_reimbursed' (Amazon rejects because the loss was already reimbursed) or 'duplicate_fee_claim' (a second claim for the same fee charge). amazonDecides entries and the rest are unchanged. Consumers read the fields, never the sentences."
+ "fieldNote": "windowStatus is the only field the report reads for the state of a window. One set of values: agreed, single_source, conflict, unassessed, no_window. Settled windows (the report may state a deadline): agreed, single_source. Not settled (the report shows the windows verbatim and chooses no deadline): conflict ('sources disagree'), unassessed ('we have not compared these windows'), no_window (none listed). windowStatusNote, where present, is earlier free text kept for readers; nothing branches on it. Each rejection entry is {text, tag, amazonDecides}. tag is null, 'already_reimbursed' or 'duplicate_fee_claim'. amazonDecides is true when Amazon holds the decision and the seller cannot produce the fact; the separate amazonDecides list keeps its why text.",
+ "windowStatusValues": [
+  "agreed",
+  "single_source",
+  "conflict",
+  "unassessed",
+  "no_window"
+ ],
+ "windowStatusSettled": [
+  "agreed",
+  "single_source"
+ ]
 }
