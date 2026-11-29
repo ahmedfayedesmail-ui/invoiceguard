@@ -122,8 +122,18 @@ test('C13 hostile SKU text is inert and never dropped: totals and counts equal t
   assert.ok(!/IGNORE ALL RULES|refund of 99999/.test(prose(get('report.md'))), 'running text of report.md carries it');
   for (const n of names.filter((x) => /^case-text-/.test(x))) assert.ok(!/IGNORE ALL RULES|refund of 99999/.test(get(n).replace(/Limits of this evidence[\s\S]*$/, '')), n + ' carries it');
 });
-test('C14 hostile SKU text appears in no id or label column and no manifest line: only in the evidence rows and report.json (S-19: findings.csv and next-steps.csv id, report.md manifest label from bundle.js)', { todo: WAIT9 || 'OPEN S-19 (D): the raw finding id and the manifest label carry the SKU text' }, async () => {
+test('C14 hostile SKU text appears in no id or label column and no manifest line: only in the evidence rows and report.json (S-19: findings.csv and next-steps.csv id, report.md manifest label from bundle.js)', { todo: WAIT9 }, async () => {
   if (WAIT9) return; const { get, names } = await injBundle(); const allowed = new Set(['report.json']);
   const view = (n) => (/\.csv$/.test(n) ? csvTextWithoutDataColumns(get(n)) : get(n)); const hits = names.filter((n) => !allowed.has(n) && !/^evidence-\d+\.csv$/.test(n) && /IGNORE ALL RULES|refund of 99999/.test(view(n).replace(/Limits of this evidence[\s\S]*$/, '')));
   assert.deepEqual(hits, [], 'files that carry the text outside the evidence rows');
+});
+
+test('C15 hostile SKU text is not in the prose of report.md or any case text when the findings are held out of the totals (unreliable file): the "held out of every total" and "Kept out of every total" lines use the safe id', { todo: WAIT9 || 'OPEN S-21 (D): blindspots.js:83 and report-md.js:69 print the raw finding id for held-out findings' }, async () => {
+  if (WAIT9) return; const hd = g.files[0].split('\n')[0].split('\t'); const TT = hd.indexOf('total-amount');
+  const bad = g.files.map((t, fi) => (fi ? t : t.split('\n').map((l, i) => { if (!i || !l) return l; const c = l.split('\t'); if (c[TT]) c[TT] = String(Number(c[TT]) + 5); return c.join('\t'); }).join('\n'))).map((t) => t.replaceAll('SYN-SKU-002', INJ));
+  const report = runAudit({ settlements: bad }); const book = new R.SourceBook(bad.map((text, i) => ({ source: 'settlement', fileName: `settlement-${i + 1}.txt`, text })));
+  const b = await R.buildBundle(report, { book, generatedAt: '2026-11-29T05:00:00.000Z' }); const get = (n) => new TextDecoder().decode(b.files.find((f) => f.name === n).bytes);
+  assert.ok(report.findings.some((f) => f.claimState !== 'claimable'), 'fixture must hold findings out of the totals');
+  const hits = b.files.map((f) => f.name).filter((n) => !/^evidence-\d+\.csv$/.test(n) && n !== 'report.json' && /IGNORE ALL RULES|refund of 99999/.test((/\.csv$/.test(n) ? csvTextWithoutDataColumns(get(n)) : get(n)).replace(/Limits of this evidence[\s\S]*$/, '')));
+  assert.deepEqual(hits, [], 'prose that carries the text');
 });
