@@ -638,9 +638,10 @@
    "packs": [
     "referral-fee uk de fr it es"
    ],
-   "source": "261014 pp28-30",
-   "checked": "category names only",
-   "unmatched": 0
+   "source": "261014 pp28-30 (one column covers UK/DE/FR/IT/ES)",
+   "checked": "flat categories: first percentage in the category row equals the pack (35 of 37; the other 2, Commercial Electrical 12% and Business 15%, read by hand and match). Non-flat categories: every pack percentage and threshold found next to its label; Clothing 5/10/15 and Jewellery 20/5 and 225/250 read by hand and match; Vitamins (card label 'Vitamins, Minerals & Supplements') 5% up to 10, 15% above matches",
+   "unmatched": 0,
+   "limit": "layout text, not a cell-exact table read; marginal bands and Prime-only variants for Automotive and Clothing read by hand once"
   }
  ],
  "leads": [
@@ -662,5 +663,151 @@
    "status": "unverified",
    "note": "phrase not found in cited posts d95b0e44 or 7dc3a61b on 2026-11-29; pack note marked unverified; nothing in the engine depends on it"
   }
- ]
+ ],
+ "euClaimWindowSources": [
+  {
+   "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "7ea0bcee058c5bb0e5f61e33a770a24124e9fdff35a88fbb350343333de9b068",
+   "textChars": 16663,
+   "candidateIds": [
+    "lost-damaged.ES.2024-10-10",
+    "customer-return.ES.2024-10-10",
+    "removal-in-transit.ES.2024-10-10",
+    "removal-other.ES.2024-10-10"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "83818f78e54859b13cf6437e211b1c38473922f0a2ff160bb76515e3cb7cd6e5",
+   "textChars": 12233,
+   "candidateIds": [
+    "lost-damaged.DE.2025-01-15",
+    "customer-return.DE.2025-01-15",
+    "removal-in-transit.DE.2025-01-15",
+    "removal-other.DE.2025-01-15"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "3d447d380bc3ab175dabb82cc33d31e999966cb6bb86cc069fdb447cf7fbf1d1",
+   "textChars": 11273,
+   "candidateIds": [
+    "lost-damaged.IT.2025-01-15",
+    "customer-return.IT.2025-01-15",
+    "removal-in-transit.IT.2025-01-15",
+    "removal-other.IT.2025-01-15"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "43cd48172015909342d0500c65a59367e070f0e3b166c26711580d35021a249c",
+   "textChars": 12420,
+   "candidateIds": [
+    "lost-damaged.UK.2025-01-15",
+    "customer-return.UK.2025-01-15",
+    "removal-in-transit.UK.2025-01-15",
+    "removal-other.UK.2025-01-15"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "54ba5098f8d89c6eb2d1ea798baf26bde3177dc812b72968a581b98393b16366",
+   "textChars": 43188,
+   "candidateIds": [
+    "lost-damaged.UK.2026-04-06",
+    "customer-return.UK.2026-04-06"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/0f03ee18-6611-4f9e-9d0f-3a8784bae9e0",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "716784e40b4ea280462f55c2921a10b708bf1791515c0c906538d7e8bd6b54ea",
+   "textChars": 17284,
+   "candidateIds": [
+    "inbound.UK.2026-11-17"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "535f46efaa1370eb860ad7f9f912877672058f0f547029b2a4b4abec069eba15",
+   "textChars": 20309,
+   "candidateIds": [
+    "inbound.DE.2026-11-17"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/912f539b-cbf4-4dcb-ab19-5fb8814a5f14",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "d52403011a4a4d3cb2f2ea5909bd952067fa9a7524e3a099ee93b77a825da192",
+   "textChars": 49965,
+   "candidateIds": [
+    "safet.ES.2025-09-23"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "cac682c14e5aab27cfc559a348f871fcc03ecfc4732be6bfa4141864dad32ae3",
+   "textChars": 31294,
+   "candidateIds": [
+    "safet.ES.2026-07-14"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "130292692491463bdb956e175faf179bcb938f4666550942a2ad112976c8e9a4",
+   "textChars": 32575,
+   "candidateIds": [
+    "safet.DE.2025-09-25"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  },
+  {
+   "url": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71",
+   "fetchedOn": "2026-11-29",
+   "http": "200",
+   "sha256": "39e7fcb5cfc352e65f04df101d1c42f1cb37764566b7338bde34ed585c413166",
+   "textChars": 38713,
+   "candidateIds": [
+    "safet.FR.2023-09-07"
+   ],
+   "kind": "forum_post_amazon_labelled_unauthenticated"
+  }
+ ],
+ "euClaimWindowCheck": {
+  "candidates": 24,
+  "method": "each candidate's day or month numbers searched in the fetched post text; local-language sentence read for the removal-other, inbound and SAFE-T entries",
+  "result": "all 24 numbers found in the cited post. Sentences read and matching: ES/DE/IT/UK 60 days lost or damaged, 45 to 105 days customer return, 15 to 75 days removal in transit, 60 days other removal after delivery back; UK and DE inbound six months after verified delivery; SAFE-T ES 60 calendar days (2025) and 7 calendar days (2026), DE 60, FR 60.",
+  "weak": [
+   "customer-return.UK.2026-04-06 cites 'Items not returned within 45 days', which is a reimbursement eligibility line, not a claim window sentence",
+   "authorship and posting dates are unauthenticated labels; sourceDate values were not independently verified"
+  ],
+  "unchanged": "ES SAFE-T conflict (60 days vs 7 days) stays HELD; both statements exist in the sources"
+ }
 }
