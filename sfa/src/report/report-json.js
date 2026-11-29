@@ -46,6 +46,8 @@ export function reportJson(report, ctx = {}) {
     inputs: ctx.inputs ?? [],
     findings,
     blindSpots: blindSpotsOf(report),
+    // true when the engine sent a health.blindSpots array (possibly empty); false when it omitted the key. An empty list with false means "the engine did not say", never "nothing is missing".
+    blindSpotsEngineListed: Array.isArray(report?.health?.blindSpots),
     totals: report?.ok === false ? refusedTotals(report) : totalsForExport(resolved),
     integrity: ctx.integrity ? { ok: ctx.integrity.ok, issues: ctx.integrity.issues } : null,
     exportNotes: [
