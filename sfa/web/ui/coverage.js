@@ -9,7 +9,7 @@ const USED = new Set(['selected']), NOT_USED = new Set(['valid_not_used', 'out_o
 const DISPOSITION_TEXT = { valid_not_used: 'Valid, but no row of this run used it.', out_of_period: 'Outside the dates of this run.', held: 'Held, so it was not used.', not_selected: 'Not selected for this run.' };
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const range = (p) => (p.validFrom || p.validTo ? ` Valid ${p.validFrom ? 'from ' + clean(p.validFrom, 20) : ''}${p.validTo ? ' to ' + clean(p.validTo, 20) : ''}.` : '');
-const packLi = (p) => el('li', { 'data-disposition': clean(p.disposition, 30) }, el('b', {}, clean(p.id, 120) + ': '), p.reason ? clean(p.reason, 300) + ' ' : (DISPOSITION_TEXT[p.disposition] ? DISPOSITION_TEXT[p.disposition] + ' ' : ''), range(p).trim(), Array.isArray(p.usedBy) && p.usedBy.length ? ` Used by ${p.usedBy.map((x) => clean(x, 20)).join(', ')}.` : '');
+const packLi = (p) => el('li', { 'data-disposition': clean(p.disposition, 30) }, el('b', {}, (typeof p.label === 'string' && p.label ? String(p.label) : clean(p.id, 120)) + ': '), p.reason ? clean(p.reason, 300) + ' ' : (DISPOSITION_TEXT[p.disposition] ? DISPOSITION_TEXT[p.disposition] + ' ' : ''), range(p).trim(), Array.isArray(p.usedBy) && p.usedBy.length ? ` Used by ${p.usedBy.map((x) => clean(x, 20)).join(', ')}.` : '');
 const rules = (pr) => (Array.isArray(pr) ? pr.filter((r) => r && r.id !== undefined).map((r) => [String(r.id), r]) : isObj(pr) ? Object.entries(pr).filter(([, r]) => isObj(r)) : null);
 const group = (title, L) => (L.length ? el('section', {}, el('h4', {}, `${title} (${L.length})`), el('ul', { class: 'small' }, L)) : null);
 
@@ -24,8 +24,9 @@ export function coverageEl(report) {
   const used = (packs ?? []).filter((p) => USED.has(p?.disposition)), notUsed = (packs ?? []).filter((p) => NOT_USED.has(p?.disposition));
   const unknownP = (packs ?? []).length - used.length - notUsed.length;
   const ran = (rl ?? []).filter(([, r]) => r.ran === true), skipped = (rl ?? []).filter(([, r]) => r.ran === false), unknownR = (rl ?? []).length - ran.length - skipped.length;
-  const ranLi = ([id, r]) => el('li', {}, el('b', {}, 'Check ' + clean(id, 20) + ': '), Number.isSafeInteger(r.examined) && Number.isSafeInteger(r.flagged) ? `${r.examined} examined, ${r.flagged} flagged` : 'ran, but the engine did not give counts', '. Not flagged does not mean correct.');
-  const skipLi = ([id, r]) => el('li', {}, el('b', {}, 'Check ' + clean(id, 20) + ': '), r.reasonNotRun ? clean(r.reasonNotRun, 300) : 'No reason was given, so treat it as not checked.');
+  const lbl = (id, r) => (typeof r.label === 'string' && r.label ? r.label : 'Check ' + clean(id, 20)); // the engine's label verbatim; the fallback is a diagnostic
+  const ranLi = ([id, r]) => el('li', {}, el('b', {}, lbl(id, r) + ': '), Number.isSafeInteger(r.examined) && Number.isSafeInteger(r.flagged) ? `${r.examined} examined, ${r.flagged} flagged` : 'ran, but the engine did not give counts', '. Not flagged does not mean correct.');
+  const skipLi = ([id, r]) => el('li', {}, el('b', {}, lbl(id, r) + ': '), r.reasonNotRun ? clean(r.reasonNotRun, 300) : 'No reason was given, so treat it as not checked.');
   return el('details', { class: 'card', id: 'coverage', open: '' }, el('summary', {}, 'What this run examined'), head ? el('p', { id: 'coverage-run' }, head) : null,
     packs ? [group('Fee tables used', used.map(packLi)), group('Fee tables not used, and why', notUsed.map(packLi))] : el('p', { class: 'small' }, 'Which fee tables were used was not stated.'),
     rl ? [group('Checks that ran', ran.map(ranLi)), group('Checks skipped, and why', skipped.map(skipLi))] : el('p', { class: 'small' }, 'Which checks ran was not stated.'),
