@@ -5,3 +5,5 @@
 3. Integration: `src/index.js` should export `detectReportType`, `parseDeclared` from `src/ingest/index.js`; `web/app.js` `parseDeclared` can be replaced by it. Declared-file cap and the 100 MB total across inputs are enforced by the caller (per-file caps are in the parsers).
 4. Architect: `src/data/report-schemas.js` stays where it is (not in the ownership table). Say if it should move.
 5. Engine/runtime owner: pass the decodeBytes result to parseSettlement as opts.decode (needed for ENCODING_JAPANESE refusal and encoding stats).
+6. Architect and `src/contracts/errors.js` owner: add the new report type names `reimbursements`, `inventory_ledger`, `customer_returns` (detected from schemas fba_reimbursements, ledger_detail, fba_customer_returns) to the closed type list and REPORT_TYPES. `fee_preview` is already there.
+7. Root `src/vidr.js` (outside my owned paths, edited on the parent's explicit request): added `recommendedInvoiceFormat`, `buyerEInvoiceAccountId` (raw, null when the column is absent) and `vidrChannelStats(text)`. Nothing may depend on them; the value sets are unobserved.

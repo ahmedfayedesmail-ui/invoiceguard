@@ -21,6 +21,7 @@ export function parseTsv(text) {
   return lines.slice(1).map(l => { const c = l.split('\t'); return Object.fromEntries(head.map((h, i) => [h, (c[i] ?? '').trim()])); });
 }
 
+const raw = (r, k) => (k in r ? r[k] : null);
 const PARTS = ['item', 'shipping', 'gift-wrap', 'item-promo', 'shipping-promo', 'gift-promo'];
 
 /** Group item rows into shipments (an invoice is due per shipment, not per order). */
@@ -36,7 +37,9 @@ export function parseVidr(text) {
         transactionType: r['transaction-type'] || 'SHIPMENT', marketplace: r['marketplace-id'], orderDate: r['order-date'], shipmentDate: r['shipment-date'],
         currency: r.currency || 'EUR', isBusiness: bool(r['is-business-order']), isAmazonInvoiced: bool(r['is-amazon-invoiced']),
         invoiceStatus: r['invoice-status'], invoiceStatusDesc: r['invoice-status-description'] || null, sellerVat: r['seller-vat-number'], buyerVat: r['buyer-vat-number'] || null,
-        buyerTaxType: r['buyer-tax-registration-type'] || null, buyerCompany: r['buyer-company-name'] || r['billing-name'] || r['buyer-name'],
+        buyerTaxType: r['buyer-tax-registration-type'] || null,
+        // Optional columns, raw (empty string and absent column are different facts). Value sets UNOBSERVED beyond the public synthetic sample; no rule may depend on them.
+        recommendedInvoiceFormat: raw(r, 'recommended-invoice-format'), buyerEInvoiceAccountId: raw(r, 'buyer-e-invoice-account-id'), buyerCompany: r['buyer-company-name'] || r['billing-name'] || r['buyer-name'],
         poNumber: r['purchase-order-number'] || null,
         billing: { name: r['billing-name'], lines: [r['bill-address-1'], r['bill-address-2'], r['bill-address-3']].filter(Boolean), city: r['bill-city'], postal: r['bill-postal-code'], country: r['bill-country'] },
         shipCountry: r['ship-country'], shipFromCountry: r['ship-from-country'], isCorrection: bool(r['is-invoice-corrected']),
@@ -60,3 +63,14 @@ export function parseVidr(text) {
 /** Shipments the seller still has to invoice themselves. */
 export const needsInvoice = (s) => !s.unknownTxFormat && s.isBusiness && !s.isAmazonInvoiced && s.transactionType === 'SHIPMENT' && !s.isCorrectedTx && !s.isCorrection &&
   ['InvoicePending', 'InvoiceRejected', 'NoTaxCalculated', ''].includes(s.invoiceStatus || '');
+
+/** What the optional invoice-channel columns actually contain in this file. Counts distinct raw values per row; column null when the file has no such column. Evidence only, nothing depends on it. */
+export function vidrChannelStats(text) {
+  const rows = parseTsv(text); const out = {};
+  for (const col of ['recommended-invoice-format', 'buyer-e-invoice-account-id']) {
+    const present = rows.length > 0 && col in rows[0]; const values = {};
+    if (present) for (const r of rows) values[r[col]] = (values[r[col]] ?? 0) + 1;
+    out[col] = { column: present ? col : null, rows: rows.length, values };
+  }
+  return out;
+}

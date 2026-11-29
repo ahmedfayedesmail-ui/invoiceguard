@@ -51,3 +51,12 @@ Purpose: Amazon's own expected fulfilment fee per unit (`expected-fulfillment-fe
 - Duplicate (store, sku): identical values count once, different values make the key ambiguous. `feePreviewLookup(result, sku, {store})` returns `found`, `ambiguous` or `absent`. SKU is byte-exact; store comparison is case-insensitive and applies only when the file has a store column. It never picks the last row.
 - `describeFeePreviewContribution(result)` states in plain words what the file lets the report compare and what it cannot show: the expected fee is Amazon's estimate from the file as downloaded, not a bill, and the dimensions are what Amazon holds, not what the product measures.
 - Every column's meaning, type and unit is unverified (Amazon publishes names only); see `src/data/report-schemas.js`.
+
+## Reimbursements, Inventory Ledger, Customer Returns (ingest/reports.js)
+One reader, one spec per report. Detected by header signature (fba_reimbursements, ledger_detail, fba_customer_returns). Column names are from Amazon's list; types, units, date formats and value lists are UNVERIFIED. Event types, reasons and dispositions are kept as Amazon's raw strings; the tool never decides which one means a loss.
+- Refusals (named): EMPTY, TOO_LARGE, ENCODING, TOO_MANY_ROWS, NOT_TSV, MISSING_COLUMNS (also repeated header column), WRONG_REPORT, UNKNOWN_SCHEMA. Caps: 100k rows / 30 MB (ledger 500k / 100 MB). Never truncated.
+- Counted, never guessed: unreadable amounts and integers per column, bad dates, ambiguous dates (e.g. 03/04/2026), shifted lines (more cells than header, not read).
+- Customer Returns: the `customer-comments` column is never kept; the drop is counted.
+- Lookups (`reimbursementsFor`, `ledgerEventsFor`, `returnsFor`): byte-exact keys, every match returned, an empty key matches nothing.
+- Contribution (`describeReportContribution`): what the file shows and what it does not prove. Reimbursements show payments made, not claims owed. The ledger shows what Amazon logged, not fault. A return line shows a unit came back, not that a refund was wrong.
+- Nothing in the money engine depends on these yet.
