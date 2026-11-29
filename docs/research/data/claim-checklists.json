@@ -87,6 +87,15 @@
      "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
+   ],
+   "windowConflict": false,
+   "rejectionTags": [
+    null,
+    null,
+    null,
+    null,
+    "duplicate_fee_claim",
+    null
    ]
   },
   {
@@ -196,6 +205,18 @@
      "text": "Carrier damage before reaching the fulfillment center",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
+   ],
+   "windowConflict": true,
+   "rejectionTags": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "already_reimbursed",
+    null,
+    null
    ]
   },
   {
@@ -293,6 +314,14 @@
      "text": "Refunded items that cannot be returned, unless Amazon is responsible",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
+   ],
+   "windowConflict": false,
+   "rejectionTags": [
+    null,
+    null,
+    null,
+    null,
+    null
    ]
   },
   {
@@ -377,7 +406,14 @@
      "note": "A step, not a document: check the fee schedule first."
     }
    ],
-   "amazonDecides": []
+   "amazonDecides": [],
+   "windowConflict": false,
+   "rejectionTags": [
+    null,
+    null,
+    "duplicate_fee_claim",
+    null
+   ]
   },
   {
    "id": "us-inbound-shipment-discrepancy",
@@ -456,6 +492,15 @@
      "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
+   ],
+   "windowConflict": false,
+   "rejectionTags": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
    ]
   },
   {
@@ -523,6 +568,12 @@
      "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
+   ],
+   "windowConflict": true,
+   "rejectionTags": [
+    null,
+    null,
+    null
    ]
   },
   {
@@ -610,6 +661,18 @@
      "text": "Claim for a non-eligible program",
      "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
+   ],
+   "windowConflict": true,
+   "rejectionTags": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
    ]
   }
  ],
@@ -630,5 +693,6 @@
  },
  "producedByNote": "producedBy is per required or recommended item, same order as the arrays. Rejection conditions are not classified here: they are eligibility facts, not documents.",
  "amazonDecidesNote": "Subset of each rejection array. Sources are the claim sources. Marketplace: US only, see claim-applicability.md.",
- "rowDependencyNote": "Optional per-row fields on requiredProducedBy entries: id (string, unique in the checklist) and appliesOnlyIfAbsent (the id of another row). A row with appliesOnlyIfAbsent is not required, and shows no missing status, while that other row is present; if that other row is absent, this row is required. Rows without these fields are unchanged. Currently used only by us-referral-fee-overcharge."
+ "rowDependencyNote": "Optional per-row fields on requiredProducedBy entries: id (string, unique in the checklist) and appliesOnlyIfAbsent (the id of another row). A row with appliesOnlyIfAbsent is not required, and shows no missing status, while that other row is present; if that other row is absent, this row is required. Rows without these fields are unchanged. Currently used only by us-referral-fee-overcharge.",
+ "fieldNote": "windowConflict: true exactly when windowStatus is 'conflict'. rejectionTags: parallel to rejection, same order; null, 'already_reimbursed' (Amazon rejects because the loss was already reimbursed) or 'duplicate_fee_claim' (a second claim for the same fee charge). Consumers read these fields, never the sentences."
 }
