@@ -26,5 +26,5 @@ test('declared boundary: text that is under the limit as UTF-16 (2 bytes per cha
   const text = 'あ'.repeat(21_000_000); // 42 MB as UTF-16, 63 MB as UTF-8
   const r = runAudit({ settlements: [text] });
   assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE'); assert.deepEqual(r.findings, []);
-  assert.match(r.message, /larger than the supported size/);
+  assert.match(r.message, /MB\. The limit is 60 MB\. Nothing was checked, and nothing was cut off silently\. Split the report/);
 });

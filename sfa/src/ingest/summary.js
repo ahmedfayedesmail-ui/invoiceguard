@@ -5,7 +5,7 @@ export function describeSettlement(r, fileLabel = 'The file') {
   const out = []; const add = (code, count, text, severity) => { if (count) out.push({ code, count, text, severity }); };
   if (!r) return out;
   if (!r.ok) {
-    if (r.error === 'TOO_MANY_ROWS') add('OVER_CAP_ROWS', r.dataLines ?? 1, `${fileLabel} has ${r.dataLines} data lines. The most that is read is ${r.maxRows} per file. It was not read at all, so nothing from it was checked.`, 'held');
+    if (r.error === 'TOO_MANY_ROWS') add('OVER_CAP_ROWS', r.dataLines ?? 1, `${fileLabel} has ${r.dataLines} data lines. The most that is read is ${r.maxRows} per file. It was not read at all. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges and audit each one.`, 'held');
     else if (r.error === 'MISSING_CONTEXT_COLUMNS') add('REFUSED_MISSING_CONTEXT_COLUMNS', r.missing.length, `${fileLabel} was not read. ${r.message}`, 'held');
     else add('REFUSED_' + r.error, 1, `${fileLabel} was not read. ${r.message}`, 'held');
     return out;
