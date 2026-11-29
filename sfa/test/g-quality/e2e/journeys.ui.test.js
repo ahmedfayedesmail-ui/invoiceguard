@@ -32,6 +32,10 @@ async function open() { const page = await browser.newPage(); const reqs = []; p
 async function upload(page, sel, texts, name = 'f') { const paths = texts.map((t, i) => { const p = `${dir}/${name}-${Date.now()}-${i}.txt`; writeFileSync(p, t); return p; }); await (await page.$(sel)).uploadFile(...paths); await sleep(300); }
 const textOf = (page, sel) => page.$eval(sel, (e) => e.textContent);
 const noErrors = (page) => assert.deepEqual(page.__errs ?? [], [], 'uncaught page errors');
+// v2 runs the audit in a same-origin module worker, so its script modules load on the first run. Those same-origin /web/ and /src/ .js loads are allowed;
+// any other origin, any other path and any other file type fails. A same-origin .json or .csv would still be a leak of the file being audited, so the
+// allowance is module loads only, not "same origin".
+const stray = (reqs, n) => reqs.slice(n).filter((u) => !(u.startsWith(base + '/web/') || u.startsWith(base + '/src/') ? /\.js$/.test(u.split('?')[0]) : u.startsWith('blob:') || u.startsWith('data:')));
 
 test('J1 happy path: one fee step is shown with money, formula, row references, the "does not prove" line, and zero network requests', to, async () => {
   const b = scenario('s01-fee-step-one-sku'); const { page, reqs, before: n } = await open();
@@ -40,7 +44,7 @@ test('J1 happy path: one fee step is shown with money, formula, row references, 
   const money = await textOf(page, SEL.money); assert.match(money, /\d+\.\d\d EUR/);
   const ledger = b.g.ledger.find((l) => l.kind === 'fee_step').money; assert.ok(money.includes(ledger.toFixed(2)), `headline ${money} must show the ledger amount ${ledger.toFixed(2)}`);
   assert.ok(!/\bproof\b|guarantee|you are owed/i.test(t.replace(/What this does not prove:[^\n]*/g, '')), 'overclaiming words on the page');
-  assert.equal(reqs.length, n, 'network requests after load: ' + JSON.stringify(reqs.slice(n))); noErrors(page); await page.close();
+  assert.deepEqual(stray(reqs, n), [], 'network requests after load (worker module loads excepted): ' + JSON.stringify(stray(reqs, n))); noErrors(page); await page.close();
 });
 
 test('J2 held journey: a cut-off file puts the warning first, shows no claimable figure, and downloads carry the warning', to, async () => {
@@ -93,7 +97,7 @@ test('J7 the page cannot talk to the network: fetch, XHR, WebSocket and image be
 
 test('J8 synthetic demo: the demo button runs, says SYNTHETIC, and makes no request', to, async () => {
   const { page, reqs, before: n } = await open(); await page.click(SEL.demo); await page.waitForSelector(SEL.money, { timeout: 30000 });
-  assert.match(await textOf(page, SEL.out), /SYNTHETIC/); assert.equal(reqs.length, n, JSON.stringify(reqs.slice(n))); noErrors(page); await page.close();
+  assert.match(await textOf(page, SEL.out), /SYNTHETIC/); assert.deepEqual(stray(reqs, n), [], 'requests after load: ' + JSON.stringify(stray(reqs, n))); noErrors(page); await page.close();
 });
 
 test('J9 a large file (about 30,000 rows) finishes and finishes within 60 s and shows the result', to, async () => {
