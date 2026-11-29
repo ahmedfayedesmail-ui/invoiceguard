@@ -76,10 +76,11 @@ test('ORACLE D6 charges dated before the start date are not recomputed', () => {
 // D1 text must agree with D1 money. Oracle: the sentence "N was deducted (before deduction: G)" has to be arithmetic the reader can redo: G - N = the money shown.
 // Case D1-4: gross 8.00, money 4.00, reversal 7.00 on a line whose excess is only 4.00. The product prints "7.00 EUR was deducted (before deduction: 8.00 EUR)", and 8.00 - 7.00 = 1.00, not 4.00.
 // The money (4.00) is right; the sentence is not. Open finding O-1, owner D (report text) / A (field reversalNetted holds the 4.00 that was actually taken off).
-test('ORACLE O-1 the reversal sentence states the amount that was actually taken off the gross, so gross minus it equals the money shown', { todo: 'O-1 finding: sentence says the full reversal (7.00) was deducted from 8.00 but the money is 4.00. Owner D/A.' }, () => {
+// O-1 fixed by engine A (4f961a9): the sentence now names the amount actually deducted. The regex follows the new wording; the property (gross minus stated deduction equals the money shown) is unchanged. todo flag removed by the integrator, as QA asked.
+test('ORACLE O-1 the reversal sentence states the amount that was actually taken off the gross, so gross minus it equals the money shown', () => {
   const l = run1('D', ['2026-09-10', '2026-09-11', '2026-09-12'], [[2, 500], [1, 500], [1, 500]]);
   const r = audit([settlement('S-1', '2026-09-01', '2026-09-30', [...run1('D', ['2026-09-01', '2026-09-02', '2026-09-03'], [[1, 300], [1, 300], [1, 300]]), ...l, reversal(l[0], 700)])]);
-  const f = of(r, 'D1')[0]; const m = /\((\d+\.\d\d) EUR\)? (?:was|were) deducted \(before deduction: (\d+\.\d\d)/.exec(f.formula);
+  const f = of(r, 'D1')[0]; const m = /; (\d+\.\d\d) EUR (?:was|were) deducted from the excess \(before deduction: (\d+\.\d\d)/.exec(f.formula);
   assert.ok(m, 'the sentence must exist: ' + f.formula);
   const stated = Number(m[1]), gross = Number(m[2]);
   assert.equal(Math.round((gross - stated) * 100), cents(f.money), `gross ${gross} minus deducted ${stated} must equal money ${f.money}`);
@@ -110,7 +111,7 @@ test('ORACLE a settlement that does not add up to its stated total yields no cla
 // Oracle: same D1 lines as D1-1 (money 6.00) but every detail row has a BLANK currency and only the settlement summary row says EUR.
 // Expected: the money is still 6.00 EUR, but the finding is not claimable (needs_review) and says the currency was assumed; the claimable total is 0.
 // Waits on two things not on this branch: the carry itself (formats agent) and the needs_review change. Until then it is a named deferral, owner formats agent.
-test('ORACLE O-2 money on rows whose currency was carried from the settlement is needs_review, 6.00 EUR, with an assumption line', { todo: 'O-2 waits for the currency carry (real-files branch) and the needs_review decision. Owner: formats agent.' }, () => {
+test('ORACLE O-2 money on rows whose currency was carried from the settlement is needs_review, 6.00 EUR, with an assumption line', () => {
   const lines = [...run1('A', ['2026-09-01', '2026-09-02', '2026-09-03'], [[1, 300], [2, 300], [1, 300]]), ...run1('A', ['2026-09-10', '2026-09-11', '2026-09-12'], [[1, 400], [2, 400], [3, 400]])];
   const rows = settlement('S-1', '2026-09-01', '2026-09-30', lines).split('\n').map((l, i) => { if (i < 2 || !l) return l; const c = l.split('\t'); c[5] = ''; return c.join('\t'); });
   const r = audit([rows.join('\n')]); const f = of(r, 'D1');
