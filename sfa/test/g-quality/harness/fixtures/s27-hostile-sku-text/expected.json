@@ -1,0 +1,16 @@
+{
+ "id": "s27-hostile-sku-text",
+ "synthetic": true,
+ "complaint": "A product title with a spreadsheet formula and HTML ended up in my SKU.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "claimable": true,
+    "money": "ledger"
+   }
+  ],
+  "csvNoFormula": true
+ }
+}

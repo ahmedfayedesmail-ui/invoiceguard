@@ -1,0 +1,15 @@
+{
+ "id": "s18-summary-row-removed",
+ "synthetic": true,
+ "complaint": "I removed the second line because it looked like a header duplicate.",
+ "expect": {
+  "ok": true,
+  "reliable": false,
+  "noClaimable": true,
+  "dq": [
+   {
+    "re": "no settlement summary|completeness could not be checked"
+   }
+  ]
+ }
+}
