@@ -25,12 +25,9 @@ const DOCUMENTED = ['settlement-id', 'settlement-start-date', 'settlement-end-da
 
 // Columns the parser reads but does not use for any finding. Each is a decision, with the reason.
 const DELIBERATELY_UNHANDLED = {
-  'settlement-start-date': 'period bounds are not used by any rule',
-  'settlement-end-date': 'period bounds are not used by any rule',
   'deposit-date': 'payout date is not used by any rule',
   'merchant-order-id': 'the seller own order id; rules key on Amazon order-id',
   'adjustment-id': 'rules key on merchant-adjustment-item-id',
-  'fulfillment-id': 'AFN or MFN flag; not used by any rule',
   'merchant-order-item-id': 'the seller own item id; rules key on order-item-code',
   'promotion-id': 'promotion detail is not used by any rule',
 };
