@@ -1,0 +1,17 @@
+// gate/apply: claim-window deadlines, file-reliability downgrades, sort, totals. Moved verbatim from v1 engine.js (step 1, no behavior change).
+import { r2 } from '../engine/shared.js';
+
+export function applyGate(c) {
+  const { input, health, findings, unchecked, badFiles, unverifiedFiles } = c;
+  if (input.claimWindow && (Number(input.claimWindow.days) > 3650 || Number(input.claimWindow.days) < 0)) health.dataQuality.push('The claim window you entered is outside 1 to 3650 days, so it was ignored.');
+  if (input.claimWindow && Number(input.claimWindow.days) > 0 && Number(input.claimWindow.days) <= 3650 && input.claimWindow.asOf && String(input.claimWindow.source || '').trim()) {
+    const asOfRaw = String(input.claimWindow.asOf); const asOfOk = /^\d{4}-\d{2}-\d{2}$/.test(asOfRaw) && asOfRaw >= '2000-01-01' && asOfRaw <= '2100-12-31' && new Date(asOfRaw + 'T00:00:00Z').toISOString().slice(0, 10) === asOfRaw; if (!asOfOk) health.dataQuality.push('The "as of" date for the claim window is not a real calendar day between 2000 and 2100, so the window was ignored.');
+    const asOf = asOfOk ? Date.parse(asOfRaw + 'T00:00:00Z') : NaN; for (const f of findings) { if (!f.firstDay || !Number.isFinite(asOf)) continue; const age = (asOf - Date.parse(f.firstDay + 'T00:00:00Z')) / 86400000; f.deadline = { date: new Date(Date.parse(f.firstDay + 'T00:00:00Z') + Number(input.claimWindow.days) * 86400000).toISOString().slice(0, 10), daysLeft: Math.max(0, Math.floor(Number(input.claimWindow.days) - age)), windowPassed: Number(input.claimWindow.days) - age < 0, basis: `${input.claimWindow.days} days from the first posted date, a window you entered (source you gave: ${String(input.claimWindow.source).slice(0, 120)}). This tool does not know Amazon's real window.` }; if (age > Number(input.claimWindow.days)) f.windowNote = `Starts ${Math.floor(age)} days before ${input.claimWindow.asOf}, which is longer than the ${input.claimWindow.days}-day window you entered (source you gave: ${String(input.claimWindow.source).slice(0, 120)}). Part of this may fall outside it.`; }
+  }
+  { const bad = new Set(badFiles); for (const f of findings) { const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if ([...fl].some((x) => bad.has(x))) { f.unreliable = true; f.claimable = false; f.confidence = 'not reliable: file does not add up'; f.assumptions = [...(f.assumptions || []), 'The settlement file these lines come from does not add up to its own stated total, so rows may be missing or unreadable. Not counted in totals.']; } } }
+  // P2-4: without a readable summary total the file's completeness is unchecked, so its findings are shown but never claimable or added to totals
+  if (unverifiedFiles.length) { const uv = new Set(unverifiedFiles); for (const f of findings) { if (f.unreliable) continue; const fl = new Set([...(f.refs || []).map((r) => r.file), ...(f.refsFiles || [])]); if (!fl.size || [...fl].some((x) => uv.has(x))) { f.unverified = true; f.claimable = false; f.confidence = 'not claimable: completeness of the file was not checked'; f.assumptions = [...(f.assumptions || []), 'The settlement file has no readable summary total, so the tool could not check that no rows are missing. Not counted in totals.']; } } }
+  findings.sort((a, b) => (b.money ?? -1) - (a.money ?? -1) || (a.id < b.id ? -1 : 1));
+  const totalsByCurrency = {}; for (const f of findings) if (f.claimable && f.money) totalsByCurrency[f.currency] = r2((totalsByCurrency[f.currency] || 0) + f.money);
+  return { totalsByCurrency };
+}
