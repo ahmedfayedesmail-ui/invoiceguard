@@ -16,7 +16,7 @@ export const FINDINGS_HEADER = [
   'money', 'money_minor', 'extra_money', 'extra_money_minor', 'units', 'orders', 'sku',
   'first_posted_date', 'last_posted_date', 'confidence', 'title', 'formula', 'what_this_does_not_prove',
   'next_step', 'next_step_attach', 'next_step_deadline', 'rows_cited', 'rows_total', 'rows_truncated',
-  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate', 'rank_in_currency',
+  'file_data_quality', 'total_claimable', 'total_needs_review', 'total_estimate', 'part_of_claimable', 'rank_in_currency',
 ];
 
 const moneyCell = (value, currency) => {
@@ -75,11 +75,14 @@ export function findingsCsv(report, opts = {}) {
       total_claimable: '',
       total_needs_review: '',
       total_estimate: '',
+      part_of_claimable: '',
     })[h])));
   });
 
   for (const [cur, b] of Object.entries(resolved.byCurrency)) {
     for (const [bucket, col] of [['claimable', 'total_claimable'], ['needsReview', 'total_needs_review'], ['estimate', 'total_estimate']]) {
+      // One figure per state per currency. A state with no money and no findings has no row, so a column never carries repeated zeros to add up.
+      if (bucket !== 'claimable' && !b[bucket].minor && !b[bucket].count) continue;
       const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
       row.finding_id = `TOTAL_${bucket.toUpperCase()}`;
       row.rule = 'TOTAL';
@@ -98,11 +101,13 @@ export function findingsCsv(report, opts = {}) {
       out.push(csvRow(FINDINGS_HEADER.map((h) => row[h])));
       if (bucket === 'claimable' && b.filing?.ready && b.filing.held && b.filing.noRoute && b.filing.pastWindow) {
         // ready, held and no-route are three separate figures; none is added into another.
-        for (const [part, label] of [['ready', 'worth chasing now'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready'], ['pastWindow', 'past the window you entered; not added to ready']]) {
+        for (const [part, label] of [['ready', 'the figure you can ask Amazon about'], ['held', 'held until a seller action; not added to ready'], ['noRoute', 'found, with no documented way to claim it; not added to ready'], ['pastWindow', 'past the window you entered; not added to ready']]) {
           const r = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
           r.finding_id = `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part === 'pastWindow' ? 'PAST_WINDOW' : part.toUpperCase()}`; r.rule = 'TOTAL'; r.kind = part; r.claim_state = 'claimable'; r.currency = cur;
-          r[col] = formatMinor(b.filing[part].minor, cur);
-          r.title = `Total ${label} in ${cur} (${b.filing[part].count} finding(s))${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
+          if (!b.filing[part].minor && !b.filing[part].count) continue;
+          // The parts of the claimable total sit in their own column, never in total_claimable: summing total_claimable counts the money once.
+          r.part_of_claimable = formatMinor(b.filing[part].minor, cur);
+          r.title = `Part of the claimable total above: ${label} in ${cur} (${b.filing[part].count} finding(s)). Not added to it.${pInfo.partial ? ' | ' + pInfo.sentence : ''}`;
           r.formula = 'Integer minor units, one currency at a time. Amounts are never added across currencies.';
           r.file_data_quality = dq;
           out.push(csvRow(FINDINGS_HEADER.map((h) => r[h])));

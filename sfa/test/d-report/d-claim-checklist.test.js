@@ -305,14 +305,14 @@ test('EU windows come from R\'s candidates: every candidate listed, none chosen,
     assert.equal(c.loaded, false);
     assert.ok(c.windowOnly.windows.length >= 1 && c.windowOnly.windows.every((w) => w.source.startsWith('https://')), id);
     const text = c.windowOnly.lines.join('\n');
-    assert.ok(/sources disagree/.test(text) && /seller forum post/.test(text));
+    assert.ok(/sources disagree/.test(text) && /forum post/.test(text));
     assert.ok(!/Amazon (says|requires)/i.test(text));
     assert.deepEqual(c.required, []);
     assert.equal(statedWindow(f, { asOf: '2026-10-20' }), null, 'no deadline is computed from it');
   }
   const st = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES' })).windowOnly;
   assert.ok(st.windows.some((w) => w.maxDays === 60) && st.windows.some((w) => w.maxDays === 7), 'the 60 vs 7 conflict is shown as both');
-  assert.ok(st.lines.some((l) => /do not guarantee approval/.test(l)));
+  assert.ok(!st.lines.some((l) => /^(Documents|Actions|Route|Not eligible):/.test(l)), 'no document list, action or route for ES');
   const none = claimChecklist(finding({ rule: 'D3', checklistId: 'us-safet-seller-fulfilled', marketplace: 'XX' }));
   assert.equal(none.windowOnly, null);
 });
@@ -322,7 +322,7 @@ test('a ready figure in a store with no confirmed deadline says so in the same b
   for (const m of ['ES', 'DE']) {
     const f = finding({ marketplace: m });
     const md = reportMarkdown({ ok: true, findings: [f], claimable: { money: 11, minor: 1100, count: 1 }, totalsByCurrency: { EUR: 11 } }, {});
-    const head = md.split('\n').find((l) => /^- EUR: .*worth chasing/.test(l));
+    const head = md.split('\n').find((l) => /^- EUR: .*you can ask Amazon about/.test(l));
     assert.ok(head, `${m}: no ready headline`);
     const at = md.indexOf(head);
     assert.match(md.slice(at, at + 900), sent, `${m}: the ready figure is not followed by the deadline sentence`);

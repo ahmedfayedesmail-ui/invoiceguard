@@ -24,6 +24,9 @@ const arr = (x) => (Array.isArray(x) ? x : []);
 
 function documentLines(id, market) {
   const out = { lines: [], sourced: false };
+  // No document list, action or day count for a store where we hold no Amazon page that says it, whatever the source label says (claims policy refusal 5).
+  // The forum-post material stays in the candidate window lines above, each labelled with its source kind. It is never a checklist row.
+  if (EU_STORES.includes(String(market).toUpperCase())) return out;
   if (id === 'us-safet-seller-fulfilled') {
     const c = entry('safet-seller-fulfilled', market);
     const docs = c ? [...arr(c.required), ...arr(c.recommendedEvidence ?? c.evidence)] : [];
@@ -63,6 +66,7 @@ export function euLayer(finding, market, opts = {}) {
     if (types.length > 1) lines.push(`Window for ${t}:`);
     // The caveat comes first, so no number is read before it. Each candidate then names its source and its weakness in the one line.
     lines.push('We have not confirmed your deadline for this claim. Check Seller Central before you file or drop it.');
+    lines.push(windowBlock(c, null)[0]);
     for (const x of c) {
       const kind = x.sourceKind || 'a source we could not classify';
       lines.push(`${x.otherStore ? `Amazon.${String(x.sourceStore).toLowerCase()}, not your store: ` : ''}${x.text} (${kind}, ${x.sourceDate}). This is not a confirmed Amazon deadline. ${x.source}`.trim());

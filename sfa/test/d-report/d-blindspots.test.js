@@ -60,7 +60,7 @@ test('a real run with no Fee Preview and no tier table reports what did not run,
 test('rows the reader skipped, a truncated file, and a file that does not add up are named', () => {
   const report = { ...base, reliable: false, completenessChecked: false, health: { files: [{ file: 0, rows: 10, skipped: { badAmount: 2, badDate: 0, ambiguousDate: 1, shortLine: 0 }, truncated: true, collapsedDuplicates: 3, reconcile: [{ settlementId: 'S1', status: 'mismatch', expected: 100, actual: 90 }] }], rejected: [], rulesNotRun: [], notes: [], blindSpots: [], dataQuality: [], dictionary: '', coverage: { settlementSkusMissingFromPreview: 2 } } };
   const codes = blindSpotsOf(report).map((b) => b.code);
-  for (const c of ['ROWS_SKIPPED:file 1', 'ROWS_TRUNCATED:file 1', 'ROWS_COLLAPSED:file 1', 'FILE_RECONCILE:file 1:S1', 'SKUS_NOT_IN_PREVIEW', 'REPORT_NOT_RELIABLE', 'COMPLETENESS_NOT_CHECKED']) assert.ok(codes.includes(c), `${c} missing from ${codes.join(',')}`);
+  for (const c of ['ROWS_SKIPPED:file 1', 'ROWS_TRUNCATED:file 1', 'ROWS_COLLAPSED:file 1', 'FILE_RECONCILE', 'SKUS_NOT_IN_PREVIEW', 'REPORT_NOT_RELIABLE', 'COMPLETENESS_NOT_CHECKED']) assert.ok(codes.includes(c), `${c} missing from ${codes.join(',')}`);
   const skipped = blindSpotsOf(report).find((b) => b.code === 'ROWS_SKIPPED:file 1');
   assert.match(skipped.what, /2 rows with an amount that could not be read/);
 });

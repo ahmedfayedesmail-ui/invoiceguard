@@ -8,6 +8,7 @@ import { toMinor, fromMinor, formatMinor } from './money.js';
 
 const BUCKET_OF = { claimable: 'claimable', needs_review: 'needsReview', estimate_only: 'estimate' };
 
+const BUCKET_WORDS = { claimable: 'claimable', needsReview: 'needs-review', estimate: 'estimate' };
 export function emptyBuckets() {
   return {
     // ready + held + noRoute always equal the claimable total. Held money and money with no stated claim route stay inside claimable,
@@ -96,7 +97,7 @@ export function resolveTotals(report) {
   for (const [cur, b] of Object.entries(derived.byCurrency)) {
     const g = byCurrency[cur] ?? emptyBuckets();
     for (const name of ['claimable', 'needsReview', 'estimate']) {
-      if ((g[name]?.minor ?? 0) !== b[name].minor) mismatches.push({ currency: cur, bucket: name, gateMinor: g[name]?.minor ?? 0, findingsMinor: b[name].minor, text: `${cur} ${name}: the gate total is ${formatMinor(g[name]?.minor ?? 0, cur)} but the findings add up to ${formatMinor(b[name].minor, cur)}` });
+      if ((g[name]?.minor ?? 0) !== b[name].minor) mismatches.push({ currency: cur, bucket: name, gateMinor: g[name]?.minor ?? 0, findingsMinor: b[name].minor, text: `${cur}: the gate's ${BUCKET_WORDS[name] ?? name} total is ${formatMinor(g[name]?.minor ?? 0, cur)} but the ${BUCKET_WORDS[name] ?? name} findings add up to ${formatMinor(b[name].minor, cur)}` });
     }
   }
   for (const cur of Object.keys(byCurrency)) if (!derived.byCurrency[cur]) mismatches.push({ currency: cur, bucket: 'claimable', gateMinor: byCurrency[cur].claimable.minor, findingsMinor: 0, text: `${cur}: the gate reports totals but no finding is in this currency` });
@@ -118,13 +119,13 @@ export function legacyTotalsMismatches(report, resolved) {
     const c = String(cur).toUpperCase();
     const minor = toMinor(money, c);
     const bucket = resolved.byCurrency[c]?.claimable?.minor ?? 0;
-    if (minor != null && minor !== bucket) out.push({ currency: c, legacyMinor: minor, claimableMinor: bucket, text: `${c}: totalsByCurrency says ${formatMinor(minor, c)} but claimable findings add up to ${formatMinor(bucket, c)}` });
+    if (minor != null && minor !== bucket) out.push({ currency: c, legacyMinor: minor, claimableMinor: bucket, text: `${c}: the claimable total in totalsByCurrency is ${formatMinor(minor, c)} but the claimable findings add up to ${formatMinor(bucket, c)}` });
   }
   for (const c of Object.keys(resolved.byCurrency)) if (!(c in legacy) && resolved.byCurrency[c].claimable.minor !== 0) out.push({ currency: c, legacyMinor: 0, claimableMinor: resolved.byCurrency[c].claimable.minor, text: `${c}: claimable findings add up to ${formatMinor(resolved.byCurrency[c].claimable.minor, c)} but totalsByCurrency has no entry for it` });
   return out;
 }
 
-/** worth chasing + held + no route + past the window must equal the gate's claimable figure, per currency. A gap means money was lost between the engine and the page. */
+/** ready + held + no route + past the window must equal the gate's claimable figure, per currency. A gap means money was lost between the engine and the page. */
 export function filingSplitMismatches(resolved) {
   const out = [];
   for (const [cur, b] of Object.entries(resolved?.byCurrency ?? {})) {

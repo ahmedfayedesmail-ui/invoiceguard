@@ -54,7 +54,7 @@ test('findings.csv: an estimate never appears in a claimable column, and an esti
     assert.equal(at(r, 'total_estimate'), '');
   }
   for (const r of rows.filter((x) => at(x, 'rule') === 'TOTAL')) {
-    const filled = ['total_claimable', 'total_needs_review', 'total_estimate'].filter((c) => at(r, c) !== '');
+    const filled = ['total_claimable', 'total_needs_review', 'total_estimate', 'part_of_claimable'].filter((c) => at(r, c) !== '');
     assert.equal(filled.length, 1, 'a total row fills exactly one total column');
   }
 });

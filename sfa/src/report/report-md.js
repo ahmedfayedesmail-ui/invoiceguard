@@ -17,6 +17,7 @@ import { partialInfo } from './partial.js';
 import { marketplaceOf } from './marketplace.js';
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { summaryOf } from './summary.js';
+import { calendarLine } from './calendar-line.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
@@ -40,7 +41,7 @@ export function reportMarkdown(report, opts = {}) {
   const part = partialInfo(report, opts.book);
   if (part.partial) {
     L.push('## Partial run: read this before any number', '');
-    L.push(mdText(part.sentence, 700));
+    L.push(mdText(part.sentence, 1400));
     for (const n of part.notRead) if (n.error) L.push(`- ${mdText(n.name, 60)}: ${mdText(n.error, 240)}`);
     L.push('');
   }
@@ -85,9 +86,9 @@ export function reportMarkdown(report, opts = {}) {
     const b = resolved.byCurrency[cur];
     const sm = smry.byCurrency[cur];
     L.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
+    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the finding(s) you can ask Amazon about: ${sm.deadline.text}`);
     summary.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
+    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the finding(s) you can ask Amazon about: ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
@@ -121,6 +122,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`### ${rank}. ${mdText(titleText(f, rank, 300, KNOWN), 300)}`, '');
       L.push(`- Rule ${f.rule}${f.kind ? ` (${f.kind})` : ''}${f.sku ? `, SKU ${mdText(skuText(f.sku, rank), 80)}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}${f.lastDay ? `, last posted ${f.lastDay}` : ''}`);
       L.push(`- Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
+      { const cl2 = calendarLine(f); if (cl2) L.push(`- Fee calendar: ${mdText(cl2, 700)}`); }
       { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
       if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionOf(f) ? `, ${directionOf(f) === 'charged' ? 'an amount charged to you' : 'an amount credited to you'}${typeof f.netAmount === 'number' ? `; the lines net to ${formatMinor(toMinor(f.netAmount, f.currency), f.currency)} ${f.currency ?? ''}` : ''}` : ''}`.trim());

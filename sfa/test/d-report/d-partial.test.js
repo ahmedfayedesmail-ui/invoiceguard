@@ -47,3 +47,20 @@ test('report.json passes the engine ingest fields through unchanged, nulls kept,
   const j2 = JSON.parse(dec(ents2, 'report.json'));
   for (const k of ['encodings', 'partial', 'filesNotRead', 'ingestSummary']) assert.ok(!(k in base.report) ? !(k in j2) : true, `${k} invented`);
 });
+
+test('rows the reader left out: the engine says partial, the report prints per file with the reason, beside every total; no file is called unread', async () => {
+  const { fixture, GEN_AT } = await import('./d-helpers.js');
+  const { buildBundle, readZip } = await import('../../src/report/index.js');
+  const base = fixture({});
+  const r = { ...base.report, partial: true, filesNotRead: [], rowsSkipped: 4, rowsSkippedByFile: [{ file: 0, badAmount: 3, badDate: 0, ambiguousDate: 1, shortLine: 0, longLine: 0, total: 4 }] };
+  const ents = readZip((await buildBundle(r, { generatedAt: GEN_AT, sources: base.sources })).zip);
+  const d = (n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
+  const md = d('report.md');
+  assert.match(md, /PARTIAL RUN: Some rows in a file that was read could not be read.*3 row.{1,4}s.{1,4} with an amount that could not be read, 1 row.{1,4}s.{1,4} with a date that could be read two ways/);
+  assert.doesNotMatch(md, /was not read, so it is in none|were not read/, 'a file that was read is called unread');
+  assert.ok(md.indexOf('PARTIAL RUN') < md.indexOf('## What was read'), 'the statement sits above the figures');
+  assert.match(d('findings.csv'), /PARTIAL RUN/);
+  // The engine's flag is the yes or no: skipped counts without partial:true do not make the report invent partial.
+  const noFlag = { ...base.report, rowsSkippedByFile: r.rowsSkippedByFile };
+  assert.doesNotMatch(new TextDecoder().decode(readZip((await buildBundle(noFlag, { generatedAt: GEN_AT, sources: base.sources })).zip).find((e) => e.name === 'report.md').bytes), /PARTIAL RUN/);
+});

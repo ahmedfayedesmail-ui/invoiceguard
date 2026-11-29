@@ -38,13 +38,14 @@ test('APRL has three states and never suggests SAFE-T for a lost or refused retu
 
 test('ES SAFE-T gets the sourced pack, DE FBA dimensions get the single-source policy, ES does not', () => {
   const es = euLayer({ rule: 'D8', checklistId: 'us-safet-seller-fulfilled' }, 'ES').lines.join('\n');
-  assert.match(es, /Documents:/); assert.match(es, /Not eligible:/); assert.match(es, /do not guarantee approval/);
+  // Main's ruling (claims policy refusal 5): no document list, action, route or day count for a store with no Amazon page for it.
+  assert.doesNotMatch(es, /^(Documents|Actions|Route|Not eligible):/m);
   const de = euLayer({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' }, 'DE');
   assert.ok(de.flags.includes('singleSource:certifiedDimensionsDE') && /tape measure/.test(de.lines.join('\n')));
   const esd = euLayer({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' }, 'ES');
   assert.ok(!/tape measure/.test(esd.lines.join('\n')) && /did not find a published process/.test(esd.lines.join('\n')));
   const inb = euLayer({ checklistId: 'us-inbound-shipment-discrepancy' }, 'ES').lines.join('\n');
-  assert.match(inb, /UK-sourced, unconfirmed for Amazon\.es/);
+  assert.doesNotMatch(inb, /^Documents/m, 'no UK document list for an ES store');
 });
 
 test('blind spots name the missing EU document list and the disagreeing windows', async () => {

@@ -1,6 +1,7 @@
 // Preflight: the checks that run before any export file is produced. A fatal issue means the
 // bundle is not built at all, because an export that cites a line that does not exist, or that
 // shows an estimate in a claimable column, is worse than no export.
+import { calendarClaimable } from './calendar-line.js';
 import { dataText, idToken } from './text.js';
 import { claimStateOf, isClaimState, CLAIM_STATES } from './state.js';
 import { lineAt, refsOf } from './sources.js';
@@ -58,6 +59,7 @@ export function preflight(report, book, opts = {}) {
     }
     if (f.refsTruncated) issues.push(issue('warn', 'REFS_TRUNCATED', `${where} cites the first ${refs.length} of ${f.refsTotal} rows; the rest are counted but not listed.`, { findingId: f.id }));
 
+    if (calendarClaimable(f)) issues.push(issue('fatal', 'CALENDAR_CLAIMABLE', `${where} rests on a published-change calendar, which is a rate pack that is not proven complete, yet its claim state is claimable. It must be needs_review. This is a defect in the engine's state, not something the report may render.`, { findingId: f.id }));
     if (hasMoney || hasExtra) {
       const rep = reproduceFinding(f, { book, refs });
       reproduction.push({ rank, id: f.id, rule: f.rule, state, ...rep });

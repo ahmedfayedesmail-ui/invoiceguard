@@ -8,9 +8,30 @@ import { KNOWN } from '../dictionary.js';
 import { mdText } from './text.js';
 import { neutralFileName } from './sources.js';
 
-const RULE_NAME = { D1: 'fulfilment fee step', D2: 'account-wide fee change', D3: 'dimension or weight mismatch', D4: 'charge against the Fee Preview', D5: 'referral rate step', D6: 'surcharge', D7: 'unclassified lines', D8: 'identical lines', D9: 'size tier' }; // display only
 const isInt = (v) => Number.isInteger(v) && v >= 0;
 const CLASS_KEY = /^[a-z][a-z_]{0,30}$/;
+
+const DISPOSITIONS = ['selected', 'valid_not_used', 'out_of_period', 'held', 'not_selected']; // the engine's enum: used to group tables, never to word them
+const ID = /^[A-Za-z0-9][A-Za-z0-9._:\-]{0,79}$/;
+const DATE = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
+const list = (a) => (Array.isArray(a) ? a.map(String).filter((x) => /^[A-Za-z0-9_\-]{1,12}$/.test(x)).slice(0, 20) : []);
+/** coverage.run: a plain structure. bundledFeeTablesConsulted is read only as a boolean; anything else is "not stated". */
+function runOf(r) {
+  if (!r || typeof r !== 'object') return null;
+  return {
+    marketplaces: list(r.marketplaces), currencies: list(r.currencies),
+    dateRange: r.dateRange && DATE(r.dateRange.first) && DATE(r.dateRange.last) ? { first: DATE(r.dateRange.first), last: DATE(r.dateRange.last) } : null,
+    packSelection: typeof r.packSelection === 'string' && /^[a-z_]{1,40}$/.test(r.packSelection) ? r.packSelection : null,
+    bundledFeeTablesConsulted: typeof r.bundledFeeTablesConsulted === 'boolean' ? r.bundledFeeTablesConsulted : null,
+  };
+}
+function packOf(p) {
+  const d = typeof p?.disposition === 'string' && DISPOSITIONS.includes(p.disposition) ? p.disposition : null;
+  return {
+    id: typeof p?.id === 'string' && ID.test(p.id) ? p.id : null, label: typeof p?.label === 'string' && p.label.trim() ? mdText(p.label, 80) : null, disposition: d, usedBy: list(p?.usedBy),
+    validFrom: DATE(p?.validFrom), validTo: DATE(p?.validTo), reason: typeof p?.reason === 'string' ? p.reason.replace(/[\u0000-\u001f]+/g, ' ').trim() : '',
+  };
+}
 
 export function coverageOf(report) {
   const c = report?.coverage;
@@ -21,7 +42,7 @@ export function coverageOf(report) {
  * The ONE place a name can survive. Returns a sanitised structure, or null when the engine sent no block:
  *  { filesRead, files:[{label,rows}], rowsRead, dateRange:{first,last}|null, rulesPeriod:{from,to}|null, distinctSkus, skusWithEnoughData,
  *    distinctFeeTypes, feeTypesKnown:[dictionary keys], feeTypesOther:n, rowsByClass:{key:n},
- *    perRule:[{rule,name,ran,examined,unit,flagged,flaggedByState:{key:n},clean,reasonNotRun}] }
+ *    perRule:[{rule,name,ran,examined,unit,flagged,flaggedByState:{key:n},engineState,reasonNotRun}] }
  * Every count is an integer or null (null means "not stated", never zero). Files carry a neutral label, fee types are
  * dictionary keys or a count, and nothing else from the seller's file is carried. Renderers print this and sanitise nothing.
  */
@@ -49,11 +70,13 @@ export function coverageStructure(report, book) {
     feeTypesKnown: [...new Set(ft.filter(isKnown).map((x) => x.toLowerCase()))].sort(),
     feeTypesOther: ft.filter((x) => !isKnown(x)).length,
     rowsByClass: keyed(c.rowsByClass),
+    run: runOf(c.run),
+    packs: (Array.isArray(c.packs) ? c.packs : []).slice(0, 40).map(packOf),
     perRule: (Array.isArray(c.perRule) ? c.perRule : []).filter((r) => /^D[1-9]$/.test(String(r?.rule))).map((r) => ({
-      rule: r.rule, name: RULE_NAME[r.rule], ran: r.ran === true,
+      rule: r.rule, name: typeof r.label === 'string' && r.label.trim() ? mdText(r.label, 80) : r.rule, ran: r.ran === true,
       examined: n(r.examined), unit: r.ran ? mdText(r.unit ?? '', 40) : '', flagged: n(r.flagged), flaggedByState: keyed(r.flaggedByState),
-      // Only a boolean true is a clean verdict. The engine's own wording strings are not read as one: a run that examined nothing countable must not read as a clean bill.
-      clean: r.cleanOrEmpty === true ? true : null,
+      // The engine's own state string, printed as given (sanitised), beside the numbers. This report composes no state sentence from a boolean, and carries no `clean` flag.
+      engineState: typeof r.cleanOrEmpty === 'string' ? mdText(r.cleanOrEmpty, 160) : (typeof r.state === 'string' ? mdText(r.state, 160) : ''),
       reasonNotRun: r.ran ? '' : mdText(r.reasonNotRun ?? '', 240),
     })),
   };
@@ -61,7 +84,7 @@ export function coverageStructure(report, book) {
 
 export function coverageLines(report, book) {
   const c = coverageStructure(report, book);
-  if (!c) return ['This report does not state what was read: the audit sent no coverage block, so the number of rows, files and SKUs checked is not known here.'];
+  if (!c) return ['This run did not say which fee tables or checks it used. Do not read the list of findings as covering everything.'];
   const L = [];
   const st = (v) => (v == null ? 'not stated' : v);
   L.push(`- Files read: ${st(c.filesRead)}${c.files.length ? ` (${c.files.map((x) => `${x.label}: ${x.rows == null ? 'rows not stated' : x.rows}`).join('; ')})` : ''}.`);
@@ -77,12 +100,19 @@ export function coverageLines(report, book) {
   L.push(`- Fee types seen: ${st(c.distinctFeeTypes)}. In the tool's dictionary: ${c.feeTypesKnown.length ? c.feeTypesKnown.join(', ') : 'none listed'}.${c.feeTypesOther > 0 ? ` ${c.feeTypesOther} other fee type name(s) are not in the dictionary and are not shown.` : ''}`);
   const parts = Object.entries(c.rowsByClass).map(([k, v]) => `${k}: ${v}`);
   if (parts.length) L.push(`- Rows by class: ${parts.join(', ')}.`);
-  for (const r of c.perRule) {
-    if (!r.ran) { L.push(`- ${r.rule} (${r.name}): did not run. ${r.reasonNotRun || 'The audit gave no reason.'}`); continue; }
+  // Fee tables, then checks, in the order the page shows them: tables used, tables not used with their reasons, checks that ran, checks that did not.
+  if (!c.run) L.push('- This run did not say which fee tables it used. Do not read the list of findings as covering everything.');
+  else if (c.run.bundledFeeTablesConsulted === false) L.push(`- No bundled fee table was consulted in this run${c.run.packSelection === 'seller_supplied_only' ? ': only a table you supplied could be used' : ''}.`);
+  else if (c.run.bundledFeeTablesConsulted === null) L.push('- This run did not say whether any bundled fee table was consulted.');
+  const pk = (p) => `${p.label ?? p.id ?? 'a table whose id is not printed'}${p.validFrom || p.validTo ? ` (valid ${p.validFrom ?? '?'} to ${p.validTo ?? '?'})` : ''}`;
+  for (const p of c.packs.filter((x) => x.disposition === 'selected')) L.push(`- Fee table used: ${pk(p)}${p.usedBy.length ? `, by ${p.usedBy.join(', ')}` : ''}.`);
+  for (const p of c.packs.filter((x) => x.disposition !== 'selected')) L.push(`- Fee table not used: ${pk(p)}.${p.reason ? ` ${p.reason}` : ' No reason was given.'}`);
+  const ran = c.perRule.filter((r) => r.ran); const skipped = c.perRule.filter((r) => !r.ran);
+  for (const r of ran) {
     const ex = r.examined != null ? `${r.examined} ${r.unit}`.trim() + ' examined' : 'not counted for this rule';
-    const fl = r.flagged != null ? `${r.flagged} flagged` : 'flagged count not stated';
-    const verdict = r.clean ? 'checked, nothing flagged' : r.flagged === 0 ? 'ran, but this does not show that nothing is wrong' : '';
-    L.push(`- ${r.rule} (${r.name}): ran. ${ex}; ${fl}.${verdict ? ` ${verdict}.` : ''}`);
+    const fl = r.flagged != null ? `${r.flagged} flagged.` : 'flagged count not stated.';
+    L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}${r.flagged != null ? ' Not flagged does not mean correct.' : ''}`);
   }
+  for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);
   return L;
 }
