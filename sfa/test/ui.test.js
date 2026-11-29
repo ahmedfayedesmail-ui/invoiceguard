@@ -30,7 +30,10 @@ test('UI: upload, findings list with evidence wording, downloads, zero network r
     const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('href') + '|' + a.getAttribute('download')));
     assert.ok(hrefs.some((h) => h.startsWith('blob:') && /evidence-1\.csv/.test(h)));
     const csv = await page.evaluate(async () => { const a = document.querySelector('#out a[download^="evidence-1"]'); const t = await (await fetch(a.href)).text().catch(() => null); return t; }).catch(() => null);
-    assert.equal(reqs.length, before, 'no network request after load: ' + JSON.stringify(reqs.slice(before)));
+    // v2: the audit runs in a same-origin module worker, so its script modules load on the first run. Those same-origin /web/ and /src/ .js loads are allowed; any other request after load fails (other origin, other path, other file type).
+    const lazyOk = (u) => u.startsWith(base + '/web/') || u.startsWith(base + '/src/') ? /\.js$/.test(u.split('?')[0]) : u.startsWith('blob:') || u.startsWith('data:');
+    const stray = reqs.slice(before).filter((u) => !lazyOk(u));
+    assert.deepEqual(stray, [], 'no network request after load (worker module loads excepted): ' + JSON.stringify(stray));
     const probe = await page.evaluate(async () => { try { await fetch('https://example.invalid/'); return 'sent'; } catch { return 'blocked'; } }); assert.equal(probe, 'blocked', 'CSP blocks a probe');
     await page.click('#demo'); await page.waitForSelector('#out .money'); assert.match(await page.$eval('#out', (e) => e.textContent), /SYNTHETIC demo/);
     const ro = await page.$eval('#readout', (e) => e.textContent); assert.match(ro, /What this file shows/); assert.match(ro, /Nothing here shows that Amazon owes you money/); assert.match(ro, /upper bound/);
