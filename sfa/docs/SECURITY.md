@@ -35,7 +35,7 @@ Out of scope and stated plainly: a compromised browser or OS, a malicious extens
 | S-3 | Low | A `currency` value of `__proto__` makes `totalsByCurrency` (a plain object) drop a claimable total. The finding exists, the total is empty. Honest direction (understates), but wrong. | Open. Use a Map or `Object.create(null)`. Test S3.12 todo. |
 | S-4 | Low | A line description equal to `constructor` makes `KNOWN[d]` read an inherited property, so `classify` returns `undefined`. | Open. `Object.hasOwn`. Test S3.13 todo. |
 | S-5 | Low | `runAudit(null)` and a non-array `declared` throw a raw TypeError. The page catches it and shows a cleaned message with no path, so no leak. | Open. Validate input. Test S3.14 todo. |
-| S-6 | Low | `parseFeePreview` has no row cap or field cap (2 million rows accepted). No aggregate memory cap across several 150 MB settlement files either. | Open. Test S3.15 todo. |
+| S-6 | Low | `parseFeePreview` has no row cap or field cap (2 million rows accepted). There is also no aggregate cap: several files each under 150 MB are all read. | Open. Tests S3.15 and S3.16 todo. |
 | S-7 | Low (data fidelity) | Evidence CSV writes negative amounts from the file as `'-11.00` because `csvCell` treats a leading minus as a formula. The evidence no longer matches the source line. | Open. Allow whole-cell plain numbers. Test S4.4 todo. |
 | S-8 | Low | `window.__report` and `window.__netAfterLoad` expose the whole report and a counter as globals. They are test hooks that stay in production. An extension can read the DOM anyway, so the added risk is small. | Open. Remove or gate behind a test flag (owner E). |
 | S-9 | Info | CSP is a meta tag, so `frame-ancestors`, `sandbox` and `report-uri` are not available. Clickjacking has no data to steal here. If the host can send headers, add the same CSP as a header plus `Referrer-Policy: no-referrer`. | Recommendation. |
@@ -45,7 +45,7 @@ No hole found that sends data off the device.
 
 ## 4. Verification by test (this branch)
 
-Location: `test/f-safety/`. Count: 34 tests, 27 pass, 7 are `todo` (documented open holes that run and fail today, and flip to passing when fixed). Mutation checks done by hand: removing `connect-src 'none'`, injecting a `fetch` into `web/app.js`, and removing formula neutralisation each make a test fail.
+Location: `test/f-safety/`. Count: 35 tests, 27 pass, 8 are `todo` (documented open holes that run and fail today, and flip to passing when fixed). Mutation checks done by hand: removing `connect-src 'none'`, injecting a `fetch` into `web/app.js`, and removing formula neutralisation each make a test fail.
 
 | Test | What it proves |
 |---|---|
@@ -56,7 +56,7 @@ Location: `test/f-safety/`. Count: 34 tests, 27 pass, 7 are `todo` (documented o
 | S2.1 | In Chrome, 14 probes (fetch, XHR, beacon, WebSocket, EventSource, worker, image, script, CSS import, link prefetch, iframe, form) are blocked by CSP and a canary server on another origin gets zero hits. The page loads only its own static files. |
 | S2.2 | After loading hostile files, a bad encoding, and the demo: every storage is empty, no cookie, hostile text is inert, the file name appears nowhere in DOM, exports, request URLs or console, no canary hit. |
 | S3.1 to S3.11 | Empty, header-only, binary, zip/gzip/PDF/PNG/JPEG bytes (20 MB), oversize, 60k-row flood, 5 MB field, 3M-column line, truncated at 5 points, UTF-16 LE/BE, no-BOM UTF-16, Latin-1, lone surrogates, absurd numbers and dates, 200k-deep JSON, `__proto__` pack, evil regexes, prototype-named SKUs: all finish fast and return a plain result. |
-| S3.12 to S3.15 | Regression tests for holes S-3 to S-6 (todo). |
+| S3.12 to S3.16 | Regression tests for holes S-3 to S-6 and the aggregate input cap (todo). |
 | S4.1 | 18 formula triggers (including tab, CR, NBSP, zero-width, bidi, fullwidth) are neutralised in findings CSV and every evidence CSV. |
 | S4.2, S4.6 | Control and bidi characters are removed from report text and markdown. |
 | S4.3, S4.4 | Markdown injection (S-2) and negative amount altering (S-7), todo. |

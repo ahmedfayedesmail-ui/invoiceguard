@@ -6,3 +6,4 @@
 4. A (engine): `totalsByCurrency` must not be keyed by file data on a plain object (S-3); validate `runAudit` input and `declared` (S-5).
 5. B (ingest): `Object.hasOwn` in dictionary lookup (S-4); caps on Fee Preview rows and fields, and an aggregate size cap across files (S-6).
 6. Mutation runner (F, after wave0): fail when an anchor matches zero or more than one time.
+7. Integration/B/C (S-6b): add an aggregate input cap. Several files each under 150 MB are accepted with no total limit (four 100 MB inputs are all read). Add `LIMITS.maxTotalBytes` in `src/safety/limits` and refuse the set with `TOO_LARGE` and a plain message, in `runAudit` and in the web reader before reading bytes. Test: `test/f-safety/hostile-files.test.js` S3.16 (todo).

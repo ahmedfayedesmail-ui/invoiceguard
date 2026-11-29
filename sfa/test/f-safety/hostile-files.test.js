@@ -92,3 +92,10 @@ test('S3.14 [BUG S-5, low] runAudit with a null or non-array declared input retu
 test('S3.15 [BUG S-6, low] Fee Preview parsing has the same row and field caps as settlement parsing (a 2M-row preview is accepted today)', { todo: 'src/parse.js parseFeePreview: apply LIMITS.maxRows and maxFieldLen' }, () => {
   const r = parseFeePreview('sku\tyour-price\n' + 'a\t1\n'.repeat(1_200_000)); assert.ok(r.ok === false || r.rows.length <= LIMITS.maxRows);
 });
+
+test('S3.16 [BUG S-6b, low] several files that are each under the per-file limit but together unbounded are refused as a set (aggregate input cap)', { todo: 'runAudit/web: add a total-size cap across all inputs (for example LIMITS.maxTotalBytes) and refuse with TOO_LARGE and a plain message' }, () => {
+  const big = 'a'.repeat(1e8); // one 100 MB string, referenced four times: 400 MB of input, each file under the 150 MB limit
+  assert.ok(big.length < LIMITS.maxBytes);
+  const r = runAudit({ settlements: [big, big, big, big] });
+  assert.equal(r.ok, false); assert.equal(r.error, 'TOO_LARGE', 'got ' + r.error); plain(r.message);
+});
