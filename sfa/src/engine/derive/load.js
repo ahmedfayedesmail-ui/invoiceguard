@@ -1,5 +1,6 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
 import { parseSettlement, describeSettlement } from '../../ingest/index.js';
+import { plainToken } from '../shared.js';
 
 export const AGGREGATE_MAX_BYTES = 60e6;
 /** UTF-8 size of a string in bytes (the unit the page counts), without allocating a copy. Lone surrogates count 3 like TextEncoder's replacement. */
@@ -70,7 +71,7 @@ export function loadFiles(c) {
       if (st.replacementChars) dq.push(`${F}: ${st.replacementChars} character(s) could not be decoded (the file may not be UTF-8 text). Text such as SKUs or descriptions may be wrong, so matches can be missed.`);
       if (st.truncated) dq.push(`${F}: the file looks cut off or too large. Only the part that was read is checked.`);
       const rec = effective[fi] ?? r.reconcile; const bad = rec.filter((x) => x.status === 'mismatch');
-      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x) => `${x.settlementId}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
+      if (bad.length) { badFiles.push(fi); dq.push(`${F}: ${bad.length} settlement(s) do NOT add up to the total written in the file itself (${bad.slice(0, 5).map((x, i) => `${plainToken(x.settlementId, 'settlement ' + (i + 1))}: lines add to ${x.actual ?? '?'}, file says ${x.expected ?? '?'}`).join('; ')}). The file may be cut off, missing rows, changed, or partly unreadable. Findings from this file are marked not reliable and are left out of the totals.`); }
       const col = rec.filter((x) => x.status === 'ok_after_duplicate_collapse'); if (col.length) dq.push(`${F}: ${st.collapsedDuplicates} exact duplicate line(s) were removed because the settlement only adds up to its stated total without them.`);
       const ns = rec.filter((x) => x.status === 'no_summary' || x.status === 'unreadable_total'); if (ns.length) dq.push(`${F}: ${ns.length} settlement(s) have no readable summary total, so completeness could not be checked.`);
       const covered = rec.length > 0 && rec.every((x) => x.splitAcrossFiles && x.status === 'ok'); // summary row lives in another file of the same settlement

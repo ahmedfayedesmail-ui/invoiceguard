@@ -81,3 +81,15 @@ test('every perRule and packs entry carries a label that states what was examine
   const cov = runAudit({ settlements: [s], rulePack: JSON.stringify(mk()), asOf: '2026-06-01' }).coverage;
   for (const e of [...cov.perRule, ...cov.packs]) { assert.ok(typeof e.label === 'string' && e.label.length > 3, e.rule ?? e.id); assert.ok(!/verified|correct|clean|checked out|proven|reliable/i.test(e.label), e.label); }
 });
+
+test('file-controlled values in seller-read text are plain tokens or a positional reference', async () => {
+  const { plainToken, plainList } = await import('../../src/engine/shared.js');
+  assert.equal(plainToken('DE-2026.10:a_1', 'x'), 'DE-2026.10:a_1');
+  assert.equal(plainToken('ABC-123', 'settlement 1'), 'ABC-123');
+  assert.equal(plainToken('<b>x</b>', 'settlement 1'), 'settlement 1');
+  assert.equal(plainToken('A'.repeat(65), 'settlement 1'), 'settlement 1');
+  assert.deepEqual(plainList(['EUR', 'E U R'], 'currency'), ['EUR', 'currency 2']);
+  const s = tsv(run(rep(3, 6), 'G1', 0, 4), { mk: 'Amazon.de' });
+  const r = runAudit({ settlements: [s] });
+  for (const c of r.health.coverage.currencies) assert.match(c, /^[A-Za-z0-9._:-]{1,64}$|^currency \d+$/);
+});
