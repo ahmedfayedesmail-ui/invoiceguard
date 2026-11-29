@@ -1,0 +1,45 @@
+{
+ "schemaVersion": 2,
+ "schemaKind": "rate_table",
+ "id": "us/aged-inventory-surcharge-partial",
+ "label": "Amazon US: aged inventory surcharge, 2026 changes only (partial)",
+ "marketplacePattern": "amazon\\.com",
+ "currency": "USD",
+ "source": "https://sellercentral.amazon.com/help/hub/reference/external/G201411300?mons_sel_locale=zh_CN (Amazon \"2026 US referral and FBA fee changes summary\", Chinese-language version, effective 2026-01-15)",
+ "sourceUrls": [
+  "https://sellercentral.amazon.com/help/hub/reference/external/G201411300?mons_sel_locale=zh_CN",
+  "https://sellercentral.amazon.com/seller-forums/discussions/t/f3fa3211-820b-4e2e-a023-158a9cf55f99"
+ ],
+ "publishedOn": "2025-10-15 (letter)",
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": "2026-01-15",
+ "validTo": null,
+ "expiresOn": "2027-02-28",
+ "confidence": "medium: Amazon text in translation; only two age bands read",
+ "rateTable": {
+  "unit": "USD/month",
+  "ageMonths": [
+   {
+    "from": 12,
+    "to": 15,
+    "perUnit": 0.3,
+    "perCubicFoot": 6.9,
+    "rule": "whichever is greater",
+    "change": "minimum per unit raised by 0.15 to 0.30; per cubic foot unchanged"
+   },
+   {
+    "from": 15,
+    "to": null,
+    "perUnit": 0.35,
+    "perCubicFoot": 7.9,
+    "rule": "whichever is greater",
+    "change": "new band"
+   }
+  ]
+ },
+ "notes": [
+  "Ages under 12 months are NOT shipped. The English help page excerpt read still shows the pre-2024 table.",
+  "\"Over 15 months\" and \"12 to 15 months\" boundaries are as written in the letter; the day boundary is not stated."
+ ]
+}

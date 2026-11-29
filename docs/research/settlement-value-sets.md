@@ -75,3 +75,103 @@ Confidence per value is in the JSON `sources[].evidence`: "seen in real reports 
 ## Use in the engine
 - Ingest: classify by (amount-type, amount-description) against this list for display grouping only. Unknown goes to HELD_UNKNOWN_VALUE.
 - Obscure-fee detector (capability 5): a line with an unfamiliar value, or no order-id and no sku, is described neutrally ("not tied to an order or SKU, meaning unknown"). The wording must not say Amazon overcharged. Only a priced rule from a verified pack can make a statement about amounts.
+
+## Plain-English meaning of each observed amount-description, and where the engine depends on it
+
+Basis column: "definition text" means a source gives a definition (still community-sourced, not Amazon-published); "described in a guide" means a guide uses it in an example; "inferred from the name" means nobody defines it and the meaning is a reading of the name. Do not display an inferred meaning to a seller as fact.
+"Engine class today" is the result of `classify()` in `sfa/src/dictionary.js` at wave 0 (head 977cae7), run on the observed (amount-type, amount-description) pairs. "unclassified" is the safe outcome.
+
+| Value | What it is | Basis | Engine class today | Detector dependency |
+|---|---|---|---|---|
+| `Additional Other Expenses` | Other expense line; nature not documented. | inferred from the name; no source defines it | unclassified |  |
+| `Adjustment` | A manual or system adjustment to the account; nature not documented per line. | inferred from the name; no source defines it | unclassified | isOtherLike() treats it as unclassified/other. Reasonable. |
+| `Amazon Capital Services` | Repayment of an Amazon Lending loan taken from the payout. | described in a guide or worked example | unclassified |  |
+| `Balance Adjustment` | Account balance correction; not documented. | inferred from the name; no source defines it | unclassified |  |
+| `BalanceAdjustment` | Account balance correction; not documented. | inferred from the name; no source defines it | unclassified |  |
+| `Commission` | The referral fee: a share of the sale price charged by Amazon. | definition text in a source | referral_fee | D5 referral rate (engine.js 255). Reliable string; the rate base uses Principal. |
+| `COMPENSATED_CLAWBACK` | Amazon takes back a reimbursement because the unit was found and returned to stock. | described in a guide or worked example | unclassified |  |
+| `Cost of Advertising` | Sponsored ads charged to the payout instead of a card. | described in a guide or worked example | unclassified |  |
+| `CS_ERROR_ITEMS` | Reimbursement for a customer service error on an item. | described in a guide or worked example | unclassified |  |
+| `Current Reserve Amount` | Money held back in this settlement for possible returns and refunds. Not a cost. | definition text in a source | unclassified |  |
+| `DigitalServicesFee` | Fee on a digital goods or services sale (digital services tax pass-through is possible); not defined by Amazon in anything read. | inferred from the name; no source defines it | unclassified |  |
+| `DisposalComplete` | Fee for disposing of inventory at the seller's or Amazon's request. | described in a guide or worked example | unclassified |  |
+| `Failed Disbursement` | A payout that failed and is carried into a later settlement. | inferred from the name; no source defines it | unclassified |  |
+| `FBA Inbound Placement Service Fee` | Fee for Amazon splitting or placing inbound shipments across fulfillment centers. | described in a guide or worked example | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBA Inventory Reimbursement - Customer Return` | A credit: Amazon pays the seller for a refunded unit never returned. NOT a fee. | inferred from the name; no source defines it | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBA Inventory Storage Fee` | Monthly storage fee for inventory in fulfillment centers. | described in a guide or worked example | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBA Long Term Storage Fee` | Older name for the aged inventory surcharge on long-stored units. | described in a guide or worked example | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBACustomerReturnPerOrderFee` | Per-order part of the FBA customer return processing fee. | inferred from the name; no source defines it | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBACustomerReturnPerUnitFee` | Per-unit part of the FBA customer return processing fee. | inferred from the name; no source defines it | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee and /perunit/ also matches it |
+| `FBACustomerReturnWeightBasedFee` | Weight-based part of the FBA customer return processing fee. | inferred from the name; no source defines it | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBAInboundTransportationFee` | Fee for Amazon Partnered Carrier shipping of inbound inventory. | inferred from the name; no source defines it | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBAPerOrderFulfillmentFee` | Per-order FBA fulfillment fee (older fee structure). | definition text in a source | fba_fee | Class fba_fee. Observed under two amount-types. |
+| `FBAperOrderFulfillmentFee` | Same as FBAPerOrderFulfillmentFee, different spelling. | definition text in a source | fba_fee | Class fba_fee via normalisation. Spelling variant is real. |
+| `FBAPerUnitFulfillmentFee` | Per-unit FBA fulfillment fee: pick, pack and ship. | definition text in a source | fba_fee | D9 tier crossing and fee series use /perunit/ and class fba_fee (engine.js 198, 243). Verified name. |
+| `FBATransportationFee` | Fee for shipping on Multi-Channel Fulfillment orders (the definition in one guide). | definition text in a source | fba_fee | WRONG CLASS: not a fulfillment fee, but the /^fba/ pattern puts it in fba_fee |
+| `FBAWeightBasedFee` | Weight-based FBA fulfillment fee. | definition text in a source | fba_fee | Class fba_fee. Observed; Amazon-style definition. |
+| `FREE_REPLACEMENT_REFUND_ITEMS` | Reimbursement tied to a replacement Amazon sent from the seller's stock. | described in a guide or worked example | unclassified |  |
+| `GiftWrap` | Gift wrap charge collected from the buyer; revenue. | definition text in a source | unclassified |  |
+| `GiftwrapChargeback` | Charge-back of the gift wrap amount on Amazon-fulfilled units; offsets GiftWrap revenue. | definition text in a source | unclassified |  |
+| `GiftWrapTax` | Tax on gift wrap. | inferred from the name; no source defines it | unclassified |  |
+| `Goodwill` | Customer refund not applied against a specific charge. | definition text in a source | unclassified |  |
+| `Inbound Transportation Fee` | Fee for shipping inventory to Amazon through its partnered carrier. | described in a guide or worked example | unclassified |  |
+| `INCORRECT_FEES_ITEMS` | Reimbursement for an itemised fee Amazon charged in error. | inferred from the name; no source defines it | unclassified |  |
+| `INCORRECT_FEES_NON_ITEMIZED` | Reimbursement for a non-itemised fee charged in error. | inferred from the name; no source defines it | unclassified |  |
+| `LightningDealFee Special` | Fee for a Lightning Deal promotion. | inferred from the name; no source defines it | unclassified |  |
+| `Liquidations` | Proceeds from units Amazon liquidated, less its fee. | described in a guide or worked example | unclassified |  |
+| `LowInventoryLevelFee` | Fee for holding too little stock against demand (name matches an Amazon fee); only seen in a sample file. | inferred from the name; no source defines it | unclassified |  |
+| `Manual Processing Fee` | Fee for a manually processed item. | inferred from the name; no source defines it | unclassified |  |
+| `Manual Processing Fee Reimbursement` | Credit refunding a manual processing fee. | inferred from the name; no source defines it | unclassified |  |
+| `MarketplaceFacilitatorTax-Principal` | Tax on the item price that Amazon withheld and pays to the authority; offsets the buyer tax line. | described in a guide or worked example | unclassified |  |
+| `MarketplaceFacilitatorVAT-Principal` | VAT on the item price that Amazon collects and pays as marketplace facilitator. | described in a guide or worked example | unclassified |  |
+| `MarketplaceFacilitatorVAT-Shipping` | VAT on the shipping amount that Amazon collects and pays as marketplace facilitator. | described in a guide or worked example | unclassified |  |
+| `Merchant Bad Debt` | Not documented. | inferred from the name; no source defines it | unclassified |  |
+| `MISSING_FROM_INBOUND` | Reimbursement for units missing from an inbound shipment. | described in a guide or worked example | unclassified |  |
+| `MISSING_FROM_INBOUND_CLAWBACK` | Amazon takes back that reimbursement because the units were found. | described in a guide or worked example | unclassified |  |
+| `Multi-Channel Fulfillment Brand-Neutral Box Fee` | Multi-Channel Fulfillment charge for shipping in a plain box. | inferred from the name; no source defines it | unclassified |  |
+| `MULTICHANNEL_ORDER_DAMAGED` | Reimbursement for a Multi-Channel order damaged. | inferred from the name; no source defines it | unclassified |  |
+| `MULTICHANNEL_ORDER_LATE` | Reimbursement for a late Multi-Channel order. | inferred from the name; no source defines it | unclassified |  |
+| `MULTICHANNEL_ORDER_LOST` | Reimbursement for a lost Multi-Channel order. | inferred from the name; no source defines it | unclassified |  |
+| `NonSubscriptionFeeAdj` | Adjustment to a fee that is not the subscription fee. | inferred from the name; no source defines it | unclassified |  |
+| `Order_Retrocharge` | Correction (often tax) on an earlier order. Unconfirmed by Amazon. | described in a guide or worked example | unclassified |  |
+| `Previous Reserve Amount Balance` | Reserve held in the previous settlement and released now. Not a cost. | definition text in a source | unclassified |  |
+| `Principal` | The item price the buyer paid (or was refunded). | definition text in a source | item_price | D5 referral step, line pairing, item quantity map (engine.js 80, 254). Seen in real reports and docs: reliable. |
+| `Refund Reimbursal` | Reimbursal of an amount charged to the seller for a customer refund. | definition text in a source | unclassified |  |
+| `Refund_Retrocharge` | Correction (often tax) on an earlier refund. Unconfirmed by Amazon. | described in a guide or worked example | unclassified |  |
+| `RefundCommission` | When a refund is issued, the fee charged against the referral fee amount being refunded (a refund administration fee). | definition text in a source | referral_fee | Classed referral_fee in dictionary.js but D5 reads only 'Commission'. Meaning is a refund admin fee, not a referral fee: keep out of referral analysis. |
+| `Removal Order Disposal / Return Fee` | Fee for a removal order, either disposal or return to the seller. | described in a guide or worked example | unclassified |  |
+| `REMOVAL_ORDER_DAMAGED` | Reimbursement for inventory damaged in a removal order. | inferred from the name; no source defines it | unclassified |  |
+| `RemovalComplete` | Removal order completed; fee or status line. | inferred from the name; no source defines it | unclassified |  |
+| `RestockingFee` | Fee charged to the buyer for a return not eligible for full refund; reported as a seller credit. | definition text in a source | unclassified |  |
+| `ReturnShipping` | Return shipping amount. | inferred from the name; no source defines it | unclassified |  |
+| `REVERSAL_REIMBURSEMENT` | Amazon pays the seller for a refunded unit the buyer never returned. | described in a guide or worked example | unclassified |  |
+| `SalesTaxServiceFee` | Fee for sales tax calculation service. | inferred from the name; no source defines it | unclassified |  |
+| `Shipping` | Shipping charged to the buyer (revenue) or a shipping promotion, depending on the amount-type. | definition text in a source | unclassified |  |
+| `Shipping label purchase` | Cost of a shipping label bought through Amazon. | inferred from the name; no source defines it | unclassified |  |
+| `ShippingChargeback` | Charge-back of shipping on Amazon-fulfilled units; offsets the Shipping revenue line. | definition text in a source | unclassified |  |
+| `ShippingHB` | Shipping handling charge; meaning not documented. | inferred from the name; no source defines it | unclassified |  |
+| `ShippingServices` | Shipping services charge (Buy Shipping); not documented. | inferred from the name; no source defines it | unclassified |  |
+| `ShippingServicesRefund` | Refund of a shipping services charge; not documented. | inferred from the name; no source defines it | unclassified |  |
+| `ShippingTax` | Tax on shipping charged to the buyer. | inferred from the name; no source defines it | unclassified |  |
+| `Storage Fee` | Storage fee for the seller's items in Amazon's warehouse. | definition text in a source | unclassified |  |
+| `StorageRenewalBilling` | Storage renewal billing line (seen alongside storage fees); not defined. | inferred from the name; no source defines it | unclassified |  |
+| `Subscription Fee` | The Professional selling plan fee. | described in a guide or worked example | unclassified |  |
+| `Tax` | Tax the buyer paid. | described in a guide or worked example | tax | Class tax; also seen under other-transaction. Type is ignored by classify(). |
+| `TransactionTotalAmount` | Total line; not documented. | inferred from the name; no source defines it | unclassified |  |
+| `VariableClosingFee` | Variable closing fee for the sale of an item (media categories). | definition text in a source | unclassified |  |
+| `WAREHOUSE_DAMAGE` | Reimbursement for units Amazon damaged in a warehouse. | described in a guide or worked example | unclassified |  |
+| `WAREHOUSE_DAMAGE_EXCEPTION` | Warehouse damage reimbursement exception; not documented. | inferred from the name; no source defines it | unclassified |  |
+| `WAREHOUSE_LOST` | Reimbursement for units Amazon lost in a warehouse. | described in a guide or worked example | unclassified |  |
+
+### Where the engine matches on a string nobody has verified (findings from running dictionary.js against this list)
+
+1. **The `/^fba/` prefix pattern is wrong for 9 observed values.** `classify()` puts any description starting with "FBA" into `fba_fee`. Observed values caught by it that are not fulfillment fees: `FBA Inventory Storage Fee`, `FBA Long Term Storage Fee`, `FBA Inbound Placement Service Fee`, `FBAInboundTransportationFee`, `FBATransportationFee` (shipping on Multi-Channel orders), `FBACustomerReturnPerOrderFee`, `FBACustomerReturnPerUnitFee`, `FBACustomerReturnWeightBasedFee`, and `FBA Inventory Reimbursement - Customer Return`, which is a credit paid to the seller. Consequences: storage, placement and return fees can enter the fulfillment-fee series that D9 (tier crossing) and the fee-increase check read; a reimbursement credit can enter the refund pool (engine.js line 85) and the base-fee map (line 283). Only four observed values are fulfillment fees: `FBAPerUnitFulfillmentFee`, `FBAWeightBasedFee`, `FBAPerOrderFulfillmentFee` (two spellings).
+2. **`/perunit/` also matches `FBACustomerReturnPerUnitFee`** (engine.js 198 and 243), so a return-processing fee can be treated as a fulfillment fee in the per-unit series.
+3. **`shippingcharge` in the KNOWN table matches nothing observed.** The observed strings are `Shipping` and `ShippingChargeback`. Shipping lines are therefore unclassified today.
+4. **`promotion` in the KNOWN table is an amount-type, not a description, in every source read.** Promotion rows are seen as amount-type `Promotion` with descriptions such as `Principal` and `Shipping`. A `Promotion / Principal` line classifies as item_price because the amount-type is ignored.
+5. **`classify()` ignores the amount-type**, so `Tax` under `ItemPrice` versus `other-transaction`, and `Shipping` under three amount-types, cannot be told apart.
+6. **`RefundCommission` is classed referral_fee**, but it is a refund administration fee. D5 reads only `Commission`, so no wrong result today, but any later use of the class would be wrong.
+7. **`Principal`, `Commission`, `FBAPerUnitFulfillmentFee` are the only strings seen both in real reports and in documentation** that D5 and D9 rely on. Those are as reliable as community evidence gets. Everything else the detectors touch is a pattern, not a verified string.
+8. **The surcharge line (D6) matches by a seller-supplied pattern.** No description string for the fuel and logistics surcharge exists in any source read.
+
+Suggested fix, for the engine owner (not made here): replace the `/^fba/` pattern and `/perunit/` test with an explicit allow-list of the four fulfillment strings, keyed on (amount-type, amount-description); send every other FBA-prefixed value to its own class (storage, inbound, returns, reimbursement credit) or to unclassified with `HELD_UNKNOWN_VALUE`.

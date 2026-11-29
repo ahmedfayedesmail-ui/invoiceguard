@@ -36,7 +36,8 @@
    "unverified": [
     "Monthly remeasurement request limit value",
     "EU/UK window and path for fee weight/dimension claims (not read from a primary page)"
-   ]
+   ],
+   "windowStatus": "agreed"
   },
   {
    "id": "us-fba-warehouse-lost-damaged",
@@ -76,7 +77,10 @@
    "confidence": "high for eligibility and rejection reasons (help page); low for the window (sources conflict)",
    "unverified": [
     "The window for this claim in every marketplace"
-   ]
+   ],
+   "windowStatus": "conflict",
+   "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)"
   },
   {
    "id": "us-fba-customer-return-not-received",
@@ -110,7 +114,8 @@
    "confidence": "high (help page and staff post agree)",
    "unverified": [
     "UK/EU: 45 days (staff post 2026-04-06) conflicts with 60 days"
-   ]
+   ],
+   "windowStatus": "agreed"
   },
   {
    "id": "us-referral-fee-overcharge",
@@ -143,7 +148,8 @@
    "confidence": "high",
    "unverified": [
     "Whether the category guidelines document is machine-readable per SKU (not read)"
-   ]
+   ],
+   "windowStatus": "no_window_stated"
   },
   {
    "id": "us-inbound-shipment-discrepancy",
@@ -180,7 +186,8 @@
    "confidence": "high for the document requirement (help page); medium for the 9 months",
    "unverified": [
     "Window length from a primary help page"
-   ]
+   ],
+   "windowStatus": "single_source"
   },
   {
    "id": "us-removal-order-discrepancy",
@@ -212,7 +219,10 @@
    "confidence": "medium for fields (staff post), low for the window",
    "unverified": [
     "Window; whether the 2024 short windows were replaced"
-   ]
+   ],
+   "windowStatus": "conflict",
+   "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)"
   },
   {
    "id": "us-safet-seller-fulfilled",
@@ -253,7 +263,10 @@
    "confidence": "high for fields and exclusions; low for the window (conflict)",
    "unverified": [
     "Which window is in force today (30 or 60 days)"
-   ]
+   ],
+   "windowStatus": "conflict",
+   "windowHeldReason": "HELD_CLAIM_WINDOW_CONFLICT",
+   "windowCandidates": "see sfa/src/rulepack/packs/us/claim-windows.json (each candidate with its source)"
   }
  ]
 }

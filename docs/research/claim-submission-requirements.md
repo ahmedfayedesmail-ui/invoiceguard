@@ -237,7 +237,7 @@ Sources: https://sellercentral.amazon.com/help/hub/reference/external/G202188810
 
 | Code | Exact reason string |
 |---|---|
-| `HELD_CLAIM_WINDOW_CONFLICT` | "Amazon's published claim windows for this claim type conflict, so no deadline was calculated." |
+| `HELD_CLAIM_WINDOW_CONFLICT` | "Amazon sources disagree on the filing window for this claim: {figure A} ({source A, date}) versus {figure B} ({source B, date}). No deadline was calculated. Check Seller Central before relying on either." Every candidate in `us/claim-windows.json` is listed with its source; never a single deadline. |
 | `HELD_CLAIM_ID_MISSING` | "The Amazon identifier this claim needs (Transaction Item ID, shipment ID or removal order ID) is not in the uploaded files, so the evidence row is incomplete." |
 | `HELD_CLAIM_ATTACH` | "This claim needs documents only the seller has (invoice, photos or tracking). They are listed, not filled." |
 

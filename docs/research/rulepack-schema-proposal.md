@@ -87,7 +87,7 @@ Not recomputable from settlement files (no daily volume).
 | `HELD_PARCEL_CATEGORY` | "This SKU may be in a category with separate parcel rates. The category is not known, so it was not checked." | category unknown or in the card's list |
 | `HELD_PERIOD` | "The rule pack does not cover this date (peak and non-peak rates differ), so this line was not checked." | fee day outside validFrom..validTo |
 | `HELD_DE_COLUMN` | "Germany has two rate columns (CEP and Germany-only). Which applies to this seller is not known." | DE without seller answer |
-| `HELD_CLAIM_WINDOW_EU` | "Amazon's published claim windows for this marketplace conflict, so no deadline was calculated." | UK/EU claim deadline |
+| `HELD_CLAIM_WINDOW_CONFLICT` | "Amazon sources disagree on the filing window for this claim: {figure A} ({source A, date}) versus {figure B} ({source B, date}). No deadline was calculated. Check Seller Central before relying on either." | any window with status "conflict": US SAFE-T (30 vs 60 days), US lost/damaged (60, 61, 18 months), US removals (18 months vs 15 to 75 days), UK/EU (60 days vs 18 months, 45 days) |
 | `HELD_REFERRAL_CATEGORY` | "The referral fee category for this SKU is not known, so the rate change was not judged." | no category map entry |
 | `HELD_STORAGE` | "Storage fees depend on daily volume, which settlement files do not contain, so they were not recomputed." | storage lines |
 | `HELD_SURCHARGE_PATTERN` | "Amazon publishes no description for the fuel and logistics surcharge line, so it was not matched to the rate." | unmatched surcharge |

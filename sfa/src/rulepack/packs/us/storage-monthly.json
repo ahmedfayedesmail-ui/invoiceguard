@@ -1,0 +1,46 @@
+{
+ "schemaVersion": 2,
+ "schemaKind": "rate_table",
+ "id": "us/storage-monthly",
+ "label": "Amazon US: monthly inventory storage fee, base rate",
+ "marketplacePattern": "amazon\\.com",
+ "currency": "USD",
+ "source": "https://supplychain.amazon.com/docs/2026-peak-card (Amazon Supply Chain Services \"MCF US Peak Fulfillment Storage Fees\", dated 2026-10-15, Storage fees section; the card says storage is the same as FBA)",
+ "sourceUrls": [
+  "https://supplychain.amazon.com/docs/2026-peak-card",
+  "https://sellercentral.amazon.com/help/hub/reference/external/202086720?locale=en-US"
+ ],
+ "publishedOn": "2026-10-15 (card name)",
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": "2026-01-01",
+ "validTo": null,
+ "expiresOn": "2027-02-28",
+ "confidence": "medium: Amazon-owned card, but it is the MCF card and storage is stated as the same as FBA; table columns were read from flattened text",
+ "rateTable": {
+  "unit": "USD/ft3/month",
+  "rates": {
+   "standard_size_non_dangerous": {
+    "JanSep": 0.78,
+    "OctDec": 2.4
+   },
+   "large_bulky_and_extra_large_non_dangerous": {
+    "JanSep": 0.56,
+    "OctDec": 1.4
+   },
+   "standard_size_dangerous_goods": {
+    "JanSep": 0.99,
+    "OctDec": 3.63
+   },
+   "large_bulky_and_extra_large_dangerous_goods": {
+    "JanSep": 0.78,
+    "OctDec": 2.43
+   }
+  }
+ },
+ "notes": [
+  "Base rate only. The storage utilization surcharge rates and eligibility are NOT shipped (not read).",
+  "Storage fees depend on daily volume and cannot be recomputed from a settlement file. The Monthly Storage Fees report gives base-rate and estimated-monthly-storage-fee per ASIN, so this pack can check that report's base-rate column.",
+  "Columns pair as: first rate pair for the standard-size tiers, second for small bulky, large bulky and extra-large. Verify against the live FBA storage page before relying on it for a dispute."
+ ]
+}

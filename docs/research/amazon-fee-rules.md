@@ -94,3 +94,20 @@ Once the v2 loader and `lookupFee` exist, a UK, DE, FR, IT or ES seller can run 
 - the SKU is not oversize.
 
 A US seller cannot use it: no verified US size-tier table. Do not ship a US pack from third-party tables.
+
+## Addendum 2026-11-29: US pages retried through search excerpts
+
+Seller Central help pages are JavaScript shells to a fetch, but the live page text comes back in search excerpts. Re-read for the US:
+
+| Item | Result | Status |
+|---|---|---|
+| Product size tier definitions | Help page 201105770 (undated, 2024 table) and Amazon Supply Chain Services card dated 2026-10-15 agree on small standard, large standard, large bulky, extra-large; the card adds small bulky (37 x 28 x 20 in) | Shipped as `us/size-tier-definitions` (definitions only), medium |
+| Shipping weight rule | Help page GEVWP48HPBLEFJEY: dimensional weight = volume (in3) / 139, 2 in minimum side for bulky and extra-large; small standard and extra-large 150+ lb use unit weight | In the same pack, medium |
+| US FBA fulfillment fee table, 2026 | The help page excerpt (201112670) shows the 2024 table (columns to 2024-04-15), garbled when flattened. The 2026 letter gives only averages (+0.08 USD per unit; standard-size changes by price band). Low-Price FBA page shows 2024-era rates (2.29 = 3.06 - 0.77; the 2026 letter says the discount is now 0.86) | **UNVERIFIED for 2026, not shipped** |
+| US monthly storage base rate | Amazon Supply Chain Services card dated 2026-10-15: standard-size 0.78 Jan to Sep and 2.40 Oct to Dec; large bulky and extra-large 0.56 and 1.40; dangerous goods 0.99 / 3.63 and 0.78 / 2.43 per cubic foot. The card says storage is the same as FBA | Shipped as `us/storage-monthly`, medium. Utilization surcharge not read |
+| US aged inventory surcharge | 2026 summary (Chinese-language Amazon page, effective 2026-01-15): over 15 months greater of 0.35 per unit or 7.90 per cubic foot; 12 to 15 months greater of 0.30 per unit or 6.90 per cubic foot | Shipped as `us/aged-inventory-surcharge-partial`, medium, two bands only |
+| US surcharge 3.5% | Amazon forum post 2026-07-07: applies on top of holiday peak fees (peak 2026-10-15 to 2027-01-14, average +0.32 USD per unit over non-peak). MCF card also states 3.5% | Confidence raised to high |
+| US peak fulfillment fee table 2026 | Not read; only the average increase is stated | Unverified |
+| MCF fee cards (supplychain.amazon.com/docs/2026-peak-card) | Real 2026 MCF rates exist but are a different fee type from FBA fulfillment | Not shipped; out of scope for the twelve capabilities |
+
+Effect on capability 3 for the US: the engine can check a SKU's size tier from dimensions and weight against Fee Preview's product-size-tier (classification only). It still cannot say what a tier change costs in dollars, because the 2026 US fulfillment fee table is unverified.
