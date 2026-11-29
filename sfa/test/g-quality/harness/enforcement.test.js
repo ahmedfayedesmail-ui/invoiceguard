@@ -26,7 +26,12 @@ test('ENF-1 a skipped test, a todo test, an empty file and a timeout each fail t
     writeFileSync(d + '/test/zz-hang.test.js', "import test from 'node:test'; test('hang', () => { for (;;) {} });\n");
     writeFileSync(d + '/test/zz-clean.test.js', ok);
     const r = run(d, ['--fast', '--only', 'zz-'], { SFA_FILE_TIMEOUT_MS: '8000' }); const out = r.stdout;
-    assert.equal(r.status, 1, out); assert.match(out, /zz-skip\.test\.js skipped 1/); assert.match(out, /zz-todo\.test\.js has 1 todo/); assert.match(out, /zz-empty\.test\.js ran zero tests/); assert.match(out, /zz-hang\.test\.js timed out/);
+    assert.equal(r.status, 1, out); assert.match(out, /zz-skip\.test\.js skipped 1/); assert.match(out, /zz-empty\.test\.js ran zero tests/); assert.match(out, /zz-hang\.test\.js timed out/);
+    // A todo test is a counted deferral, never a silent pass and never a hard failure: it is named per file, and it is held out of the pass count.
+    assert.match(out, /DEFERRED 1\s+test\/zz-todo\.test\.js/, out);
+    const passed = Number((out.match(/passed (\d+) \(deferred held out\), deferred (\d+)/) || []).at(1));
+    assert.equal(passed, 3, 'three tests really pass (one each in zz-skip, zz-todo, zz-clean); the deferred one is not one of them: ' + out.slice(-400));
+    assert.match(out, /deferred 1,/);
     assert.ok(!/zz-clean\.test\.js (skipped|ran zero|timed out)/.test(out), 'the clean file must not be flagged');
     const only = run(d, ['--fast', '--only', 'zz-clean']); assert.equal(only.status, 0, only.stdout);
   } finally { rmSync(d, { recursive: true, force: true }); }

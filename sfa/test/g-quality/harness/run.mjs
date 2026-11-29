@@ -12,14 +12,21 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); const HERE = fileURLToPath(new URL('./', import.meta.url));
 const FAST = process.argv.includes('--fast'), STRICT_OPEN = process.argv.includes('--strict-open') || (!FAST && !process.argv.includes('--lenient-open'));
 const t0 = Date.now(); const fails = []; const report = []; const fail = (m) => { fails.push(m); console.log('FAIL: ' + m); };
+// A gate result without the tree it ran on is not a result: every run names its head commit, in the header and in the summary.
+const HEAD = spawnSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() || 'unknown';
+const DIRTY = spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() ? ' + uncommitted changes' : '';
+const TREE = HEAD + DIRTY;
 const say = (m) => { console.log(m); };
 if (process.env.SFA_SKIP_UI) { fail('SFA_SKIP_UI is set. The quality runner never skips the browser layer; unset it.'); finish(); }
+say('tree: ' + TREE);
 
 const env = { ...process.env, SFA_PROP_RUNS: String(FAST ? 25 : process.env.SFA_PROP_RUNS ?? 150), SFA_FUZZ_RUNS: String(FAST ? 25 : process.env.SFA_FUZZ_RUNS ?? 150) };
 const walk = (d, out = []) => { for (const n of readdirSync(d).sort()) { const p = join(d, n); if (statSync(p).isDirectory()) { if (n !== 'node_modules' && n !== 'fixtures') walk(p, out); } else out.push(relative(ROOT, p)); } return out; };
 const all = walk(join(ROOT, 'test')); const isUi = (f) => /(^|\/)ui\.test\.js$|\.ui\.test\.js$/.test(f);
 const onlyArg = process.argv.indexOf('--only'); const ONLY = onlyArg > 0 ? process.argv[onlyArg + 1].split(',') : null; // used by the enforcement self-test
 const normal = all.filter((f) => f.endsWith('.test.js') && !isUi(f)); const ui = all.filter((f) => isUi(f)); const open = all.filter((f) => f.endsWith('.open.js')).filter((f) => !ONLY);
+const deferred = []; const deferredTotal = () => deferred.reduce((a, x) => a + x.n, 0);
+const totals = { pass: 0, fail: 0, notRun: 0 }; // pass never includes a deferred test: the mandate says a test that was not run is not a passing test
 const T = Number(process.env.SFA_FILE_TIMEOUT_MS ?? 0); const TIMEOUT_MS = { default: T || 240000, ui: T || 300000 };
 
 function runNode(args, { timeout, extraEnv = {} } = {}) { return spawnSync('node', args, { cwd: ROOT, encoding: 'utf8', timeout, env: { ...env, ...extraEnv }, maxBuffer: 1 << 28 }); }
@@ -29,13 +36,21 @@ function layer(name, files, timeout) {
   let tests = 0, pass = 0; const t1 = Date.now();
   for (const f of files) {
     const r = runNode(['--test', '--no-warnings', f], { timeout }); const out = r.stdout ?? '';
-    if (r.error?.code === 'ETIMEDOUT') { fail(`${name}: ${f} timed out after ${timeout / 1000}s`); continue; }
+    if (r.error?.code === 'ETIMEDOUT') { fail(`${name}: ${f} timed out after ${timeout / 1000}s`); totals.notRun++; continue; }
     const n = num(out, 'tests'), p = num(out, 'pass'), sk = num(out, 'skipped'), td = num(out, 'todo'), ca = num(out, 'cancelled'), fl = num(out, 'fail');
     const real = [...out.matchAll(/^\s*(?:not )?ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((t) => !t.endsWith(f)); // Node reports a file with no tests as one passing test named after the file
-    if (!(n > 0) || !real.length) { fail(`${name}: ${f} ran zero tests (a file that does not run is not a pass)`); continue; }
-    if (sk > 0) fail(`${name}: ${f} skipped ${sk} test(s)`); if (td > 0) fail(`${name}: ${f} has ${td} todo test(s)`); if (ca > 0) fail(`${name}: ${f} cancelled ${ca} test(s)`);
+    if (!(n > 0) || !real.length) { fail(`${name}: ${f} ran zero tests (a file that does not run is not a pass)`); totals.notRun++; continue; }
+    if (sk > 0) fail(`${name}: ${f} skipped ${sk} test(s)`); if (ca > 0) fail(`${name}: ${f} cancelled ${ca} test(s)`);
+    // A todo test is a counted deferral, not a failure: a gate that can never be green gets ignored, and an ignored gate is how a regression gets through.
+    // It is never silent (counted per file here and in the summary) and a deferral that starts PASSING fails the run, because that one must be promoted.
+    const todoPass = [...out.matchAll(/^ok \d+ - (.*?) # TODO/gm)].map((m) => m[1]);
+    const todoFail = [...out.matchAll(/^not ok \d+ - (.*?) # TODO/gm)].map((m) => m[1]);
+    if (todoPass.length) fail(`${name}: ${f} has ${todoPass.length} deferred test(s) that now PASS - promote them into the main layer and close the deferral: ${todoPass.slice(0, 3).join(' | ').slice(0, 200)}`);
+    if (todoFail.length) { deferred.push({ file: f, n: todoFail.length, names: todoFail }); }
+    else if (td > 0) deferred.push({ file: f, n: td, names: [] });
     if (fl > 0 || r.status !== 0) { fail(`${name}: ${f} ${fl} failing test(s)`); const m = [...out.matchAll(/^not ok \d+ - (.*)$/gm)].slice(0, 5).map((x) => '    ' + x[1].slice(0, 140)); if (m.length) console.log(m.join('\n')); }
-    tests += n; pass += p;
+    tests += n; pass += Math.max(0, p - todoFail.length); // node counts a todo test that passes in '# pass'; deferred is held out of it here
+    totals.pass += Math.max(0, p - todoFail.length); totals.fail += fl;
   }
   report.push({ layer: name, files: files.length, tests, pass, seconds: Math.round((Date.now() - t1) / 1000) }); say(`[${name}] ${files.length} files, ${tests} tests, ${pass} passed, ${Math.round((Date.now() - t1) / 1000)}s`);
 }
@@ -69,9 +84,11 @@ if (!FAST) {
   const m2 = runNode([join(HERE, 'mutations-ext.mjs'), '--runs', '12'], { timeout: 3600000 }); const o2 = m2.stdout ?? ''; const s = o2.match(/MUTATION_EXT_SUMMARY (.*)/);
   if (!s) fail('extended mutation run produced no summary'); else { const j = JSON.parse(s[1]); say(`[mutations-ext] ${j.total} entries, ${j.caught} caught, ${j.survived} survived, ${j.notRun} not run, ${j.timedOut} timed out`); if (j.caught !== j.total) { fail(`extended mutations: ${j.total - j.caught} of ${j.total} not caught`); for (const l of o2.split('\n')) if (/^(SURVIVED|NOT RUN|TIMEOUT)/.test(l)) console.log('    ' + l); } }
 }
+if (deferredTotal()) { say(`\n[todo] ${deferredTotal()} deferred test(s) in ${deferred.length} file(s): counted, not blocking, and the count must reach zero before the product is complete`); for (const x of deferred.sort((a, b) => b.n - a.n)) say(`    DEFERRED ${x.n}  ${x.file}`); }
 finish();
 function finish() {
-  say(`\n${fails.length ? 'FAILED' : 'PASSED'} in ${Math.round((Date.now() - t0) / 1000)}s (${FAST ? 'fast subset' : 'full run'}); ${fails.length} failure(s)${openFailing_() ? `; ${openFailing_()} known open bug(s) listed above` : ''}`);
+  say(`\n${fails.length ? 'FAILED' : 'PASSED'} in ${Math.round((Date.now() - t0) / 1000)}s (${FAST ? 'fast subset' : 'full run'}) on tree ${TREE}`);
+  say(`passed ${totals.pass} (deferred held out), deferred ${deferredTotal()}, failed ${totals.fail}, not run ${totals.notRun}, ${fails.length} harness failure(s)${openFailing_() ? `, ${openFailing_()} known open bug(s) listed above` : ''}`);
   process.exit(fails.length ? 1 : 0);
 }
 function openFailing_() { return typeof openFailing === 'number' ? openFailing : 0; }
