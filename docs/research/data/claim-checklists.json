@@ -86,7 +86,9 @@
     "Transaction Item ID from the Inventory Ledger report (or the FNSKU)",
     "Date and location of the loss or damage",
     "Disposition shown as Warehouse Damaged / Missing (M) in the ledger",
-    "Check of the Reimbursements report that it was not already reimbursed"
+    "Check of the Reimbursements report that it was not already reimbursed",
+    "Quantity of units lost or damaged",
+    "Age of the loss: the loss date must be inside the claim window"
    ],
    "recommended": [
     "Sourcing cost on the Manage Your Sourcing Cost page (Amazon otherwise uses its own estimate; maximum US$5,000 per unit)",
@@ -139,6 +141,14 @@
       "posted-date"
      ],
      "note": "The engine can look for reimbursement rows (WAREHOUSE_LOST, WAREHOUSE_DAMAGE, and similar) for the SKU and order in the bundle. Present only if it searched a period that covers the loss; otherwise the seller checks the Reimbursements report."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. Quantity is in the Inventory Ledger; a settlement reimbursement row has quantity-purchased only if one was paid."
+    },
+    {
+     "producedBy": "engine_date",
+     "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. WINDOW HELD: sources conflict, see windowCandidates. The engine must show every candidate with its source and never a single deadline. The loss date itself comes from the Inventory Ledger (seller_report)."
     }
    ],
    "recommendedProducedBy": [
@@ -163,7 +173,9 @@
     "Customer Order ID",
     "Evidence you reconciled the Reimbursements report (not already reimbursed)",
     "Evidence you checked the FBA customer returns report (item not returned to inventory)",
-    "Evidence you checked the Manage FBA Returns report (Amazon issued the refund or replacement)"
+    "Evidence you checked the Manage FBA Returns report (Amazon issued the refund or replacement)",
+    "Date of the customer refund (the 60-day minimum is counted from it)",
+    "Quantity of units refunded and not returned"
    ],
    "recommended": [
     "Be ready to give additional item details when the tool asks"
@@ -210,6 +222,20 @@
     {
      "producedBy": "seller_report",
      "note": "Manage FBA Returns report."
+    },
+    {
+     "producedBy": "rows",
+     "bundleFields": [
+      "posted-date"
+     ],
+     "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. Refund posted-date in the settlement row. The 60-day minimum and 18-month maximum are from the help page; check the claim window field for status."
+    },
+    {
+     "producedBy": "rows_partial",
+     "bundleFields": [
+      "quantity-purchased"
+     ],
+     "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. quantity-purchased on the refund row is not guaranteed to be populated."
     }
    ],
    "recommendedProducedBy": [
@@ -304,7 +330,9 @@
    "required": [
     "Shipment ID",
     "Proof of inventory ownership: supplier invoice, receipt from another seller, or signed packing slip, showing quantity, product names matching the missing products, and date of purchase (price may be hidden)",
-    "Classification of each discrepancy (units not shipped, research missing, extra shipped, research extra)"
+    "Classification of each discrepancy (units not shipped, research missing, extra shipped, research extra)",
+    "Shipped versus received quantity per product in the shipment",
+    "Shipment status is closed (reconciliation finished)"
    ],
    "recommended": [
     "Proof of delivery and tracking IDs",
@@ -334,7 +362,7 @@
    "requiredProducedBy": [
     {
      "producedBy": "seller_report",
-     "note": "The inbound shipment ID (FBA...) from Send to Amazon or Shipping Queue. The settlement shipment-id column is a customer shipment and is NOT this."
+     "note": "The inbound shipment ID (FBA...) from Send to Amazon or Shipping Queue. The settlement shipment-id column is a customer shipment and is NOT this. RULE: the settlement shipment-id column is the CUSTOMER shipment and must never satisfy the inbound shipment ID."
     },
     {
      "producedBy": "seller_document",
@@ -343,6 +371,14 @@
     {
      "producedBy": "seller_report",
      "note": "Discrepancy figures from the shipment Contents tab."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. From the shipment Contents tab. Not in a settlement."
+    },
+    {
+     "producedBy": "seller_report",
+     "note": "ADDED_BY_RESEARCH: not listed as a requirement in the cited Amazon source; needed to evidence the claim amount or eligibility. Shipment status in Shipping Queue. Not in a settlement."
     }
    ],
    "recommendedProducedBy": [
@@ -394,7 +430,7 @@
    "requiredProducedBy": [
     {
      "producedBy": "seller_report",
-     "note": "Removal Order ID from the removal order detail report. Whether settlement order-id carries it on removal fee lines has not been verified, so it is not treated as present."
+     "note": "Removal Order ID from the removal order detail report. Whether settlement order-id carries it on removal fee lines has not been verified, so it is not treated as present. UNVERIFIED: Amazon does not document that order-id on removal fee lines is the removal order ID. Stays missing until verified."
     },
     {
      "producedBy": "seller_report",
