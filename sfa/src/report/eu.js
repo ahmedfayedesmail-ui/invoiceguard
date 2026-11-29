@@ -57,12 +57,12 @@ export function euLayer(finding, market, opts = {}) {
   for (const t of types) {
     const c = windowCandidates(t, m);
     if (!c.length) continue;
-    const settle = c.every((x) => anchorInSettlement(x.anchor));
-    const asOf = opts.asOf ?? f.deadline?.asOf;
-    const v = windowVerdict(c, settle ? f.firstDay : null, asOf);
+    // Claims policy (refusal 5): for these stores we have not confirmed any deadline. No verdict, no countdown, no "possibly expired".
+    // The candidate windows above are what Amazon's own pages and posts said, side by side; whether any applies is for Seller Central to say.
+    const v = { state: 'unknown', perCandidate: c.map((x) => ({ id: x.id, status: 'unknown' })) };
     if (types.length > 1) lines.push(`Window for ${t}:`);
-    lines.push(...windowBlock(c, v));
-    lines.push(/^\d{4}-\d{2}-\d{2}$/.test(String(asOf ?? '')) ? `Compared as of ${asOf}, the date supplied with this audit. It is not the last date in your settlement file.` : 'No as-of date was supplied, so no window was compared with today.');
+    lines.push(...windowBlock(c, null).slice(0, -1));
+    lines.push('We have not confirmed your deadline for this claim. Check Seller Central before you file or drop it.');
     cands = cands.concat(c); verdict = v;
   }
   if (id === 'us-safet-seller-fulfilled') {
