@@ -12,6 +12,7 @@ import { reportJson } from './report-json.js';
 import { evidenceCsv, caseText } from './evidence.js';
 import { submissionCsv } from './submission.js';
 import { claimStateOf } from './state.js';
+import { skuText } from './text.js';
 import { nextStep } from './next-step.js';
 import { manifestText } from './manifest.js';
 import { sha256Hex } from './sha256.js';
@@ -58,7 +59,7 @@ export async function buildBundle(report, ctx = {}) {
     const m = /^(evidence|case-text)-(\d+)\.(csv|txt)$/.exec(name);
     if (!m) return '';
     const f = findings[Number(m[2]) - 1];
-    const label = f ? `${f.rule}${f.sku ? `, ${f.sku}` : ''}` : '';
+    const label = f ? `${f.rule}${f.sku ? `, ${skuText(f.sku, m[2])}` : ''}` : '';
     return m[1] === 'evidence' ? `The original lines finding ${m[2]} is built from (${label}), quoted cell for cell.` : `Paste-ready text for finding ${m[2]}, with its formula, rows and limits.`;
   };
 
@@ -69,7 +70,7 @@ export async function buildBundle(report, ctx = {}) {
     const state = claimStateOf(f);
     const refs = refsOf(f, book);
     const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf });
-    push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${f.sku}` : ''}), quoted cell for cell.`);
+    push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${skuText(f.sku, rank)}` : ''}), quoted cell for cell.`);
     push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
     push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf, book }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
   });

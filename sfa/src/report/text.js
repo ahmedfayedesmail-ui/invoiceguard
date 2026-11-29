@@ -172,6 +172,11 @@ export function titleText(finding, rank, max = 300, known = {}) {
  * from the seller's file (a fee description), so it prints as itself only when it is one plain token
  * with no instruction word in it. Otherwise it is a generated id: the rank and a stable hash of the raw
  * id, so the same finding keeps the same id between runs and nothing from the file reaches the cell.
+ *
+ * Why 60: it is the longest plain token the report prints anywhere (PLAIN_TOKEN, dataText's default). A
+ * longer id is long enough to carry a sentence of file text, so at 61 characters the id is replaced by the
+ * generated form. If an engine id legitimately grows past 60, the CSV shows the generated id and the raw
+ * id stays in report.json: change the bound here and in PLAIN_TOKEN together, and only after F has re-run C11.
  */
 export function idToken(raw, rank) {
   const t = String(raw ?? '');

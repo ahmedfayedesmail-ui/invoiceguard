@@ -84,7 +84,7 @@ export function reproduceFinding(finding, { book, refs } = {}) {
         gross += q * (unit - baseline);
         n++;
       }
-      const money = finding.money;
+      const money = finding.money ?? finding.extraMoney;
       if (noQty) return result('needs_uncited_rows', money, Math.round(gross * 100) / 100, { missing: [`${noQty} cited line(s) have no quantity on the line, so quantity came from another line`], note: 'The per-unit fee on those lines is computed with a quantity that lives on a line the finding does not cite.' });
       const rec = Math.round(gross * 100) / 100;
       if (Math.abs(rec - money) <= TOL) return result('exact', money, rec, { note: `${n} cited line(s) x the earlier level ${baseline} reproduce the figure.` });

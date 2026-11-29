@@ -2,7 +2,8 @@
 // the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
 // the end and live in their own three columns, so an estimate can never sit in a claimable column.
 import { exportView, rankInCurrency } from './view.js';
-import { clean, csvRow, idToken } from './text.js';
+import { clean, csvRow, idToken, titleText } from './text.js';
+import { KNOWN } from '../dictionary.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, submitStateOf, submitBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, toMinor } from './money.js';
@@ -59,7 +60,7 @@ export function findingsCsv(report, opts = {}) {
       first_posted_date: f.firstDay ?? '',
       last_posted_date: f.lastDay ?? '',
       confidence: f.confidence ?? '',
-      title: f.title ?? '',
+      title: titleText(f, rank, 300, KNOWN),
       formula: f.formula ?? '',
       what_this_does_not_prove: f.doesNotProve ?? '',
       next_step: next.action,
