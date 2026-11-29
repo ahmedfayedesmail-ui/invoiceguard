@@ -3,9 +3,39 @@
   "document": "Amazon FBA Rate Card Europe, effective 2 November 2026",
   "url": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf",
   "effectiveFrom": "2026-11-02",
-  "peak": { "from": "2026-10-15", "to": "2027-01-14", "stores": ["UK", "DE"], "source": "spec section Inputs and E10; card page 9 header and forum posts per the data file note" },
-  "deOnlyNonCepSurchargeEur": { "amount": "0.26", "source": "card footnote 5 as quoted in spec E8; the card does not say whether the DE_only column already includes it" },
-  "excludedAddOns": ["fuel and logistics surcharge (separate line, 2 percent from 2026-11-02)", "lithium or hazmat add-on 0.10 (card footnote 1)"],
+  "peak": {
+    "from": "2026-10-15",
+    "to": "2027-01-14",
+    "stores": [
+      "UK",
+      "DE"
+    ],
+    "source": "spec section Inputs and E10; card page 9 header and forum posts per the data file note"
+  },
+  "deOnlyNonCepSurchargeEur": {
+    "amount": "0.26",
+    "source": "card footnote 5 as quoted in spec E8; the card does not say whether the DE_only column already includes it"
+  },
+  "excludedAddOns": [
+    "fuel and logistics surcharge (separate line, 2 percent from 2026-11-02)",
+    "lithium or hazmat add-on 0.10 (card footnote 1)"
+  ],
   "dimensionalWeightDivisor": 5000,
-  "selectedCategoryTierOrder": ["Small Parcel 1", "Small Parcel 2", "Small Parcel 3", "Medium Parcel 1", "Medium Parcel 2", "Large Parcel 1", "Large Parcel 2"]
+  "selectedCategoryTierOrder": [
+    "Small Parcel 1",
+    "Small Parcel 2",
+    "Small Parcel 3",
+    "Medium Parcel 1",
+    "Medium Parcel 2",
+    "Large Parcel 1",
+    "Large Parcel 2"
+  ],
+  "validTo": {
+    "date": "2027-01-14",
+    "source": "validTo of every packs/*/fba-fulfilment-*.json read from this card (peak window end). No later card has been read, so later charges are refused rather than priced from this one."
+  },
+  "girth": {
+    "note": "The verified data gives 'girth over 360 cm' for Special oversize without a definition. The card's own Bulky box (175 x 60 x 60) would have girth 415 under longest + 2 x (median + shortest), so that formula cannot be the card's. The lookup treats anything inside the Bulky box as not special by girth, and refuses an item outside it when longest + median + shortest or 2 x (median + shortest) exceeds 360.",
+    "bulkyLongestCm": "derived from specialOversize.longestSideOverCm"
+  }
 }
