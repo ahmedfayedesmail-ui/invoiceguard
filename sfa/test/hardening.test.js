@@ -1,6 +1,7 @@
 // Hardening tests for the independent verifier's findings S1-S6, S8, S9. SYNTHETIC data only.
 // Each test edits a generated file the way a real-world accident or attack would, then checks what the seller is told.
 import test from 'node:test';
+import { applyGate } from '../src/gate/apply.js';
 import assert from 'node:assert/strict';
 import { generate } from '../gen/generate.js';
 import { runAudit } from '../src/engine.js';
@@ -103,11 +104,15 @@ test('S6: a fee description renamed mid-period is disclosed', () => {
   const r = audit(files, g); assert.ok(r.dataQuality.some((x) => /FBAPerUnitFulfillmentFee" last appears on .* "FBAWeightBasedFee" first appears/.test(x)));
   assert.match(reportMarkdown(r), /FBAWeightBasedFee/);
 });
-test('S8: report.md and findings.csv carry the total and the double-count caveat', () => {
+// The v1 "double count" caveat sentence was replaced by a guard: a charge line cited by two findings counts once (the second carries HELD_OVERLAP). This test asserts that behaviour, not the old wording.
+test('S8: report.md and findings.csv carry the total, and a charge cited by two findings counts once', () => {
   const g = base(); const r = audit(g.files, g); assert.ok(r.totalsByCurrency.EUR > 0);
   const md = reportMarkdown(r), csv = findingsCsv(r);
-  assert.match(md, /## Total/); assert.ok(md.includes(r.totalsByCurrency.EUR.toFixed(2))); assert.match(md, /double count/);
-  assert.match(csv, /,TOTAL,/); assert.match(csv, /double count/); assert.match(csv, /file_data_quality/);
+  assert.match(md, /## Total/); assert.ok(md.includes(r.totalsByCurrency.EUR.toFixed(2)));
+  assert.match(csv, /,TOTAL,/); assert.match(csv, /file_data_quality/);
+  { const mk = (id, rule, money, line) => ({ id, rule, proposal: 'claim', money, currency: 'EUR', refs: [{ file: 0, line }], refsFiles: [], confidence: 'depends on your numbers' }); const fs = [mk('a', 'D1', 4, 7), mk('b', 'D6', 1, 7)];
+    const out = applyGate({ input: {}, health: { dataQuality: [] }, findings: fs, unchecked: [], badFiles: [], unverifiedFiles: [] });
+    assert.equal(out.totals.byCurrency.EUR.claimable.minor, 400); assert.equal(fs[1].claimState, 'needs_review'); assert.equal(fs[1].overlapsWith, 'a'); assert.ok(fs[1].reasons.some((x) => x.code === 'HELD_OVERLAP')); }
   const two = runAudit({ settlements: g.files, feePreview: g.feePreview }); assert.ok(two.findings.filter((f) => f.rule === 'D1' || f.rule === 'D4').length >= 1);
 });
 test('D1 window rule: three matching lines followed by unrelated levels are not a step (guards the 60% window rule)', () => {
