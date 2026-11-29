@@ -92,7 +92,10 @@ for (const [vname, view] of Object.entries(VIEWS)) {
       if (bundleHeld) { assert.ok(await page.$('#exports[role=alert]'), 'a refused bundle is an explicit alert, never a silent gap'); console.log('NOTE: the report bundle refused this demo audit (engine findings do not pass its integrity check). Downloads are NOT verified by this run.'); }
       else {
         const hrefs = await page.$$eval('#out a[download]', (as) => as.map((a) => a.getAttribute('download'))); assert.ok(hrefs.includes('evidence-1.csv') && hrefs.includes('case-text-1.txt') && hrefs.includes('findings.csv') && hrefs.includes('report.md'));
-        assert.ok(hrefs.includes('submission-1.csv') && hrefs.includes('next-steps.csv'), 'submission checklist download'); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.match(await txt('#f-1 .head'), /submit/i, 'second axis badge');
+        assert.ok(hrefs.includes('next-steps.csv'), 'next steps download');
+        // submission-N.csv exists only for a finding with a researched route (bundle.js hasSubmission). The page links it exactly when the card shows a loaded route.
+        const subs = await page.$$eval('article.finding', (a) => a.map((c) => ({ n: c.id.slice(2), loaded: /still need/.test(c.querySelector('.checklist h4')?.textContent ?? '') })));
+        for (const c of subs) assert.equal(hrefs.includes('submission-' + c.n + '.csv'), c.loaded, 'submission link vs route for finding ' + c.n); assert.ok(await page.$('#f-1 .checklist h4'), 'checklist on the card'); assert.ok(await page.$('#blind'), 'what this audit did not check is on the page'); assert.match(await txt('#f-1 .head'), /submit/i, 'second axis badge');
         await page.click('#zipbtn'); await new Promise((r) => setTimeout(r, 1200)); const { readdirSync } = await import('node:fs'); assert.ok(readdirSync(dl).includes('sfa-evidence.zip'), 'zip downloaded: ' + readdirSync(dl));
         writeFileSync(process.env.SFA_ZIP_OUT || dir + '/out.zip', readFileSync(dl + '/sfa-evidence.zip'));
       }
