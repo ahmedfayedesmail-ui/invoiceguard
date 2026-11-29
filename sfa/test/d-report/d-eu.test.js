@@ -63,10 +63,16 @@ test('addMonths clamps to the last day of the month (31 Aug + 6 months is 28 Feb
   assert.equal(iso(addMonths(Date.parse('2026-01-15T00:00:00Z'), 6)), '2026-07-15');
   assert.equal(iso(addMonths(Date.parse('2026-11-30T00:00:00Z'), 3)), '2027-02-28');
 });
-test('the window block says which as-of date it used, and says so when there is none', () => {
+test('EU window block: deadline unconfirmed, no verdict, no countdown, whatever as-of date was given (claims policy refusal 5)', () => {
   const f = { rule: 'D1', checklistId: 'us-safet-seller-fulfilled', firstDay: '2026-09-01' };
-  const a = euLayer(f, 'ES', { asOf: '2026-10-20' }).lines.join('\n');
-  assert.match(a, /Compared as of 2026-10-20, the date supplied with this audit\. It is not the last date in your settlement file/);
-  const b = euLayer(f, 'ES', {}).lines.join('\n');
-  assert.match(b, /No as-of date was supplied/);
+  for (const asOf of ['2026-10-20', '2027-12-31', undefined]) {
+    for (const mk of ['ES', 'DE']) {
+      const t = euLayer(f, mk, asOf ? { asOf } : {}).lines.join('\n');
+      assert.match(t, /We have not confirmed your deadline for this claim\. Check Seller Central/, `${mk} ${asOf}: no unconfirmed-deadline sentence`);
+      const first = t.search(/\d+ (calendar )?days|within \d+/i);
+      assert.ok(first < 0 || t.indexOf('We have not confirmed your deadline') < first, `${mk} ${asOf}: a window is read before the unconfirmed sentence`);
+      for (const l of t.split('\n').filter((x) => /\d+ (calendar )?days|within \d+/i.test(x) && !/^(Actions|Documents|Route|Not eligible):/.test(x))) assert.match(l, /forum post.*This is not a confirmed Amazon deadline/, `${mk} ${asOf}: a window line without its source and its weakness: ${l}`);
+      assert.doesNotMatch(t, /possibly (open|expired)|compared as of|days (left|remaining)|inside at least one|past every window/i, `${mk} ${asOf}: a verdict or countdown for a deadline we have not confirmed`);
+    }
+  }
 });

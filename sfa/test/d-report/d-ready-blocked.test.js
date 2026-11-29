@@ -10,12 +10,17 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   const base = fixture({}); const sources = base.sources;
   // The report sets the submit axis itself from the holds it knows. Make one claimable finding held (a gate reason in the HELD_ family) and the rest ready, so the blocked checks really run.
   let done = false;
-  const report = { ...base.report, findings: base.report.findings.map((f) => {
+  // The fixture's seller-entered window ended before GEN_AT; this test is about ready and held, so drop it. d-past-window covers the expired state.
+  const report = { ...base.report, findings: base.report.findings.map(({ deadline: _d, ...f }) => {
     if (claimStateOf(f) !== 'claimable' || typeof f.money !== 'number') return f;
     if (!done) { done = true; return { ...f, reasons: [...(f.reasons ?? []), { code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] }; }
     return f;
   }) };
   assert.ok(done, 'vacuous: the fixture has no claimable finding with money');
+  // The engine's synthetic run can have a single claimable finding. Add a copy of it with no hold, so one is held and one is ready.
+  const held = report.findings.find((f) => claimStateOf(f) === 'claimable' && typeof f.money === 'number');
+  report.totalsByCurrency = { ...report.totalsByCurrency, [held.currency]: Math.round(((report.totalsByCurrency?.[held.currency] ?? 0) + held.money) * 100) / 100 };
+  report.findings.push({ ...held, id: `${held.id}:copy`, reasons: (held.reasons ?? []).filter((r) => !/^HELD_/.test(r.code)) });
   const d = deriveTotals(exportView(report, base.book)); // the report sets the submit axis in the export view
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
   const json = JSON.parse(dec(ents, 'report.json'));
@@ -23,19 +28,19 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   const md = dec(ents, 'report.md');
   let checked = 0;
   for (const [cur, b] of Object.entries(d.byCurrency)) {
-    const jt = json.totals.byCurrency[cur].claimable;
+    const jt = json.totals.byCurrency[cur].filing;
     for (const part of ['ready', 'held', 'noRoute']) {
-      const want = b.claimable[part].minor;
+      const want = b.filing[part].minor;
       assert.equal(jt[part].minor, want, `${cur} ${part}: report.json says ${jt[part].minor}, findings say ${want}`);
       const row = csv.find((r) => r[h.indexOf('finding_id')] === `TOTAL_${part === 'noRoute' ? 'NO_ROUTE' : part.toUpperCase()}` && r[h.indexOf('currency')] === cur);
       assert.ok(row, `findings.csv has no total row for ${part} for ${cur}`);
       assert.equal(row[h.indexOf('total_claimable')], formatMinor(want, cur), `${cur} ${part}: findings.csv disagrees with report.json (${want} minor)`);
       checked++;
     }
-    const line = md.split('\n').find((l) => l.startsWith(`- ${cur}: `) && /found in|ready to raise/.test(l));
+    const line = md.split('\n').find((l) => l.startsWith(`- ${cur}: `) && /found in|worth chasing/.test(l));
     assert.ok(line, `${cur}: no headline line`);
-    for (const [part, words] of [['ready', 'ready to raise with Amazon'], ['held', 'that you cannot file yet, held until'], ['noRoute', 'where we could not find a documented way to claim it']]) {
-      if (b.claimable[part].minor) assert.ok(line.includes(`${formatMinor(b.claimable[part].minor, cur)} ${words}`) || line.includes(`${formatMinor(b.claimable[part].minor, cur)} found in`), `${cur}: the headline does not state the ${part} figure ${formatMinor(b.claimable[part].minor, cur)} beside its words: ${line}`);
+    for (const [part, words] of [['ready', 'worth chasing'], ['held', 'that you cannot file yet, held until'], ['noRoute', 'where we could not find a documented way to claim it']]) {
+      if (b.filing[part].minor) assert.ok(line.includes(`${formatMinor(b.filing[part].minor, cur)} ${words}`) || line.includes(`${formatMinor(b.filing[part].minor, cur)} found in`), `${cur}: the headline does not state the ${part} figure ${formatMinor(b.filing[part].minor, cur)} beside its words: ${line}`);
     }
   }
   // the case text of each claimable finding states the same submit state as report.json and findings.csv
@@ -51,10 +56,10 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   }
   assert.ok(cases >= 2, 'vacuous: fewer than two claimable findings were compared');
   assert.ok(checked > 0, 'vacuous: no currency was checked');
-  assert.ok(Object.values(d.byCurrency).some((b) => b.claimable.held.minor > 0), 'vacuous: the fixture has no held money, so the held checks never ran');
+  assert.ok(Object.values(d.byCurrency).some((b) => b.filing.held.minor > 0), 'vacuous: the fixture has no held money, so the held checks never ran');
 });
 
-test('when every claimable amount is blocked, the headline says none of it can be submitted and never says ready to raise', async () => {
+test('when every claimable amount is blocked, the headline says none of it can be submitted and never says worth chasing', async () => {
   const { reportMarkdown } = await import('../../src/report/index.js');
   const base = fixture({});
   const report = { ...base.report, findings: base.report.findings.map((f) => (claimStateOf(f) === 'claimable' ? { ...f, reasons: [...(f.reasons ?? []), { code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] } : f)) };
@@ -63,5 +68,5 @@ test('when every claimable amount is blocked, the headline says none of it can b
   const line = md.split('\n').find((l) => /^- EUR: .*found in/.test(l));
   assert.ok(line, 'no all-blocked headline line');
   assert.match(line, /none of it can be filed yet: it is held until HELD_CLAIM_ATTACH/);
-  assert.ok(!/- EUR: [^\n]*ready to raise/.test(md), 'an all-blocked currency still says ready to raise');
+  assert.ok(!/- EUR: [^\n]*worth chasing/.test(md), 'an all-blocked currency still says worth chasing');
 });

@@ -28,12 +28,12 @@ test('held and no-route money stay inside claimable, three figures that add to i
   ] };
   const t = resolveTotals(report).byCurrency.EUR;
   assert.equal(t.claimable.minor, 2275);
-  assert.equal(t.claimable.ready.minor, 1000);
-  assert.equal(t.claimable.held.minor, 750);
-  assert.equal(t.claimable.noRoute.minor, 525);
-  assert.equal(t.claimable.ready.minor + t.claimable.held.minor + t.claimable.noRoute.minor, t.claimable.minor);
-  assert.equal(t.claimable.heldBy.HELD_CLAIM_REPORT_MISSING.minor, 750);
-  assert.equal(t.claimable.heldBy.HELD_CLAIM_REPORT_MISSING.count, 2);
+  assert.equal(t.filing.ready.minor, 1000);
+  assert.equal(t.filing.held.minor, 750);
+  assert.equal(t.filing.noRoute.minor, 525);
+  assert.equal(t.filing.ready.minor + t.filing.held.minor + t.filing.noRoute.minor, t.claimable.minor);
+  assert.equal(t.filing.heldBy.HELD_CLAIM_REPORT_MISSING.minor, 750);
+  assert.equal(t.filing.heldBy.HELD_CLAIM_REPORT_MISSING.count, 2);
 });
 
 test('the export view sets the filing state from the checklist: ready, held, no route stated, not claimable; and no engine submit field survives', () => {
@@ -59,10 +59,10 @@ test('the headline keeps each figure beside what can be said about it: ready, he
     f({ id: 'h', money: 5, marketplace: 'US', rule: 'D3' }),
     f({ id: 'n', money: 1.5, marketplace: 'ES', rule: 'D4' }),
   ] }, {});
-  assert.match(md, /- EUR: 16\.50 found in 3 finding\(s\)\. Of that: 10\.00 ready to raise with Amazon \(1\); 5\.00 that you cannot file yet, held until HELD_CLAIM_REPORT_MISSING \(1\); 1\.50 where we could not find a documented way to claim it, so the claim requirements are not stated here \(1\)\./);
+  assert.match(md, /- EUR: 16\.50 found in 3 finding\(s\)\. Of that: 10\.00 worth chasing \(1\); 5\.00 that you cannot file yet, held until HELD_CLAIM_REPORT_MISSING \(1\); 1\.50 where we could not find a documented way to claim it, so the claim requirements are not stated here \(1\)\./);
   const only = reportMarkdown({ findings: [f({ id: 'n', money: 1.5, marketplace: 'ES', rule: 'D4' })] }, {});
   assert.match(only, /- EUR: 1\.50 found in 1 finding\(s\)\. We could not find a documented way to claim any of it/);
-  assert.ok(!/- EUR: [^\n]*ready to raise/.test(only), 'money with no stated route is never labelled ready');
+  assert.ok(!/- EUR: [^\n]*worth chasing/.test(only), 'money with no stated route is never labelled ready');
 });
 
 // ---- finding.reasons contract (docs/ws/d/REASONS-CONTRACT.md): every code reaches all four outputs, none vanishes.

@@ -10,6 +10,7 @@
 import { marketplaceOf } from './marketplace.js';
 import { reasonCodesOf, claimStateOf } from './state.js';
 import { claimChecklist } from './claim-checklist.js';
+import { NO_DEADLINE } from './claim-form.js';
 
 const cur = (f) => String(f?.currency ?? '').toUpperCase();
 
@@ -29,19 +30,31 @@ export function rankInCurrency(ordered) {
  * The filing axis (state.js) is set here, once, from what this report knows. Nothing the engine sent under the old submit names
  * or under these names is kept, so there is one spelling and one source.
  */
-export function withFilingAxis(f) {
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** The window the seller entered has passed, by the engine's own verdict or by the date this report is generated (never the clock). */
+function windowPassed(f, generatedAt) {
+  const d = f?.deadline;
+  if (!d) return false;
+  if (d.windowPassed === true) return true;
+  const gen = String(generatedAt ?? '').slice(0, 10);
+  return ISO_DAY.test(String(d.date ?? '')) && ISO_DAY.test(gen) && d.date < gen;
+}
+export function withFilingAxis(f, ctx = {}) {
   const { submitState: _s, submitBlockers: _b, filingState: _fs, filingBlockers: _fb, ...rest } = f;
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
+  if (windowPassed(rest, ctx.generatedAt)) return { ...rest, filingState: 'past_window', filingBlockers: reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_')).map((r) => ({ code: r.code, text: r.text ?? '' })) };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
   if (held.length) return { ...rest, filingState: 'held', filingBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
-  const routeStated = claimChecklist(rest, { marketplace: rest.marketplace }).loaded;
-  return { ...rest, filingState: routeStated ? 'ready' : 'no_route_stated', filingBlockers: [] };
+  const cl = claimChecklist(rest, { marketplace: rest.marketplace });
+  if (!cl.loaded) return { ...rest, filingState: 'no_route_stated', filingBlockers: [] };
+  // The route is stated but the store's deadline is not: the ready figure carries that in the same sentence.
+  return { ...rest, filingState: 'ready', filingBlockers: [], deadlineUnconfirmed: cl.window === NO_DEADLINE };
 }
 
-export function exportView(report, book) {
+export function exportView(report, book, ctx = {}) {
   if (!report || !Array.isArray(report.findings)) return report;
   const findings = orderByCurrency(report.findings)
     .map((f) => (f.marketplace || !book ? f : { ...f, marketplace: marketplaceOf(f, book) ?? undefined }))
-    .map(withFilingAxis);
+    .map((f) => withFilingAxis(f, ctx));
   return { ...report, findings };
 }

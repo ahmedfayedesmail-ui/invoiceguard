@@ -14,12 +14,16 @@ import { limitsFor, limitLine } from './limits.js';
 import { referralStatement } from './referral.js';
 import { coverageLines } from './coverage.js';
 import { partialInfo } from './partial.js';
+import { marketplaceOf } from './marketplace.js';
+import { READY_NO_DEADLINE } from './claim-form.js';
+import { summaryOf } from './summary.js';
 import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
+export const EU_FEE_NAMES = 'Amazon does not publish the fee names for your store, and this tool has not yet seen a real file from it. Amazon publishes no list of the description values used in settlement files for any European store, so this tool knows no European fee spelling. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
-  report = exportView(report, opts.book);
+  report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const L = [];
   const tool = opts.tool ?? 'Settlement Fee Auditor';
   const version = opts.version ? ` ${opts.version}` : '';
@@ -52,8 +56,12 @@ export function reportMarkdown(report, opts = {}) {
     L.push('No finding was produced, so this bundle contains no evidence about individual rows. Fix the input and run again.', '');
   }
 
+  const summaryIdx = L.length; // the summary is filled from the totals below and placed here, above what was read
   L.push('## What was read', '');
   for (const line of coverageLines(report, opts.book)) L.push(line);
+  // Said once, where the seller reads it before concluding the tool found nothing. It does not claim an EU file is read correctly.
+  const nonUs = findings.some((f) => { const m = f?.marketplace ?? (opts.book ? marketplaceOf(f, opts.book) : null); return m && m !== 'US'; });
+  if (nonUs) L.push(`- ${EU_FEE_NAMES}`);
   L.push('');
 
   const blind = blindSpotsOf(report);
@@ -69,35 +77,27 @@ export function reportMarkdown(report, opts = {}) {
   // Caveats come before the figures: a caveat under a number is read after the number has been believed.
   L.push('- ' + NOT_REFUND);
   if (resolved.note) L.push('- ' + mdText(resolved.note, 600));
+  const summary = [];
+  const smry = summaryOf(report, { book: opts.book, totals: resolved, generatedAt: opts.generatedAt });
   const currencies = Object.keys(resolved.byCurrency);
   if (!currencies.length) L.push('- No money figure could be placed in a currency total.', '');
   for (const cur of currencies) {
     const b = resolved.byCurrency[cur];
-    const heldCodes = Object.keys(b.claimable?.heldBy ?? {});
-    const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';
-    const cl = b.claimable;
-    const rd = cl.ready ?? { minor: 0, count: 0 }; const hd = cl.held ?? { minor: 0, count: 0 }; const nr = cl.noRoute ?? cl;
-    const notClaimed = `${b.needsReview.count || b.needsReview.minor ? `${formatMinor(b.needsReview.minor, cur)} is not claimed (${b.needsReview.count}). ` : 'Nothing is held as not claimed. '}These figures are separate and are not added together.`;
-    // The figure and what can be said about it stay together. A single number labelled ready never includes money we cannot tell the seller how to claim.
-    const parts = [];
-    if (rd.count || rd.minor) parts.push(`${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count})`);
-    if (hd.count || hd.minor) parts.push(`${formatMinor(hd.minor, cur)} that you cannot file yet, held until ${heldWhy} (${hd.count})`);
-    if (nr.count || nr.minor) parts.push(`${formatMinor(nr.minor, cur)} where we could not find a documented way to claim it, so the claim requirements are not stated here (${nr.count})`);
-    if (!cl.count && !cl.minor) L.push(`- ${cur}: nothing claimable. ${notClaimed}`);
-    else if (parts.length === 1 && (rd.count || rd.minor)) L.push(`- ${cur}: ${formatMinor(rd.minor, cur)} ready to raise with Amazon (${rd.count} finding(s)). ${notClaimed}`);
-    else if (parts.length === 1 && (hd.count || hd.minor)) L.push(`- ${cur}: ${formatMinor(hd.minor, cur)} found in ${hd.count} finding(s), and none of it can be filed yet: it is held until ${heldWhy}. ${notClaimed}`);
-    else if (parts.length === 1) L.push(`- ${cur}: ${formatMinor(nr.minor, cur)} found in ${nr.count} finding(s). We could not find a documented way to claim any of it, so the claim requirements are not stated here. This is a limit on what we know, not a finding that the charges are fine. ${notClaimed}`);
-    else L.push(`- ${cur}: ${formatMinor(cl.minor, cur)} found in ${cl.count} finding(s). Of that: ${parts.join('; ')}. ${notClaimed}`);
+    const sm = smry.byCurrency[cur];
+    L.push(`- ${cur}: ${sm.headline}`);
+    if (sm.deadline) L.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
+    summary.push(`- ${cur}: ${sm.headline}`);
+    if (sm.deadline) summary.push(`- ${cur}: ${sm.deadline.count} of the worth-chasing finding(s): ${sm.deadline.text}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     L.push(`- ${cur}: claimable ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} finding(s)); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as claimable money. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length) L.push('- Amounts are added in whole minor units within one currency. Two currencies are never added together, and nothing is converted.', '');
+  if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with what each figure does not prove, are further down.', '');
   for (const x of resolved.excluded) {
     L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${x.currency}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
   }
-  if (opts.totalsSource) L.push(`- Totals source: ${opts.totalsSource}`);
-  L.push('- ' + NOT_REFUND, '');
+  L.push('');
 
   const ruleSet = [...new Set(findings.map((f) => f?.rule))];
   const lim = [...new Map(ruleSet.flatMap((r) => limitsFor(r, report?.params)).map((l) => [l.id, l])).values()];

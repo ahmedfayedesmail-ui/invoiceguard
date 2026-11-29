@@ -12,7 +12,7 @@ export const STATE_TEXT = {
   estimate_only: 'an estimate that needs a table you load; never added to claimable totals',
   unreliable_file: 'the file these rows come from does not add up to its own total, so nothing from it is counted',
   unverified_file: 'no readable summary total, so completeness of the file could not be checked',
-  listing_only: 'listed for review; no money figure by design',
+  listing_only: 'listed for review; no claimable figure by design',
   advisory: 'a cost observation, not money to recover; shown as cost and never counted in any total',
 };
 export const IN_TOTALS = new Set(['claimable', 'needs_review', 'estimate_only']);
@@ -110,10 +110,11 @@ export const claimLanguageAllowed = (finding, state) =>
  * The filing axis is this report's own fact: can the seller file this finding, from what the report knows. It is not the
  * engine's claimability (claimState / claimable). `ready` is a claimable finding with a stated claim route and nothing held.
  * `held` is claimable with a stated route, and something named in filingBlockers is missing. `no_route_stated` is claimable
- * money where no documented way to claim it was found. `not_claimable` is everything the engine did not mark claimable.
+ * money where no documented way to claim it was found. `past_window` is claimable money whose window the seller entered has passed by
+ * the calendar of the report's generatedAt: it is never counted as ready. `not_claimable` is everything the engine did not mark claimable.
  * Null means the finding has not been through the export view.
  */
-export const FILING_STATES = ['ready', 'held', 'no_route_stated', 'not_claimable'];
+export const FILING_STATES = ['ready', 'held', 'no_route_stated', 'past_window', 'not_claimable'];
 export const filingStateOf = (finding) => {
   const v = (finding ?? {}).filingState;
   return v == null ? null : String(v);

@@ -16,7 +16,7 @@ import { TOOL } from './version.js';
 export const EXPORT_FORMAT = 'sfa-report.v2';
 
 export function reportJson(report, ctx = {}) {
-  report = exportView(report, ctx.book ?? (ctx.sources ? new SourceBook(ctx.sources) : undefined));
+  report = exportView(report, ctx.book ?? (ctx.sources ? new SourceBook(ctx.sources) : undefined), { generatedAt: ctx.generatedAt });
   const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
   const resolved = ctx.totals ?? resolveTotals(report ?? {});
   const inCur = rankInCurrency(report?.findings ?? []);

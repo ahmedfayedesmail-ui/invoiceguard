@@ -30,3 +30,53 @@ test('upload names never appear in the coverage lines', () => {
   const t = coverageLines({ coverage: cov({ rowsReadByFile: [{ file: 0, rows: 3, name: 'AmazonSettlementReport_2026-08-01.csv' }] }) }, { entries: [{ source: 'settlement', fileName: 'AmazonSettlementReport_2026-08-01.csv' }] }).join('\n');
   assert.ok(!/AmazonSettlement/.test(t));
 });
+
+import { coverageStructure } from '../../src/report/coverage.js';
+test('coverageStructure is the one sanitised structure: no upload name, no seller fee text, no free text from the file survives', () => {
+  const base = fixture({});
+  const hostile = cov({ feeTypes: ['Commission', HOSTILE], rowsByClass: { item_price: 5, ['Bad Key ' + HOSTILE]: 1 } });
+  const s = coverageStructure({ ...base.report, coverage: { ...hostile, rowsReadByFile: [{ file: 0, rows: 7, fileName: HOSTILE }] } }, base.book);
+  const json = JSON.stringify(s);
+  assert.ok(!json.includes('Ignore') && !json.includes(HOSTILE), 'a hostile string survived in the structure');
+  assert.deepEqual(s.feeTypesKnown, ['commission']);
+  assert.equal(s.feeTypesOther, 1);
+  assert.deepEqual(s.files, [{ label: 'settlement-1.txt', rows: 7 }]);
+  assert.deepEqual(s.rowsByClass, { item_price: 5 });
+  assert.equal(coverageStructure({ ok: true, findings: [] }), null, 'no block is null, not an empty structure');
+  const nulls = coverageStructure({ ...base.report, coverage: { rowsRead: null, perRule: [{ rule: 'D3', ran: true, examined: null, flagged: null }] } }, base.book);
+  assert.equal(nulls.rowsRead, null); assert.equal(nulls.perRule[0].examined, null);
+});
+
+test('a non-US store gets the one plain sentence about fee names, once; a US report does not', () => {
+  const base = fixture({});
+  const mk = (m) => reportMarkdown({ ...base.report, coverage: cov(), findings: base.report.findings.map((f) => ({ ...f, marketplace: m })) }, { book: base.book });
+  for (const m of ['ES', 'DE']) {
+    const md = mk(m);
+    assert.equal(md.split('Amazon does not publish the fee names for your store').length - 1, 1, `${m}: sentence not printed exactly once`);
+    assert.match(md, /has not yet seen a real file from it/);
+    assert.ok(!/(read|reads|parsed) (your|an|a) (EU|European|Spanish|German) file correctly/i.test(md));
+  }
+  assert.ok(!/Amazon does not publish the fee names/.test(mk('US')));
+});
+
+test('the answer comes before what was read: the money headline sits above "What was read"', () => {
+  const base = fixture({});
+  const md = reportMarkdown({ ...base.report, coverage: cov() }, { book: base.book, generatedAt: '2026-11-29T00:00:00Z' });
+  const short = md.indexOf('## In short'); const read = md.indexOf('## What was read'); const totals = md.indexOf('## Totals, one currency at a time');
+  assert.ok(short > 0 && short < read && read < totals, `order is wrong: summary ${short}, read ${read}, totals ${totals}`);
+  const block = md.slice(short, read);
+  assert.match(block, /- EUR: .*(worth chasing|found in|nothing claimable)/);
+  assert.match(block, /is not claimed|Nothing is held as not claimed/);
+});
+
+test('a file that starts before the rules we hold says so plainly, apart from "a line type we have not seen"', () => {
+  const base = fixture({});
+  const md = (rp) => reportMarkdown({ ...base.report, coverage: cov({ rulesPeriod: rp }) }, { book: base.book });
+  const before = md({ from: '2026-11-02', to: '2027-01-14' });
+  assert.match(before, /Part of this file is dated before 2026-11-02, the earliest date we hold rules for/);
+  assert.match(before, /This tool holds fee rules for 2026-11-02 to 2027-01-14\./);
+  assert.match(md({ from: '2026-02-01', to: '2027-01-14' }), /This tool holds fee rules for 2026-02-01 to 2027-01-14\./);
+  assert.ok(!/Part of this file is dated before/.test(md({ from: '2026-02-01', to: '2027-01-14' })), 'a file inside the period is told it has no rules');
+  assert.ok(!/packs that applied/.test(before), 'an internal detail reaches the seller');
+  assert.match(md(undefined), /does not state which period the tool holds rules for/);
+});

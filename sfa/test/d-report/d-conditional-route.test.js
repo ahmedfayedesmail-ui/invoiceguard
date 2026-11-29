@@ -1,0 +1,32 @@
+// Workstream D: a fee step, a dimension difference and a size-tier estimate are not by themselves a measurement claim.
+// The route is printed as conditional, with no claim type and no empty requirement count. Synthetic data only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { caseText, reportMarkdown, submissionSummary, claimChecklist } from '../../src/report/index.js';
+import { CONDITIONAL } from '../../src/report/claim-checklist.js';
+
+const finding = (over = {}) => ({
+  id: 't1', rule: 'D1', marketplace: 'US', title: 'Fee step', formula: 'x', doesNotProve: 'This does not prove Amazon owes you money.',
+  money: 11, currency: 'EUR', claimable: true, confidence: 'high', refs: [], refsTotal: 0, assumptions: [], ...over,
+});
+test('D1, D3 and D9 print the conditional sentence, no claim type, and no "published requirement(s)" count, in US, ES and DE', () => {
+  for (const m of ['US', 'ES', 'DE']) for (const rule of ['D1', 'D3', 'D9']) {
+    const f = finding({ rule, marketplace: m, claimable: rule === 'D1' });
+    const cl = claimChecklist(f, { marketplace: m });
+    assert.ok(cl.loaded, `vacuous: ${rule} ${m} has no route`);
+    assert.equal(cl.title, '', `${rule} ${m}: a claim type is printed`);
+    assert.equal(cl.conditional, CONDITIONAL[rule]);
+    const text = reportMarkdown({ ok: true, findings: [f], totalsByCurrency: { EUR: 11 } }, {});
+    assert.ok(text.includes(CONDITIONAL[rule]), `${rule} ${m}: the conditional sentence is missing from report.md`);
+    assert.ok(!/Claim type: FBA|item package dimensions: appeal|0 published requirement/i.test(text), `${rule} ${m}: claim type or empty count printed`);
+    assert.match(CONDITIONAL[rule], /applies only to fees charged on inaccurate weight or dimensions/);
+  }
+  assert.match(CONDITIONAL.D1, /we cannot tell from your settlement file why/);
+  assert.match(CONDITIONAL.D3, /If you believe your own figures are right/);
+  assert.match(CONDITIONAL.D9, /This is an estimate/);
+});
+test('a held fee step prints nothing of its own that says it is a published change or that there is nothing to claim', () => {
+  const f = finding({ reasons: [{ code: 'HELD_CLAIM_REPORT_MISSING', text: 'You cannot file this yet: reason text from the engine.' }] });
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1 }) + reportMarkdown({ ok: true, findings: [f], totalsByCurrency: { EUR: 11 } }, {});
+  assert.ok(!/published (fee|change)|nothing to claim|matches Amazon/i.test(text), 'D prints a claim about the amount being explained');
+});

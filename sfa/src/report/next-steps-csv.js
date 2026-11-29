@@ -9,7 +9,7 @@ import { nextStep } from './next-step.js';
 export const NEXT_STEPS_HEADER = ['rank', 'finding_id', 'rule', 'claim_state', 'claim_type', 'action', 'attach', 'deadline_date', 'deadline_days_left', 'deadline_window_passed', 'deadline_text', 'blockers', 'paste_text', 'basis'];
 
 export function nextStepsCsv(report, opts = {}) {
-  report = exportView(report, opts.book);
+  report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
   const out = [csvRow(NEXT_STEPS_HEADER)];
   (report?.findings ?? []).forEach((f, i) => {
     const rank = i + 1;

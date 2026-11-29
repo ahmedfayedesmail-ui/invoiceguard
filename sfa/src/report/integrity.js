@@ -5,7 +5,7 @@ import { dataText, idToken } from './text.js';
 import { claimStateOf, isClaimState, CLAIM_STATES } from './state.js';
 import { lineAt, refsOf } from './sources.js';
 import { reproduceFinding } from './reproduce.js';
-import { resolveTotals, legacyTotalsMismatches } from './totals.js';
+import { resolveTotals, legacyTotalsMismatches, filingSplitMismatches } from './totals.js';
 import { exportView } from './view.js';
 
 export class ExportIntegrityError extends Error {
@@ -68,9 +68,10 @@ export function preflight(report, book, opts = {}) {
     }
   });
 
-  const totals = resolveTotals(exportView(report, book)); // the filing axis is the report's own, set in the export view
+  const totals = resolveTotals(exportView(report, book, { generatedAt: opts.generatedAt })); // the filing axis is the report's own, set in the export view
   for (const m of totals.mismatches) issues.push(issue('fatal', 'TOTALS_DISAGREE', m.text, { currency: m.currency }));
   for (const m of legacyTotalsMismatches(report, totals)) issues.push(issue('fatal', 'LEGACY_TOTAL_DISAGREE', m.text, { currency: m.currency }));
+  for (const m of filingSplitMismatches(totals)) issues.push(issue('fatal', 'FILING_SPLIT_LOST', m.text, { currency: m.currency }));
   if (!totals.gate) issues.push(issue('warn', 'TOTALS_DERIVED', 'The report carries no gate totals, so the totals in this bundle were built from the findings. They follow the same rule, but the gate owns totals.'));
 
   return { ok: !issues.some((i) => i.severity === 'fatal'), issues, totals, reproduction };

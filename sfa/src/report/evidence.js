@@ -2,6 +2,7 @@
 // quoted cell for cell, plus paste-ready text. The CSV leads with source,file_name,line and then
 // the cells of that line under the source file's own header. A finding that cites rows from more
 // than one file gets one block per source, separated by one blank line, each with its own header.
+import { READY_NO_DEADLINE } from './claim-form.js';
 import { clean, csvRow, dataText, skuText, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
@@ -78,11 +79,13 @@ export function caseText(report, finding, book, opts = {}) {
   t.push(`Rule: ${finding.rule}${finding.kind ? ` (${finding.kind})` : ''}`);
   t.push(`Claim state: ${state} - ${STATE_TEXT[state] ?? 'state not described'}`);
   const fil = filingStateOf(finding);
-  if (fil === 'ready') t.push('Filing state: a claim route is stated and nothing is held, so this is ready to raise with Amazon.');
+  if (fil === 'ready') t.push('Filing state: a claim route is stated and nothing is held, so this is worth chasing. The route found applies only if the cause is a measurement; see the route below.' + (finding.deadlineUnconfirmed ? ' ' + READY_NO_DEADLINE : ''));
   else if (fil === 'held') {
     const codes = filingBlockerCodes(finding);
-    t.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what is ready to raise with Amazon.`);
-  } else if (fil === 'no_route_stated') t.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what is ready to raise with Amazon.');
+    t.push(`Filing state: held until ${codes.length ? codes.map((c) => clean(c, 60)).join(', ') : 'the named hold is cleared'}. This amount is not part of what is worth chasing now.`);
+  } else if (fil === 'past_window') {
+    t.push(`Filing state: the window you entered has passed${finding.deadline?.date ? ` (it ended ${clean(finding.deadline.date, 20)})` : ''}, so this money cannot be claimed now on that window. This amount is not part of what is worth chasing now.`);
+  } else if (fil === 'no_route_stated') t.push('Filing state: money found, but we could not find a documented way to claim it. This amount is not part of what is worth chasing now.');
   if (reasons.length) t.push(`Reason codes: ${clean(reasonText(reasons), 600)}`);
   if (finding.sku) t.push(`SKU: ${skuText(finding.sku, rank)}`);
   if (finding.firstDay) t.push(`First posted: ${finding.firstDay}`);

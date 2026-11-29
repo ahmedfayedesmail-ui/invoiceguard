@@ -17,7 +17,7 @@ test('D7 says the fee type was not recognised, that it is the tool\'s gap, and w
   const t = UNMATCHED[0].text;
   assert.match(t, /could not match to a known fee type/);
   assert.match(t, /The gap is in this tool, not in anything you did/);
-  assert.match(t, /We do not reproduce text from your file here/);
+  assert.match(t, /shortened and cleaned, so read the exact text on the line itself/);
   assert.match(t, /listed by order and SKU where a line has them/);
   assert.match(t, /counted in what was read/);
   assert.ok(md.includes(t.slice(0, 80)), 'report.md does not carry it');

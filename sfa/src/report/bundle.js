@@ -44,7 +44,7 @@ export async function buildBundle(report, ctx = {}) {
   const book = ctx.book ?? new SourceBook(ctx.sources ?? []);
   const pre = preflight(report, book, { generatedAt, requireGeneratedAt: true });
   if (!pre.ok) throw new ExportIntegrityError(pre.issues);
-  report = exportView(report, book);
+  report = exportView(report, book, { generatedAt });
 
   const findings = report?.findings ?? [];
   const totals = pre.totals;

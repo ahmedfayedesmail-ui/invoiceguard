@@ -12,18 +12,22 @@ export function emptyBuckets() {
   return {
     // ready + held + noRoute always equal the claimable total. Held money and money with no stated claim route stay inside claimable,
     // never inside ready.
-    claimable: { minor: 0, count: 0, ready: { minor: 0, count: 0 }, held: { minor: 0, count: 0 }, noRoute: { minor: 0, count: 0 }, heldBy: {} },
+    claimable: { minor: 0, count: 0 },
+    // The report's own facts about the claimable money. Never written into `claimable`, which the gate owns.
+    filing: { ready: { minor: 0, count: 0 }, held: { minor: 0, count: 0 }, noRoute: { minor: 0, count: 0 }, pastWindow: { minor: 0, count: 0 }, heldBy: {}, readyDeadlineUnconfirmed: 0 },
     needsReview: { minor: 0, count: 0 },
     estimate: { minor: 0, count: 0 },
   };
 }
 
 /** Split claimable money into ready, held and no-route-stated, and name what holds it. A finding with no filing state is not ready: nothing says it can be filed. */
-function addClaimable(bucket, minor, finding) {
-  add(bucket, minor);
+function addClaimable(buckets, minor, finding) {
+  const bucket = buckets.filing;
+  add(buckets.claimable, minor);
   const fs = filingStateOf(finding);
   const held = fs === 'held';
-  const side = fs === 'ready' ? bucket.ready : held ? bucket.held : bucket.noRoute;
+  const side = fs === 'ready' ? bucket.ready : held ? bucket.held : fs === 'past_window' ? bucket.pastWindow : bucket.noRoute;
+  if (fs === 'ready' && finding?.deadlineUnconfirmed === true) bucket.readyDeadlineUnconfirmed += 1;
   side.minor += minor;
   side.count += 1;
   if (held) for (const code of filingBlockerCodes(finding)) {
@@ -56,10 +60,10 @@ export function deriveTotals(report) {
     byCurrency[cur] ??= emptyBuckets();
     const bucket = BUCKET_OF[state];
     if (state === 'estimate_only') { add(byCurrency[cur].estimate, hasExtra ? toMinor(f.extraMoney, cur) : null); if (!hasExtra && hasMoney) excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
-    if (bucket === 'claimable' && hasMoney) { addClaimable(byCurrency[cur].claimable, toMinor(f.money, cur), f); continue; }
+    if (bucket === 'claimable' && hasMoney) { addClaimable(byCurrency[cur], toMinor(f.money, cur), f); continue; }
     if (bucket && hasMoney) { add(byCurrency[cur][bucket], toMinor(f.money, cur)); continue; }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
-    excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no money figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
+    excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(hasMoney ? f.money : f.extraMoney, cur), why: `claim state ${state}: ${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no claimable figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
   }
   return { byCurrency, excluded, source: 'findings' };
 }
@@ -87,7 +91,7 @@ export function resolveTotals(report) {
   }
   // The gate states one claimable figure. How it splits into ready, held and no-route is the report's own fact, read from the findings.
   for (const [cur, b] of Object.entries(derived.byCurrency)) {
-    if (byCurrency[cur]) byCurrency[cur].claimable = { ...byCurrency[cur].claimable, ready: b.claimable.ready, held: b.claimable.held, noRoute: b.claimable.noRoute, heldBy: b.claimable.heldBy };
+    if (byCurrency[cur]) byCurrency[cur].filing = b.filing;
   }
   for (const [cur, b] of Object.entries(derived.byCurrency)) {
     const g = byCurrency[cur] ?? emptyBuckets();
@@ -120,16 +124,29 @@ export function legacyTotalsMismatches(report, resolved) {
   return out;
 }
 
+/** worth chasing + held + no route + past the window must equal the gate's claimable figure, per currency. A gap means money was lost between the engine and the page. */
+export function filingSplitMismatches(resolved) {
+  const out = [];
+  for (const [cur, b] of Object.entries(resolved?.byCurrency ?? {})) {
+    const f = b.filing; if (!f) continue;
+    const sum = ['ready', 'held', 'noRoute', 'pastWindow'].reduce((a, k) => a + (f[k]?.minor ?? 0), 0);
+    if (sum !== b.claimable.minor) out.push({ currency: cur, splitMinor: sum, claimableMinor: b.claimable.minor, text: `${cur}: the filing split adds up to ${formatMinor(sum, cur)} but the claimable total is ${formatMinor(b.claimable.minor, cur)}` });
+  }
+  return out;
+}
+
 /** Public shape per 2.11: money in major units, count, plus the exact minor integer. */
 export function totalsForExport(resolved) {
   const byCurrency = {};
   for (const [cur, b] of Object.entries(resolved.byCurrency)) {
     byCurrency[cur] = {};
     for (const name of ['claimable', 'needsReview', 'estimate']) byCurrency[cur][name] = { money: fromMinor(b[name].minor, cur), minor: b[name].minor, count: b[name].count };
-    const cl = b.claimable;
-    if (cl.ready && cl.held && cl.noRoute) {
-      for (const part of ['ready', 'held', 'noRoute']) byCurrency[cur].claimable[part] = { money: fromMinor(cl[part].minor, cur), minor: cl[part].minor, count: cl[part].count };
-      byCurrency[cur].claimable.heldBy = Object.fromEntries(Object.entries(cl.heldBy ?? {}).map(([k, v]) => [k, { money: fromMinor(v.minor, cur), minor: v.minor, count: v.count }]));
+    const cl = b.filing;
+    if (cl && cl.ready && cl.held && cl.noRoute) {
+      byCurrency[cur].filing = {};
+      if (cl.readyDeadlineUnconfirmed > 0) byCurrency[cur].filing.readyDeadlineUnconfirmed = { count: cl.readyDeadlineUnconfirmed };
+      for (const part of ['ready', 'held', 'noRoute', 'pastWindow']) if (cl[part]) byCurrency[cur].filing[part] = { money: fromMinor(cl[part].minor, cur), minor: cl[part].minor, count: cl[part].count };
+      byCurrency[cur].filing.heldBy = Object.fromEntries(Object.entries(cl.heldBy ?? {}).map(([k, v]) => [k, { money: fromMinor(v.minor, cur), minor: v.minor, count: v.count }]));
     }
     // held = needsReview: not claimed, never added into claimable.
     byCurrency[cur].held = { ...byCurrency[cur].needsReview };

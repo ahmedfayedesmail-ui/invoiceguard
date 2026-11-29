@@ -35,8 +35,8 @@ const ACTIONS = {
   },
   D6: {
     claimType: 'Surcharge correction',
-    action: 'Compare the surcharge lines with the rate and start date you entered, and ask Seller Support to explain or correct the difference.',
-    needs: 'the surcharge lines, the FBA fee lines they are based on, and the source of the rate you entered',
+    action: 'Compare what you were charged with and without the surcharge against the rate and start date you entered, and ask Seller Support to explain or correct the difference. We do not know whether Amazon shows the surcharge as its own settlement line or inside the fulfilment fee line, so check both.',
+    needs: 'the fulfilment fee lines for the period, any separate surcharge line you find, and the source of the rate you entered',
   },
   D7: {
     claimType: 'Line classification question',
@@ -99,7 +99,7 @@ export function nextStep(finding, ctx = {}) {
       ? `The window you entered passed on ${d.date}. You can still ask, but state the date the fee posted and that the window you were using has passed.`
       : `Aim to send this by ${d.date} (${d.daysLeft} day(s) left${asOfText(d, ctx)}). ${d.basis ?? ''}`.trim();
   } else {
-    deadlineText = 'No deadline is known from this data: no claim window was entered, and this tool does not know the real Amazon window.';
+    deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
   const action = map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;

@@ -37,7 +37,7 @@ export function manifestText({ generatedAt, report, files, inputs, integrity, to
   L.push('  2. Hash each file (sha256sum <file>) and compare with the line above.');
   L.push('  3. Hash the settlement file you still have and compare it with FILES YOU UPLOADED.');
   L.push('  4. If both match, every row quoted in evidence-<n>.csv is the row at that line number in that file.');
-  L.push('  What the hashes prove: these files are unchanged since this MANIFEST.txt was written, and this report was');
+  L.push('  What the hashes prove: these files have not been altered since this MANIFEST.txt was written, and this report was');
   L.push('  built from the exact uploaded bytes listed above. What they do not prove: who wrote this bundle. Anyone');
   L.push('  who can edit a file and this MANIFEST.txt together can make them agree, and there is no secret key here.');
   L.push('  The hashes are for catching accidents and partial edits, and for tying the report to one input.');
