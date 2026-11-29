@@ -8,5 +8,5 @@ export default [
   { id: 955, m: ['W2 out-of-period lines no longer hold', 'src/ingest/series-holds.js', 'if (outside) out.push', 'if (false) out.push'] },
   { id: 956, m: ['W2 blank channel counted as a channel', 'src/ingest/series-holds.js', 'if (r.channel) ch.add(r.channel);', 'ch.add(r.channel || "");'] },
   { id: 957, m: ['final review 1: money findings on a SKU with identical repeated lines are no longer held', 'src/engine/index.js', 'if (dup.size) for (const f of findings)', 'if (false) for (const f of findings)'] },
-  { id: 958, m: ['final review 1: the duplicate hold ignores the currency', "dup.has(k + '|' + (f.currency ?? ''))); if (!sk.length) continue; const n", "dup.has(k + '|' + 'X')); if (!sk.length) continue; const n"] },
+  { id: 958, m: ['final review 1: the duplicate hold ignores the currency', 'src/engine/index.js', "dup.has(k + '|' + (f.currency ?? ''))); if (!sk.length) continue; const n", "dup.has(k + '|' + 'X')); if (!sk.length) continue; const n"] },
 ];
