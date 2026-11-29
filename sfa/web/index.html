@@ -55,6 +55,7 @@ label{display:block;font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 input[type=text],input[type=number],input[type=date]{font:inherit;min-height:44px;padding:var(--s2) var(--s3);border:1px solid #6b7a8a;border-radius:8px;width:100%;color:var(--ink);background:#fff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .hint{font-size:var(--t-sm);margin-top:var(--s1)}.hint.err{color:var(--bad)}
+summary{list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"\25B8";display:inline-block;flex:none;width:1.25em;font-size:1rem}details[open]>summary::before{content:"\25BE"}
 details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-height:44px;display:flex;align-items:center}
 /* plan */
 .plan{list-style:none;padding:0;margin:0}.plan li{display:grid;grid-template-columns:2rem 1fr;gap:var(--s2);padding:var(--s2) 0;border-top:1px solid #e3e8ee}.plan li:first-child{border-top:0}.plan .ic{font-weight:700}.plan .yes .ic{color:var(--ok)}.plan .no .ic{color:var(--mut)}.plan .why{font-size:var(--t-sm);color:var(--mut)}
