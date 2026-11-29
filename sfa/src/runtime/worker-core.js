@@ -1,12 +1,12 @@
 // The audit job itself, independent of where it runs (Worker or main-thread fallback). Easy to unit test in Node.
 import * as api from '../index.js';
-const { decodeBytes, runAudit } = api;
 import { preflight } from './budget.js';
 import { MSG } from './protocol.js';
 
 const bytesOf = (f) => (f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes));
 /** Runs one audit. post(msg) receives progress/result/error. yieldFn lets the fallback hand the thread back between steps. */
-export async function runJob(id, input, post, { inline = false, yieldFn = async () => {}, isCancelled = () => false } = {}) {
+export async function runJob(id, input, post, { inline = false, yieldFn = async () => {}, isCancelled = () => false, deps = api } = {}) {
+  const { decodeBytes, runAudit } = deps; // deps is injectable so tests can prove what the engine receives
   let lastPost = 0; const prog = (stage, done, total, force) => { const n = Date.now(); if (force || n - lastPost >= 100) { lastPost = n; post({ type: MSG.PROGRESS, id, stage, done, total }); } };
   try {
     const files = input.settlements ?? [];
@@ -17,9 +17,14 @@ export async function runJob(id, input, post, { inline = false, yieldFn = async 
     for (let i = 0; i < files.length; i++) {
       if (isCancelled()) { post({ type: MSG.ERROR, id, code: 'CANCELLED', message: 'Cancelled.' }); return; }
       prog('decode', i, files.length, true); await yieldFn();
-      texts.push(decodeBytes(bytesOf(files[i])).text); files[i].bytes = null; // drop the bytes as soon as the text exists
+      const dec = decodeBytes(bytesOf(files[i])); files[i].bytes = null; // keep the WHOLE decode result (encoding, guessed, issues), not just the text, and drop the bytes
+      // Interim guard until the parser takes the decode result everywhere: a file the decoder says may be Shift_JIS / mojibake is refused, never audited as garbled text.
+      const bad = (dec.issues ?? []).find((x) => x.code === 'ENCODING_MAYBE_SHIFT_JIS' || x.code === 'MOJIBAKE_SUSPECT');
+      if (bad && deps.SETTLEMENT_INPUT_OBJECTS !== true) { post({ type: MSG.ERROR, id, code: 'ENCODING', message: `The file "${String(files[i].name ?? '').slice(0, 80)}" looks like it was saved in a different text encoding (for example Japanese Shift_JIS), so SKUs and descriptions would be read wrongly. Save it as UTF-8 text and add it again. Nothing was checked.` }); return; }
+      texts.push(deps.SETTLEMENT_INPUT_OBJECTS === true ? { name: String(files[i].name ?? ''), text: dec.text, decode: dec } : dec.text);
     }
     const side = (f) => (f ? decodeBytes(bytesOf(f)).text : undefined);
+    const api = deps;
     // The engine takes PARSED declared rows, never raw text (raw text silently skipped D3/D9 once). A declared file that cannot be read holds the whole run with the parser's own reason.
     let declared, declaredNote = '';
     if (input.declared) {
