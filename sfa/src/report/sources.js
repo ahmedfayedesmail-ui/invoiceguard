@@ -115,3 +115,16 @@ export function numOrNull(v) {
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
+
+/**
+ * D1's baseline rows: the lines the earlier per-unit level was read from. They are a separate list from
+ * `refs` (the rows carrying the excess) and are never merged into it, because the reproduction sums every
+ * cited row against the baseline. Returns '' when the finding has none.
+ */
+export function baselineLabel(finding, book) {
+  const raw = Array.isArray(finding?.baselineRefs) ? finding.baselineRefs : [];
+  if (!raw.length) return '';
+  const total = Number.isInteger(finding.baselineRefsTotal) ? finding.baselineRefsTotal : raw.length;
+  const list = raw.map((r) => normaliseRef({ source: 'settlement', ...r }, book)).map((r) => `${neutralFileName(r.source, r.file, r.fileName)}:${r.line}`).join(', ');
+  return `${total} line(s)${finding.baselineRefsTruncated || total > raw.length ? `, first ${raw.length} listed` : ''}; ${list}`;
+}

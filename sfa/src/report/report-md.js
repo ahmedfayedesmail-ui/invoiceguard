@@ -10,7 +10,7 @@ import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
 import { submissionSummary } from './submission.js';
-import { refsOf, refsLabel, neutralFileName } from './sources.js';
+import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js';
 
 const NOT_REFUND = 'What this does not prove: this does not prove Amazon owes you money, and it is not a refund claim. It is evidence built from your own files.';
 
@@ -96,6 +96,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Confidence: ${mdText(f.confidence ?? '', 80)}`);
       L.push(`- Formula: ${mdText(f.formula, 700)}`);
       L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} line(s)${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
+      if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
       L.push(`- Next step: ${mdText(next.action, 400)}`);
       if (next.claimType) L.push(`- What to ask for: ${mdText(next.claimType, 120)}`);
       if (next.attach.length) L.push(`- Attach: ${mdText(next.attach.join('; '), 400)}`);

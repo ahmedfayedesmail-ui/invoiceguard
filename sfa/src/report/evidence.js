@@ -4,7 +4,7 @@
 // than one file gets one block per source, separated by one blank line, each with its own header.
 import { clean, csvRow, dataText, skuText, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { SourceBook, lineAt, refsOf } from './sources.js';
+import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, submitStateOf, submitBlockerCodes } from './state.js';
 import { formatMinor, toMinor } from './money.js';
 import { nextStep as deriveNextStep } from './next-step.js';
@@ -97,6 +97,7 @@ export function caseText(report, finding, book, opts = {}) {
   const total = finding.refsTotal ?? shown;
   t.push(`Rows: ${total} line(s) of my files${shown < total ? ` (the first ${shown} are listed in evidence-${rank}.csv)` : ` (listed in evidence-${rank}.csv)`}.`);
   const cmp = comparisonRows(finding, book, refs);
+  if (finding.baselineRefs?.length) t.push(`Earlier level (baseline) read from: ${clean(baselineLabel(finding, book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
   if (cmp.rows.length) {
     const parts = Object.entries(cmp.counts).map(([k, n]) => `${n} ${k} row(s)`);
     t.push(`Comparison rows also in evidence-${rank}.csv (column evidence_role): ${parts.join(', ')}. Rows marked baseline are the earlier level this difference is measured against.`);
