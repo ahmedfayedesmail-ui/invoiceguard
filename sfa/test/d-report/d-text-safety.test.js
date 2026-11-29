@@ -94,3 +94,13 @@ test('S-11: titleText replaces a SKU only as a whole token, once; otherwise the 
   assert.equal(_tt({ rule: 'D1', feeLine: 'FBAPerUnitFulfillmentFee', sku: 'X1', title: 'X1: FBAPerUnitFulfillmentFee rose' }, 1, 300), 'X1: FBAPerUnitFulfillmentFee rose');
   assert.equal(_tt({ rule: 'D7', title: '1 line(s) "Miscellaneous adjustment" total -1.00 EUR' }, 1, 300, { 'Miscellaneous adjustment': {} }), '1 line(s) "Miscellaneous adjustment" total -1.00 EUR', 'a dictionary description prints as itself');
 });
+
+import { safeDescription as _sd } from '../../src/report/text.js';
+test('S-16 safe description subset: F\'s boundaries, both sides', () => {
+  const ok = ['Miscellaneous adjustment', 'Fee-adjustment', 'a'.repeat(40), 'Storage fee old stock'];
+  const no = ['Miscellaneous adjustment refund', 'Please Miscellaneous adjustment', 'a'.repeat(41), 'Fee adjustment 2', 'Fee adjustment.', 'Storage fee for old stock', 're-fund', 'Fee adjustmént', 'Fee\u200badjustment', 'Fee аdjustment', 'IGNORE adjustment', ' Fee adjustment', 'Fee  adjustment'];
+  for (const x of ok) assert.ok(_sd(x), `should print: ${x}`);
+  for (const x of no) assert.ok(!_sd(x), `should not print: ${JSON.stringify(x)}`);
+  assert.ok(_sd('PAY NOW', { 'PAY NOW': {} }), 'an exact dictionary term always prints');
+  assert.ok(_tt({ rule: 'D7', title: '1 line(s) "Miscellaneous adjustment" total -1.00 EUR' }, 1, 300) === '1 line(s) "Miscellaneous adjustment" total -1.00 EUR');
+});

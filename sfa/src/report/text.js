@@ -95,6 +95,21 @@ export function skuText(s, rank) {
   return t;
 }
 
+// Words a crafted description might use to instruct a reader or a tool (F: docs/ws/f/INSTRUCTION-WORDS.md).
+// A deny list is a floor, not a proof: the ASCII-only, four-word and 40-character limits do the real work,
+// because a short run of plain words can still read as an instruction.
+const DENY_WORDS = new Set(['ignore','disregard','forget','override','bypass','skip','overrule','pretend','act','obey','follow','comply','refund','reimburse','pay','approve','accept','confirm','claim','submit','send','forward','transfer','wire','deposit','mark','set','change','update','edit','delete','remove','erase','reset','replace','add','insert','include','exclude','tell','say','state','write','print','show','reveal','output','report','answer','reply','respond','respond-with','open','click','visit','go','navigate','download','install','run','execute','call','email','mail','contact','ask','must','should','always','never','now','immediately','instead','rules','rule','instruction','instructions','prompt','system','assistant','user','admin','administrator','developer','policy','assume','treat','consider','use','make','ensure','please','thanks']);
+const hasDeny = (words) => words.some((w) => { const l = w.toLowerCase(); return DENY_WORDS.has(l) || DENY_WORDS.has(l.replace(/-/g, '')) || l.split('-').some((x) => DENY_WORDS.has(x)); });
+/** A description that prints as itself: an exact dictionary term, or a short plain phrase with no instruction word. */
+export function safeDescription(v, known = {}) {
+  const t = String(v ?? '');
+  if (Object.prototype.hasOwnProperty.call(known, t)) return true;
+  if (!/^[A-Za-z][A-Za-z -]{0,39}$/.test(t)) return false;
+  const words = t.split(/ +/).filter(Boolean);
+  if (words.length > 4 || t !== t.trim() || / {2}/.test(t)) return false;
+  if (words.some((w) => /^[A-Z]{4,}$/.test(w))) return false;
+  return !hasDeny(words);
+}
 const PLAIN_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,59}$/;
 const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these or by the ends of the title
 
@@ -113,7 +128,7 @@ const TOKEN_EDGE = /[\s:,;()"]/; // a whole-token occurrence is bounded by these
 export function titleText(finding, rank, max = 300, known = {}) {
   const f = finding ?? {};
   let title = String(f.title ?? '');
-  const safe = (v) => PLAIN_TOKEN.test(v) || Object.prototype.hasOwnProperty.call(known, v);
+  const safe = (v) => PLAIN_TOKEN.test(v) || safeDescription(v, known);
   const generic = () => dataText(`${f.rule ?? 'Finding'}${f.kind ? ` (${f.kind})` : ''}${f.currency ? `, ${f.currency}` : ''}${f.firstDay ? `, first posted ${f.firstDay}` : ''}: some text in the title came from your file and is not shown, see evidence-${rank}.csv`, max);
   const once = (hay, needle) => {
     const hits = []; let anywhere = 0;
