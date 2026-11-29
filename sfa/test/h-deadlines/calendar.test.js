@@ -77,16 +77,18 @@ test('C8 only known fulfilment fee lines are looked at; a step on any other line
   assert.equal(v.line, false); assert.equal(v.explained.length, 0); assert.equal(v.held.length, 0);
 });
 
-test('C9 end to end, the red-team cases: a step the published change cannot explain is reported with its own code and number; a step inside the tier range is held; a fuel surcharge mismatch is reported without any size reason', () => {
+test('C9 end to end, the red-team cases: a step the published change cannot explain is needs_review (never claimable) with its own code and number; a step inside the tier range is held; a fuel surcharge mismatch is reported without any size reason', () => {
   const go = (fees, o, day, fix) => { const lines = [...run(rep(fees[0], 10), 'S1', 0, 1), ...run(rep(fees[1], 10), 'S1', 100, day)]; if (fix) for (const l of lines) { l['posted-date'] = l['posted-date'].replace('2026-10-', fix); l['posted-date-time'] = l['posted-date-time'].replace('2026-10-', fix); } return runAudit({ settlements: [tsv(lines, o)] }).findings.find((f) => f.rule === 'D1'); };
   const A = go([2.9, 3.2], { mk: 'Amazon.de' }, 15), B = go([2.9, 4.5], { mk: 'Amazon.de' }, 15), C = go([3, 3.5], { mk: 'Amazon.com', cur: 'USD' }, 19, '2026-04-');
   const H = go([3.12, 3.33], { mk: 'Amazon.de' }, 15);
   assert.equal(H.claimState, 'needs_review'); assert.equal(H.calendar.state, 'held'); assert.equal(H.calendar.code, 'CAL_SCOPE_SIZE_UNKNOWN'); assert.match(H.reasons[0].text, /no size tier or delivery type/);
-  for (const f of [A, B, C]) { assert.equal(f.claimState, 'claimable', 'reported, not held'); assert.equal(f.calendar.state, 'reported'); assert.equal(f.heldByCalendar, undefined); }
+  for (const f of [A, B, C]) { assert.equal(f.claimState, 'needs_review', 'money from our packs is never claimable'); assert.equal(f.claimable, false); assert.equal(f.calendar.state, 'needs_review'); assert.equal(f.heldByCalendar, undefined); assert.ok(f.money > 0 || f.extraMoney > 0, 'the money stays visible'); assert.match(f.reasons[0].text, /not proof of an overcharge/); assert.match(f.reasons[0].text, /narrower than Amazon/); }
   assert.equal(A.calendar.code, 'CAL_TIER_STEP_NOT_PUBLISHED'); assert.equal(B.calendar.code, 'CAL_TIER_STEP_NOT_PUBLISHED'); assert.equal(C.calendar.code, 'CAL_RATE_MISMATCH');
   assert.notEqual(A.calendarNote, B.calendarNote); assert.match(A.calendarNote, /10\.34%/); assert.match(B.calendarNote, /55\.17%/);
-  assert.ok(!/size tier|delivery type|Held/.test(C.calendarNote), 'the fuel surcharge has no size scope and nothing is held');
+  assert.ok(!/size tier|delivery type|Held,/.test(C.calendarNote), 'the fuel surcharge has no size scope');
   assert.match(C.calendarNote, /16\.67%/); assert.match(C.calendarNote, /does not account for it/);
+  for (const f of [A, B, C, H]) { assert.equal(typeof f.calendar.text, 'string'); assert.ok(f.calendar.text.length > 20); assert.equal(f.calendar.text, f.calendar.events[0].why); assert.ok(CALENDAR_CODES[f.calendar.code], 'the code is in the exported table'); }
+  assert.notEqual(A.calendar.text, B.calendar.text);
   const fr = go([2.9, 3.2], { mk: 'Amazon.fr' }, 15);
   assert.equal(fr.calendar, undefined, 'FR has no peak, so the peak event never excuses, holds or annotates it');
 });

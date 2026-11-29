@@ -41,8 +41,8 @@ export const CALENDAR_CODES = {
   CAL_MARKET_UNKNOWN: { state: 'held', text: () => 'The cited rows come from marketplaces this change does not cover, or a marketplace could not be read, so it is not used to explain this step. Held, not counted in totals, until the marketplace is known.' },
   CAL_NO_RATE_PUBLISHED: { state: 'held', text: () => 'Amazon published no rate or per-item amount for this change (or it was not read), so the step cannot be compared with anything. Held, not counted in totals, until the amounts are known.' },
   CAL_SCOPE_SIZE_UNKNOWN: { state: 'held', text: (x) => `This change applies only to some size tiers or delivery types${x.excludes?.length ? ' (not to ' + x.excludes.join('; ') + ')' : ''}${x.rangePct ? `, and some of them step by ${x.rangePct[0]}% to ${x.rangePct[1]}%, which includes this step of ${x.observedPct}%` : ''}. A settlement file carries no size tier or delivery type, so the file cannot show whether it applies to this item. Held, not counted in totals, until the size tier and delivery type are known.` },
-  CAL_RATE_MISMATCH: { state: 'reported', text: (x) => `The published change is about ${x.publishedPct}%, but the step here is ${x.observedPct == null ? 'of unknown size' : x.observedPct + '%'}, so the published change does not account for it.` },
-  CAL_TIER_STEP_NOT_PUBLISHED: { state: 'reported', text: (x) => `No size tier is published to step by ${x.observedPct}% on this change (published steps run from ${x.rangePct[0]}% to ${x.rangePct[1]}% by tier and weight band, from the rate packs we hold), so the published change does not account for it.` },
+  CAL_RATE_MISMATCH: { state: 'needs_review', text: (x) => `The published change is about ${x.publishedPct}%, but the step here is ${x.observedPct == null ? 'of unknown size' : x.observedPct + '%'}, so the published change does not account for it. No published step we hold accounts for this. That is not proof of an overcharge, because our rate packs are narrower than Amazon's full schedule. Shown for review, not counted in your totals.` },
+  CAL_TIER_STEP_NOT_PUBLISHED: { state: 'needs_review', text: (x) => `No size tier is published to step by ${x.observedPct}% on this change (published steps run from ${x.rangePct[0]}% to ${x.rangePct[1]}% by tier and weight band, from the rate packs we hold), so the published change does not account for it. No published step we hold accounts for this. That is not proof of an overcharge, because our rate packs are narrower than Amazon's full schedule. Shown for review, not counted in your totals.` },
 };
 const cause = (code, x = {}) => ({ code, why: CALENDAR_CODES[code].text(x) });
 
@@ -114,15 +114,17 @@ export function applyFeeCalendar(c) {
     }
     if (v.held.length) {
       const text = `A scheduled Amazon fee change falls inside this window (${v.held.map((h) => h.date + ': ' + h.what).join(' | ')}). ${v.held.map((h) => h.why).join(' ')}`;
-      f.calendar = { state: 'held', code: v.held[0].code, codes: [...new Set(v.held.map((h) => h.code))], verdict: 'scheduled_change_scope_unknown', events: v.held };
+      f.calendar = { state: 'held', code: v.held[0].code, text: v.held[0].why, codes: [...new Set(v.held.map((h) => h.code))], verdict: 'scheduled_change_scope_unknown', events: v.held };
       // Rules only propose: ask the gate for review and carry the reason in f.holds. The gate alone decides state.
       f.proposal = 'review';
       f.holds = [...(f.holds ?? []), { code: 'NEEDS_REVIEW', text }]; f.heldByCalendar = true; f.assumptions = [...(f.assumptions ?? []), text];
       f.calendarNote = text;
     } else if (v.mismatched.length) {
-      // The compared amount does not match: this is still a finding, and it says the published change does not account for it. Nothing is held.
+      // The compared amount does not match. The comparison rests on rate packs that are not proven complete, so the gate must never count it as proven money: it stays a visible finding for review.
       const text = `Amazon published a change on ${v.mismatched.map((h) => h.date).join(', ')} (${v.mismatched.map((h) => h.what).join(' | ')}). ${v.mismatched.map((h) => h.why).join(' ')}`;
-      f.calendar = { state: 'reported', code: v.mismatched[0].code, codes: [...new Set(v.mismatched.map((h) => h.code))], verdict: 'published_change_does_not_account', events: v.mismatched };
+      f.calendar = { state: 'needs_review', code: v.mismatched[0].code, text: v.mismatched[0].why, codes: [...new Set(v.mismatched.map((h) => h.code))], verdict: 'published_change_does_not_account', events: v.mismatched };
+      f.proposal = 'review';
+      f.holds = [...(f.holds ?? []), { code: 'NEEDS_REVIEW', text }]; f.assumptions = [...(f.assumptions ?? []), text];
       f.calendarNote = text;
     }
   }
