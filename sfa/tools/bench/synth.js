@@ -10,6 +10,12 @@ export const PROFILES = {
   wideCols:    { skus: 40,  marketplaces: 3,  wide: 400, skuLen: 12 },
   longSkus:    { skus: 40,  marketplaces: 3,  wide: 0,   skuLen: 400 },
   manySkus:    { skus: 20000, marketplaces: 3, wide: 0,  skuLen: 12 },
+  // account-wide fee change: every SKU has its own constant fee, all go up 10% from day 14 (the case D2 / deriveGlobals exists for). skus scales with rows via skusPerRows.
+  globalStep:  { skus: 2000, marketplaces: 1, wide: 0,  skuLen: 12, constantFee: true, stepDay: 14, stepPct: 10 },
+  globalStep6k:{ skus: 6000, marketplaces: 1, wide: 0,  skuLen: 12, constantFee: true, stepDay: 14, stepPct: 10 },
+  // findings-heavy: every SKU has its own constant fee and its own step day and size (10 to 59 %), so there is no account-wide change and each SKU yields its own finding (D1)
+  manyFindings: { skus: 4000, marketplaces: 1, wide: 0, skuLen: 12, constantFee: true, ownStep: true },
+  globalStep20k:{ skus: 20000, marketplaces: 1, wide: 0, skuLen: 12, constantFee: true, stepDay: 14, stepPct: 10 },
 };
 
 /** rowsTarget is the approximate number of data lines. Returns the file text. */
@@ -24,10 +30,12 @@ export function synth(rowsTarget, profile = 'mixed', seed = 1) {
   const sum = blank(); sum[ix['settlement-id']] = '9000000001'; sum[ix['currency']] = 'EUR'; out.push(null);
   let n = 0, order = 0;
   while (n < rowsTarget) {
-    const s = skus[Math.floor(rnd() * skus.length)]; order++;
+    const si = Math.floor(rnd() * skus.length), s = skus[si]; order++;
     const day = 1 + (n % 27); const dt = `2026-09-${String(day).padStart(2, '0')}T10:00:00+00:00`;
     const mk = 'Amazon.' + (P.marketplaces > 1 ? 'm' + Math.floor(rnd() * P.marketplaces) : 'es');
-    const price = 1500 + Math.floor(rnd() * 3000), fee = P.constantFee ? 400 : 300 + Math.floor(rnd() * 200);
+    const price = 1500 + Math.floor(rnd() * 3000); let fee = P.constantFee ? 400 : 300 + Math.floor(rnd() * 200);
+    if (P.ownStep) { fee = 300 + (si % 5) * 20; if (day >= 6 + (si * 13) % 18) fee = Math.round(fee * (1 + (10 + (si * 7) % 50) / 100)); }
+    if (P.stepDay) { fee = 300 + (si % 5) * 20; if (day >= P.stepDay) fee = Math.round(fee * (1 + P.stepPct / 100)); }
     for (const [type, d, cents] of [['ItemPrice', 'Principal', price], ['ItemFees', 'FBAPerUnitFulfillmentFee', -fee], ['ItemFees', 'Commission', -Math.round(price * 0.15)]]) {
       const c = blank(); c[ix['settlement-id']] = '9000000001'; c[ix['transaction-type']] = 'Order'; c[ix['order-id']] = '999-' + order; c[ix['marketplace-name']] = mk; c[ix['amount-type']] = type; c[ix['amount-description']] = d;
       c[ix['amount']] = (cents / 100).toFixed(2); c[ix['posted-date']] = dt.slice(0, 10); c[ix['posted-date-time']] = dt; c[ix['order-item-code']] = String(order); c[ix['sku']] = s; c[ix['quantity-purchased']] = '1'; c[ix['currency']] = 'EUR';

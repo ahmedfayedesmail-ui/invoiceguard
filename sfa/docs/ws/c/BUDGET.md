@@ -43,3 +43,6 @@ Not built. A true streaming parse cannot work with the current rules: D1 sorts a
 - A real monthly settlement file is usually well under 50,000 rows, so the proven figure covers the normal case.
 - Target device for the low-memory question: mid-range Android, 4 GB RAM, about 1.5 to 2 GB available to the tab. NOT EMULATED: `--js-flags=--max-old-space-size` did not constrain the Worker, and this box cannot cap Chrome's memory. Whether 500k (about 1.1 GB, over the Worker, page and report together) fits that budget is unmeasured. 100k (about 0.26 GB) is the proven size. This is stated rather than guessed.
 - Progress: stage events today. Per-rule progress ("rule 3 of 9") needs A's runAudit hook (R1); the UI must never render a percent bar from stage events.
+
+## Change log: countLines (src/runtime/budget.js)
+b035379 (report-bounds) changed countLines to use the reader's own line rule (src/ingest/eol.js: LF; a CR run then LF counts once; every CR of a run not followed by LF counts once; UTF-16 read per code unit), so the page's row estimate and the engine count lines the same way. Accepted by perf (owner of this file) after measuring: 110 ms for a 60 MB buffer, against 54 ms before, same line count (419,582) on the same input. Preflight timing is not affected in practice.

@@ -41,3 +41,29 @@ The audit itself costs the same: the Worker moves it off the page, it does not m
 
 ## Note for later: engine cost at the limit (not optimised on purpose, Main 09:50)
 Integrated tree, 60 MB (415k rows): 7.4 to 8.2 s in node, 17.9 s in real Chrome on the 1 vCPU box; the older engine took 3.6 s in node on a different CPU (EPYC vs Xeon 8375C). The cause of the roughly 2x was NOT profiled, so it is unattributed between the larger report surface (coverage block, finding shape) and the CPU. If it matters later: profile runAudit at 415k rows on this box first. No time is published anywhere.
+
+## Quadratic hot spot: deriveGlobals window test (red team 17:27), fixed on feat/sfa-v2-measure
+Profile (cpu-prof, globalStep6k 144k rows): src/engine/derive/globals.js line 16 (the per-step `sorted.filter` window) plus `median` (a full sort per step) were the top self-time after GC. For each up-step it scanned and re-sorted every step within 2 days, so one account-wide change of n steps cost n x n log n.
+Unit level (windowsSlow vs windowsFast, same input, 1 vCPU): 2,500 steps 301 ms vs 11 ms; 5,000: 1,229 vs 21; 10,000: 5,745 vs 17; 20,000: 25,585 vs 45. Slow quadruples per doubling.
+Whole-audit curve, profile globalStep6k (6,000 SKUs, every fee +10% on day 14), audit ms: 
+| rows | before | after |
+|---|---|---|
+| 48,000 | 1,008 | 1,040 |
+| 96,000 | 2,201 | 2,047 |
+| 144,000 | 5,095 | 3,137 |
+| 288,000 | 11,966 | 6,134 |
+| 415,000 (about 59 MB, the limit) | not run | 8,298 |
+500,000 rows is not reachable: synthetic rows are 140+ bytes, so 500,000 rows exceed the 60 MB limit and are refused first. The red team's 14.9 s at 144k is not reproduced on this box (5.1 s before); their file has a different step count, but the cost per step is what was quadratic and the unit table shows it. Output is unchanged: windowsFast equals the reference on 600 random groups (members and insertion order), golden-repro unchanged on 24 cases, test/a-engine and h-deadlines pass.
+Not measured: mutations 720 and 721 (they cover this file) were not run to completion (the mutation runner exceeds my 120 s tool limit); only the integrity check (anchors) passes. Please run `node tools/mutate.mjs 720 721` on a box without that limit.
+
+## Findings-heavy export (profile manyFindings: 4,000 SKUs, each with its own step day and size, so one D1 finding per SKU; no global change)
+Tool: tools/bench/bundle-case.mjs (audit then buildBundle) and tools/bench/bundle-minheap.sh. 1 vCPU Xeon, 1,993 MB, node 22.
+| tree | rows | findings | audit | buildBundle | bundle files / MB |
+|---|---|---|---|---|---|
+| c43a542 | 48,000 | 269 | 1.0 s | 6.5 s | 273 / 7.6 |
+| report-bounds b035379 | 48,000 | 269 | 1.0 s | 6.0 s | 254 / 3.2 |
+| c43a542 | 96,000 | 1,633 | 2.0 s | 73.8 s | 1,637 / 20.1 |
+| report-bounds b035379 | 96,000 | 1,633 | 2.0 s | 12.2 s | 254 / 7.0 |
+Audit alone at 240,000 rows: 3,627 findings, 7.0 s, report JSON 8.7 MB, same on c43a542, c43a542+sec-review and b035379 (the bounds do not touch runAudit's report).
+Min old heap (audit plus bundle): 48k rows, 269 findings: 115 MB on both trees. 96k rows, 1,633 findings, b035379: 168 MB (c43a542 not bisected: one trial takes 74 s). So the bounds cap the bundle size and time, but heap is driven by rows, not findings.
+Remaining hot spot: comparisonRows (src/report/comparison.js:42) is 72 % of buildBundle at 96k rows. Each finding re-splits and scans every line of the settlement file for its baseline rows, so cost is findings x rows (the cap of 250 detailed findings bounds it only above 250). Report-engine code, not changed here.
