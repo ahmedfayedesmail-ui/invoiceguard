@@ -5,8 +5,8 @@ import { plainToken, plainList, pl, vb } from '../shared.js';
 export function derivePreview(c) {
   const { input, health, files, curs, fee, series } = c;
   let preview = null;
-  if (input.feePreview) { preview = parseFeePreview(input.feePreview); if (!preview.ok) { health.rulesNotRun.push({ rules: ['D3', 'D4'], reason: preview.message }); preview = null; } }
-  else health.rulesNotRun.push({ rules: ['D3', 'D4'], reason: 'No Fee Preview file was provided.' });
+  if (input.feePreview) { preview = parseFeePreview(input.feePreview); if (!preview.ok) { health.rulesNotRun.push({ rules: ['D3', 'D4'], whatWouldUnlockIt: 'Upload the Fee Preview report as downloaded from Seller Central.', reason: preview.message }); preview = null; } }
+  else health.rulesNotRun.push({ rules: ['D3', 'D4'], whatWouldUnlockIt: 'Upload the Fee Preview file for the same period.', reason: 'No Fee Preview file was provided.' });
   // P2-1: a SKU listed for more than one marketplace (or twice with different figures) cannot be matched to a settlement line without guessing, so it is held
   const prevBy = new Map(), ambigPrev = new Set();
   if (preview) { for (const r of preview.rows) { const q = prevBy.get(r.sku); if (q && (q.store !== r.store || q.expectedFee !== r.expectedFee || q.currency !== r.currency || q.longest !== r.longest || q.weight !== r.weight)) ambigPrev.add(r.sku); prevBy.set(r.sku, r); }

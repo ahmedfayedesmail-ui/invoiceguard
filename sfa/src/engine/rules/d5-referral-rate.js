@@ -12,7 +12,7 @@ export function runD5(c) {
   health.rulesRun.push('D5');
   for (const [k, arr] of rs) {
     const [sku, cur, mkt] = k.split('\u0000'); arr.sort((a, b) => a.t - b.t || (a.order < b.order ? -1 : 1));
-    if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D5', sku, reason: `Only ${pl(arr.length, 'priced order line', 'priced order lines')}. At least ${p.minBase + p.minRun} are needed to see a rate step.` }); continue; }
+    if (arr.length < p.minBase + p.minRun) { unchecked.push({ rule: 'D5', sku, whatWouldUnlockIt: 'Upload settlement files that cover more of the period.', reason: `Only ${pl(arr.length, 'priced order line', 'priced order lines')}. At least ${p.minBase + p.minRun} are needed to see a rate step.` }); continue; }
     const near = (a, b) => Math.abs(a - b) < 0.3; let level = arr[0].rate, seg = [arr[0]]; const segs = []; let i = 1;
     while (i < arr.length) { const x = arr[i]; if (near(x.rate, level)) { seg.push(x); i++; continue; } let ok = i + p.minRun <= arr.length && Math.abs(x.rate - level) >= p.refStepPts; if (ok) for (let j = 1; j < p.minRun; j++) if (!near(arr[i + j].rate, x.rate)) { ok = false; break; } if (ok && seg.length >= p.minBase) { segs.push({ level, rows: seg }); seg = [x]; level = x.rate; i++; } else i++; }
     segs.push({ level, rows: seg });
