@@ -29,7 +29,15 @@ test('R4 clean() removes line and paragraph separators and NEL, which some CSV a
 test('R5 mdText turns every HTML and Markdown construct from file data into plain text (no tag, image, link, reference, code span, entity decoding)', () => {
   if (!mdText) return; // v1 export.js has no markdown escaper (that is hole S-2)
   const evil = ['<img src=http://x/p.png>', '![i](http://x/q.png)', '[a](javascript:alert(1))', '[ref]: http://x/r.png', '`x`', '<http://x>', '&lt;img src=x&gt;', '&#60;img src=x&#62;', '\\<img src=x>', '<!-- c -->', '![x][y]', '<a href="http://x">y</a>', '<script>alert(1)</script>', '<svg onload=alert(1)>'];
-  for (const e of evil) { const o = mdText(e, 400); assert.ok(!/(^|[^\\])[<>]/.test(o.replace(/&[lg]t;/g, '')), 'raw angle bracket: ' + o); assert.ok(!/(^|[^\\])[\[\]()!`]/.test(o), 'unescaped markdown: ' + o); assert.ok(!/(^|[^&])&(?!amp;|lt;|gt;)/.test(o), 'entity can decode: ' + o); }
+  // The property that matters is "no live link, image, reference or tag in a Markdown renderer". Parentheses, the bang and # are deliberately NOT escaped: they cannot start a link or image
+  // without a bracket, and every bracket is escaped, so they stay readable. A bare URL that a GFM renderer would make clickable is a different threat, covered by S6.1 (dataText strips file URLs before they reach report.md).
+  // This repo has no Markdown renderer (no new dependencies), so the test asserts the escape set; the renderer check itself is docs/ws/f/md-render-check.py, run by hand: 22 hostile inputs through markdown-it (CommonMark), 0 live constructs.
+  for (const e of evil) { const o = mdText(e, 400);
+    assert.ok(!/(^|[^\\])[<>]/.test(o.replace(/&[lg]t;/g, '')), 'raw angle bracket: ' + o);
+    assert.ok(!/(^|[^\\])[\[\]`*_|~]/.test(o), 'unescaped markdown character: ' + o);
+    assert.ok(!/(^|[^&])&(?!amp;|lt;|gt;)/.test(o), 'entity can decode: ' + o); }
+  for (const c of '[]`*_|~\\') assert.equal(mdText('a' + c + 'b', 40), 'a\\' + c + 'b', 'the character ' + c + ' must be escaped');
+  for (const c of '()!#') assert.equal(mdText('a' + c + 'b', 40), 'a' + c + 'b', 'the character ' + c + ' is deliberately left readable');
 });
 test('R6 mdText and clean keep the visible text readable (only meaning is removed): letters, digits, spaces and common punctuation pass through', () => {
   if (!mdText) return; assert.equal(mdText('SYN-SKU-002 per unit 3.95'), 'SYN-SKU-002 per unit 3.95'.replace(/[\\`*_{}[\]()#+!|~]/g, '\\$&'));
