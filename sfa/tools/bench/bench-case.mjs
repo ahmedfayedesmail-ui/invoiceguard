@@ -1,8 +1,8 @@
 // One benchmark case in its own process (clean memory). Usage: node bench-case.mjs <rows> <profile> [mode]
 // Prints one JSON line. mode is recorded only (runAudit is the one engine entry point today).
 import { synth } from './synth.js';
-import { parseSettlement } from '../../src/parse.js';
-import * as engine from '../../src/engine.js';
+import { parseSettlement } from '../../src/index.js';
+import * as engine from '../../src/index.js';
 const [rows, profile, mode = 'sync'] = [Number(process.argv[2]), process.argv[3], process.argv[4]];
 const text = synth(rows, profile);
 const mb = text.length / 1e6;

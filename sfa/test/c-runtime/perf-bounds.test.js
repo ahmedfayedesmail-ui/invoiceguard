@@ -2,8 +2,8 @@
 // while a return to quadratic behaviour (minutes at these sizes) fails. Each test names the bug it guards.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runAudit } from '../../src/engine.js';
-import { parseSettlement } from '../../src/parse.js';
+import { runAudit } from '../../src/index.js';
+import { parseSettlement } from '../../src/index.js';
 import { synth } from '../../tools/bench/synth.js';
 const timed = (f) => { const t = performance.now(); const r = f(); return [r, performance.now() - t]; };
 const N = 100_000;

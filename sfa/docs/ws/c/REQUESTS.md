@@ -11,3 +11,4 @@ R6 (owner E): the page must call `createRunner({ workerUrl: new URL('../web/work
 R7 (owner I, CSP): no change needed. `script-src 'self'` covers a same-origin module Worker (proved in test/c-runtime/chrome-worker.test.js, which reads the live CSP from web/index.html).
 R8 (owner I): legacy test test/adversarial.test.js 'no network, storage or eval in shipped sfa source' reads every entry of src/ as a file, so the new directory src/runtime/ (and src/engine etc. in Wave 0) throws EISDIR. Make it recursive. src/runtime/** passes that scan's patterns.
 R9 (owner B, parseFeePreview): enforce `maxPreviewRows` (100,000) and a field length cap inside the parser too; C's preflight refuses earlier on the page path, but the parser is also called directly.
+R10 (owner I): export SETTLEMENT_COLUMNS from src/index.js (tools/bench/synth.js imports it from the legacy parse.js facade for now).

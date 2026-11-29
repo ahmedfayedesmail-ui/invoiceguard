@@ -1,6 +1,5 @@
 // The audit job itself, independent of where it runs (Worker or main-thread fallback). Easy to unit test in Node.
-import { decodeBytes } from '../parse.js';
-import { runAudit } from '../engine.js'; // switch to '../index.js' once the facade lands (see docs/ws/c/REQUESTS.md)
+import { decodeBytes, runAudit } from '../index.js';
 import { preflight } from './budget.js';
 import { MSG } from './protocol.js';
 

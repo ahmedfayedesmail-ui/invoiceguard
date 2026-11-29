@@ -1,6 +1,6 @@
 // Synthetic settlement-file generator for performance work. SYNTHETIC data only. Deterministic.
 // Produces a valid Flat File V2 text whose rows add up to its own summary total, so the audit runs its full path.
-import { SETTLEMENT_COLUMNS } from '../../src/parse.js';
+import { SETTLEMENT_COLUMNS } from '../../src/parse.js'; // not on the facade: see REQUESTS R10
 
 export const PROFILES = {
   mixed:       { skus: 60,  marketplaces: 3,  wide: 0,   skuLen: 12 },

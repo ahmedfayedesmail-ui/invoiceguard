@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runJob } from '../../src/runtime/worker-core.js';
-import { runAudit } from '../../src/engine.js';
+import { runAudit } from '../../src/index.js';
 import { synth } from '../../tools/bench/synth.js';
 import { generate } from '../../gen/generate.js';
 import { transferList } from '../../src/runtime/protocol.js';
