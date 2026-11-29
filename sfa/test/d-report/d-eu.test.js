@@ -29,7 +29,7 @@ test('too early is shown per candidate when minDays is not reached', () => {
 
 test('APRL has three states and never suggests SAFE-T for a lost or refused return after 2026-12-10', () => {
   assert.equal(aprlNotice({ aprl: true, returnDate: '2026-11-01', returnOutcome: 'lost_in_transit' }, 'ES').state, 'before');
-  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11', returnOutcome: 'lost_in_transit' }, 'ES').suggest, false);
+  assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11', returnOutcome: 'lost' }, 'ES').suggest, false);
   assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11', returnOutcome: 'damaged' }, 'ES').suggest, true);
   assert.equal(aprlNotice({ aprl: true, returnOutcome: 'damaged' }, 'ES').suggest, false);
   assert.equal(aprlNotice({ aprl: true, returnDate: '2026-12-11' }, 'US'), null);
@@ -45,4 +45,12 @@ test('ES SAFE-T gets the sourced pack, DE FBA dimensions get the single-source p
   assert.ok(!/tape measure/.test(esd.lines.join('\n')) && /did not find a published process/.test(esd.lines.join('\n')));
   const inb = euLayer({ checklistId: 'us-inbound-shipment-discrepancy' }, 'ES').lines.join('\n');
   assert.match(inb, /UK-sourced, unconfirmed for Amazon\.es/);
+});
+
+test('blind spots name the missing EU document list and the disagreeing windows', async () => {
+  const { blindSpotsOf } = await import('../../src/report/blindspots.js');
+  const spots = blindSpotsOf({ findings: [{ rule: 'D3', checklistId: 'us-fba-warehouse-lost-damaged', marketplace: 'ES', claimable: true }, { rule: 'D8', checklistId: 'us-safet-seller-fulfilled', marketplace: 'ES', claimable: true }] }, {});
+  const codes = spots.map((b) => b.code).join(' ');
+  assert.match(codes, /EU_NO_PUBLISHED_DOCUMENT_LIST:ES/);
+  assert.match(codes, /CLAIM_WINDOW_UNVERIFIED:ES:D8/);
 });

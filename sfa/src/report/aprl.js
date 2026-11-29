@@ -11,7 +11,7 @@ import { SELLER_STRINGS } from './eu-data.js';
 
 export const APRL_CUTOFF = '2026-12-10';
 export const APRL_STORES = ['UK', 'DE', 'FR', 'IT', 'ES'];
-const LOST = new Set(['lost_in_transit', 'refused', 'refused_at_delivery']);
+const LOST = new Set(['lost', 'lost_in_transit', 'refused', 'refused_at_delivery']);
 
 export function aprlNotice(finding, store, strings = SELLER_STRINGS) {
   const a = strings.aprl2026_12_10;

@@ -85,7 +85,7 @@ export function blindSpotsOf(report, opts = {}) {
   if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} row(s) have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
 
   // Claim steps: a marketplace the research does not cover, and windows the sources disagree about.
-  const noClaim = new Map(); const conflicts = new Map();
+  const noClaim = new Map(); const conflicts = new Map(); const euGaps = new Map();
   for (const f of findings) {
     if (f?.claimable === false && !['D1', 'D3', 'D4', 'D5', 'D6', 'D9', 'D8', 'D2', 'D7'].includes(f?.rule)) continue;
     const c = claimChecklist(f, { marketplace: opts.marketplace ?? f?.marketplace, checklists: opts.checklists });
@@ -93,9 +93,18 @@ export function blindSpotsOf(report, opts = {}) {
       const k = `${f?.marketplace ?? 'unknown'}|${c.windowOnly ? 'window' : 'none'}`;
       if (!noClaim.has(k)) noClaim.set(k, { market: f?.marketplace ?? null, note: c.note, rules: new Set() });
       noClaim.get(k).rules.add(f?.rule);
+      const w = c.windowOnly;
+      if (w) {
+        const hasDocs = (w.lines ?? []).some((l) => /^Documents/.test(l));
+        const mk = String(w.market ?? f?.marketplace ?? '');
+        if (!hasDocs && !euGaps.has(`${mk}|nodocs`)) euGaps.set(`${mk}|nodocs`, spot(`EU_NO_PUBLISHED_DOCUMENT_LIST:${mk}`, 'medium', `No published document list was found for some claim types on Amazon.${mk.toLowerCase()} (rules ${[...noClaim.get(k).rules].sort().join(', ')}). The report shows the route as a case in Seller Central and never another store's list.`, 'The research found no Amazon page or forum post with a document list for this store and claim type.', 'Ask Seller Support which documents the case needs, or wait for a published list.'));
+        const spread = new Set((w.windows ?? []).map((x) => `${x.maxDays}|${x.maxMonths}`));
+        if (spread.size > 1 && !euGaps.has(`${mk}|${[...spread].sort().join(',')}`)) euGaps.set(`${mk}|${[...spread].sort().join(',')}`, spot(`CLAIM_WINDOW_UNVERIFIED:${mk}:${f?.rule}`, 'medium', `The sources found for Amazon.${mk.toLowerCase()} give different claim windows for rule ${f?.rule}. Every candidate is shown with its source and no deadline is chosen.`, 'The windows come from forum posts that disagree.', 'Confirm the window in Seller Central.'));
+      }
     } else if (c.windowConflict && !conflicts.has(c.id)) conflicts.set(c.id, c);
   }
   for (const v of noClaim.values()) out.push(spot(`CLAIM_STEPS_NOT_RESEARCHED:${v.market ?? 'unknown'}`, 'medium', `Claim steps are not researched for ${v.market ? `marketplace ${v.market}` : 'a marketplace this audit could not identify'}${v.rules.size ? ` (rules ${[...v.rules].sort().join(', ')})` : ''}: no document list is shown.`, v.note, 'Read the claim form for your marketplace in Seller Central before sending.'));
+  for (const g of euGaps.values()) out.push(g);
   for (const c of conflicts.values()) out.push(spot(`CLAIM_WINDOW_UNVERIFIED:${c.id}`, 'medium', `The claim window for "${c.title}" is not settled: Amazon sources disagree.`, 'Every statement is shown with its source; none is turned into a deadline.', 'Confirm the window in Seller Central.'));
 
   const seen = new Set();
