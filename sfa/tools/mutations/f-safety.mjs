@@ -1,7 +1,7 @@
 // Mutation manifest. Each entry: id (global order, stable), m = [name, file, anchor text (must occur exactly once), replacement].
 // Owner edits anchors here when moving code; the runner fails on an anchor that is not found exactly once.
 export default [
-  { id: 0, m: ['P2-3 quantifier cap raised to 8', 'src/rulepack.js', ').length > 2) return null;', ').length > 8) return null;'] },
+  { id: 0, m: ['P2-3 quantifier cap raised to 8', 'src/rulepack.js', 'if (qs.length > 2 ||', 'if (qs.length > 8 ||'] },
   { id: 2, m: ['P2-2 pack without marketplacePattern accepted', 'src/rulepack.js', "if (!String(pack.marketplacePattern ?? '').trim()) return", "if (false) return"] },
   { id: 3, m: ['P2-2 unknown marketplace accepted', 'src/rulepack.js', 'if (!named.length) return', 'if (false) return'] },
   { id: 4, m: ['P2-3 nested-quantifier pattern accepted', 'src/rulepack.js', "if (/\\)\\s*(?:[*+]|\\{)/.test(s)) return null;", ''] },

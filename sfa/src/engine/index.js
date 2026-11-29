@@ -2,6 +2,7 @@
 // merged here in that order. Claimability and totals are decided by the gate (src/gate/apply.js), not by the rules.
 import { DEFAULTS, NOT_PROVE, RunMedian, sameStore, r2, plainList, plainToken } from './shared.js';
 import { DICTIONARY_SOURCE } from '../dictionary.js';
+import { LIMITS } from '../ingest/settlement.js';
 import { loadFiles } from './derive/load.js';
 import { deriveFeeLines } from './derive/fee-lines.js';
 import { deriveSteps } from './derive/steps.js';
@@ -38,8 +39,19 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   const emit = (o) => { try { if (typeof hooks?.onProgress === 'function') hooks.onProgress({ rulesTotal: RULE_ORDER.length, ...o }); } catch { /* a throwing hook never fails the run */ } };
   let rulesDone = 0; const rules = (id, fn) => { emit({ stage: 'rules', rule: id, rulesDone }); merge(c, fn(c)); rulesDone++; emit({ stage: 'rules', rule: id, rulesDone }); };
   if (input === null || typeof input !== 'object') input = {}; // runAudit(null) returns NO_INPUT, not a raw TypeError (F S-5)
-  const p = { ...DEFAULTS, ...userParams };
+  const p = { ...DEFAULTS };
   const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [], dataQuality: [] };
+  // Every setting is checked once, here: a finite number inside its range, else the default is kept and the report says so. Never "no problem found" because a threshold became NaN, 0 or negative.
+  // int: whole numbers only. Reals must be above 0. Percentages stop at 100. maxRows can lower the row cap, never lift it past the hard one.
+  const RANGE = { minBase: [1, 1e6, true], minRun: [1, 1e6, true], globalMinSkus: [1, 1e6, true], maxRefs: [1, 1e6, true], renameMaxGapDays: [1, 3650, true], maxRows: [1, LIMITS.maxRows, true],
+    stepPct: [0, 100], levelTolPct: [0, 100], priceBandPct: [0, 100], dimTolPct: [0, 100], previewTolPct: [0, 100], globalSharePct: [0, 100], baselineMinRatioPct: [0, 100],
+    stepAbs: [0, 1e6], levelTolAbs: [0, 1e6], previewTolAbs: [0, 1e6], surchargeTolAbs: [0, 1e6], refStepPts: [0, 100], globalSpreadPts: [0, 100] };
+  for (const [k, v] of Object.entries(userParams ?? {})) {
+    const r = RANGE[k];
+    if (!r) { if (!(k in DEFAULTS)) p[k] = v; continue; } // keys the engine does not know are passed through unchanged, as before
+    const [lo, hi, int] = r; const ok = typeof v === 'number' && Number.isFinite(v) && v <= hi && (int ? Number.isInteger(v) && v >= lo : v > lo);
+    if (ok) p[k] = v; else health.dataQuality.push(`The setting "${k}" was not ${int ? `a whole number from ${lo} to ${hi}` : `a number above ${lo} and up to ${hi}`}, so ${k in DEFAULTS ? `its default (${DEFAULTS[k]})` : 'the built-in limit'} was used.`);
+  }
   const findings = [], explained = [], unchecked = [];
   if (input.declared != null && !Array.isArray(input.declared)) { input = { ...input, declared: undefined }; health.dataQuality.push('The declared dimensions were not a list, so they were ignored and the dimension check did not run.'); } // F S-5
   const c = { input, p, health, findings, explained, unchecked };
