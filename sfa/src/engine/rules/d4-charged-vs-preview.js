@@ -11,6 +11,7 @@ export function runD4(c) {
       const [sku, desc, cur, mkt] = k.split('\u0000'); if (!/perunit/i.test(desc.replace(/[^a-z]/gi, ''))) continue;
       const pr = prevBy.get(sku); if (ambigPrev.has(sku)) { unchecked.push({ rule: 'D4', sku, reason: 'This SKU is listed in the Fee Preview more than once with different marketplace or figures, so it is held.' }); continue; }
       if (!pr || pr.expectedFee == null) { unchecked.push({ rule: 'D4', sku, reason: 'This SKU is not in the Fee Preview file or has no expected fee.' }); continue; }
+      { const ns = (s) => (String(s ?? '').toLowerCase().match(/amazon\.[a-z]{2,3}(?:\.[a-z]{2})?/) ?? [''])[0]; /* compared by the Amazon domain inside the name; a name we cannot read as a domain is never held */ if (ns(pr.store) && ns(mkt) && ns(pr.store) !== ns(mkt)) { unchecked.push({ rule: 'D4', sku, reason: `The Fee Preview row for this SKU is for ${pr.store}, but these settlement lines are for ${mkt}, so they are not compared. A Fee Preview figure from one marketplace is never used for another.` }); continue; } }
       if (pr.currency && pr.currency !== cur) { unchecked.push({ rule: 'D4', sku, reason: `Currency differs (settlement ${cur}, Fee Preview ${pr.currency}).` }); continue; }
       const lastSeg = (lastSegOf.get(k)?.rows) ?? [];
       if (lastSeg.length < p.minRun) { unchecked.push({ rule: 'D4', sku, reason: 'The latest fee level has fewer than ' + p.minRun + ' lines.' }); continue; }

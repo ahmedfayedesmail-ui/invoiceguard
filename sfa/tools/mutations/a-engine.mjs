@@ -54,4 +54,9 @@ export default [
   { id: 130, m: ['D7 drops unrecognised fee lines on ordinary order rows again', 'src/engine/rules/d7-unclassified.js', ' && !/fee/i.test(at)) continue;', ') continue;'] },
   { id: 131, m: ['D6 groups by SKU only, so two currencies are summed under the first', 'src/engine/rules/d6-surcharge.js', "const gkey = x.sku + '\\u0000' + x.currency + '\\u0000' + (x.marketplace ?? '');", "const gkey = x.sku + '\\u0000' + '' + '\\u0000' + '';"] },
   { id: 132, m: ['rename check ignores unrecognised descriptions', 'src/engine/derive/fee-lines.js', 'for (const e of unkBy.values()) {', 'for (const e of []) {'] },
+  { id: 133, m: ['D7 uses the not-in-list reason for known line types too', 'src/gate/apply.js', "if (f.rule === 'D7' && f.listingKind === 'known_not_audited')", "if (false && f.rule === 'D7' && f.listingKind === 'known_not_audited')"] },
+  { id: 134, m: ['D5 pools marketplaces again', 'src/engine/rules/d5-referral-rate.js', " + '\\u0000' + it.mkt; /* a rate history", "; /* a rate history"] },
+  { id: 135, m: ['D6 stops naming the marketplaces it applied one rate to', 'src/engine/rules/d6-surcharge.js', 'if ((c.mkts ?? []).length > 1) {', 'if (false) {'] },
+  { id: 136, m: ['D4 compares a Fee Preview row with any marketplace again', 'src/engine/rules/d4-charged-vs-preview.js', 'if (ns(pr.store) && ns(mkt) && ns(pr.store) !== ns(mkt))', 'if (false)'] },
+  { id: 137, m: ['D7 stops listing fee lines a per-SKU rule skipped', 'src/engine/rules/d7-unclassified.js', "|| isOtherLike(x.desc) || x.skipWhy; if (!un) continue;", "|| isOtherLike(x.desc); if (!un) continue;"] },
 ];

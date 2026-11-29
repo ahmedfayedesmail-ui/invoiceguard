@@ -65,3 +65,12 @@ test('a fee line that stops and an unrecognised description that starts for the 
   assert.ok(r.dataQuality.some((t) => /fee line "FBAPerUnitFulfillmentFee" last appears on .* and "FBAPerUnitFulfillmentFeeRenamed" first appears on .*not one we recognise/.test(t)));
   assert.equal(d1(r).length, 0);
 });
+
+test('D7 has two reasons: a description outside our list (our gap) and a known line type no check covers (coverage gap); neither blames the seller', () => {
+  const unk = runAudit({ settlements: [tsv(run([...rep(3, 6), ...rep(3.5, 8)], 'R1', 0, 1, 1, { desc: 'Totally Unknown Fee Name' }))] }).findings.find((f) => f.rule === 'D7');
+  assert.equal(unk.listingKind, 'not_in_list'); assert.match(unk.reasons[0].text, /not one of the line types we know\. That is a gap in our list/);
+  const L = run([...rep(3, 6), ...rep(3.5, 8)], 'R2', 0, 1); const adj = { ...order(900, 20, 'R2', 1.25, 1)[1], 'amount-type': 'other-transaction', 'amount-description': 'Adjustment', 'order-id': '', 'order-item-code': '', sku: '' };
+  const known = runAudit({ settlements: [tsv([...L, adj])] }).findings.find((f) => f.rule === 'D7' && /Adjustment/.test(f.title));
+  assert.ok(known, 'the known-but-unaudited line is listed'); assert.equal(known.listingKind, 'known_not_audited'); assert.match(known.reasons[0].text, /line type we know\. No check in this version covers it/);
+  for (const f of [unk, known]) assert.ok(!/you (did|made|should)|your fault|wrong|mistake/i.test(f.reasons[0].text));
+});

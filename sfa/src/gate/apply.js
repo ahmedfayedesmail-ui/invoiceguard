@@ -23,7 +23,12 @@ const BASE_REASON = {
 function decide(f) {
   const reasons = [];
   let state = STATE[f.proposal] ?? 'needs_review';
-  const base = BASE_REASON[f.rule]?.[f.proposal]; if (base) reasons.push({ code: base[0], text: base[1] });
+  let base = BASE_REASON[f.rule]?.[f.proposal];
+  // Two different facts, two messages, never blame wording: the description is outside our list (our gap), or the line type is known and no check covers it yet (a coverage gap).
+  if (f.rule === 'D7' && f.listingKind === 'known_line_not_checkable') base = ['LISTING_ONLY', 'This is a fee line type we know, but the line does not carry what the fee checks need (a SKU, a quantity or a date). It is listed with its amount and was not checked.'];
+  else if (f.rule === 'D7' && f.listingKind === 'known_not_audited') base = ['LISTING_ONLY', 'This is a line type we know. No check in this version covers it, so it was listed with its amount and not audited.'];
+  else if (f.rule === 'D7') base = ['LISTING_ONLY', 'This description is not one of the line types we know. That is a gap in our list. It is listed with its amount so you can look at it.'];
+  if (base) reasons.push({ code: base[0], text: base[1] });
   if (state === 'claimable' && !(f.money > 0)) { state = 'listing_only'; reasons.push({ code: 'ZERO_AMOUNT', text: `The net amount is ${f.money == null ? 'not a positive number' : f.money.toFixed(2) + ' (zero or negative)'}, so there is nothing to claim.` }); }
   if (f.unreliable) { state = 'unreliable_file'; reasons.push({ code: 'UNRELIABLE_FILE', text: 'A settlement file behind these lines does not add up to its own stated total.' }); }
   else if (f.unverified) { state = 'unverified_file'; reasons.push({ code: 'UNVERIFIED_FILE', text: 'The completeness of a file behind these lines could not be checked.' }); }

@@ -41,3 +41,41 @@ test('finding ids are unique in every golden case', async () => {
   const { cases } = await import('../integration/golden-cases.js');
   for (const c of cases()) { const ids = runAudit(c.input ?? { settlements: c.texts }).findings.map((f) => f.id); assert.equal(new Set(ids).size, ids.length, c.name); }
 });
+test('D5: a rate history is per marketplace: two marketplaces at different rates for one SKU are not read as a rate step', () => {
+  const mk = (cur, m, sid, n0, rate, d0) => { const L = []; for (let i = 0; i < 12; i++) { const o = order(n0 + i, d0 + i, 'RS', 3.0, 1); L.push(o[0], { ...o[0], 'amount-type': 'ItemFees', 'amount-description': 'Commission', amount: (-20 * rate / 100).toFixed(2) }); } return tsv(L, { sid, cur, mk: m }); };
+  const r = runAudit({ settlements: [mk('EUR', 'Amazon.es', '9001', 0, 8, 1), mk('EUR', 'Amazon.de', '9002', 300, 15, 14)] });
+  assert.equal(r.findings.filter((f) => f.rule === 'D5').length, 0, 'no rate step: each marketplace is flat');
+  assert.ok(!r.coverage.perRule.find((x) => x.rule === 'D5').flagged);
+});
+test('D6: with more than one marketplace in the files the output says the same rate was applied to all of them and names them', () => {
+  const mk = (cur, m, sid, n0) => { const L = []; for (let i = 0; i < 5; i++) { const o = order(n0 + i, 5 + i, 'SAME', 3.0, 1); L.push(...o, { ...o[1], 'amount-description': 'FuelSurcharge', amount: '-0.50' }); } return tsv(L, { sid, cur, mk: m }); };
+  const r = runAudit({ settlements: [mk('EUR', 'Amazon.es', '9001', 0), mk('EUR', 'Amazon.de', '9002', 300)], surcharge: { descPattern: 'Surcharge', ratePct: 5, startDate: '2026-10-01', source: 'synthetic test' } });
+  assert.ok(r.dataQuality.some((t) => /applied to every marketplace in the files: Amazon\.es, Amazon\.de/.test(t) || /applied to every marketplace in the files: Amazon\.de, Amazon\.es/.test(t)), JSON.stringify(r.dataQuality));
+  const one = runAudit({ settlements: [mk('EUR', 'Amazon.es', '9001', 0)], surcharge: { descPattern: 'Surcharge', ratePct: 5, startDate: '2026-10-01', source: 'synthetic test' } });
+  assert.ok(!one.dataQuality.some((t) => /applied to every marketplace/.test(t)));
+});
+test('D4: a Fee Preview row for one marketplace is never compared with settlement lines of another (same SKU, same currency)', () => {
+  const mk = (cur, m, sid, n0) => tsv(run(fees, 'SAME', n0, 1), { sid, cur, mk: m });
+  const prev = ['sku\tamazon-store\tcurrency\texpected-fulfillment-fee-per-unit', 'SAME\tAmazon.de\tEUR\t3.00'].join('\n') + '\n';
+  const r = runAudit({ settlements: [mk('EUR', 'Amazon.es', '9001', 0), mk('EUR', 'Amazon.de', '9002', 300)], feePreview: prev });
+  const d4 = r.findings.filter((f) => f.rule === 'D4');
+  assert.deepEqual(d4.map((f) => f.marketplace), ['Amazon.de'], 'only the marketplace the preview row is for');
+  assert.ok(r.unchecked.some((u) => u.rule === 'D4' && /for Amazon\.de, but these settlement lines are for Amazon\.es/.test(u.reason)));
+});
+
+// No silent loss: a fee line a per-SKU rule cannot use must leave its amount and count visible, as a listing and never a claim.
+const lose = (pick) => { const L = run([...rep(3, 6), ...rep(3.5, 8)], 'NS', 0, 1); return runAudit({ settlements: [tsv(L.map((x) => (x['amount-description'] === 'FBAPerUnitFulfillmentFee' && x['order-item-code'] === '3' ? pick(x) : x)).filter((x) => !(x['amount-description'] === 'Principal' && x['order-item-code'] === '3' && pick.dropPrincipal)))] }); };
+const listed = (r, re) => r.findings.find((f) => f.rule === 'D7' && re.test(f.title));
+test('a fee line with no SKU is listed with its amount and count, not claimable, and the note carries the amount', () => {
+  const r = lose((x) => ({ ...x, sku: '' })); const f = listed(r, /with no SKU/);
+  assert.ok(f); assert.equal(f.netAmount, -3); assert.match(f.title, /^1 line\(s\)/); assert.equal(f.claimState, 'listing_only'); assert.equal(f.listingKind, 'known_line_not_checkable');
+  assert.ok(r.blindSpots.some((t) => /no SKU.*-3\.00 EUR.*listed with their amount/.test(t)));
+});
+test('a fee line with no quantity anywhere is listed with its amount', () => {
+  const pick = (x) => ({ ...x, 'quantity-purchased': '' }); pick.dropPrincipal = true;
+  const r = lose(pick); const f = listed(r, /with no quantity/); assert.ok(f, JSON.stringify(r.blindSpots)); assert.equal(f.netAmount, -3);
+});
+test('a fee line with no usable date is listed with its amount', () => {
+  const r = lose((x) => ({ ...x, 'posted-date': '', 'posted-date-time': '' })); const f = listed(r, /with no usable date/);
+  assert.ok(f, JSON.stringify(r.blindSpots)); assert.equal(f.netAmount, -3);
+});
