@@ -22,3 +22,8 @@ show('es regex broad + es narrow',[PM('es','amazon\\.es',1),PM('es2','amazon\\.(
 show('overlap partial periods',[P('a','2026-01-01',days[17]),P('b',days[17],'2027-01-01',2)]);
 show('adjacent periods no overlap',[P('a','2026-01-01',days[17]),P('b',days[18],'2027-01-01',2)]);
 {const r=runAudit({settlements:g.files,feePreview:g.feePreview,declared:g.declared,rulePack:[P('std','2026-01-01','2027-01-01'),P('lp','2026-01-01','2027-01-01',0.5,'fulfilment-low-price')]});console.log('coverage packs (std + fulfilment-low-price):',J((r.coverage?.packs??[]).map(p=>[p.id,p.disposition,(p.reason||'').slice(0,70)])))}
+const STD=P('std','2026-01-01','2027-01-01');
+for(const ft of ['fulfilment-low-price','fulfilment_low_price','fulfillment','FBA_Fulfillment_Standard','fba-size-tier-fee','storage','fba fulfillment fee','FBAFulfilmentFee','fulfilment fee']){
+ const alone=run(P('x','2026-01-01','2027-01-01',1,ft));const both=run([STD,P('x','2026-01-01','2027-01-01',0.5,ft)]);
+ const r=runAudit({settlements:g.files,feePreview:g.feePreview,declared:g.declared,rulePack:[STD,P('x','2026-01-01','2027-01-01',0.5,ft)]});
+ console.log(('['+ft+']').padEnd(30),'alone:',alone.d9.length?('read '+alone.d9[0].units+'u '+alone.d9[0].extra):'not run '+(alone.notRun[0]||'').slice(0,40),'| with std:',both.d9.length?('std used '+both.d9[0].extra):'held '+(both.notRun[0]||'').slice(0,40),'| note:',J([...(r.health.dataQuality||[]),...(r.health.notes||[])].filter(t=>/fee table|rule pack|look/i.test(t)).map(t=>t.slice(0,90))))}

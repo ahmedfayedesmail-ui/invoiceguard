@@ -1,0 +1,16 @@
+import {execSync} from 'node:child_process';console.log('TREE',execSync('git -C '+process.env.SFA_SRC+' rev-parse HEAD',{encoding:'utf8'}).trim(),'SFA_SRC',process.env.SFA_SRC);
+const {runAudit}=await import(process.env.SFA_SRC+'/src/engine.js');const {generate}=await import(process.env.SFA_SRC+'/gen/generate.js');
+const TIERS=(k)=>[{name:'SYN Small',maxLongestCm:30,maxMedianCm:20,maxShortestCm:10,maxWeightKg:0.6,fee:2.5*k},{name:'SYN Standard',maxLongestCm:60,maxMedianCm:40,maxShortestCm:30,maxWeightKg:2,fee:3.5*k},{name:'SYN Large',maxLongestCm:120,maxMedianCm:60,maxShortestCm:60,maxWeightKg:20,fee:6*k}];
+const P=(id,from,to,k=1,ft='fulfilment',cur='EUR')=>({id,feeType:ft,label:'SYNTHETIC test pack, not Amazon values',source:'synthetic test fixture',reviewedOn:from,expiresOn:to,validFrom:from,validTo:to,currency:cur,marketplacePattern:'amazon\\.',tiers:TIERS(k)});
+const g=generate({seed:11,refundRate:0,faults:[{kind:'dim_inflate',sku:'SYN-SKU-002',factor:2}]});
+const run0=(rp,files=g.files)=>{const r=runAudit({settlements:files,feePreview:g.feePreview,declared:g.declared,rulePack:rp});const d=(r.findings??[]).filter(f=>f.rule==='D9');return {ok:r.ok,d9:d.map(f=>({units:f.units,extra:f.extraMoney,pack:f.packId,state:f.claimState,money:f.money})),unch:(r.unchecked??[]).filter(u=>u.rule==='D9').map(u=>u.reason.slice(0,70)),notRun:(r.health?.rulesNotRun??[]).filter(x=>x.rules?.includes('D9')).map(x=>x.reason.slice(0,60))}};
+const days=[...new Set(g.files.join('\n').split('\n').filter(l=>/SYN-SKU-002/.test(l)&&/PerUnit/i.test(l)).map(l=>l.split('\t')[16]))].sort();
+const J=x=>JSON.stringify(x);const PM=(id,pat,k=1)=>({...P(id,'2026-01-01','2027-01-01',k),marketplacePattern:pat});
+const mix=(n)=>{let c=0;return g.files.map(t=>t.split('\n').map(l=>{const a=l.split('\t');if(a[21]==='SYN-SKU-002'&&/PerUnit/i.test(a[13]||'')&&c++<n){a[11]='Amazon.de (SYNTHETIC)'}return a.join('\t')}).join('\n'))};
+const go=(name,files,rp)=>{const r=runAudit({settlements:files,feePreview:g.feePreview,declared:g.declared,rulePack:rp});const d=(r.findings??[]).filter(f=>f.rule==='D9');console.log(name.padEnd(36),J({ok:r.ok,err:r.error,d9:d.map(f=>({u:f.units,x:f.extraMoney,pack:f.packId,mk:f.marketplace})),unch:(r.unchecked??[]).filter(u=>u.rule==='D9').map(u=>u.reason.slice(0,80)),notRun:(r.health?.rulesNotRun??[]).filter(x=>x.rules?.includes('D9')).map(x=>x.reason.slice(0,60)),dup:(r.health?.rejected??[]).map(x=>x.error)}))};
+go('control es only',g.files,PM('es','amazon\\.es',1));
+go('12 lines relabelled de, packs es+de',mix(12),[PM('es','amazon\\.es',1),PM('de','amazon\\.de',3)]);
+go('same, packs de+es (order)',mix(12),[PM('de','amazon\\.de',3),PM('es','amazon\\.es',1)]);
+go('12 lines de, only es pack',mix(12),PM('es','amazon\\.es',1));
+go('12 lines de, only de pack',mix(12),PM('de','amazon\\.de',3));
+go('12 lines de, no pack covers de+es? one broad',mix(12),PM('all','amazon\\.',1));
