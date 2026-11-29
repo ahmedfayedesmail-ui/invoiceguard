@@ -13,13 +13,23 @@ export const FORBIDDEN = [
   ['file system access', /\bshowSaveFilePicker\b|\bshowOpenFilePicker\b|\bwebkitRequestFileSystem\b|\bnavigator\s*\.\s*storage\b/], ['clipboard', /\bnavigator\s*\.\s*clipboard\b/],
   ['window.open', /\bwindow\s*\.\s*open\s*\(/], ['location write', /\b(window\s*\.\s*)?location\s*(\.\s*(href|assign|replace)\s*)?(=[^=]|\()/], ['postMessage', /\bpostMessage\b/], ['BroadcastChannel', /\bBroadcastChannel\b/],
   ['document.write', /\bdocument\s*\.\s*write(ln)?\b/], ['innerHTML', /\b(inner|outer)HTML\b|\binsertAdjacentHTML\b|\bsrcdoc\b/], ['telemetry names', /\b(gtag|ga\s*\(|dataLayer|analytics|mixpanel|sentry|datadog|hotjar|posthog|amplitude|fullstory|matomo|telemetry|(plausible|clarity|segment|analytics)\s*\(|navigator\s*\.\s*connection|reportError|ReportingObserver|PerformanceReportingObserver)\b/i],
-  ['Notification/geo/media', /\bnavigator\s*\.\s*(geolocation|mediaDevices|credentials|usb|bluetooth|serial|hid)\b/], ['remote URL in code', /['"`]\s*(https?|wss?|ftp):\/\//],
+  ['Notification/geo/media', /\bnavigator\s*\.\s*(geolocation|mediaDevices|credentials|usb|bluetooth|serial|hid)\b/], ['resource sink', /\.\s*(src|srcset|action|formAction|poster|ping)\s*=[^=]|\bsetAttribute\s*\(\s*['"`](src|srcset|href|action|formaction|poster|ping)\b|\bnew\s+(Image|Audio)\s*\(|\bcreateElement\s*\(\s*['"`](script|link|img|iframe|object|embed|form|audio|video|source|track|base)\b/i], ['remote URL in code', /['"`]\s*(https?|wss?|ftp):\/\//],
 ];
-export const scan = (name, src) => FORBIDDEN.filter(([, re]) => re.test(src)).map(([k]) => `${name}: ${k}`);
+// Citation strings: these data files carry source URLs as plain text for the methodology page. They are never fetched.
+// The allow-list is by exact path and lifts ONLY the 'remote URL in code' rule; fetch, XHR, beacon, WebSocket, imports and every other rule still apply to these files. A new file with a URL fails until it is added here on purpose.
+export const URL_TEXT_ALLOWED = new Set(['src/data/report-schemas.js', 'src/ingest/value-sets.js']);
+export const scan = (name, src) => FORBIDDEN.filter(([k, re]) => !(k === 'remote URL in code' && URL_TEXT_ALLOWED.has(name)) && re.test(src)).map(([k]) => `${name}: ${k}`);
 
 test('S1.1 scanner self-check: each forbidden primitive is detected in a sample (so the scan cannot silently go blind)', () => {
   const samples = { fetch: "fetch('x')", XMLHttpRequest: 'new XMLHttpRequest()', sendBeacon: 'navigator.sendBeacon(u)', WebSocket: "new WebSocket('wss://x')", EventSource: 'new EventSource(u)', Worker: "new Worker('w.js')", importScripts: 'importScripts(u)', 'dynamic import': "import('x')", 'remote import': "import x from 'https://cdn/x.js'", eval: 'eval(s)', localStorage: 'localStorage.x', indexedDB: 'indexedDB.open(1)', cookie: 'document.cookie', 'window.open': "window.open('u')", 'location write': "location.href = 'u'", innerHTML: 'e.innerHTML = s', 'telemetry names': 'gtag("x")', 'remote URL in code': "const u = 'https://x.invalid'", serviceWorker: 'navigator.serviceWorker.register', postMessage: 'w.postMessage(1)' };
   for (const [k, code] of Object.entries(samples)) assert.ok(scan('sample', code).some((h) => h.endsWith(': ' + k)), k + ' not detected in: ' + code);
+});
+
+test('S1.1b the URL-text allow-list is path-specific: the same URL text fails in any other file, and the two allowed files still fail on every real network primitive', () => {
+  const url = "const s = 'https://example.org/doc';";
+  assert.deepEqual(scan('src/data/report-schemas.js', url), []); assert.deepEqual(scan('src/ingest/value-sets.js', url), []);
+  assert.ok(scan('src/ingest/other.js', url).length > 0); assert.ok(scan('src/data/new-generated.js', url).length > 0); assert.ok(scan('src/data/report-schemas.js.evil.js', url).length > 0);
+  for (const code of ["fetch('x')", 'new XMLHttpRequest()', 'navigator.sendBeacon(u)', "new WebSocket('wss://x')", "import('https://x/y.js')", "import x from 'https://x/y.js'", 'el.innerHTML = a', "el.src = 'https://x/p.png'"]) for (const f of URL_TEXT_ALLOWED) assert.ok(scan(f, code).length > 0, f + ' must still fail on: ' + code);
 });
 
 test('S1.2 no network, storage, telemetry, eval or HTML-injection primitive appears in any file the browser can load (web/, src/, gen/)', () => {
