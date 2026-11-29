@@ -32,3 +32,10 @@ Seen on integration 8eafb47 + F, in a real browser and in the bundle:
 - marketplace in report.md and report.json code CLAIM_STEPS_NOT_RESEARCHED:<name> (D).
 Fix: one helper, `plainToken(v, max=40)`: returns v only when it matches /^[A-Za-z0-9][A-Za-z0-9._ -]{0,39}$/ and passes the instruction-word deny list; else null. Currency: /^[A-Z]{3}$/ else "a currency code we do not recognise". Marketplace: a plainToken, else "a marketplace name we do not recognise". Settlement id: plainToken, else "settlement N of file M" (order, not value). Keep the raw value in evidence-N.csv only.
 Tests: export-injection.test.js S6.2 (id, marketplace in the bundle) and refusal-surface.ui.test.js S7.1 (import chips, dq lines). Both normal tests, red until fixed.
+
+## OPEN DEPLOYMENT IMPROVEMENT (not blocking the build; Main 10:08): send the policy as a real HTTP header
+The page carries its policy only as a <meta> tag. A meta policy ignores frame-ancestors and sandbox, and it is only as strong as the file that serves it.
+When a host that can set headers is chosen, send, as a response header on every page:
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+The methodology page is the same without script-src. Not done and not tested here: no deployment config is touched in this program.
+Also open: the "refuse every network connection" sentence is replaced by the tested wording (S5.1 and claims-and-supply-chain.test.js:14 to be updated by F when it lands, then verified in the browser).
