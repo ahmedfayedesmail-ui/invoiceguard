@@ -6,6 +6,7 @@ test('A marketCode: known stores, synthetic suffix, unknown and blank answer nul
   assert.equal(marketCode('Amazon.com'), 'US'); assert.equal(marketCode('Amazon.co.uk'), 'UK'); assert.equal(marketCode('Amazon.es (SYNTHETIC)'), 'ES');
   assert.equal(marketCode('amazon.de'), 'DE'); assert.equal(marketCode('Amazon.fr'), 'FR'); assert.equal(marketCode('Amazon.it'), 'IT');
   for (const v of ['', null, undefined, '   ', 'Etsy.com', 'Amazon.xx', 'Amazon.constructor', 'Amazon.__proto__', 'US']) assert.equal(marketCode(v), null, String(v));
+  assert.equal(marketCode('Amazon.ie'), 'IE'); assert.equal(marketCode('Amazon.com.be'), 'BE'); assert.equal(marketCode('Amazon.eg'), null, 'no repo source names this store, so it is not guessed');
   assert.ok(Object.isFrozen(STORE_CODES));
 });
 // One mapper only: no other source file carries a store-name table or defines its own marketCode/storeCode.
