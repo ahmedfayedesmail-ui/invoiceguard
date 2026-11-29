@@ -9,6 +9,7 @@ import { directionOf, claimStateOf, reasonCodesOf } from './state.js';
 import { resolveTotals, totalsForExport, refusedTotals } from './totals.js';
 import { reproduceFinding, reproducibilityMinor } from './reproduce.js';
 import { nextStep } from './next-step.js';
+import { hasRouteFiles } from './claim-checklist.js';
 import { limitsFor } from './limits.js';
 import { referralStatement } from './referral.js';
 import { partialInfo } from './partial.js';
@@ -31,6 +32,8 @@ export function reportJson(report, ctx = {}) {
       rank,
       // The title is composed from file text (SKU, order id, a quoted description). It goes through the one sanitiser, like every other output.
       title: titleText(f, rank),
+      // The pointer for the title sits here, not in the title: a title is fixed text, and anything in it that came from the file is a plain token or a numbered reference.
+      titleNote: `Anything in the title that came from your file is a plain token or a numbered reference (SKU N, description N, order N). The original lines are in evidence-${rank}.csv.`,
       rankInCurrency: inCur[i],
       claimState: state,
       reasons: reasonCodesOf(f),
@@ -38,7 +41,7 @@ export function reportJson(report, ctx = {}) {
       extraMoneyMinor,
       refs,
       evidenceFile: `evidence-${rank}.csv`,
-      caseTextFile: `case-text-${rank}.txt`,
+      caseTextFile: hasRouteFiles(f) ? `case-text-${rank}.txt` : null, // null: no file is written for a store with no verified route
       direction: directionOf(f),
       referralStatement: referralStatement(f, f.marketplace),
       limits: limitsFor(f.rule, report?.params).map((l) => ({ id: l.id, text: l.text, check: l.check })),

@@ -13,6 +13,7 @@ const SHAPE = [
   ["bundle.js", "/^submission-(\\d+)\\.csv$/", "matches the names this module itself generates (not seller-facing text)"],
   ["bundle.js", "/^(evidence|case-text)-(\\d+)\\.(csv|txt)$/", "matches the names this module itself generates (not seller-facing text)"],
   ["claim-checklist.js", "/^[A-Za-z]{2,3}$/", "shape check on a marketplace code or an ISO date (a value, not wording)"],
+  ["coverage.js", "/^[A-Z]{3}$/", "shape check on a currency code before it is printed (a value, not wording)"],
   ["claim-checklist.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "shape check on a marketplace code or an ISO date (a value, not wording)"],
   ["coverage.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "shape check on an ISO date, a token, a rule id or an enum key from the engine (a value, not wording)"],
   ["coverage.js", "/^[A-Za-z0-9_\\-]{1,12}$/", "shape check on an ISO date, a token, a rule id or an enum key from the engine (a value, not wording)"],

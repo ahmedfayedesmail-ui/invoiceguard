@@ -6,14 +6,14 @@ import { readFileSync } from 'node:fs';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { buildBundle, bundleNames, readZip, sha256Hex, TOOL } from '../../src/report/index.js';
 
-const { g, report, sources } = fixture();
+const { g, report, sources, book } = fixture();
 const ctx = { generatedAt: GEN_AT, sources };
 const utf8 = (s) => new TextEncoder().encode(s);
 
 test('the bundle holds every named file, stored not compressed, and reads back with valid checksums', async () => {
   const b = await buildBundle(report, ctx);
   const entries = readZip(b.zip);
-  assert.deepEqual(entries.map((e) => e.name), bundleNames(report));
+  assert.deepEqual(entries.map((e) => e.name), bundleNames(report, { book }));
   for (const e of entries) assert.equal(e.method, 0, `${e.name} must be stored, not compressed`);
   assert.ok(b.zip.length >= b.files.reduce((n, f) => n + f.bytes.length, 0), 'a stored zip is at least the size of its contents');
 });

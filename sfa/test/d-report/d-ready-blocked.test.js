@@ -49,8 +49,9 @@ test('ready and blocked totals agree across report.json, findings.csv and report
   let cases = 0;
   for (const f of json.findings) {
     if (f.claimState !== 'claimable') continue;
-    const ct = dec(ents, `case-text-${f.rank}.txt`);
-    const want = f.filingState === 'held' ? 'Filing state: held until HELD_CLAIM_ATTACH' : f.filingState === 'ready' ? 'Filing state: a claim route is stated and nothing is held' : 'Filing state: money found, but we could not find a documented way to claim it';
+    if (f.caseTextFile === null) { assert.ok(!ents.some((e) => e.name === `case-text-${f.rank}.txt`), `case-text-${f.rank}.txt exists for a store with no verified route`); continue; }
+const ct = dec(ents, `case-text-${f.rank}.txt`);
+    const want = f.filingState === 'held' ? `Filing state: held until ${f.filingBlockers.map((b) => b.code).join(', ')}` : f.filingState === 'ready' ? 'Filing state: a claim route is stated and nothing is held' : 'Filing state: money found, but we could not find a documented way to claim it';
     assert.ok(ct.includes(want), `rank ${f.rank}: report.json says ${f.filingState}, the case text does not say "${want}"`);
     const row = csv.slice(1).find((r) => Number(r[h.indexOf('rank')]) === f.rank);
     assert.equal(row[h.indexOf('filing_state')], f.filingState, `rank ${f.rank}: findings.csv filing_state differs from report.json`);

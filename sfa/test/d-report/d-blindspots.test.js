@@ -85,7 +85,7 @@ test('no blind spot or unlock sentence is chosen by a phrase in seller-facing te
   // The engine's own unlock field is used verbatim; without one the generic sentence is used, whatever the reason says.
   const a = blindSpotsOf({ ...base, health: { files: [], rulesRun: [], notes: [], dictionary: 'anything at all', dataQuality: [], coverage: {}, rejected: [], blindSpots: [], rulesNotRun: [{ rules: ['D9'], reason: 'No tier table.', whatWouldUnlockIt: 'Load X.' }, { rules: ['D3'], reason: 'No Fee Preview file was provided.' }] } });
   assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D9').whatWouldUnlockIt, 'Load X.');
-  assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D3').whatWouldUnlockIt, 'Fix the cause named above and run the audit again.');
+  assert.equal(a.find((b) => b.code === 'RULE_NOT_RUN:D3').whatWouldUnlockIt, 'Upload the Fee Preview file for the same period.'); // a rule whose cause is known has its own line, keyed by rule code (d-blindspot-unlock.test.js covers the generic one)
   // The fee-name limit follows the dictionary field being named, not its wording, and never attributes anything to Amazon.
   const f1 = a.find((b) => b.code === 'FEE_NAMES_UNOFFICIAL'); assert.ok(f1, 'the blind spot switched itself off on a reworded dictionary line');
   assert.ok(!/Amazon/.test(f1.what + f1.why + f1.whatWouldUnlockIt), 'a claim about Amazon is attributed here');

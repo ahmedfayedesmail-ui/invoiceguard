@@ -12,7 +12,7 @@ test('A marketCode: known stores, synthetic suffix, unknown and blank answer nul
 // PENDING lists the existing duplicates the import swap removes (D edits src/report, the deadlines owner edits derive/windows.js). They are tolerated by name
 // and nothing else is: a new second mapper fails the first test. The TODO test stays visible until the list is empty, and the first test also fails
 // when a listed file no longer has its own mapper, so the list cannot go stale.
-const PENDING = ['src/report/marketplace.js', 'src/engine/derive/windows.js'];
+const PENDING = ['src/engine/derive/windows.js'];
 const scan = () => {
   const walk = (d) => readdirSync(d).flatMap((n) => { const p = d + '/' + n; return statSync(p).isDirectory() ? (n === 'packs' ? [] : walk(p)) : p.endsWith('.js') ? [p] : []; });
   const root = new URL('../../src', import.meta.url).pathname; const found = [];

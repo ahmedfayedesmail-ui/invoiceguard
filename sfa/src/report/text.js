@@ -88,6 +88,14 @@ export function dataText(s, max = 60) {
   return t.length > max ? t.slice(0, Math.max(1, max - 1)).trimEnd() + '\u2026' : t;
 }
 
+/** The label that stands in front of the seller's own window note. Anything after it on that line is the seller's words, not ours. */
+export const NOTE_LABEL = 'Your own note on the window (your words, quoted, not ours)';
+/** The note the seller typed beside the claim window (deadline.sourceNote), as a quoted block: cleaned by dataText, quotes removed so it cannot close its own quote. Empty when there is none. */
+export function quotedNote(s, max = 120) {
+  const t = dataText(String(s ?? '').replace(/["\u201c\u201d`]/g, ' '), max);
+  return t ? `${NOTE_LABEL}: "${t}"` : '';
+}
+
 /** A SKU as it may appear in a case: short, and a placeholder when the value is not a plain SKU. */
 export function skuText(s, rank) {
   const t = dataText(s, 60);

@@ -33,7 +33,7 @@ test('an advisory finding is shown as a cost in every output and is in no total'
   const ct = dec(ents, `case-text-${f.rank}.txt`);
   assert.match(ct, /Cost observation, not an amount to claim/);
   assert.ok(!/Calculated difference/.test(ct), 'a cost is presented as a claim');
-  const ns = nextStep(adv, { rank: f.rank, state: 'advisory' });
+  const ns = nextStep({ ...adv, marketplace: 'US' }, { rank: f.rank, state: 'advisory' });
   assert.match(ns.paste, /Cost observation \(not an amount to claim\): 77\.70/, 'next-step paste text must call an advisory figure a cost');
   assert.ok(!/Calculated difference/.test(ns.paste), 'next-step paste presents a cost as a claim');
 });

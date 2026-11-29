@@ -65,6 +65,7 @@ export function buildCoverage(c, findings, stateOf = () => null) {
     filesRead: health.files.length, rowsReadByFile: health.files.map((f) => ({ file: f.file, rows: f.rows })), rowsRead: health.files.reduce((a, f) => a + (f.rows || 0), 0),
     rowsSkipped: rowsSkippedByFile.reduce((a, x) => a + x.total, 0), rowsSkippedByFile, // rows a file could not read, with reasons: no silent data loss
     dateRange: days.length ? { first: days[0], last: days[days.length - 1], note: 'earliest and latest posted day on the rows read' } : null,
+    belowThreshold: { byCurrency: Object.fromEntries([...(c.belowThreshold ?? new Map())].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([cur, n]) => [cur, { series: n }])), unknownCurrencySeries: c.belowThresholdUnknownCurrency ?? 0, thresholds: { percent: c.p.stepPct, amount: c.p.stepAbs }, note: 'Series where the per-unit fee moved by less than the step threshold. They are counted here and never flagged.' },
     gateLimits: GATE_LIMITS, distinctSkus: skus.size, skusWithEnoughData: c.activeSkus?.size ?? 0, distinctFeeTypes: feeTypes.length, feeTypes, rowsByClass: classes, perRule,
     // The period the loaded rate tables cover (earliest validFrom to latest validTo of the packs that applied). Absent, never a pair of nulls, when no pack applied.
     // What this run was audited against, from what the run did. packs lists every rate table the run was GIVEN, never a directory listing. Dispositions: selected, valid_not_used, out_of_period, held.

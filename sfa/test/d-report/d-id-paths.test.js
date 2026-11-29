@@ -6,12 +6,12 @@ import { buildBundle, readZip, bundleNames, parseCsv } from '../../src/report/in
 
 const EVIL = '=X<b>[a](http://evil.example/p)';
 test('a hostile finding id never becomes markup, a live link, a formula or a file name in any output', async () => {
-  const { report, sources } = fixture();
+  const { report, sources, book } = fixture();
   const ids = report.findings.map((f) => f.id);
   const doctored = { ...report, findings: report.findings.map((f, i) => (i === 0 ? { ...f, id: `D1:${EVIL}:2026-09-21` } : f)) };
   const b = await buildBundle(doctored, { generatedAt: GEN_AT, sources });
   const ents = readZip(b.zip);
-  assert.deepEqual(ents.map((e) => e.name).sort(), [...new Set([...bundleNames(doctored), 'MANIFEST.txt'])].sort(), 'no entry name comes from an id');
+  assert.deepEqual(ents.map((e) => e.name).sort(), [...new Set([...bundleNames(doctored, { book }), 'MANIFEST.txt'])].sort(), 'no entry name comes from an id');
   assert.ok(ents.every((e) => /^(findings|next-steps)\.csv$|^report\.(md|json)$|^evidence-\d+\.csv$|^case-text-\d+\.txt$|^submission-\d+\.csv$|^MANIFEST\.txt$/.test(e.name)));
   const dec = (n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
   const md = dec('report.md');

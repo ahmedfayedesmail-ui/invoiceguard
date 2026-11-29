@@ -4,7 +4,7 @@
 // than one file gets one block per source, separated by one blank line, each with its own header.
 import { READY_NO_DEADLINE } from './claim-form.js';
 import { windowReasonLine } from './claim-checklist.js';
-import { clean, csvRow, dataText, skuText, titleText, nounFor } from './text.js';
+import { quotedNote, clean, csvRow, dataText, skuText, titleText, nounFor } from './text.js';
 import { packCitationLines } from './citation.js';
 import { calendarLine } from './calendar-line.js';
 import { KNOWN } from '../dictionary.js';
@@ -125,6 +125,7 @@ export function caseText(report, finding, book, opts = {}) {
   for (const g of cmp.gaps) t.push('Rows missing from this evidence: ' + clean(g, 300));
   if (finding.assumptions?.length) { t.push('Assumptions:'); for (const a of finding.assumptions) t.push('- ' + clean(a, 300)); }
   if (finding.windowNote) v.push('Note: ' + clean(finding.windowNote, 400));
+  if (quotedNote(finding.deadline?.sourceNote)) v.push(quotedNote(finding.deadline.sourceNote));
   if (finding.deadline?.date) v.push('Deadline from the window I entered: ' + finding.deadline.date + '. ' + clean(finding.deadline.basis, 300));
   if (next) {
     v.push('');

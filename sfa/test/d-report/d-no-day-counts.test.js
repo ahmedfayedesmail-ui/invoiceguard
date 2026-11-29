@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { buildBundle, readZip } from '../../src/report/index.js';
+import { NOTE_LABEL } from '../../src/report/text.js';
 
 const COUNTDOWN = [
   /\b\d+\s+(calendar\s+|business\s+)?days?\s+(left|remain\w*|late|overdue|ago|before|after the (deadline|window))/i,
@@ -21,7 +22,8 @@ test('no bundle file prints a day count, for the US, ES, DE and UK, with and wit
       const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources: base.sources, ...(asOf ? { asOf } : {}) })).zip);
       for (const e of ents) {
         if (!/\.(md|txt|csv|json)$/.test(e.name)) continue;
-        const text = new TextDecoder().decode(e.bytes);
+        // The seller's own quoted note (NOTE_LABEL) is his words, not ours: the scan reads our prose only.
+        const text = new TextDecoder().decode(e.bytes).split('\n').filter((l) => !l.includes(NOTE_LABEL)).join('\n');
         scanned++;
         if (/ends on \d{4}-\d{2}-\d{2}|window you entered ends on/.test(text)) sawDate++;
         for (const re of COUNTDOWN) {

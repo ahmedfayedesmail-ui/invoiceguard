@@ -47,6 +47,13 @@ export function coverageOf(report) {
  * dictionary keys or a count, and nothing else from the seller's file is carried. Renderers print this and sanitise nothing.
  */
 const SKIP_REASON = { badAmount: 'amount could not be read', badDate: 'date could not be read', ambiguousDate: 'date could be read two ways', shortLine: 'line had too few cells', longLine: 'line had too many cells' };
+function belowOf(b) {
+  if (!b || typeof b !== 'object') return null;
+  const byCurrency = Object.entries(b.byCurrency && typeof b.byCurrency === 'object' ? b.byCurrency : {}).filter(([cur, v]) => /^[A-Z]{3}$/.test(cur) && isInt(v?.series)).map(([cur, v]) => ({ currency: cur, series: v.series }));
+  const unknown = isInt(b.unknownCurrencySeries) ? b.unknownCurrencySeries : 0;
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  return { byCurrency, unknownCurrencySeries: unknown, percent: num(b.thresholds?.percent), amount: num(b.thresholds?.amount), note: typeof b.note === 'string' ? mdText(b.note, 300) : '' };
+}
 export function coverageStructure(report, book) {
   const c = coverageOf(report);
   if (!c) return null;
@@ -68,6 +75,8 @@ export function coverageStructure(report, book) {
     dateRange: dr,
     // The engine's sentences about limits that apply across every check (what its same-charge guard can and cannot see). Printed as given.
     gateLimits: Array.isArray(c.gateLimits) ? c.gateLimits.filter((x) => typeof x === 'string' && x.trim()).map((x) => mdText(x, 400)) : [],
+    // Counted, never a finding and no money: series whose per-unit fee moved by less than the step threshold.
+    belowThreshold: belowOf(c.belowThreshold),
     rulesPeriod: rp(c.rulesPeriod),
     distinctSkus: n(c.distinctSkus),
     skusWithEnoughData: n(c.skusWithEnoughData),
@@ -125,6 +134,11 @@ export function coverageLines(report, book) {
     const fl = r.flagged != null ? `${r.flagged} flagged.` : 'flagged count not stated.';
     // A check with limits never reads as clean on a zero count: its limits are printed on the same line, after the count.
     L.push(`- Check ran: ${r.rule} (${r.name}): ${ex}; ${fl}${r.engineState ? ` ${r.engineState.replace(/[.]+$/, '')}.` : ''}${r.limits.length ? ` Limits of this check: ${r.limits.join(' ')}` : ''}`);
+  }
+  if (c.belowThreshold && (c.belowThreshold.byCurrency.length || c.belowThreshold.unknownCurrencySeries)) {
+    const b = c.belowThreshold; const total = b.byCurrency.reduce((a, x) => a + x.series, 0) + b.unknownCurrencySeries;
+    const per = b.byCurrency.map((x) => `${x.currency} ${x.series}`).concat(b.unknownCurrencySeries ? [`currency not readable ${b.unknownCurrencySeries}`] : []).join(', ');
+    L.push(`- Fee changes below the step threshold: ${total} ${total === 1 ? 'series' : 'series'} (${per}). They are counted here only. They are not findings and carry no money.${b.note ? ` ${b.note}` : ''}`);
   }
   if (c.gateLimits.length) L.push(`- Limits that apply across the checks: ${c.gateLimits.join(' ')}`);
   for (const r of skipped) L.push(`- Check did not run: ${r.rule} (${r.name}): ${r.reasonNotRun || 'The audit gave no reason.'}`);

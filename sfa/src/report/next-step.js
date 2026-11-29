@@ -3,7 +3,7 @@
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
-import { dataText, skuText, titleText, nounFor } from './text.js';
+import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
@@ -117,7 +117,8 @@ export function nextStep(finding, ctx = {}) {
   const canClaim = claimLanguageAllowed(finding, state);
   const figure = canClaim ? (money ? `Calculated difference: ${money}.` : '') : state === 'advisory' ? (estimate ? `Cost observation (not an amount to claim): ${estimate}.` : '') : state === 'estimate_only' ? (estimate ? `Estimate (not money we can point to in your files): ${estimate}.` : '') : money ? `Amount in question, not money we can point to in your files as it stands: ${money}.` : estimate ? `Amount in question, not money we can point to in your files as it stands: ${estimate}.` : '';
 
-  const paste = [
+  // No paste text for a store with no verified route: a paste instruction is an action.
+  const paste = eu ? '' : [
     `About ${finding.sku ? `SKU ${skuText(finding.sku, rank)}` : 'these lines'}${finding.firstDay ? `, first posted ${finding.firstDay}` : ''}: ${titleText(finding, rank, 200, KNOWN)}.`,
     figure,
     map && !eu ? `What I am asking for: ${map.claimType.toLowerCase()}.` : '',
@@ -125,6 +126,8 @@ export function nextStep(finding, ctx = {}) {
   ].filter(Boolean).join(' ');
 
   return {
+    sourceNote: quotedNote(finding.deadline?.sourceNote) || null,
+    hasRoute: !eu,
     claimType: eu ? null : map?.claimType ?? null,
     action,
     attach,

@@ -1,6 +1,15 @@
 // derive/load: parse each settlement text, reconcile against its own summary rows, collect rows (file index added).
 import { parseSettlement, describeSettlement } from '../../ingest/index.js';
 import { plainToken, pl, vb } from '../shared.js';
+// Text written by the ingest layer is printed through this: a value quoted from the seller's file (a column name, an encoding label) is shown only when it is a
+// plain token, a list of ignored column names the same, and a "(s)" plural is written out from the number in front of it.
+export function ingestText(v) {
+  let t = String(v ?? '');
+  t = t.replace(/Columns not in the known list were ignored: ([^]*?)\.$/, (m, list) => `Columns not in the known list were ignored: ${list.split(', ').map((c, i) => plainToken(c, `column ${i + 1}`)).join(', ')}.`);
+  t = t.replace(/"([^"]*)"/g, (m, inner) => `"${plainToken(inner, 'a value from your file')}"`);
+  t = t.replace(/(\d+) ((?:\w+ )?\w+)\(s\)/g, (m, n, w) => `${n} ${Number(n) === 1 ? w : w + 's'}`);
+  return t;
+}
 
 export const AGGREGATE_MAX_BYTES = 60e6;
 /** UTF-8 size of a string in bytes (the unit the page counts), without allocating a copy. Lone surrogates count 3 like TextEncoder's replacement. */
@@ -57,10 +66,10 @@ export function loadFiles(c) {
   const { effective, overlap } = crossFile(parsed);
   files.forEach((text, fi) => {
     const r = parsed[fi];
-    if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: r.message }); const t = `file ${fi + 1} was not read, so it is in none of the figures in this report. ${r.message ?? ''}`.trim(); health.dataQuality.push(t); health.blindSpots.push(t); return; }
+    if (!r.ok) { health.rejected.push({ file: fi, error: r.error, message: ingestText(r.message) }); const t = `file ${fi + 1} was not read, so it is in none of the figures in this report. ${ingestText(r.message)}`.trim(); health.dataQuality.push(t); health.blindSpots.push(t); return; }
     health.files.push({ file: fi, rows: r.stats.used, summaryRows: r.stats.summaryRows, skipped: { badAmount: r.stats.badAmount, badDate: r.stats.badDate, ambiguousDate: r.stats.ambiguousDate, shortLine: r.stats.shortLine, longLine: r.stats.longLine }, convention: r.convention, truncated: r.stats.truncated, settlementIds: [...new Set(r.rows.map((x) => x.settlementId))] });
-    for (const n of r.notes) health.notes.push(`file ${fi + 1}: ${n}`);
-    { const d = decodes[fi]; const enc = { file: fi, encoding: d?.encoding ?? null, guessed: d ? !!d.guessed : null, bom: d ? !!d.bom : null, issues: d && Array.isArray(d.issues) ? d.issues.map((i) => ({ code: String(i.code), message: String(i.message ?? '') })) : [] };
+    for (const n of r.notes) health.notes.push(`file ${fi + 1}: ${ingestText(n)}`);
+    { const d = decodes[fi]; const enc = { file: fi, encoding: d?.encoding ?? null, guessed: d ? !!d.guessed : null, bom: d ? !!d.bom : null, issues: d && Array.isArray(d.issues) ? d.issues.map((i) => ({ code: String(i.code), message: ingestText(i.message) })) : [] };
       (health.encodings ??= []).push(enc);
       for (const i of enc.issues) health.dataQuality.push(`file ${fi + 1}: ${i.message}`.trim());
       if (d && enc.encoding && !/^utf-?8$/i.test(enc.encoding)) health.dataQuality.push(`file ${fi + 1} was read as ${enc.encoding}${enc.guessed ? ' (detected from the bytes, not stated by the file)' : ''}.`);

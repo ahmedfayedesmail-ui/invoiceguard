@@ -18,25 +18,27 @@ import { manifestText } from './manifest.js';
 import { sha256Hex } from './sha256.js';
 import { zipStore, readZip } from './zip.js';
 import { TOOL } from './version.js';
+import { hasRouteFiles } from './claim-checklist.js';
+export { hasRouteFiles };
 
 const utf8 = (s) => new TextEncoder().encode(String(s));
 
 const WHAT = {
   'findings.csv': 'Every finding: state, reason codes, the figure in its own currency, the rows cited and the next step. Totals sit in their own columns at the end.',
-  'next-steps.csv': 'One row per finding: what to ask for, what to attach, the deadline if a sourced window exists, and paste-ready text.',
+  'next-steps.csv': 'One row per finding: its state, what blocks it, and the deadline if a sourced window exists.',
   'report.md': 'The same numbers in reading order, with the limits of each finding next to it.',
   'report.json': 'The audit report plus export annotations, for a program or an accountant\'s tool.',
   'MANIFEST.txt': 'SHA-256 of every file here and of every file you uploaded.',
 };
 
 /** A submission checklist file exists only for a finding with a loaded route. A one-row file of blank columns is not written. */
-export const hasSubmission = (f) => f?.routeStatus === 'loaded';
+export const hasSubmission = (f) => f?.routeStatus === 'loaded' && hasRouteFiles(f);
 
 export function bundleNames(report, opts = {}) {
   // The same view the bundle is built from: the same order, and routeStatus set where it is set for every other output.
   const list = exportView(report, opts.book ?? null, {}).findings ?? [];
   const out = ['findings.csv', 'next-steps.csv', 'report.md', 'report.json'];
-  list.forEach((f, k) => { const i = k + 1; out.push(`evidence-${i}.csv`, `case-text-${i}.txt`); if (hasSubmission(f)) out.push(`submission-${i}.csv`); });
+  list.forEach((f, k) => { const i = k + 1; out.push(`evidence-${i}.csv`); if (hasRouteFiles(f)) out.push(`case-text-${i}.txt`); if (hasSubmission(f)) out.push(`submission-${i}.csv`); });
   out.push('MANIFEST.txt');
   return out;
 }
@@ -59,6 +61,7 @@ export async function buildBundle(report, ctx = {}) {
   const built = new Map();
   const push = (name, text, what) => built.set(name, { name, bytes: utf8(text), what });
   const whatFor = (name) => {
+    if (name === 'next-steps.csv' && findings.some((f) => hasRouteFiles(f))) return `${WHAT[name].slice(0, -1)}. For a store with a verified route, also what to ask for, what to attach and paste-ready text.`;
     if (WHAT[name]) return WHAT[name];
     const sm = /^submission-(\d+)\.csv$/.exec(name);
     if (sm) return `The claim checklist for finding ${sm[1]}: what the published requirements ask for, what this bundle already holds, and what you must supply, each cited to its source.`;
@@ -77,7 +80,7 @@ export async function buildBundle(report, ctx = {}) {
     const refs = refsOf(f, book);
     const next = nextStep(f, { rank, state, fileNames, asOf: ctx.asOf, generatedAt });
     push(`evidence-${rank}.csv`, evidenceCsv(f, book, { refs }), `The original lines finding ${rank} is built from (${f.rule}${f.sku ? `, ${skuText(f.sku, rank)}` : ''}), quoted cell for cell.`);
-    push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
+    if (hasRouteFiles(f)) push(`case-text-${rank}.txt`, caseText(report, f, book, { rank, refs, state, nextStep: next }), `Paste-ready text for finding ${rank}, with its formula, rows and limits.`);
     if (hasSubmission(f)) push(`submission-${rank}.csv`, submissionCsv(f, { rank, asOf: ctx.asOf, book }), `What Amazon's published requirements ask for on finding ${rank}: present, missing, and what no seller file can produce, each cited to the pack it came from.`);
   });
 

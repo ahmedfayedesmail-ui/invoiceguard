@@ -9,8 +9,9 @@
 // requirement.
 import { clean } from './text.js';
 import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON, WINDOW_STATUS_VALUES, WINDOW_STATUS_SETTLED } from './claim-data.js';
+import { marketCode } from './marketplace.js';
+import { hasVerifiedRoute } from './routes.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
-import { routeVerified } from './routes.js';
 import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
 /**
@@ -60,10 +61,14 @@ const rejectionEntry = (x) => ({
   amazonDecides: x?.amazonDecides === true,
 });
 
+/** Route files (case-text-N.txt, submission-N.csv) and every line that names them exist only for a finding on a store with a verified route (routes.js). Otherwise nothing is written: not an empty file. */
+export const hasRouteFiles = (f) => hasVerifiedRoute(marketOf(f));
 export const marketOf = (f, opts = {}) => {
   const m = opts.marketplace ?? f?.marketplace ?? null;
   // A marketplace is printed in prose, so it is a plain short token or it is not a marketplace we can name: null reads as "could not be told".
-  return m && /^[A-Za-z]{2,3}$/.test(String(m)) ? String(m).toUpperCase() : null;
+  // The long form the settlement file writes ("Amazon.es") is read through the one table in marketplace.js; an unknown one is null: unverified.
+  if (m && /^[A-Za-z]{2,3}$/.test(String(m))) return String(m).toUpperCase();
+  return m ? marketCode(m) : null;
 };
 
 /**
@@ -75,7 +80,7 @@ function findChecklist(finding, opts) {
   const r = findChecklistInner(finding, opts);
   const market = marketOf(finding ?? {}, opts);
   // A store with no verified route: the pack is research, and a route printed is an instruction a seller acts on. Only the window candidates stay.
-  if (!routeVerified(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
+  if (!hasVerifiedRoute(market)) return { pack: null, market, id: null, windowOnly: r.windowOnly ?? null, why: EU_UNVERIFIED(market), eu: true };
   return r;
 }
 function findChecklistInner(finding, opts) {
@@ -125,17 +130,18 @@ export function claimChecklist(finding, opts = {}) {
   const hit = found.pack;
   if (!hit) {
     return {
-      loaded: false, routeStatus: found.eu || !found.market || typeof f.money !== 'number' ? 'unstated' : 'not_found', id: null, title: '', route: '', window: '', windowStatus: null, windowReason: '',
+      loaded: false, routeStatus: found.eu || !found.market || !hasVerifiedRoute(found.market) || typeof f.money !== 'number' ? 'unstated' : 'not_found', id: null, title: '', route: '', window: '', windowStatus: null, windowReason: '',
       checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
       // A finding with no money figure is a list to review: no sentence about money or a claim form is attached to it.
-      note: found.eu || typeof f.money !== 'number' ? found.why : `${found.why} ${NOT_STATED} Read the claim form before sending.`,
+      note: found.eu || !hasVerifiedRoute(found.market) || typeof f.money !== 'number' ? found.why : `${found.why} ${NOT_STATED} Read the claim form before sending.`,
     };
   }
   return {
     loaded: true,
-    routeStatus: 'loaded',
+    // A pointer from a policy document for a store with no verified route is shown in the checklist, but the route is not stated.
+    routeStatus: hasVerifiedRoute(found.market) ? 'loaded' : 'unstated',
     id: clean(hit.id, 80),
     // A fee step, a dimension difference or a size-tier estimate is not by itself a measurement claim: no claim type is printed for these rules.
     title: CONDITIONAL[f.rule] ? '' : clean(hit.title, 200),

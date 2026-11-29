@@ -30,6 +30,7 @@ for (const [label, opts] of [['seed 41', {}], ['seed 7', { seed: 7 }], ['seed 99
       const jsonMinor = f.moneyMinor ?? null;
       assert.equal(csvMinor, jsonMinor, `finding ${f.id}: findings.csv says ${csvMinor} minor units, report.json says ${jsonMinor}`);
       assert.equal(r[col('claim_state')], f.claimState, `finding ${f.id}: claim state differs between findings.csv and report.json`);
+      if (f.caseTextFile === null) { assert.ok(!ents.some((e) => e.name === `case-text-${f.rank}.txt`), `case-text-${f.rank}.txt exists for a store with no verified route`); continue; }
       const text = dec(ents, `case-text-${f.rank}.txt`);
       const m = /^Calculated difference: (-?\d+\.\d{2}) ([A-Z]{3})/m.exec(text);
       if (jsonMinor != null && m) {
