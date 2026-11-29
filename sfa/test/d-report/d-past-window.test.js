@@ -30,3 +30,15 @@ test('the engine saying the window passed counts, and a window still open leaves
   const b = await run({ date: '2099-01-01', windowPassed: false, basis: 'x' });
   assert.ok(!b.json.findings.some((x) => x.filingState === 'past_window'), 'an open window is called past');
 });
+test('deadline.windowPassed in report.json agrees with filingState: past by the report date, open by the seller\'s own as-of date', async () => {
+  // The seller's note says the window is open (windowPassed false) but its date is before the report date: filingState is past_window, so the deadline object must say so too.
+  const { json } = await run({ date: '2026-01-02', windowPassed: false, basis: 'a window you entered' });
+  const past = json.findings.filter((x) => x.filingState === 'past_window');
+  assert.ok(past.length, 'vacuous: no past_window finding');
+  for (const f of past) assert.equal(f.deadline.windowPassed, true, `${f.id}: filingState is past_window but deadline.windowPassed is ${f.deadline.windowPassed}`);
+  // and the reverse: a window still open on the report date is not marked passed
+  const open = await run({ date: '2099-01-01', windowPassed: false, basis: 'x' });
+  for (const f of open.json.findings.filter((x) => x.deadline)) assert.equal(f.deadline.windowPassed, false, `${f.id}: an open window is marked passed`);
+  // no finding anywhere has the two values disagreeing
+  for (const f of [...past, ...open.json.findings]) if (f.deadline) assert.equal(f.filingState === 'past_window', f.deadline.windowPassed === true, `${f.id}: filingState and deadline.windowPassed disagree`);
+});

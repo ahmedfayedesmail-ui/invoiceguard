@@ -18,7 +18,8 @@ export const FAULTS = [
 ];
 
 export function fixture(opts = {}) {
-  const g = generate({ seed: 41, periodDays: 56, faults: FAULTS, ...opts });
+  // Route files (case text, submission) exist only for a store with a verified route (routes.js), so the default store here is Amazon.com; a test about another store passes its own marketplace.
+  const g = generate({ seed: 41, periodDays: 56, faults: FAULTS, marketplace: 'Amazon.com (SYNTHETIC)', ...opts });
   const input = { settlements: g.files, feePreview: g.feePreview, declared: g.declared };
   if (opts.surcharge !== false) input.surcharge = { descPattern: 'Surcharge', ratePct: 3.5, startDate: '2026-09-01', source: 'synthetic input' };
   if (opts.claimWindow !== false) input.claimWindow = { days: 60, asOf: '2026-10-20', source: 'seller note' };

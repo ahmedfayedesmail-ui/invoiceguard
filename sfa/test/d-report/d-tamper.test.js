@@ -60,9 +60,9 @@ function verify(zipBytes, expectedNames) {
 }
 
 const make = async () => {
-  const { report, sources } = fixture();
+  const { report, sources, book } = fixture();
   const b = await buildBundle(report, { generatedAt: GEN_AT, sources });
-  return { zip: b.zip, names: bundleNames(report), entries: readZip(b.zip).map((e) => ({ name: e.name, bytes: new Uint8Array(e.bytes) })) };
+  return { zip: b.zip, names: bundleNames(report, { book }), entries: readZip(b.zip).map((e) => ({ name: e.name, bytes: new Uint8Array(e.bytes) })) };
 };
 const rezip = (entries) => zipStore(entries, { date: new Date(GEN_AT) });
 /** A consistent rewrite: change the entry list and fix the manifest so it agrees with whatever is inside. */

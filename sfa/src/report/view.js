@@ -8,6 +8,7 @@
 //     chosen for that marketplace and never borrowed from another.
 // Both are idempotent, and neither changes a number, a claim state.
 import { marketplaceOf } from './marketplace.js';
+import { hasRouteFiles } from './claim-checklist.js';
 import { reasonCodesOf, claimStateOf } from './state.js';
 import { claimChecklist, windowSettled } from './claim-checklist.js';
 
@@ -51,12 +52,14 @@ export function withFilingAxis(f, ctx = {}) {
   const cl = claimChecklist(rest0, { marketplace: rest0.marketplace });
   // The engine's numeric daysLeft decides past-window inside the engine and is never carried into an export: no day count reaches a bundle.
   const { daysLeft: _dl, ...deadlineRest } = rest0.deadline && typeof rest0.deadline === 'object' ? rest0.deadline : {};
-  const rest = { ...rest0, ...(rest0.deadline && typeof rest0.deadline === 'object' ? { deadline: deadlineRest } : {}), routeStatus: cl.routeStatus, routeLabel: ROUTE_LABELS[cl.routeStatus] ?? ROUTE_LABELS.unstated };
+  // One value feeds filingState, report.md and the deadline object: past by the engine's verdict or by the report date, written back so report.json cannot disagree with itself.
+  const passed = windowPassed(rest0, ctx.generatedAt);
+  const rest = { ...rest0, ...(rest0.deadline && typeof rest0.deadline === 'object' ? { deadline: passed ? { ...deadlineRest, windowPassed: true } : deadlineRest } : {}), routeStatus: cl.routeStatus, routeLabel: ROUTE_LABELS[cl.routeStatus] ?? ROUTE_LABELS.unstated };
   if (claimStateOf(rest) !== 'claimable') return { ...rest, filingState: 'not_claimable', filingBlockers: [] };
   if (windowPassed(rest, ctx.generatedAt)) return { ...rest, filingState: 'past_window', filingBlockers: reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_')).map((r) => ({ code: r.code, text: r.text ?? '' })) };
   const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
   if (held.length) return { ...rest, filingState: 'held', filingBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
-  if (!cl.loaded) return { ...rest, filingState: 'no_route_stated', filingBlockers: [] };
+  if (!cl.loaded || !hasRouteFiles(rest)) return { ...rest, filingState: 'no_route_stated', filingBlockers: [] };
   // The route is stated but the store's deadline is not: the ready figure carries that in the same sentence.
   return { ...rest, filingState: 'ready', filingBlockers: [], deadlineUnconfirmed: !windowSettled(cl) };
 }

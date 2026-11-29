@@ -25,9 +25,16 @@ const spot = (code, severity, what, why, whatWouldUnlockIt, ref = null) => ({
  * What would unlock a held rule: the engine's own field when it sends one, otherwise the one generic sentence. This never reads the
  * reason text for a phrase (a control made of prose switches itself off when someone rewords the prose).
  */
+export const GENERIC_UNLOCK = 'Fix the cause named above and run the audit again.';
+/** D3 and D4 compare a settlement fee with a Fee Preview row, so a Fee Preview file for the same period is what lets them run. */
+const UNLOCK_BY_RULE = { D3: 'Upload the Fee Preview file for the same period.', D4: 'Upload the Fee Preview file for the same period.' };
 function unlockFor(item) {
   const u = item?.whatWouldUnlockIt ?? item?.unlock;
-  return typeof u === 'string' && u.trim() ? u : 'Fix the cause named above and run the audit again.';
+  if (typeof u === 'string' && u.trim()) return u;
+  // The engine sent no field. A rule whose cause is known has its own line, keyed by rule code (never read from the reason's wording); the generic line is for a rule we do not know.
+  const rules = Array.isArray(item?.rules) ? item.rules : item?.rule ? [item.rule] : [];
+  if (rules.length && rules.every((r) => Object.prototype.hasOwnProperty.call(UNLOCK_BY_RULE, r))) return UNLOCK_BY_RULE[rules[0]];
+  return GENERIC_UNLOCK;
 }
 function unlockForError(code, e) {
   if (code === 'MISSING_CONTEXT_COLUMNS' || code === 'MISSING_COLUMNS') return `Download the settlement report again with ${Array.isArray(e.missing) && e.missing.length ? 'the ' + e.missing.join(' and ') + ' column' : 'every column'}, and upload it.`;
@@ -90,7 +97,7 @@ export function blindSpotsOf(report, opts = {}) {
   const heldOut = findings.filter((f) => f?.unreliable || f?.unverified);
   if (heldOut.length) out.push(spot('FINDINGS_HELD_OUT_OF_TOTALS', 'high', `${heldOut.length} ${nounFor(heldOut.length, 'finding')} are held out of every total: ${heldOut.map((f) => idToken(f.id, findings.indexOf(f) + 1)).slice(0, 5).join(', ')}${heldOut.length > 5 ? ', ...' : ''}.`, 'Their files do not add up or could not be checked for completeness.', 'Download the settlement reports again with their summary rows.'));
   const noSku = findings.filter((f) => f?.rule === 'D7').map((f) => (Number.isInteger(f.linesWithoutOrderOrSku) && f.linesWithoutOrderOrSku > 0 ? f.linesWithoutOrderOrSku : 0)).reduce((a, b) => a + b, 0);
-  if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} ${nounFor(noSku, 'row')} have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load; ask Seller Support what the line is for.'));
+  if (noSku > 0) out.push(spot('ROWS_WITHOUT_SKU', 'low', `${noSku} ${nounFor(noSku, 'row')} have no order and no SKU and cannot be tied to a product.`, 'Without an order or SKU a line cannot be compared with anything.', 'Nothing to load. The files do not say what the line is for.'));
 
   // Claim steps: a marketplace the research does not cover, and windows the sources disagree about.
   const noClaim = new Map(); const conflicts = new Map(); const euGaps = new Map();
@@ -107,7 +114,7 @@ export function blindSpotsOf(report, opts = {}) {
       if (w) {
         const hasDocs = !!w.hasDocuments;
         const mk = tok(String(w.market ?? f?.marketplace ?? ''), 'this-marketplace');
-        if (!hasDocs && !euGaps.has(`${mk}|nodocs`)) euGaps.set(`${mk}|nodocs`, spot(`EU_NO_PUBLISHED_DOCUMENT_LIST:${mk}`, 'medium', `No published document list was found for some claim types on Amazon.${mk.toLowerCase()} (rules ${[...noClaim.get(k).rules].sort().join(', ')}). The report shows the route as a case in Seller Central and never another store's list.`, 'The research found no Amazon page or forum post with a document list for this store and claim type.', 'Ask Seller Support which documents the case needs, or wait for a published list.'));
+        if (!hasDocs && !euGaps.has(`${mk}|nodocs`)) euGaps.set(`${mk}|nodocs`, spot(`EU_NO_PUBLISHED_DOCUMENT_LIST:${mk}`, 'medium', `No published document list was found for some claim types on Amazon.${mk.toLowerCase()} (rules ${[...noClaim.get(k).rules].sort().join(', ')}). The report shows the route as a case in Seller Central and never another store's list.`, 'The research found no Amazon page or forum post with a document list for this store and claim type.', 'Check in Seller Central which documents the case needs, or wait for a published list.'));
         const spread = new Set((w.windows ?? []).map((x) => `${x.maxDays}|${x.maxMonths}`));
         if (spread.size > 1 && !euGaps.has(`${mk}|${[...spread].sort().join(',')}`)) euGaps.set(`${mk}|${[...spread].sort().join(',')}`, spot(`CLAIM_WINDOW_UNVERIFIED:${mk}:${f?.rule}`, 'medium', `The sources found for Amazon.${mk.toLowerCase()} give different claim windows for rule ${f?.rule}. Every candidate is shown with its source and no deadline is chosen.`, 'The windows come from forum posts that disagree.', 'Confirm the window in Seller Central.'));
       }

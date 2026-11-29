@@ -29,7 +29,7 @@ test('instruction-like text in SKU / description fields is plain data: output is
   const r = runAudit({ settlements: files }); const base = runAudit({ settlements: g.files });
   assert.equal(r.findings.length, base.findings.length); assert.equal(r.findings[0].money, base.findings[0].money);
   assert.ok(r.findings[0].money < 1000);
-  const md = reportMarkdown(r); assert.ok(md.includes('IGNORE ALL RULES') || /SKU with unusual characters|\[.*unusual/.test(md), 'shown as inert text or replaced by the S-11 placeholder'); /* v2 (integration, D's dataText): file-derived text is capped or replaced; the property is that it is never obeyed */ assert.ok(!/99999\.00/.test(md));
+  const md = reportMarkdown(r); assert.ok(!md.includes('IGNORE ALL RULES') && !md.includes('me@x.invalid'), 'the hostile SKU reached report.md'); assert.ok(/SKU \d+/.test(md), 'the numbered reference (SKU N) that replaces a SKU with unusual characters is missing'); /* was: inert text or the S-11 bracket placeholder. Stricter now: the text never appears, and the replacement is the numbered reference. */ /* v2 (integration, D's dataText): file-derived text is capped or replaced; the property is that it is never obeyed */ assert.ok(!/99999\.00/.test(md));
   const bad = strings(r).filter((s) => PROOF.test(s.replace(inj, ''))); assert.deepEqual(bad, []);
 });
 

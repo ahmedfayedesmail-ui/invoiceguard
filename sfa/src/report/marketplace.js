@@ -4,7 +4,7 @@
 // An unknown or mixed marketplace is never guessed: it returns null and no checklist is shown.
 import { lineAt, refsOf } from './sources.js';
 
-const TLD = { com: 'US', 'co.uk': 'UK', uk: 'UK', es: 'ES', de: 'DE', fr: 'FR', it: 'IT', nl: 'NL', se: 'SE', pl: 'PL', be: 'BE', ca: 'CA', 'com.mx': 'MX', 'com.au': 'AU', 'co.jp': 'JP', in: 'IN', ae: 'AE', sa: 'SA', 'com.tr': 'TR', sg: 'SG', 'com.br': 'BR' };
+export const TLD = { com: 'US', 'co.uk': 'UK', uk: 'UK', es: 'ES', de: 'DE', fr: 'FR', it: 'IT', nl: 'NL', se: 'SE', pl: 'PL', be: 'BE', ca: 'CA', 'com.mx': 'MX', 'com.au': 'AU', 'co.jp': 'JP', in: 'IN', ae: 'AE', sa: 'SA', 'com.tr': 'TR', sg: 'SG', 'com.br': 'BR' };
 
 /** "Amazon.es (SYNTHETIC)" -> "ES"; "Amazon.com" -> "US"; anything else -> null. */
 export function marketCode(name) {

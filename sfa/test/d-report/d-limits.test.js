@@ -9,7 +9,8 @@ import { LIMITS } from '../../src/report/limits.js';
 const dec = (ents, n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
 test('size and weight limits: stated with a check, for the rules that use them only', async () => {
   const base = fixture({});
-  const ents = readZip((await buildBundle(base.report, { generatedAt: GEN_AT, sources: base.sources })).zip);
+  const usReport = { ...base.report, findings: base.report.findings.map((f) => ({ ...f, marketplace: 'US' })) }; // case text exists only for a verified store
+  const ents = readZip((await buildBundle(usReport, { generatedAt: GEN_AT, sources: base.sources })).zip);
   const md = dec(ents, 'report.md'); const json = JSON.parse(dec(ents, 'report.json'));
   const sized = json.findings.filter((f) => ['D3', 'D9'].includes(f.rule));
   assert.ok(sized.length, 'vacuous: no D3 or D9 finding in the fixture');

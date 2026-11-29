@@ -10,6 +10,7 @@ import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, 
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
 import { nextStep } from './next-step.js';
+import { hasRouteFiles } from './claim-checklist.js';
 import { submissionSummary } from './submission.js';
 import { limitsFor, limitLine } from './limits.js';
 import { referralStatement } from './referral.js';
@@ -158,7 +159,7 @@ export function reportMarkdown(report, opts = {}) {
     if (report.explained?.length) { L.push('## Seen but not flagged', ''); for (const e of report.explained) L.push('- ' + mdText(e.text, 500)); L.push(''); }
     if (report.unchecked?.length) {
       L.push('## What could not be checked', '');
-      for (const u of report.unchecked.slice(0, 200)) L.push(`- ${u.rule} ${mdText(u.sku ?? '', 80)}: ${mdText(dataText(u.reason, 300), 300)}`);
+      report.unchecked.slice(0, 200).forEach((u, k) => L.push(`- ${u.rule} ${u.sku ? skuText(u.sku, k + 1) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
       if (report.unchecked.length > 200) L.push(`- ... and ${report.unchecked.length - 200} more ${nounFor(report.unchecked.length - 200, 'line')} held`);
       L.push('');
     }
@@ -195,12 +196,14 @@ export function reportMarkdown(report, opts = {}) {
 
   L.push('## What to send, in order', '');
   const claimable = findings.map((f, i) => ({ rank: i + 1, f })).filter((x) => claimStateOf(x.f) === 'claimable');
+  const routed = claimable.filter((x) => hasRouteFiles(x.f));
+  const anyRoute = findings.some((f) => hasRouteFiles(f));
   L.push('1. findings.csv: the list. Every row states whether it is money we can point to in your files, needs a person to decide, or is only an estimate.');
   if (claimable.length) {
     const first = claimable[0];
     L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (rule ${mdText(first.f.rule, 20)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
-    L.push(`3. case-text-${first.rank}.txt: paste this into the claim description for finding ${first.rank}; it carries the same figure and its limits.`);
-    if (claimable.length > 1) L.push(`   The other findings with money we can point to are ${claimable.slice(1).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv and case-text-<n>.txt.`);
+    if (routed.length) L.push(`3. case-text-${routed[0].rank}.txt: paste this into the claim description for finding ${routed[0].rank}; it carries the same figure and its limits.`);
+    if (claimable.length > 1) L.push(`   The other findings with money we can point to are ${claimable.filter((x) => x.rank !== first.rank).map((x) => x.rank).join(', ')}; each has its own evidence-<n>.csv${routed.length ? ' and, where a route is verified for the store, case-text-<n>.txt' : ''}.`);
   } else {
     L.push('2. There is no money here we can point to in your files as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
   }
@@ -211,8 +214,8 @@ export function reportMarkdown(report, opts = {}) {
   L.push('## How to use this bundle', '');
   L.push('- findings.csv is the list; report.md is this file; report.json is the same data for a program.');
   L.push('- evidence-<n>.csv quotes the original line from your own file for every row a finding is built on, under that file\'s own column names.');
-  L.push('- submission-<n>.csv (written only for a finding with a researched claim route) is the checklist for that claim type: what the researched requirements ask for, what this bundle already contains, what you must supply, and what no seller file can produce, each cited to its source.');
-  L.push('- case-text-<n>.txt is paste-ready text for one finding, with the formula and its limits.');
+  if (anyRoute) L.push('- submission-<n>.csv (written only for a finding with a researched claim route) is the checklist for that claim type: what the researched requirements ask for, what this bundle already contains, what you must supply, and what no seller file can produce, each cited to its source.');
+  if (anyRoute) L.push('- case-text-<n>.txt is paste-ready text for one finding, with the formula and its limits.');
   L.push('- MANIFEST.txt carries the hashes. Anyone can check that a file was not changed after it was exported.');
   L.push('- ' + NOT_REFUND, '');
   return L.join('\n');
