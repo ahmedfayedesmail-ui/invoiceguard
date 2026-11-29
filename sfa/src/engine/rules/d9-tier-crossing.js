@@ -1,4 +1,5 @@
 // D9: size-tier crossing from a seller-loaded rule pack. Estimate only.
+// D9 matches only descriptions containing "perunit". Weight-based fee lines (e.g. FBAWeightBasedFee) are deliberately NOT matched: we do not know how a weight-based line maps to a size tier, so matching them would be a guess. They stay visible to D1 and as listed lines.
 import { sameStore, r2, fmt, refList, NOT_PROVE } from '../shared.js';
 
 export function runD9(c) {
