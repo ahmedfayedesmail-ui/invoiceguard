@@ -132,6 +132,7 @@ export function submissionChecklist(finding, opts = {}) {
     window: checklist.window,
     windowConflict: checklist.windowConflict,
     rejections: checklist.rejections ?? [],
+    checkYourself: checklist.checkYourself ?? [],
     requirements,
     amazonDecides: decides,
     counts,
@@ -176,6 +177,7 @@ export function submissionSummary(finding, opts = {}) {
   }
   const out = [`Claim type: ${dataText(sub.claimType, 200)} (pack ${sub.packId}). ${sub.requirements.length} published requirement(s): ${sub.counts.present} already in this bundle, ${sub.counts.missing} you must supply, ${sub.counts.action_required} are actions for you.`];
   for (const r of sub.requirements.filter((x) => x.status !== STATUS.PRESENT)) out.push(`- ${r.status === STATUS.ACTION_REQUIRED ? 'Action for you' : 'You must supply'}: ${dataText(r.requirement, 240)} - ${dataText(r.action, 200)}`);
+  if (sub.checkYourself?.length) out.push(`Check these yourself before you raise this. A settlement file cannot show them, and this report does not say the product is eligible: ${dataText(sub.checkYourself.join('; '), 600)}.`);
   if (sub.amazonDecides?.length) {
     out.push('Amazon decides this - you cannot supply it:');
     for (const d of sub.amazonDecides) out.push(`- ${dataText(d.text, 240)}`);

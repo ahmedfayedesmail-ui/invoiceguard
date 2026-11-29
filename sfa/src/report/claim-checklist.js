@@ -10,6 +10,7 @@
 import { clean } from './text.js';
 import { CLAIM_CHECKLISTS, CLAIM_CHECKLISTS_ACCESSED_ON } from './claim-data.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
+import { FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_WINDOW_DAYS, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
 
 /**
  * Which researched checklist governs an engine rule, for the marketplace it was researched in.
@@ -19,6 +20,8 @@ import { euLayer, EU_STORES, surchargeLines } from './eu.js';
  * checklist covers it. Packs are US documents: see PACK_MARKETS.
  */
 export const RULE_TO_CHECKLIST = {
+  // D1 is mapped for the US only (see findChecklist): R found no EU claim path for a unit fee step.
+  D1: 'us-fba-fee-weight-dimensions',
   D3: 'us-fba-fee-weight-dimensions',
   D5: 'us-referral-fee-overcharge',
   D9: 'us-fba-fee-weight-dimensions',
@@ -34,18 +37,6 @@ export const PACK_MARKETS = {
   'us-removal-order-discrepancy': 'US',
   'us-safet-seller-fulfilled': 'US',
 };
-
-/** Identifiers an Amazon claim form asks for that a settlement file does not contain, with the
- * researched route to each one. */
-export const CLAIM_IDS = [
-  { key: 'transactionItemId', label: 'Transaction Item ID', where: 'the Inventory Ledger report (and the transaction-item-id column of the settlement row). The Check warehouse damaged reimbursement status tool and the remeasurement request both take it.' },
-  { key: 'shipmentId', label: 'Shipment ID', where: 'Seller Central > Inventory > Shipments > Shipping Queue > Contents tab.' },
-  { key: 'removalOrderId', label: 'Removal order ID', where: "Seller Central > Removals: the 'Resolve a removal order issue' tool takes it." },
-  { key: 'orderId', label: 'Customer Order ID', where: 'Seller Central > Orders; the Check FBA order reimbursement status tool takes it.' },
-  { key: 'rmaId', label: 'RMA ID', where: 'Seller Central > Orders > Manage SAFE-T Claims: the form accepts an Order ID, an RMA ID or a Tracking ID.' },
-  { key: 'trackingId', label: 'Tracking ID', where: 'the carrier tracking number on the return or the shipment.' },
-  { key: 'sku', label: 'SKU / FNSKU', where: 'the sku column of the settlement row, or Seller Central > Inventory.' },
-];
 
 const REIMBURSED_CHECK = 'Before sending: check Seller Central > Payments > Reimbursements for the same order, shipment or SKU in the same period. If Amazon already reimbursed it, say so in the case instead of claiming twice.';
 
@@ -70,6 +61,8 @@ function findChecklist(finding, opts) {
   if (!id && f.rule === 'D6' && market) return { pack: null, market, windowOnly: { market, lines: surchargeLines(market), flags: [] }, why: 'A fuel and logistics surcharge is a published change, not a claim type.' };
   if (!id) return { pack: null, market, why: `No researched claim checklist covers rule ${f.rule ?? 'unknown'} yet: this finding is not one of the claim types the research has a pack for.` };
   const pack = list.find((c) => c?.id === id) ?? null;
+  // D1 has a documented claim path in the US only. Elsewhere nothing is published for a unit fee step.
+  if (f.rule === 'D1' && market !== 'US') return { pack: null, market, id: null, why: market ? `No claim path is documented for this finding on ${market}.` : 'The marketplace of these rows could not be told.' };
   if (!pack) return { pack: null, market, id, why: 'The researched pack for this case is not loaded.' };
   const packMarket = PACK_MARKETS[id] ?? String(pack.marketplace ?? '').slice(0, 2).toUpperCase();
   if (!market) return { pack: null, market, id, why: 'The marketplace of these rows could not be told, so no checklist is shown. The researched checklists are for the US only.' };
@@ -80,6 +73,8 @@ function findChecklist(finding, opts) {
     }
     return { pack: null, market, id, why: `Claim steps not researched for this marketplace (${market}). The researched checklist is for ${packMarket} and is not shown here.` };
   }
+  // The US weight and dimensions pack is replaced by what the live page says (claim-form.js): R's forum-sourced items are not form requirements.
+  if (id === 'us-fba-fee-weight-dimensions' && FORM_RULES.includes(f.rule) && !opts.checklists) return { pack: FORM_PACK, market, id: FORM_PACK_ID };
   return { pack, market, id };
 }
 
@@ -95,10 +90,10 @@ export function claimChecklist(finding, opts = {}) {
   if (!hit) {
     return {
       loaded: false, id: null, title: '', route: '', window: '', windowConflict: false,
-      required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
+      checkYourself: [], required: [], recommended: [], requiredProducedBy: [], recommendedProducedBy: [], rejections: [], amazonDecides: [], sources: [], confidence: '', unverified: [],
       marketplace: found.market ?? null,
       windowOnly: found.windowOnly ?? null,
-      note: `${found.why} No researched checklist covers this rule, so no requirement from the claim form is stated here and you will have to identify the supporting rows yourself. Read the claim form before sending.`,
+      note: `${found.why} ${NOT_STATED} Read the claim form before sending.`,
     };
   }
   return {
@@ -118,21 +113,27 @@ export function claimChecklist(finding, opts = {}) {
     sources: (hit.sources ?? []).map((x) => clean(x, 300)),
     confidence: clean(hit.confidence ?? '', 300),
     unverified: (hit.unverified ?? []).map((x) => clean(x, 300)),
+    checkYourself: (hit.checkYourself ?? []).map((x) => clean(x, 300)),
   };
 }
 
-/** Which identifiers the form needs that the finding does not carry. Empty when nothing is missing. */
-export function missingClaimIds(finding, opts = {}) {
-  const f = finding ?? {};
-  const held = f.claimIds ?? f.ids ?? {};
-  const keys = Array.isArray(opts.needs) && opts.needs.length ? opts.needs : CLAIM_IDS.map((x) => x.key);
-  return CLAIM_IDS.filter((x) => keys.includes(x.key) && !String(held?.[x.key] ?? '').trim());
+/**
+ * What the claim needs that this report cannot supply, from the checklist's own machine-readable `producedBy`
+ * (never from the wording): a report the seller must download. Empty when the checklist names none or none is loaded.
+ */
+export function missingReports(finding, opts = {}) {
+  const c = opts.checklist ?? claimChecklist(finding, opts);
+  if (!c.loaded) return [];
+  return c.required.filter((_, i) => c.requiredProducedBy?.[i]?.producedBy === 'seller_report');
 }
 
 /** What the seller must supply themselves, beyond the rows in the bundle. */
 export function attachFor(finding, opts = {}) {
   const checklist = opts.checklist ?? claimChecklist(finding, opts);
-  if (checklist.loaded) return [...checklist.required, ...checklist.recommended];
+  if (checklist.loaded) {
+    const own = (list, produced) => list.filter((_, i) => produced?.[i]?.producedBy !== 'seller_action');
+    return [...own(checklist.required, checklist.requiredProducedBy), ...own(checklist.recommended, checklist.recommendedProducedBy)];
+  }
   return [];
 }
 
@@ -168,7 +169,7 @@ export function windowConflict(finding, opts = {}) {
  * and never a date. The window is a STATED BASIS, not a deadline this tool can promise.
  */
 export const STATED_WINDOWS = {
-  'us-fba-fee-weight-dimensions': { text: '90 days from the date the fee was charged', days: 90 },
+  [FORM_PACK_ID]: { text: '90 days from the date the fee was charged', days: FORM_WINDOW_DAYS },
   'us-fba-customer-return-not-received': { text: 'no sooner than 60 days and no later than 18 months after the customer refund or replacement', minDays: 60, days: 548 },
   'us-inbound-shipment-discrepancy': { text: 'after the shipment is closed and within 9 months', days: 274 },
 };
@@ -194,7 +195,7 @@ export function statedWindow(finding, opts = {}) {
     days: w.days ?? null,
     minDays: w.minDays ?? null,
     source: (checklist.sources ?? [])[0] ?? '',
-    accessedOn: opts.accessedOn ?? CLAIM_CHECKLISTS_ACCESSED_ON,
+    accessedOn: opts.accessedOn ?? (checklist.id === FORM_PACK_ID ? FORM_ACCESSED_ON : CLAIM_CHECKLISTS_ACCESSED_ON),
     chargeDate: f.firstDay ?? null,
     asOf: null, ageDays: null, daysLeft: null, earliestDate: null, latestDate: null, passed: null,
   };

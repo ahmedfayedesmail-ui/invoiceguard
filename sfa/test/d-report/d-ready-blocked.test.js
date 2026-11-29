@@ -3,19 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { claimStateOf, buildBundle, readZip, parseCsv, deriveTotals, formatMinor } from '../../src/report/index.js';
+import { exportView } from '../../src/report/view.js';
 
 const dec = (ents, n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
 test('ready and blocked totals agree across report.json, findings.csv and report.md', async () => {
   const base = fixture({}); const sources = base.sources;
-  // Make one claimable finding submit-blocked and the rest ready, so the blocked checks really run.
+  // The report sets the submit axis itself from the holds it knows. Make one claimable finding held (a gate reason in the HELD_ family) and the rest ready, so the blocked checks really run.
   let done = false;
   const report = { ...base.report, findings: base.report.findings.map((f) => {
     if (claimStateOf(f) !== 'claimable' || typeof f.money !== 'number') return f;
-    if (!done) { done = true; return { ...f, submitState: 'blocked', submitBlockers: [{ code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] }; }
-    return { ...f, submitState: 'ready' };
+    if (!done) { done = true; return { ...f, reasons: [...(f.reasons ?? []), { code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] }; }
+    return f;
   }) };
   assert.ok(done, 'vacuous: the fixture has no claimable finding with money');
-  const d = deriveTotals(report);
+  const d = deriveTotals(exportView(report, base.book)); // the report sets the submit axis in the export view
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources })).zip);
   const json = JSON.parse(dec(ents, 'report.json'));
   const csv = parseCsv(dec(ents, 'findings.csv')); const h = csv[0];
@@ -53,8 +54,8 @@ test('ready and blocked totals agree across report.json, findings.csv and report
 test('when every claimable amount is blocked, the headline says none of it can be submitted and never says ready to raise', async () => {
   const { reportMarkdown } = await import('../../src/report/index.js');
   const base = fixture({});
-  const report = { ...base.report, findings: base.report.findings.map((f) => (claimStateOf(f) === 'claimable' ? { ...f, submitState: 'blocked', submitBlockers: [{ code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] } : f)) };
-  assert.ok(report.findings.some((f) => claimStateOf(f) === 'claimable' && f.submitState === 'blocked'), 'vacuous: nothing blocked');
+  const report = { ...base.report, findings: base.report.findings.map((f) => (claimStateOf(f) === 'claimable' ? { ...f, reasons: [...(f.reasons ?? []), { code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] } : f)) };
+  assert.ok(report.findings.some((f) => claimStateOf(f) === 'claimable' && f.reasons.some((r) => r.code === 'HELD_CLAIM_ATTACH')), 'vacuous: nothing blocked');
   const md = reportMarkdown(report, {});
   const line = md.split('\n').find((l) => /^- EUR: .*found in/.test(l));
   assert.ok(line, 'no all-blocked headline line');

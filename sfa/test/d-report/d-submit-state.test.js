@@ -21,7 +21,7 @@ test('the submit axis is read, not derived: a claimable finding can be submit-bl
 
 test('blocked money stays inside claimable, with ready + blocked = claimable and a breakdown by code', () => {
   const report = { findings: [
-    f({ id: 'a', money: 10, submitState: 'ready' }),
+    f({ id: 'a', money: 10 }),
     f({ id: 'b', money: 5, submitState: 'blocked', submitBlockers: [{ code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] }),
     f({ id: 'c', money: 2.5, submitState: 'blocked', submitBlockers: [{ code: 'HELD_CLAIM_ATTACH', text: 'attach the invoice' }] }),
   ] };
@@ -36,17 +36,17 @@ test('blocked money stays inside claimable, with ready + blocked = claimable and
 
 test('the CSV carries claim_state, submit_state and submit_blockers, and report.md prints both figures', () => {
   const report = { findings: [
-    f({ id: 'a', money: 10, submitState: 'ready' }),
-    f({ id: 'b', money: 5, submitState: 'blocked', submitBlockers: [{ code: 'HELD_CLAIM_ID_MISSING', text: 'needs the id' }] }),
+    f({ id: 'a', money: 10 }),
+    f({ id: 'b', money: 5, reasons: [{ code: 'HELD_CLAIM_ATTACH', text: 'needs the report' }] }),
   ] };
   const rows = parseCsv(findingsCsv(report));
   const head = rows[0];
   for (const col of ['claim_state', 'submit_state', 'submit_blockers']) assert.ok(head.includes(col), `missing ${col}`);
   const b = rows.find((r) => r[head.indexOf('finding_id')] === 'b');
   assert.equal(b[head.indexOf('submit_state')], 'blocked');
-  assert.equal(b[head.indexOf('submit_blockers')], 'HELD_CLAIM_ID_MISSING');
-  const md = reportMarkdown(report, { totals: resolveTotals(report) });
-  assert.match(md, /claimable 15\.00 .*of which 5\.00 is blocked until HELD_CLAIM_ID_MISSING/);
+  assert.equal(b[head.indexOf('submit_blockers')], 'HELD_CLAIM_ATTACH');
+  const md = reportMarkdown(report, {});
+  assert.match(md, /claimable 15\.00 .*of which 5\.00 is blocked until HELD_CLAIM_ATTACH/);
 });
 
 // ---- finding.reasons contract (docs/ws/d/REASONS-CONTRACT.md): every code reaches all four outputs, none vanishes.

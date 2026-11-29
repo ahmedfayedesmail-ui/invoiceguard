@@ -5,7 +5,7 @@
 import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
 import { dataText, skuText, titleText } from './text.js';
 import { KNOWN } from '../dictionary.js';
-import { claimChecklist, missingClaimIds, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
+import { claimChecklist, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
 const ACTIONS = {
   D1: {
@@ -109,14 +109,16 @@ export function nextStep(finding, ctx = {}) {
   for (const r of reasons) blockers.push(reasonLine(r));
   if (finding.windowNote) blockers.push(finding.windowNote);
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
-  // A claim form needs identifiers a settlement file does not contain. Say which one is missing and
-  // where to get it, rather than hand over a case that cannot be submitted.
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });
-  const missingIds = checklist.loaded ? missingClaimIds(finding) : [];
-  for (const id of missingIds) blockers.push(`HELD_CLAIM_ID_MISSING: this case cannot be submitted until you have the ${id.label}, which your settlement file does not contain. Where to get it: ${id.where}`);
-  if (!checklist.loaded) blockers.push(`HELD_CLAIM_CHECKLIST_MISSING: ${checklist.note}`);
   const conflict = windowConflict(finding, { checklist });
   if (conflict) blockers.push(`HELD_CLAIM_WINDOW_CONFLICT: ${conflict.text}`);
+
+  // The claim window the researched page states, counted from the earliest charge in the finding: that is the deadline that runs out first.
+  const sw = statedWindow(finding, { checklist, asOf: ctx.asOf });
+  if (sw?.chargeDate && sw.latestDate) {
+    const left = sw.daysLeft == null ? ' Days left need a reference date, so none is counted here.' : sw.passed ? ` As of ${sw.asOf} that date has passed by ${Math.abs(sw.daysLeft)} day(s).` : ` As of ${sw.asOf}, ${sw.daysLeft} day(s) remain.`;
+    deadlineText = `Amazon's page for this claim gives ${sw.text}. The earliest charge in this finding posted on ${sw.chargeDate}, so the earliest deadline is ${sw.latestDate}; later charges in the finding run out later, not on the same day.${left} Confirm the window in Seller Central. ${deadlineText}`;
+  }
 
   const money = typeof finding.money === 'number' ? `${finding.money.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
   const estimate = typeof finding.extraMoney === 'number' ? `${finding.extraMoney.toFixed(2)} ${finding.currency ?? ''}`.trim() : null;
@@ -143,7 +145,6 @@ export function nextStep(finding, ctx = {}) {
     state,
     stateText: STATE_TEXT[state] ?? '',
     checklist,
-    missingIds,
     conflict,
     attachBySeller: attachFor(finding, { marketplace: ctx.marketplace, checklists: ctx.checklists }),
     statedWindow: statedWindow(finding, { checklist, asOf: ctx.asOf }),

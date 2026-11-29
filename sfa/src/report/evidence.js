@@ -126,6 +126,7 @@ export function caseText(report, finding, book, opts = {}) {
       if (next.checklist.window) t.push('Claim window as the research found it: ' + clean(next.checklist.window, 700));
       if (next.checklist.required?.length) t.push('The form asks for: ' + clean(next.checklist.required.join('; '), 600));
       if (next.checklist.recommended?.length) t.push('Also worth attaching: ' + clean(next.checklist.recommended.join('; '), 400));
+      if (next.checklist.checkYourself?.length) t.push('Check these yourself before you raise this. A settlement file cannot show them, and this report does not say the product is eligible: ' + clean(next.checklist.checkYourself.join('; '), 600) + '.');
       if (next.checklist.rejections?.length) t.push('Stated reasons claims get rejected: ' + clean(next.checklist.rejections.join('; '), 600));
       if (next.checklist.sources?.length) t.push('Where that comes from: ' + clean(next.checklist.sources.join('; '), 400));
       if (next.checklist.confidence) t.push('How sure the research is: ' + clean(next.checklist.confidence, 300));
@@ -134,7 +135,6 @@ export function caseText(report, finding, book, opts = {}) {
       t.push('Claim checklist: ' + clean(next.checklist.note ?? 'no researched checklist covers this case, so no requirement from the claim form is stated here.', 500));
       if (next.checklist.windowOnly?.lines?.length) for (const l of next.checklist.windowOnly.lines) t.push(clean(l, 900));
     }
-    if (next.missingIds?.length) { t.push('Before this case can be submitted, get these from Seller Central:'); for (const id of next.missingIds) t.push(`- ${id.label}: ${clean(id.where, 400)}`); }
     if (next.conflict) { t.push(clean(next.conflict.text, 300)); for (const o of next.conflict.options) t.push(`- ${clean(o.window, 200)} (${clean(o.source, 200)})`); }
     if (next.reimbursedCheck) t.push('Not already reimbursed: ' + clean(next.reimbursedCheck, 400));
     if (next.statedWindow) {

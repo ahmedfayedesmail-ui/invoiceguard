@@ -3,7 +3,7 @@ import { formatMinor } from './money.js';
 // `claimStateOf` is the one temporary bridge for reports produced before src/gate exists (Wave 1);
 // it is deleted when the gate lands. A report that declares schemaVersion >= 2 must carry
 // claimState itself, and is never guessed at.
-import { missingClaimIds, attachFor, windowConflict, claimChecklist } from './claim-checklist.js';
+import { missingReports, windowConflict, claimChecklist } from './claim-checklist.js';
 
 export const CLAIM_STATES = ['claimable', 'needs_review', 'estimate_only', 'unreliable_file', 'unverified_file', 'listing_only', 'advisory'];
 export const STATE_TEXT = {
@@ -30,10 +30,29 @@ export function claimStateOf(finding) {
   return 'needs_review';
 }
 
+/** What this report knows must happen before a claim can be filed. Only for a finding that could be claimed. */
+export function claimHoldsOf(finding) {
+  const f = finding ?? {};
+  const out = [];
+  const state = claimStateOf(f);
+  if (state === 'claimable' || state === 'needs_review') {
+    // The only thing held is a report the claim needs and this one cannot hold (for the US weight and dimensions claim: the fee
+    // report's weight and dimensions). No identifier is ever asked for: no D1 to D9 finding needs the seller to obtain an ID.
+    const reports = missingReports(f, { marketplace: f.marketplace });
+    if (reports.length) out.push({ code: 'HELD_CLAIM_REPORT_MISSING', text: `You cannot file this yet: the claim needs ${reports.map((r) => r.replace(/\.$/, '').replace(/^The /, 'the ')).join('; ')}, and this report does not contain it.` });
+    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' });
+  }
+  return out;
+}
+
 /** Closed reason-code set (2.10). Only codes the report can ground are produced; never a new code. */
 export function reasonCodesOf(finding) {
   const f = finding ?? {};
-  if (Array.isArray(f.reasons) && f.reasons.length) return f.reasons.map((r) => normaliseReason(r, f));
+  if (Array.isArray(f.reasons) && f.reasons.length) {
+    const given = f.reasons.map((r) => normaliseReason(r, f));
+    // The report's own holds are added to what the gate sent, never instead of it.
+    return [...given, ...claimHoldsOf(f).filter((h) => !given.some((g) => g.code === h.code))];
+  }
   const out = [];
   if (f.rule === 'D9') out.push({ code: 'NEEDS_TABLE', text: 'The amount depends on a size-tier table you loaded, not on a charge in the file.' });
   if (f.baselineWarning) out.push({ code: 'BASELINE_NEAR_ZERO', text: 'The earlier per-unit fee is near zero, so verify the earlier level before relying on the amount.' });
@@ -44,15 +63,7 @@ export function reasonCodesOf(finding) {
   if (f.unreliable) out.push({ code: 'FILE_MISMATCH', text: 'A file these rows come from does not add up to its own total.' });
   if (f.unverified) out.push({ code: 'NO_SUMMARY', text: 'A file these rows come from has no readable summary total.' });
   if (f.confidence === 'limited') out.push({ code: 'LOW_CONFIDENCE', text: 'Few rows support this pattern.' });
-  const state = claimStateOf(f);
-  if (state === 'claimable' || state === 'needs_review') {
-    // Identifiers are asked for only where a researched checklist covers the rule. A fee correction needs the order, SKU and rows the
-    // finding already carries; the reimbursement identifiers are not part of it, and a wrong list is worse than none.
-    const missing = claimChecklist(f, { marketplace: f.marketplace }).loaded ? missingClaimIds(f) : [];
-    if (missing.length) out.push({ code: 'HELD_CLAIM_ID_MISSING', text: `This case cannot be submitted until you have the ${missing.map((m) => m.label).join(', ')}, which a settlement file does not contain. The case says where to get each one.` });
-    if (attachFor(f).length) out.push({ code: 'HELD_CLAIM_ATTACH', text: 'This case cannot be submitted until you attach something you must supply yourself, listed under what to attach. The bundle is your own data; it does not show that Amazon made a mistake.' });
-    if (windowConflict(f)) out.push({ code: 'HELD_CLAIM_WINDOW_CONFLICT', text: 'This case cannot be dated from the sources: two claim windows disagree. Both are shown with their sources; this tool does not choose between them.' });
-  }
+  out.push(...claimHoldsOf(f));
   return out;
 }
 export const reasonText = (reasons) => (reasons ?? []).map(reasonLine).join(' | ');
@@ -63,7 +74,7 @@ export const reasonText = (reasons) => (reasons ?? []).map(reasonLine).join(' | 
  * sentence and the raw code, never silence. A reason that moved a figure carries both ends of the move, in
  * integer minor units of the finding's currency, and both are printed.
  */
-export const KNOWN_REASON_CODES = new Set(['NEEDS_TABLE', 'BASELINE_NEAR_ZERO', 'WINDOW_PASSED', 'NO_MONEY_BY_DESIGN', 'FILE_MISMATCH', 'NO_SUMMARY', 'LOW_CONFIDENCE', 'HELD_CLAIM_ID_MISSING', 'HELD_CLAIM_ATTACH', 'HELD_CLAIM_WINDOW_CONFLICT']);
+export const KNOWN_REASON_CODES = new Set(['NEEDS_TABLE', 'BASELINE_NEAR_ZERO', 'WINDOW_PASSED', 'NO_MONEY_BY_DESIGN', 'FILE_MISMATCH', 'NO_SUMMARY', 'LOW_CONFIDENCE', 'HELD_CLAIM_REPORT_MISSING', 'HELD_CLAIM_ATTACH', 'HELD_CLAIM_WINDOW_CONFLICT']);
 export const UNKNOWN_REASON_TEXT = 'The audit gave a reason this report has no wording for. Do not rely on the figure until you know what it means; the code is shown so you can ask.';
 const intOrNull = (v) => (Number.isInteger(v) ? v : (typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : null));
 export function normaliseReason(r, finding = {}) {

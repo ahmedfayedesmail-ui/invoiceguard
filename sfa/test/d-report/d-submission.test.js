@@ -20,8 +20,8 @@ const finding = (over = {}) => ({
 test('every researched requirement is classified, cited, and never promises acceptance', () => {
   const sub = submissionChecklist(finding(), { rank: 2 });
   assert.equal(sub.loaded, true);
-  assert.equal(sub.packId, 'us-fba-fee-weight-dimensions');
-  assert.ok(sub.requirements.length >= 5, 'required and recommended requirements are both carried');
+  assert.equal(sub.packId, 'us-fba-weight-dimensions-page', 'D3 on US uses what the live page says, not the forum-sourced pack');
+  assert.ok(sub.requirements.length >= 2, 'the page-level steps are carried');
   assert.ok(sub.requirements.every((r) => r.source.startsWith('https://')), 'each requirement cites its source');
   assert.ok(sub.requirements.every((r) => [STATUS.PRESENT, STATUS.MISSING, STATUS.ACTION_REQUIRED].includes(r.status)));
     assert.ok(sub.counts.missing >= 1, 'and it is honest about what it does not');
@@ -139,7 +139,7 @@ test('the bundle carries a submission CSV per finding, and its header is stable'
 test('every required requirement of all seven researched packs produces a row, with a status and an action', () => {
   let required = 0; let recommended = 0;
   for (const pack of CLAIM_CHECKLISTS) {
-    const sub = submissionChecklist(finding({ rule: 'D3', checklistId: pack.id }), { rank: 1 });
+    const sub = submissionChecklist(finding({ rule: 'D2', checklistId: pack.id }), { rank: 1 }); // D2 is not a form rule: the shipped data pack itself is read
     assert.equal(sub.loaded, true, `pack ${pack.id} did not load`);
     assert.equal(sub.packId, pack.id);
     const rows = sub.requirements;

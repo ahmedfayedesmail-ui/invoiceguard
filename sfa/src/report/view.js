@@ -8,6 +8,7 @@
 //     chosen for that marketplace and never borrowed from another.
 // Both are idempotent, and neither changes a number, a claim state or a submit state.
 import { marketplaceOf } from './marketplace.js';
+import { reasonCodesOf, claimStateOf } from './state.js';
 
 const cur = (f) => String(f?.currency ?? '').toUpperCase();
 
@@ -23,8 +24,22 @@ export function rankInCurrency(ordered) {
   return ordered.map((f) => { const k = cur(f); const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); return n; });
 }
 
+/**
+ * The submit axis is this report's own: the engine no longer sets it. A claimable finding is `blocked` when something this
+ * report knows must happen first (a report the claim needs, a window conflict) and `ready` otherwise. Anything the engine
+ * sent under these two names is replaced, so there is one spelling.
+ */
+export function withSubmitAxis(f) {
+  const { submitState: _s, submitBlockers: _b, ...rest } = f;
+  if (claimStateOf(rest) !== 'claimable') return rest;
+  const held = reasonCodesOf(rest).filter((r) => String(r.code).startsWith('HELD_'));
+  return { ...rest, submitState: held.length ? 'blocked' : 'ready', submitBlockers: held.map((r) => ({ code: r.code, text: r.text ?? '' })) };
+}
+
 export function exportView(report, book) {
   if (!report || !Array.isArray(report.findings)) return report;
-  const findings = orderByCurrency(report.findings).map((f) => (f.marketplace || !book ? f : { ...f, marketplace: marketplaceOf(f, book) ?? undefined }));
+  const findings = orderByCurrency(report.findings)
+    .map((f) => (f.marketplace || !book ? f : { ...f, marketplace: marketplaceOf(f, book) ?? undefined }))
+    .map(withSubmitAxis);
   return { ...report, findings };
 }

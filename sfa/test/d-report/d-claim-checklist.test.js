@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  nextStep, reasonCodesOf, caseText, reportMarkdown, resolveTotals, claimChecklist, missingClaimIds, attachFor, windowConflict, statedWindow, CLAIM_IDS, RULE_TO_CHECKLIST,
+  nextStep, reasonCodesOf, caseText, reportMarkdown, resolveTotals, claimChecklist, attachFor, windowConflict, statedWindow, RULE_TO_CHECKLIST,
 } from '../../src/report/index.js';
 import { CLAIM_CHECKLISTS } from '../../src/report/claim-data.js';
 
@@ -15,49 +15,82 @@ const finding = (over = {}) => ({
   ...over,
 });
 
-test('a case with no Amazon ID is held with a reason and says where to get the ID (a rule a researched checklist covers)', () => {
-  const f = finding({ rule: 'D3' });
-  assert.ok(claimChecklist(f, { marketplace: 'US' }).loaded, 'vacuous: D3 on US has no researched checklist');
-  const codes = reasonCodesOf(f).map((r) => r.code);
-  assert.ok(codes.includes('HELD_CLAIM_ID_MISSING'), 'a claimable case with no Transaction Item ID is held');
-  const next = nextStep(f, { rank: 1 });
-  assert.ok(next.missingIds.some((m) => m.label === 'Transaction Item ID'));
-  const blockers = next.blockers.filter((b) => b.startsWith('HELD_CLAIM_ID_MISSING'));
-  assert.ok(blockers.length, 'the blocker is stated');
-  assert.ok(blockers.some((b) => /Seller Central/.test(b)), 'it says where to get it');
-  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
-  assert.ok(text.includes('Transaction Item ID'), 'the case text names the missing ID');
-  assert.ok(/Seller Central/.test(text), 'and where to find it');
-});
-
-test('a fee rule with no researched checklist asks for no identifiers and says what that means', () => {
-  for (const rule of ['D1', 'D2', 'D4', 'D8']) {
+test('a US weight and dimensions case is held for the fee report it needs, in words, and for no ID', () => {
+  for (const rule of ['D1', 'D3']) { // D9 is an estimate (not claimable), so it is never held for filing
     const f = finding({ rule });
-    assert.ok(!claimChecklist(f, { marketplace: 'US' }).loaded, `${rule} unexpectedly has a checklist`);
-    assert.ok(!reasonCodesOf(f).some((r) => r.code === 'HELD_CLAIM_ID_MISSING'), `${rule} carries the ID hold`);
-    const n = nextStep(f, { rank: 1, marketplace: 'US' });
-    assert.equal(n.missingIds.length, 0);
-    assert.ok(!n.blockers.some((b) => /Removal order ID|RMA ID|Tracking ID/.test(b)), `${rule} lists reimbursement IDs`);
-    assert.ok(n.blockers.some((b) => /you will have to identify the supporting rows yourself/.test(b)), `${rule} does not say what the missing checklist means`);
+    assert.ok(claimChecklist(f, { marketplace: 'US' }).loaded, `vacuous: ${rule} on US has no checklist`);
+    const hold = reasonCodesOf(f).find((r) => r.code === 'HELD_CLAIM_REPORT_MISSING');
+    assert.ok(hold, `${rule}: a claimable case that needs the fee report's weight and dimensions is held`);
+    assert.match(hold.text, /^You cannot file this yet: the claim needs the weight and dimension data used in the fee.*and this report does not contain it\.$/);
+    const next = nextStep(f, { rank: 1 });
+    assert.ok(next.blockers.some((b) => /HELD_CLAIM_REPORT_MISSING/.test(b) || /You cannot file this yet/.test(b)), 'the blocker is stated');
+    assert.ok(!('missingIds' in next), 'there is no ID path');
   }
 });
 
-test('a case that carries its IDs is not held for them', () => {
-  const f = finding({ claimIds: { transactionItemId: 'TXN-1', orderId: 'ORD-1' } });
-  const labels = missingClaimIds(f).map((m) => m.label);
-  assert.ok(!labels.includes('Transaction Item ID'), 'the ID the case carries is not asked for again');
-  assert.ok(!labels.includes('Customer Order ID'), 'nor the order id');
-  assert.ok(labels.includes('Shipment ID'));
+test('a rule with no stated claim requirement is not held and says the requirements are not stated', () => {
+  for (const rule of ['D2', 'D4', 'D6', 'D8', 'D1']) {
+    const f = finding({ rule, marketplace: rule === 'D1' ? 'DE' : 'US' });
+    assert.ok(!claimChecklist(f).loaded, `${rule} unexpectedly has a checklist`);
+    assert.ok(!reasonCodesOf(f).some((r) => /^HELD_CLAIM_(REPORT|ID)/.test(r.code)), `${rule} is held`);
+    const n = nextStep(f, { rank: 1, marketplace: f.marketplace });
+    assert.ok(!n.blockers.some((b) => /HELD_CLAIM_CHECKLIST_MISSING/.test(b)), `${rule}: a limit on what we know is not a block`);
+    if (rule === 'D1') assert.equal(claimChecklist(f).windowOnly ?? null, null, `${rule} ${f.marketplace}: no window or document list is borrowed where none is published`);
+    assert.match(n.checklist.note, /The claim requirements for this finding are not stated here: we could not find a documented way to claim it\./);
+    assert.match(n.checklist.note, /a limit on what we know, not a finding that the charge is fine/);
+  }
+});
+
+test('the live-page statements: 90 days from the earliest charge, the three checks left to the seller, and what Amazon reimburses', () => {
+  const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
+  const n = nextStep(f, { rank: 1, asOf: '2026-10-20' });
+  const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: n, asOf: '2026-10-20' });
+  assert.match(n.deadlineText, /earliest charge in this finding posted on 2026-08-01, so the earliest deadline is 2026-10-30; later charges in the finding run out later/);
+  assert.match(text, /Open a research request with Selling Partner Support, type "remeasure"/);
+  assert.match(text, /Amazon reimburses only fees it confirms were charged on inaccurate weight or dimensions/);
+  assert.match(text, /Confirm the current rules in Seller Central/);
+  for (const c of ['monthly remeasurement request limit has not been exceeded', 'at least one unit is in a fulfilment centre', 'not already been remeasured twice in the past 60 days']) assert.ok(text.includes(c), `the case does not tell the seller to check: ${c}`);
+  assert.match(text, /this report does not say the product is eligible/);
+  // what the forum posts said is not stated as what the form asks for
+  assert.ok(!/ASIN|FNSKU|Shipment ID|photo|which value you believe/i.test(text), 'a forum-sourced item is presented as a form requirement');
+});
+
+test('no D1 to D9 output names an ID to obtain, in any marketplace', () => {
+  const banned = /Transaction Item ID|Order ID|Shipment ID|Removal Order ID|RMA ID|Tracking ID|FNSKU|ASIN|Customer Order ID/i;
+  for (const marketplace of ['US', 'DE', 'ES', undefined]) {
+    for (const rule of ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']) {
+      const f = finding({ rule, marketplace, category: 'Home' });
+      const n = nextStep(f, { rank: 1 });
+      const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: n, asOf: '2026-10-20' });
+      const md = reportMarkdown({ ok: true, findings: [f], totals: undefined }, {});
+      assert.ok(!banned.test(text), `${rule} ${marketplace}: case text names an ID: ${(banned.exec(text) ?? [])[0]}`);
+      assert.ok(!banned.test(md.split('## Findings')[1] ?? md), `${rule} ${marketplace}: report.md names an ID: ${(banned.exec(md) ?? [])[0]}`);
+      assert.ok(!banned.test(JSON.stringify(n.blockers)), `${rule} ${marketplace}: a blocker names an ID`);
+    }
+  }
+});
+
+test('the US weight and dimensions text never reaches an EU seller', () => {
+  for (const marketplace of ['DE', 'ES']) {
+    for (const rule of ['D1', 'D3', 'D9']) {
+      const f = finding({ rule, marketplace });
+      const n = nextStep(f, { rank: 1 });
+      const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: n, asOf: '2026-10-20' });
+      assert.ok(!/remeasure|Selling Partner Support|90 days|fee report|Monthly Storage Fees|GL7U4JFSDXUTQAJ|sellercentral\.amazon\.com/i.test(text), `${rule} ${marketplace} carries US claim-form text`);
+      assert.ok(!reasonCodesOf(f).some((r) => r.code === 'HELD_CLAIM_REPORT_MISSING'), `${rule} ${marketplace} is held for a US report`);
+    }
+  }
 });
 
 test('what the seller must attach comes from the researched checklist, and it is never our data dressed as evidence', () => {
   const d3 = attachFor(finding({ rule: 'D3' }));
-  assert.ok(d3.some((a) => /weight and dimensions/i.test(a)), 'the researched requirement is carried');
+  assert.ok(d3.some((a) => /weight and dimension data/i.test(a)), 'the fee report the page names is carried');
+  assert.ok(!d3.some((a) => /^Review the dimensions/.test(a)), 'a step the seller does is not an attachment');
   assert.ok(!d3.some((a) => /evidence-\d\.csv/.test(a)), 'our own evidence file is never listed as the proof the seller supplies');
   const next = nextStep(finding({ rule: 'D3' }), { rank: 2 });
   assert.ok(next.attachBySeller.length, 'the case separates what the seller supplies');
   assert.ok(next.attach.some((a) => a.startsWith('evidence-2.csv')), 'our evidence file stays first');
-  assert.ok(reasonCodesOf(finding({ rule: 'D3' })).some((r) => r.code === 'HELD_CLAIM_ATTACH'));
+  assert.ok(reasonCodesOf(finding({ rule: 'D3' })).some((r) => r.code === 'HELD_CLAIM_REPORT_MISSING'));
 });
 
 test('a window conflict shows both figures and both sources and never picks one', () => {
@@ -76,16 +109,16 @@ test('the researched checklist governs the case: route, window, what the form as
   const f = finding({ rule: 'D3' });
   const c = claimChecklist(f);
   assert.equal(c.loaded, true, 'the research covers a fee correction');
-  assert.equal(c.id, 'us-fba-fee-weight-dimensions');
-  assert.ok(/Fees Charged in Error/.test(c.route), 'the case names the route Amazon help names');
+  assert.equal(c.id, 'us-fba-weight-dimensions-page');
+  assert.ok(/Selling Partner Support/.test(c.route), 'the case names the route the page names');
   assert.ok(/90 days/.test(c.window));
-  assert.ok(c.required.some((r) => /weight and dimensions/i.test(r)));
-  assert.ok(c.rejections.length >= 3, 'the stated rejection reasons are carried');
+  assert.ok(c.required.some((r) => /weight and dimension data/i.test(r)));
+  assert.ok(c.rejections.some((r) => /One claim per fee charge/.test(r)), 'the stated rejection reason is carried');
   assert.ok(c.sources.length >= 1);
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: nextStep(f, { rank: 1 }) });
-  assert.ok(/Fees Charged in Error/.test(text), 'the route reaches the case text');
+  assert.ok(/Selling Partner Support/.test(text), 'the route reaches the case text');
   assert.ok(/Stated reasons claims get rejected/.test(text));
-  assert.ok(/amazon\.com\/help/.test(text), 'and the source url');
+  assert.ok(/sellercentral\.amazon\.com\/help/.test(text), 'and the source url');
   assert.ok(!/no researched claim checklist covers this case/i.test(text));
 });
 
@@ -102,7 +135,8 @@ test('a rule the research does not cover says so instead of inventing a requirem
   assert.deepEqual(c.required, []);
   assert.ok(/no researched claim checklist covers/i.test(c.note));
   const next = nextStep(finding({ rule: 'ZZ' }), { rank: 1 });
-  assert.ok(next.blockers.some((b) => b.startsWith('HELD_CLAIM_CHECKLIST_MISSING')));
+  assert.ok(!next.blockers.some((b) => b.startsWith('HELD_CLAIM_CHECKLIST_MISSING')), 'not stated is a limit, not a block');
+  assert.match(next.checklist.note, /not stated here/);
 });
 
 test('every case carries the not-already-reimbursed pre-check', () => {
@@ -116,7 +150,7 @@ test('every case carries the not-already-reimbursed pre-check', () => {
 test('the researched window is a stated basis with the days left, never a deadline we invented', () => {
   const f = finding({ rule: 'D3', firstDay: '2026-08-01' });
   const w = statedWindow(f, { asOf: '2026-10-20' });
-  assert.equal(w.id, 'us-fba-fee-weight-dimensions');
+  assert.equal(w.id, 'us-fba-weight-dimensions-page');
   assert.ok(/90 days/.test(w.text));
   assert.equal(w.chargeDate, '2026-08-01');
   assert.equal(w.ageDays, 80);
@@ -151,7 +185,7 @@ test('a conflicted window type never becomes a stated basis', () => {
 });
 
 test('a duplicate-charge case carries the researched rejection reason verbatim', () => {
-  const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions' });
+  const f = finding({ rule: 'D2', checklistId: 'us-fba-fee-weight-dimensions' }); // the shipped data pack, read as R wrote it
   const next = nextStep(f, { rank: 1 });
   assert.ok(/second claim for the same fee charge/i.test(next.duplicateWarning ?? ''), 'the reason is carried verbatim');
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
@@ -190,21 +224,20 @@ test('a held case never reads as claimable: every hold says the case cannot be s
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
   const holds = text.split('\n').filter((l) => l.includes('HELD_CLAIM_'));
   assert.ok(holds.length >= 2, 'the case carries its holds');
-  for (const h of holds) assert.ok(/cannot be submitted|cannot be dated/.test(h), 'a hold must say the case is not submittable: ' + h.slice(0, 120));
+  for (const h of holds) assert.ok(/cannot be submitted|cannot be dated|cannot file this yet/.test(h), 'a hold must say the case is not submittable: ' + h.slice(0, 120));
 });
 
 test('(marketplace, rule) picks the pack: a fee step, a pattern, a listing and a duplicate get no wrong-weight checklist', () => {
-  for (const rule of ['D1', 'D2', 'D4', 'D7', 'D8']) {
+  for (const rule of ['D2', 'D4', 'D7', 'D8']) {
     const c = claimChecklist(finding({ rule }));
     assert.equal(c.loaded, false, `${rule} must not borrow the weight-and-dimensions pack`);
     assert.deepEqual(c.required, []);
     assert.ok(/No researched claim checklist covers rule/i.test(c.note), c.note);
     const next = nextStep(finding({ rule }), { rank: 1 });
     assert.deepEqual(next.attachBySeller, [], `${rule}: nothing is asked of the seller from a pack that does not apply`);
-    assert.ok(next.blockers.some((b) => b.startsWith('HELD_CLAIM_CHECKLIST_MISSING')));
+    assert.ok(!next.blockers.some((b) => b.startsWith('HELD_CLAIM_CHECKLIST_MISSING')), 'not stated is a limit, not a block');
   }
-  assert.equal(claimChecklist(finding({ rule: 'D3' })).id, 'us-fba-fee-weight-dimensions');
-  assert.equal(claimChecklist(finding({ rule: 'D9' })).id, 'us-fba-fee-weight-dimensions');
+  for (const rule of ['D1', 'D3', 'D9']) assert.equal(claimChecklist(finding({ rule })).id, 'us-fba-weight-dimensions-page');
   assert.equal(claimChecklist(finding({ rule: 'D5', category: 'Home' })).id, 'us-referral-fee-overcharge');
   assert.equal(claimChecklist(finding({ rule: 'D5' })).loaded, false, 'no category, no referral pack');
   assert.equal(claimChecklist(finding({ rule: 'D5' })).id, null);
@@ -229,7 +262,7 @@ test('a Spanish or German finding never gets a US checklist, and a tape-measure 
       const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, nextStep: next });
       const deTape = marketplace === 'DE' && (rule === 'D3' || rule === 'D9'); // R: certified dimensions policy applies to .de only
       assert.ok(deTape || !/tape measure|scale|Shipment IDs and FNSKUs|Custom Unified Transaction/i.test(text + JSON.stringify(next.attachBySeller)), `${rule} ${marketplace} shows a US document`);
-      assert.ok(/not researched|No researched claim checklist covers|come only from what was found/i.test(c.note), c.note);
+      assert.ok(/not researched|not stated here|come only from what was found/i.test(c.note), c.note);
     }
   }
   assert.equal(claimChecklist(finding({ rule: 'D3', marketplace: undefined })).loaded, false, 'an unknown marketplace is not guessed');
