@@ -26,7 +26,8 @@ const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
  * opts: { overCap ('refuse' default | 'truncate', legacy only), maxRows, maxBytes, file (0-based index), fileName, decode (the object decodeBytes returned, so encoding facts reach stats) }.
  */
 export function parseSettlement(text, opts = {}) {
-  const lim = { ...LIMITS, ...opts };
+  // An option passed as undefined (the engine passes p.maxRows, which is undefined by default) must keep the default limit: spreading it over LIMITS removed the row cap entirely.
+  const lim = { ...LIMITS, ...Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) };
   const notes = [];
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0; const fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'EMPTY', message: 'The file is empty.' };

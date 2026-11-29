@@ -27,7 +27,7 @@ export function declaredMessage(code, v = {}) { return (DECLARED_MESSAGES[code] 
  * issues: [{ line, sku, code }] (capped at 200). A rejected row is never in rows.
  */
 export function validateDeclared(text, opts = {}) {
-  const lim = { ...DECLARED_LIMITS, ...opts };
+  const lim = { ...DECLARED_LIMITS, ...Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) }; // undefined keeps the default limit
   if (typeof text !== 'string' || !text.trim()) return { ok: false, error: 'EMPTY', message: DECLARED_MESSAGES.EMPTY };
   if (text.length > lim.maxBytes) return { ok: false, error: 'TOO_LARGE', message: DECLARED_MESSAGES.TOO_LARGE };
   text = text.replace(/^\uFEFF/, '');
