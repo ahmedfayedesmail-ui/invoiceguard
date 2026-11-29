@@ -197,7 +197,7 @@
   }
  ],
  "notes": [
-  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card), which appears as its own settlement line.",
+  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card). Amazon does not say in any document read whether a settlement shows the surcharge as its own line or inside the fulfilment fee line. Compare a settlement unit fee with the card fee both without and with the surcharge, and do not assume which one applies.",
   "Weight passed to the lookup must be the shipping weight Amazon uses: unit weight for envelopes; the greater of unit weight and dimensional weight (L x W x H cm / 5000) for parcels, except the categories listed in the rate card footnote 4 (clothing, footwear, grocery, etc.), which use unit weight and have a different table (not shipped).",
   "Oversize and special oversize tiers are NOT in this pack: their tier depends on unit weight while the fee band depends on shipping weight, which the v2 schema cannot hold. Raw verified numbers are in docs/research/data/.",
   "Parcel tiers in the \"selected categories\" table (base + per 100 g) are not in this pack.",
