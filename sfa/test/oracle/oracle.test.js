@@ -105,3 +105,17 @@ test('ORACLE a settlement that does not add up to its stated total yields no cla
   assert.equal(r.totals.byCurrency.EUR?.claimable?.minor ?? 0, 0, 'no claimable money from a file that does not reconcile');
   for (const f of r.findings) assert.notEqual(f.claimState, 'claimable', f.id);
 });
+
+// O-2 carried currency, end to end (W1 currency carry, feat/sfa-v2-real-files 396bd5d; Main's decision: carried-currency findings are needs_review with an assumption line).
+// Oracle: same D1 lines as D1-1 (money 6.00) but every detail row has a BLANK currency and only the settlement summary row says EUR.
+// Expected: the money is still 6.00 EUR, but the finding is not claimable (needs_review) and says the currency was assumed; the claimable total is 0.
+// Waits on two things not on this branch: the carry itself (formats agent) and the needs_review change. Until then it is a named deferral, owner formats agent.
+test('ORACLE O-2 money on rows whose currency was carried from the settlement is needs_review, 6.00 EUR, with an assumption line', { todo: 'O-2 waits for the currency carry (real-files branch) and the needs_review decision. Owner: formats agent.' }, () => {
+  const lines = [...run1('A', ['2026-09-01', '2026-09-02', '2026-09-03'], [[1, 300], [2, 300], [1, 300]]), ...run1('A', ['2026-09-10', '2026-09-11', '2026-09-12'], [[1, 400], [2, 400], [3, 400]])];
+  const rows = settlement('S-1', '2026-09-01', '2026-09-30', lines).split('\n').map((l, i) => { if (i < 2 || !l) return l; const c = l.split('\t'); c[5] = ''; return c.join('\t'); });
+  const r = audit([rows.join('\n')]); const f = of(r, 'D1');
+  assert.equal(f.length, 1, 'with the carry, the blank-currency rows produce the D1 finding (control: without the carry it would be held)');
+  assert.equal(cents(f[0].money), 600); assert.equal(f[0].currency, 'EUR');
+  assert.equal(f[0].claimState, 'needs_review'); assert.equal(r.totals.byCurrency.EUR.claimable.minor ?? 0, 0);
+  assert.match(JSON.stringify(f[0].assumptions), /currency/i, 'an assumption line says the currency was taken from the settlement');
+});
