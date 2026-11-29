@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { preflight, BUDGET, countLines } from '../../src/runtime/budget.js';
 import { parseSettlement } from '../../src/index.js';
 import { readTable } from '../../src/ingest/reader.js';
+import { generate } from '../../gen/generate.js';
 
 const HDR = ['settlement-id', 'settlement-start-date', 'settlement-end-date', 'deposit-date', 'total-amount', 'currency', 'transaction-type', 'order-id', 'merchant-order-id', 'adjustment-id', 'shipment-id', 'marketplace-name', 'amount-type', 'amount-description', 'amount', 'fulfillment-id', 'posted-date', 'posted-date-time', 'order-item-code', 'merchant-order-item-id', 'merchant-adjustment-item-id', 'sku', 'quantity-purchased', 'promotion-id'].join('\t');
 const N = BUDGET.maxRows + 100;
@@ -49,4 +50,22 @@ test('S10 the parser stops at the row cap instead of building every record first
   assert.ok(t.records.length <= 1001, 'readTable built ' + t.records.length + ' records over a cap of 1000'); assert.equal(t.counts.capped, true);
   const r = parseSettlement(rows('\r'), { overCap: 'refuse' }); assert.equal(r.ok, false); assert.equal(r.error, 'TOO_MANY_ROWS');
   const f = parseSettlement(rows('\r')); assert.ok(f.ok === false || (f.stats?.rows ?? f.rows?.length ?? 0) <= BUDGET.maxRows + 1, 'the facade read past the cap');
+});
+
+// S10c: the engine calls parseSettlement(text, { maxRows: p.maxRows }) and p.maxRows is undefined by default. An explicit undefined in the options
+// overwrote the default limit ({ ...LIMITS, ...opts }), so the engine path had NO row cap at all: 500,050 rows were read in full, silently, and the
+// reader cap from S10 never applied. Reproduced through runAudit before the fix.
+import { runAudit } from '../../src/engine.js';
+test('S10c an option set to undefined does not remove a limit (parser and reader cap still apply)', () => {
+  const r = parseSettlement(rows('\n'), { maxRows: undefined, maxBytes: undefined, overCap: 'refuse' });
+  assert.equal(r.ok, false); assert.equal(r.error, 'TOO_MANY_ROWS', 'the row cap was lost when maxRows was passed as undefined');
+});
+test('S10c runAudit (which passes p.maxRows through) does not read more than the row cap: 500,050 rows of a valid shape', () => {
+  const g = generate({ seed: 41, periodDays: 56, faults: [] }); const lines = g.files[0].split('\n'); const H = lines[0].split('\t'); const ix = (c) => H.indexOf(c);
+  const tmpl = lines.slice(1).find((l) => l.split('\t')[ix('sku')] && /FBAPerUnit/.test(l)).split('\t'); const keep = new Set(['settlement-id', 'amount-type', 'amount-description', 'amount', 'transaction-type', 'sku', 'currency'].map(ix));
+  const row = tmpl.map((v, k) => (keep.has(k) ? v : '')); row[ix('amount')] = '-1'; const line = row.join('\t');
+  const text = lines[0] + '\n' + (line + '\n').repeat(BUDGET.maxRows + 50);
+  const r = runAudit({ settlements: [text] });
+  const read = (r.health?.files ?? []).map((f) => f.rows ?? 0);
+  assert.ok((r.filesNotRead ?? []).length > 0 || r.ok === false || read.every((n) => n <= BUDGET.maxRows), 'runAudit read ' + JSON.stringify(read) + ' rows over the cap of ' + BUDGET.maxRows);
 });

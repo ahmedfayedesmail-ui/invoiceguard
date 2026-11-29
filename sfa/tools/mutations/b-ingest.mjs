@@ -29,7 +29,7 @@ export default [
   { id: 217, m: ['B detect: removed XML not recognised', 'src/ingest/detect.js', "trimmed.startsWith('<?xml')", 'false'] },
   { id: 218, m: ['B summary: shifted lines no longer reported', 'src/ingest/summary.js', "add('LINES_NOT_READ_SHIFTED', t.longLine,", "add('LINES_NOT_READ_SHIFTED', 0,"] },
   { id: 219, m: ['B Shift_JIS refusal off', 'src/ingest/settlement.js', "i.code === 'ENCODING_MAYBE_SHIFT_JIS') && opts.decode.guessed", "i.code === 'ENCODING_MAYBE_SHIFT_JIS') && false"] },
-  { id: 222, m: ['B4 CR CR LF counted as two line ends (physical line numbers double)', 'src/ingest/eol.js', 'while (j < n && unitAt(j) === 13) j++;', 'if (j < n && unitAt(j) === 13) j++;'] },
+  { id: 222, m: ['B4 CR CR LF counted as two line ends (physical line numbers double)', 'src/ingest/eol.js', 'while (j < n && unitAt(j) === 13) j++; runStart', 'if (j < n && unitAt(j) === 13) j++; runStart'] },
   { id: 223, m: ['B5 missing transaction-type/order-id no longer refused', 'src/ingest/settlement.js', 'if (missingContext.length && !opts.allowMissingContext) return', 'if (false) return'] },
   { id: 224, m: ['B5 detect no longer lists context columns as missing', 'src/data/report-schemas.js', '   "amount",\n   "transaction-type",\n   "order-id"\n  ],', '   "amount"\n  ],'] },
   { id: 225, m: ['FP wrong-report guard off', 'src/ingest/feepreview.js', "(m.status === 'match' && m.ids[0] !== 'fba_fee_preview') ||", 'false ||'] },

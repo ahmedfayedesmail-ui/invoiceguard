@@ -5,7 +5,7 @@ const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s ?? '')) && !Number.isNa
 const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) ? Number(v) : null;
 
 /** P2-3: a seller-typed pattern is only compiled if it is short and cannot backtrack badly.
- * Rejected: longer than 80 characters, a quantified group such as (a+)+ or (a|b)*, back-references, look-around, more than 8 quantifiers.
+ * Rejected: longer than 80 characters, a quantified group such as (a+)+ or (a|b)*, back-references, look-around, more than 2 quantifiers, or quantifier limits whose product is above 501.
  * Plain text, character classes, ., ?, and quantifiers on single characters or classes are allowed. Returns a RegExp or null. */
 export function safePattern(src, flags = 'i') {
   const s = String(src ?? ''); if (!s || s.length > 80) return null;

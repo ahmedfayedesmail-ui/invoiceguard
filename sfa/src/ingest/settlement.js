@@ -26,7 +26,10 @@ const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
  * opts: { overCap ('refuse' default | 'truncate', legacy only), maxRows, maxBytes, file (0-based index), fileName, decode (the object decodeBytes returned, so encoding facts reach stats) }.
  */
 export function parseSettlement(text, opts = {}) {
-  const lim = { ...LIMITS, ...opts };
+  // An option passed as undefined (the engine passes p.maxRows, which is undefined by default) must keep the default limit: spreading it over LIMITS removed the row cap entirely.
+  const lim = { ...LIMITS, ...Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) };
+  // A limit that is not a whole number from 1 up to the built-in one keeps the built-in one: a negative or 0 maxRows once threw a TypeError or reported NO_ROWS.
+  for (const k of ['maxRows', 'maxBytes']) if (!(Number.isInteger(lim[k]) && lim[k] >= 1 && lim[k] <= LIMITS[k])) lim[k] = LIMITS[k];
   const notes = [];
   const fileIx = Number.isInteger(opts.file) ? opts.file : 0; const fileName = typeof opts.fileName === 'string' ? opts.fileName.slice(0, 200) : '';
   if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'EMPTY', message: 'The file is empty.' };
@@ -44,7 +47,7 @@ export function parseSettlement(text, opts = {}) {
     if (commas >= 2 || semis >= 2) return { ok: false, error: 'NOT_TSV', message: 'The first line is separated by ' + (commas >= semis ? 'commas' : 'semicolons') + ', not tabs. Use the original tab-delimited Flat File V2 settlement report as downloaded. A file re-saved from a spreadsheet is not read, because splitting it would shift columns.' };
   }
   const table = readTable(text, { delimiter: '\t', maxRecords: lim.maxRows + 2 }); // a hostile file never makes the reader build more records than the cap
-  if (table.counts.capped && opts.overCap !== 'truncate') return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has more than ${lim.maxRows} data lines. The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` };
+  if (table.counts.capped && opts.overCap !== 'truncate') return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has more than ${lim.maxRows} data lines (a summary line counts as one). The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` };
   const recs = table.records;
   const header = recs[0].cells.map((h) => h.trim().toLowerCase());
   if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: 'The first line is not a tab-delimited header. Use the tab-delimited Flat File V2 settlement report.' };
@@ -66,8 +69,8 @@ export function parseSettlement(text, opts = {}) {
   let end = recs.length; while (end > 1 && recs[end - 1].raw.trim() === '') end--;
   const dataLines = end - 1;
   let truncated = false;
-  if (dataLines > lim.maxRows && opts.overCap === 'truncate') { truncated = true; end = 1 + lim.maxRows; notes.push(`Only the first ${lim.maxRows} data rows were read.`); } // legacy engine behaviour, only via the parse.js facade
-  else if (dataLines > lim.maxRows) return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has ${dataLines} data lines. The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.`, dataLines, maxRows: lim.maxRows };
+  if (dataLines > lim.maxRows && opts.overCap === 'truncate') { truncated = true; end = 1 + lim.maxRows; notes.push(`Only the first ${lim.maxRows} lines were read (a summary line counts as one, so up to ${lim.maxRows - 1} are data rows).`); } // legacy engine behaviour, only via the parse.js facade
+  else if (dataLines > lim.maxRows) return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has ${dataLines} data lines (a summary line counts as one). The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.`, dataLines, maxRows: lim.maxRows };
   // a final record that is shorter than the header is a cut-off download
   const lastCells = end > 1 ? recs[end - 1].cells : [];
   let cutLast = false;

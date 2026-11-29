@@ -30,3 +30,8 @@ test('S11b every ACCEPTED pattern in a corpus (large bounded ones included) runs
   for (const p of corpus) { const re = safePattern(p); if (!re) continue; accepted++; const ms = timeMs(re, 2000); if (ms >= 3000) slow.push(`${p} ${ms} ms`); }
   assert.deepEqual(slow, []); assert.ok(accepted >= 10, 'only ' + accepted + ' corpus patterns were accepted: the timing loop proves little');
 });
+
+test('S11 quantifier count: three small quantifiers are refused (the count cap is its own rule, the product cap does not cover it)', () => {
+  for (const p of ['a?b?c?x', 'a?b?c?d?e?f?g?h?i?x']) assert.equal(safePattern(p), null, 'accepted ' + p);
+  assert.ok(safePattern('a?b?x'), 'two quantifiers must still be accepted');
+});
