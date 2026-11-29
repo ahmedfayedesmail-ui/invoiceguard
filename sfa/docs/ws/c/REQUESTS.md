@@ -1,0 +1,13 @@
+# Change requests from workstream C (files owned by others)
+
+All numbers are from docs/ws/c/BENCH.md (synthetic data, 1 core / 2 GB). Each request must keep the golden master byte-identical.
+
+R1 (owner A/B, engine + ingest): add an optional progress hook. `runAudit(input, params)` must not put it in `params` (the report embeds params, which broke postMessage). Suggested: `runAudit(input, params, { onProgress(stage, done, total) })`, stages read/decode/parse/rules/gate, called at most every 100 ms from the row loops. C will then forward it. Without it the worker reports stage changes only, and the page cannot show a percent bar.
+R2 (owner B, parse.js): intern repeated cell strings (sku, desc, type, amountType, currency, marketplace, settlementId) with a per-parse Map, and avoid `keys.push(raw)` / the full `lines` array for the whole file. Measured: about 15 strings per row, 2.2 KB per row, GC about one third of the time.
+R3 (owner B, parse.js): cache `parseDate` by raw string (a file has a few hundred distinct dates; parseDate was 192 ms of about 2300 at 200k rows) and parse the header/amount-convention sample without splitting 5000 lines twice.
+R4 (owner A, engine.js): `fee.push({ ...x, ... })` copies every fee row; `all.filter`, repeated `classify` per row and `rkey` string joins each build per-row strings. Compute classification once in parse, key series by an integer id. Expected: peak memory down by more than a third.
+R5 (owner I): `package.json` scripts `"bench": "node tools/bench/bench.mjs"`; `src/index.js` facade so C can switch `src/runtime/worker-core.js` from `../engine.js` to `../index.js` (one line).
+R6 (owner E): the page must call `createRunner({ workerUrl: new URL('../web/worker/audit.worker.js', import.meta.url) })` from `src/runtime/client.js`, pass `File.arrayBuffer()` results as `{name, bytes}` (not decoded text), show `BUDGET` numbers before a run, render `onProgress` stages, and a Cancel button calling `handle.cancel()`. On `{ok:false, code:'OVER_BUDGET'}` show `message` as is. Do not call runAudit on the page thread.
+R7 (owner I, CSP): no change needed. `script-src 'self'` covers a same-origin module Worker (proved in test/c-runtime/chrome-worker.test.js, which reads the live CSP from web/index.html).
+R8 (owner I): legacy test test/adversarial.test.js 'no network, storage or eval in shipped sfa source' reads every entry of src/ as a file, so the new directory src/runtime/ (and src/engine etc. in Wave 0) throws EISDIR. Make it recursive. src/runtime/** passes that scan's patterns.
+R9 (owner B, parseFeePreview): enforce `maxPreviewRows` (100,000) and a field length cap inside the parser too; C's preflight refuses earlier on the page path, but the parser is also called directly.

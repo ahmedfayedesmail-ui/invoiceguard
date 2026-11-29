@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runJob } from '../../src/runtime/worker-core.js';
+import { runAudit } from '../../src/engine.js';
+import { synth } from '../../tools/bench/synth.js';
+import { generate } from '../../gen/generate.js';
+import { transferList } from '../../src/runtime/protocol.js';
+
+const collect = async (input, opts) => { const m = []; await runJob(1, input, (x) => m.push(x), opts); return m; };
+test('bytes in, report out: identical to calling runAudit on the text, with progress stages in order', async () => {
+  const g = generate({ seed: 3 }); const m = await collect({ settlements: g.files.map((t, i) => ({ name: 's' + i, bytes: Buffer.from(t) })), feePreview: { name: 'p', bytes: Buffer.from(g.feePreview) } });
+  const res = m.at(-1); assert.equal(res.type, 'result');
+  assert.deepEqual(res.report, runAudit({ settlements: g.files, feePreview: g.feePreview }));
+  const stages = [...new Set(m.filter((x) => x.type === 'progress').map((x) => x.stage))]; assert.deepEqual(stages, ['read', 'decode', 'rules', 'gate']);
+});
+test('over budget: an error message with code OVER_BUDGET and no report', async () => {
+  const m = await collect({ settlements: [{ name: 'x', bytes: Buffer.alloc(500_010, 10) }, { name: 'y', bytes: Buffer.alloc(1, 10) }] }, { inline: true, });
+  assert.equal(m.at(-1).type, 'error'); assert.equal(m.at(-1).code, 'OVER_BUDGET'); assert.ok(!m.some((x) => x.type === 'result'));
+});
+test('inline fallback yields between steps and honors cancel', async () => {
+  let yields = 0, c = false; const t = Buffer.from(synth(3000, 'mixed'));
+  const m = await collect({ settlements: [{ name: 'a', bytes: t }, { name: 'b', bytes: t }] }, { inline: true, yieldFn: async () => { yields++; c = true; }, isCancelled: () => c });
+  assert.ok(yields >= 1); assert.equal(m.at(-1).code, 'CANCELLED');
+});
+test('a hostile file never throws out of the job: it becomes a result or an error message', async () => {
+  const m = await collect({ settlements: [{ name: 'x', bytes: Buffer.from('\u0000\u0001garbage\n'.repeat(50)) }] }); assert.ok(['result', 'error'].includes(m.at(-1).type));
+});
+test('transferList moves each buffer once (no copies of 70 MB files across the boundary)', () => {
+  const a = new ArrayBuffer(8); const l = transferList({ settlements: [{ bytes: a }, { bytes: a }], feePreview: { bytes: new ArrayBuffer(4) } }); assert.equal(l.length, 2);
+});
+
+test('multi-file upload over the aggregate limit: one OVER_BUDGET error, no result, no file decoded or half-processed', async () => {
+  const files = [1, 2, 3, 4].map((i) => ({ name: 'f' + i, bytes: Buffer.alloc(30e6, 97) }));
+  const m = await collect({ settlements: files });
+  assert.equal(m.at(-1).code, 'OVER_BUDGET'); assert.ok(!m.some((x) => x.type === 'result' || (x.type === 'progress' && x.stage === 'decode')));
+  assert.ok(files.every((f) => f.bytes.length === 30e6), 'inputs untouched');
+});
