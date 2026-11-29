@@ -15,7 +15,7 @@ const NEEDED = ['amount-type', 'amount-description', 'amount'];
 export const CONTEXT_COLUMNS = ['transaction-type', 'order-id'];
 const V1_MARKERS = ['price-type', 'item-related-fee-type', 'item-related-fee-amount', 'price-amount', 'order-fee-type'];
 // Declared budget (performance workstream): 500k data rows and 100 MB per file. Over the cap the file is REFUSED (held), never half-processed.
-export const LIMITS = { maxBytes: 100e6, maxRows: 500_000, maxFieldLen: 500 };
+export const LIMITS = { maxBytes: 60e6, maxRows: 500_000, maxFieldLen: 500 };
 const mkIntern = () => { const m = new Map(); return (v) => { if (v === '') return ''; const h = m.get(v); if (h !== undefined) return h; if (m.size < 200000) m.set(v, v); return v; }; };
 const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
 
