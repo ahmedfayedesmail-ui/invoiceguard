@@ -73,6 +73,20 @@
      "producedBy": "seller_record",
      "note": "Previous case ID."
     }
+   ],
+   "amazonDecides": [
+    {
+     "text": "Seller account exceeded the monthly remeasurement request limit (limit value not published)",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "No available units for the listing in the fulfillment center",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Seller's own measurements: Amazon's verified measurement governs; staff reply says only fulfillment-center measurements can contest dimensions",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    }
    ]
   },
   {
@@ -160,6 +174,28 @@
      "producedBy": "seller_document",
      "note": "Invoices proving ownership."
     }
+   ],
+   "amazonDecides": [
+    {
+     "text": "Account not in normal status (blocked, terminated, fraud) at filing, review or appeal",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Item defective or damaged by a customer",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Item not registered in FBA when lost",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "ASIN restricted, prohibited or suppressed (staff posts)",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Carrier damage before reaching the fulfillment center",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    }
    ]
   },
   {
@@ -243,6 +279,20 @@
      "producedBy": "seller_statement",
      "note": "Additional item details asked for by the tool."
     }
+   ],
+   "amazonDecides": [
+    {
+     "text": "Item came back within 60 days and was sellable (returned to inventory, no reimbursement)",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Item returned unsellable because of customer damage, defect, recall or policy violation",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Refunded items that cannot be returned, unless Amazon is responsible",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    }
    ]
   },
   {
@@ -318,7 +368,8 @@
      "producedBy": "advice",
      "note": "A step, not a document: check the fee schedule first."
     }
-   ]
+   ],
+   "amazonDecides": []
   },
   {
    "id": "us-inbound-shipment-discrepancy",
@@ -391,6 +442,12 @@
     {
      "producedBy": "seller_document"
     }
+   ],
+   "amazonDecides": [
+    {
+     "text": "Status 'Investigation completed - shipment contents counted and confirmed': units deemed short-shipped, no reimbursement",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    }
    ]
   },
   {
@@ -451,6 +508,12 @@
     },
     {
      "producedBy": "seller_document"
+    }
+   ],
+   "amazonDecides": [
+    {
+     "text": "Not eligible under the FBA inventory reimbursement policy (account status, canceled shipment, item pending disposal and so on)",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
     }
    ]
   },
@@ -529,6 +592,16 @@
     {
      "producedBy": "seller_document"
     }
+   ],
+   "amazonDecides": [
+    {
+     "text": "FBA orders, chargebacks, A-to-z claims, recalled products",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    },
+    {
+     "text": "Claim for a non-eligible program",
+     "why": "Amazon-held fact or decision; the seller cannot download or produce it. Render as: Amazon decides this, you cannot supply it."
+    }
    ]
   }
  ],
@@ -547,5 +620,6 @@
   "advice": "a step, not a requirement: no status",
   "amazon_record": "Amazon's own record or decision; no seller file produces it: cannot_supply"
  },
- "producedByNote": "producedBy is per required or recommended item, same order as the arrays. Rejection conditions are not classified here: they are eligibility facts, not documents."
+ "producedByNote": "producedBy is per required or recommended item, same order as the arrays. Rejection conditions are not classified here: they are eligibility facts, not documents.",
+ "amazonDecidesNote": "Subset of each rejection array. Sources are the claim sources. Marketplace: US only, see claim-applicability.md."
 }
