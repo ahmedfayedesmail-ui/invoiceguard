@@ -16,7 +16,10 @@ test('baselineRefs render apart from refs, with their own count, and refs stay a
   const report = { ...base.report, findings: base.report.findings.map((f, k) => (k === i ? withB : f)) };
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources: base.sources })).zip);
   const md = dec(ents, 'report.md');
-  assert.match(md, /Earlier level .{1,2}baseline.{1,2} read from: 5 lines, first 2 listed; settlement-1\.txt:\d+/);
+  // Round 2, security P1: mdText escapes the dots of every host-shaped run, our own file names included, so the
+  // line reference is written "settlement-1\\.txt" (renders as settlement-1.txt). The property is unchanged: the
+  // baseline rows are listed with their own count, apart from the rows carrying the difference.
+  assert.match(md, /Earlier level .{1,2}baseline.{1,2} read from: 5 lines, first 2 listed; settlement-1\\?\.txt:\d+/);
   const ct = dec(ents, `case-text-${i + 1}.txt`);
   assert.match(ct, /Earlier level .{1,2}baseline.{1,2} read from: 5 lines, first 2 listed/);
   const json = JSON.parse(dec(ents, 'report.json'));
