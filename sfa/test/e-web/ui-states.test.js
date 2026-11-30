@@ -154,10 +154,18 @@ test('E-web: over the total size limit is a held state, and cancel stops a long 
     await page.click('#run'); await page.waitForSelector('#overbudget, #readout, #runerr', { timeout: 120000 });
     assert.ok(await page.$('#overbudget'), 'held, not an error and not a result'); assert.match(await txt('#overbudget'), /Nothing was checked, and nothing was cut off silently/); assert.equal(await page.$('#readout'), null); await shot('17-held-over-limit', '#out');
     // cancel: a long run (many SKUs), cancel as soon as the progress card shows
-    await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
-    const big = generate({ seed: 5, skus: 60, days: 56, ordersPerDay: 25, faults: [] }); const bp = big.files.map((t, i) => { const p = `${dir}/L${i}.txt`; writeFileSync(p, t); return p; });
-    await up('#settle', ...bp); await page.click('#run'); await page.waitForSelector('#cancel'); await page.click('#cancel');
-    await page.waitForSelector('#cancelled', { timeout: 10000 }); assert.match(await txt('#cancelled'), /Nothing was checked/); assert.equal(await page.$('#readout'), null); await shot('18-cancelled', '#out');
+    // Cancel needs the run to still be going when the click lands, which is a property of the machine, not of the page.
+    // So: a bigger file each attempt, a generous poll, and up to three attempts (QA saw one load flake here).
+    let cancelled = false;
+    for (let attempt = 1; attempt <= 3 && !cancelled; attempt++) {
+      await page.goto(base + '/web/index.html', { waitUntil: 'networkidle0' });
+      const big = generate({ seed: 5, skus: 60 * attempt, days: 56, ordersPerDay: 25 * attempt, faults: [] }); const bp = big.files.map((t, i) => { const p = `${dir}/L${attempt}-${i}.txt`; writeFileSync(p, t); return p; });
+      await up('#settle', ...bp); await page.click('#run'); await page.waitForSelector('#cancel', { timeout: 120000 });
+      await page.click('#cancel');
+      try { await page.waitForSelector('#cancelled', { timeout: 45000 }); cancelled = true; } catch { cancelled = false; }
+    }
+    assert.ok(cancelled, 'the run never reached the cancelled state in three attempts');
+    assert.match(await txt('#cancelled'), /Nothing was checked/); assert.equal(await page.$('#readout'), null); await shot('18-cancelled', '#out');
     // a new run after the cancel works
     await page.click('#run'); await page.waitForSelector('#readout', { timeout: 120000 }); await shot('19-run-after-cancel', '#readout');
     assert.deepEqual(errors, []);

@@ -9,6 +9,7 @@ import { mdText } from '../../src/report/text.js';
 import { runAudit } from '../../src/engine.js';
 import { reportMarkdown } from '../../src/export.js';
 import { tsv, run, rep } from '../a-engine/redteam/gen.mjs';
+import * as goldenCases from '../integration/golden-cases.js';
 
 // The viewer that matters is the one that turns bare text into a link; the model in fuzzy-link-model.mjs is
 // deliberately stricter than the real thing, and it exists as a model because S6.1 allows no new devDependency.
@@ -80,4 +81,26 @@ test('dotted SKUs, versions and order refs stay readable', () => {
 test('the link model is strict: it links a host-like run in every shape a crafted file can use', () => {
   for (const v of ['evil-example.com', 'WWW.EVIL-EXAMPLE.COM', 'sub.evil-example.co.uk', 'evil-example.com/path', 'evil\uff0eexample.com', 'a.b.c.evil-example.com']) assert.ok(fuzzyLinks(v).length >= 1, v);
   assert.deepEqual(fuzzyLinks('evil\\.example\\.com'), [], 'an escaped dot is not a link');
+});
+
+test('no golden report.md carries a link: every case, scanned with the strict model', () => {
+  const bad = [];
+  for (const c of goldenCases.cases()) {
+    const md = reportMarkdown(runAudit(c.input));
+    const links = fuzzyLinks(md);
+    if (links.length) bad.push(c.name + ': ' + links.slice(0, 4).join(' | '));
+  }
+  assert.deepEqual(bad, [], 'a golden report.md still carries a link:\n' + bad.join('\n'));
+});
+
+test('the model finds a host even when punctuation sits against it, and mdText escapes that same run', () => {
+  const pins = ['x,evil.com', 'evil.com,next.com', '*evil.com*', 'x;evil.md', 'evil.com:8080', '[x](http://evil.com)'];
+  for (const v of pins) {
+    assert.ok(fuzzyLinks(v).length >= 1, 'the model must find the host in ' + v);
+    assert.deepEqual(fuzzyLinks(mdText(v)), [], 'mdText must neutralise ' + v + ': ' + mdText(v));
+  }
+  for (const v of ['evil\u3002com', 'evil\uff0ecom', 'evil\uff61com', 'EVIL\uff0eMD']) {
+    assert.ok(fuzzyLinks(v).length >= 1, v);
+    assert.deepEqual(fuzzyLinks(mdText(v)), [], v + ' -> ' + mdText(v));
+  }
 });

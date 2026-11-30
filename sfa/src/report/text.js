@@ -65,12 +65,12 @@ export function mdText(s, max = 400) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(MD_SPECIAL, mdEscape)
-    .replace(HOST_RUN, (m) => m.replace(/(?<!\\)\./g, '\\.')); // a host-shaped run never autolinks: its dots are escaped after the other escapes, never twice
+    .replace(HOST_RUN, (m) => m.replace(/(?<!\\)[.\u2024\u3002\uff0e\uff61\ufe52]/g, '\\.')); // a host-shaped run never autolinks: every dot it uses, ASCII or unicode, is escaped after the other escapes, never twice
 }
 // No exemption for our own file names: .md, .ht, .zip and .pdf are real top-level domains, so a description of
 // "evil.md" would link. Every host-shaped run is escaped, our own file names included ("settlement-1.txt" prints as
 // "settlement-1\.txt", which renders as the same visible text).
-const HOST_RUN = /(?<![\w.\\])(?:(?:[A-Za-z0-9]|\\_|-)+\.)+[A-Za-z]{2,}(?![\w-])(?:\/\S*)?/g;
+const HOST_RUN = /(?<![\w.\\])(?:(?:[A-Za-z0-9]|\\_|-)+[.\u2024\u3002\uff0e\uff61\ufe52])+[A-Za-z]{2,}(?![\w-])(?:\/\S*)?/g;
 
 const URL_LIKE = /\b(?:(?:https?|ftp|file|javascript|vbscript|data|blob|mailto|tel|sms):|www\.)\S*/gi;
 const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
