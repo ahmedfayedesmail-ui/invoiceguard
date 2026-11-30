@@ -12,7 +12,7 @@ import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, windowNotConfir
 const ACTIONS = {
   D1: {
     claimType: 'Fulfilment fee correction',
-    action: 'Ask Seller Support to check the fulfilment fee on the order items listed and to correct the fee that was charged.',
+    action: 'Before you ask, check that Amazon did not announce a fee change that covers these dates; this tool does not compare the step with Amazon\'s published rates. Then ask Seller Support to check the fulfilment fee on the order items listed and to correct the fee that was charged.',
     needs: 'the rows below, the date the higher per-unit fee first appears, and the earlier per-unit fee it replaced',
   },
   D2: {
