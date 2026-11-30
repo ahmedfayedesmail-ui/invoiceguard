@@ -19,6 +19,7 @@ import { runD5 } from './rules/d5-referral-rate.js';
 import { runD6 } from './rules/d6-surcharge.js';
 import { runD7 } from './rules/d7-unclassified.js';
 import { runD8 } from './rules/d8-duplicates.js';
+import { runD10 } from './rules/d10-refund-fee.js';
 import { applyCarryHoldsDeep } from './derive/carry-deep.js';
 import { applyGate } from '../gate/apply.js';
 import { applyFeeCalendar } from './derive/calendar.js';
@@ -26,7 +27,7 @@ import { applyClaimWindows } from './derive/windows.js';
 export { DEFAULTS, NOT_PROVE, RunMedian };
 
 /** Fixed rule order. Derived data blocks sit where the v1 code computed them, so output order is unchanged. */
-export const RULE_ORDER = ['D1', 'D2', 'D4', 'D3', 'D9', 'D5', 'D6', 'D7', 'D8'];
+export const RULE_ORDER = ['D1', 'D2', 'D4', 'D3', 'D9', 'D5', 'D6', 'D7', 'D8', 'D10'];
 
 function merge(c, res) {
   // Loops, never push(...array): one entry per SKU can exceed ~125k elements, which overflows the call stack.
@@ -70,7 +71,7 @@ export function runAudit(input = {}, userParams = {}, hooks = {}) {
   rules('D1', runD1); rules('D2', runD2); applyFeeCalendar(c);
   Object.assign(c, derivePreview(c)); rules('D4', runD4);
   Object.assign(c, derivePack(c)); rules('D3', runD3); rules('D9', runD9);
-  rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8);
+  rules('D5', runD5); rules('D6', runD6); rules('D7', runD7); rules('D8', runD8); rules('D10', runD10);
   emit({ stage: 'gate', rulesDone });
   // Lines with no order id repeated in another file were counted in each file (they cannot be matched safely, so they are not dropped). Hold every finding on those SKUs for review.
   if (c.orderlessRepeat?.size) for (const f of findings) { const sk = [f.sku, ...(f.skus ?? [])].filter((k) => k && c.orderlessRepeat.has(k)); if (!sk.length) continue; const n = sk.reduce((a, k) => a + c.orderlessRepeat.get(k), 0); const text = `${pl(n, 'line with no order id', 'lines with no order id')} for ${sk.length === 1 ? 'this SKU' : 'these SKUs'} ${vb(n, 'appears', 'appear')} in more than one file, so this figure may count ${n === 1 ? 'it' : 'them'} twice. Check the files before filing.`; f.holds = [...(f.holds ?? []), { code: 'NEEDS_REVIEW', text }]; }

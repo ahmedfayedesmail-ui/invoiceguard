@@ -31,6 +31,7 @@ export const NOT_PROVE = {
   D6: 'This recomputes the surcharge from the rate and start date you entered. This tool has not checked those numbers.',
   D7: 'This lists lines it could not classify or could not link to an order or SKU.',
   D8: 'This lists lines where every field in the file is the same. It does not look at the order history behind them. Two identical lines can be two shipments.',
+  D10: 'This lists a refunded order line where a fee was charged and no refund line for that fee was found. It does not say a refund was owed: no Amazon source we could read states that, and Amazon normally keeps part of the referral fee on a refund.',
 };
 
 /** Excess paid on one fee row over a base per-unit level, after deducting the amount actually credited back on the same order line (never below 0). */
