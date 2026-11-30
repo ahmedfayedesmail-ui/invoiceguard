@@ -90,7 +90,7 @@ export function reportMarkdown(report, opts = {}) {
     const b = resolved.byCurrency[cur];
     const sm = smry.byCurrency[cur];
     summary.push(`- ${cur}: ${sm.headline}`);
-    if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those ${nounFor(sm.deadline.count, 'finding')}: ${sm.deadline.text}`);
+    if (sm.deadline) summary.push(`- ${cur}: for ${sm.deadline.count} of those ${nounFor(sm.deadline.count, 'finding')}: ${mdText(sm.deadline.text, 600)}`);
     if (part.partial) L.push(`- ${cur}: ${mdText(part.sentence, 700)}`);
     // The same words the page uses for this figure; "claimable" stays the internal field name. Each route label is printed beside the money it applies to.
     const routeCounts = new Map();

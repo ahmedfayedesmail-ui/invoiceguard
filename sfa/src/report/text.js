@@ -64,8 +64,21 @@ export function mdText(s, max = 400) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(MD_SPECIAL, mdEscape);
+    .replace(MD_SPECIAL, mdEscape)
+    .replace(HOST_RUN, (m) => { // a host-shaped run never autolinks: its dots are escaped after the other escapes, never twice
+      const dot = m.lastIndexOf('.');
+      const cut = dot > 0 && isOurExt(m.slice(dot + 1)) ? dot : m.length;
+      const host = m.slice(0, cut), tail = m.slice(cut);
+      if (!host.includes('.')) return m; // our own file names (settlement-1.txt) are not hosts: one label before the extension, so nothing to escape
+      return host.replace(/(?<!\\)\./g, '\\.') + tail; // in evil.com.txt only the host part is escaped, so evil.com cannot link
+    });
 }
+// Extensions we put on files ourselves. They are not top-level domains, and a file name must stay readable.
+// A list of line refs can also end mid-name (settlement-2.tx), so a prefix of one of these counts too.
+const OUR_EXTS = ['txt', 'csv', 'tsv', 'json', 'md', 'html', 'htm', 'zip', 'xlsx', 'xls', 'pdf'];
+const isOurExt = (label) => { const l = label.toLowerCase(); return l.length > 0 && OUR_EXTS.some((e) => e.startsWith(l)); };
+// A run of labels joined by dots that ends in a 2+ letter label (with or without www), plus an optional /path. Labels may carry an already-escaped underscore. Ids such as D7:host:date keep their colons and dates.
+const HOST_RUN = /(?<![\w.\\])(?:(?:[A-Za-z0-9]|\\_|-)+\.)+[A-Za-z]{2,}(?![\w-])(?:\/\S*)?/g;
 
 const URL_LIKE = /\b(?:(?:https?|ftp|file|javascript|vbscript|data|blob|mailto|tel|sms):|www\.)\S*/gi;
 const EMAIL_LIKE = /[\w.+-]+@[\w-]+\.[\w.-]+/g;

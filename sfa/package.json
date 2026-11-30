@@ -21,6 +21,7 @@
   "bench": "node tools/bench/run.mjs"
  },
  "devDependencies": {
+  "markdown-it": "^14.3.3",
   "puppeteer-core": "^25.19.0"
  },
  "engines": {
