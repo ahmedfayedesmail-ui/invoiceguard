@@ -66,7 +66,7 @@ Accessed: 2026-11-30. Public web only, no logins, no contact with anyone. Seller
 - Seller Central help pages require sign-in; EU versions of the weight/dimensions reimbursement policy and the "Reimbursements" help pages could not be read. Absence here is "not found by public search", not proof that Amazon has no such page.
 - No Amazon page found for DE/FR/IT specific windows beyond the two PDFs above. All store-specific windows for fee refunds are therefore third-party except the US 90 days.
 - I did not find any Amazon source on whether a remeasure appeal triggers an automatic refund of past fees in the EU.
-- Per the repo's finding: the product should state no route or window for D1 in the EU unless Ahmed (or a seller with login access) can read the EU Seller Central policy page and cite it. Suggested follow-up: have someone with a signed-in EU Seller Central account open "FBA fees reimbursement policy: Weight and dimensions" on the .es/.de store and paste its text. That is outside this task (no logins).
+- Per the repo's finding: the product should state no route or window for D1 in the EU unless the operator (or a seller with login access) can read the EU Seller Central policy page and cite it. Suggested follow-up: have someone with a signed-in EU Seller Central account open "FBA fees reimbursement policy: Weight and dimensions" on the .es/.de store and paste its text. That is outside this task (no logins).
 
 
 ## Live re-read for the wording in the report (2026-11-30)

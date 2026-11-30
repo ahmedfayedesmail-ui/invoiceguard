@@ -1,4 +1,4 @@
-// Massive verification campaign (Ahmed's standard: verify everything, 1000+ real cases).
+// Massive verification campaign (the operator's standard: verify everything, 1000+ real cases).
 // Generative end-to-end scenarios executed against the real modules, a real HTTP server
 // of the production build, and the live production site. Every scenario asserts invariants.
 // Usage: node tools/campaign.mjs [--no-live]

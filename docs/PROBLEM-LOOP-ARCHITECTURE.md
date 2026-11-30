@@ -20,7 +20,7 @@ Adopted from the critic (changes to v0.1):
 Disagreements, kept visible:
 - X1. Storage. He lists issues, issue_evidence, issue_episodes, documents, document_links as tables. I keep as stored truth only: imports, raw and normalized records tagged by parser version, mapping profiles, and seller events. Documents, auto links, issues, episodes and evidence are derived and may be cached, because a stored issue row is a second copy of a conclusion and can disagree with the files. Reason in section 3.
 - X2. Human review as closure. His UNMATCHED_DOCUMENT closure allows "a documented human review with supporting evidence". I allow a review to move the problem only to MANUALLY_REPORTED_RESOLUTION. Supporting evidence counts toward VERIFIED_CLOSED only when it is a file the engine reads and a closure predicate evaluates. Reason in section 9.2.
-- X3. Ledger-side absence. His 12 types have no type for "a document in the books that Amazon does not show", which Ahmed listed. I keep it, as a sub-type of UNMATCHED_DOCUMENT (no candidate), not as a separate family.
+- X3. Ledger-side absence. His 12 types have no type for "a document in the books that Amazon does not show", which the operator listed. I keep it, as a sub-type of UNMATCHED_DOCUMENT (no candidate), not as a separate family.
 - X4. Slice scope. I add SOURCE_INCOMPLETE and UNMATCHED_DOCUMENT to his first slice. Without them the slice would state absence from partial files.
 - X5. Seller identity in the key. He includes seller_id. A local-first store has no account. Section 8 proposes a local profile id and states the limit.
 

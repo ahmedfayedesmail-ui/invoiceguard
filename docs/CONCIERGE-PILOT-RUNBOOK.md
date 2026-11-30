@@ -16,14 +16,14 @@
 - No tax advice. Questions like "which VAT rate/exemption applies" go back to the seller's own advisor. We show what the data says and what we checked.
 - The one-business-day invoice window is Amazon's VCS POLICY, not law. Correction uploads are not part of Amazon's invoice-defect (IDR) measure. Never say "you will never miss the deadline".
 - "Rectificativa" = built to the Spanish regulation's content rules. Never "certified". "Verifactu-ready" = architecture only.
-- Never use the operator's or Ahmed's personal name, country or email. Use InvoiceGuard only. No registered entity is claimed.
+- Never use the operator's personal name, country or email. Use InvoiceGuard only. No registered entity is claimed.
 
 ## 1. Gate checklist (before ANY real file is touched)
 All must be true and written down in the seller's evidence log (section 6):
 1. **Written consent** from the seller (email or message, kept). Template below.
 2. The seller is selling under THEIR OWN Seller Central account (never an employer's), selling in Spain, and is the person allowed to share the data.
 3. The seller's VAT Calculation Service setting is "I will upload my own invoices" (otherwise Amazon refuses uploads with error 79509; the app tells them this). The seller confirms it themselves.
-4. Manual-upload gate: `ALLOW_MANUAL_UPLOAD` stays OFF until 1-3 hold. **Opening it is a decision that goes back to Main/Ahmed each time** (do not flip it on our own). It is a global flag, so while it is on, any signup can upload. Keep the window short, the pilot account known, and turn it OFF again when the seller's cycle is done. The landing page says uploads are not open; update that sentence in the same change (small copy fix + deploy) or the page contradicts reality.
+4. Manual-upload gate: `ALLOW_MANUAL_UPLOAD` stays OFF until 1-3 hold. **Opening it is a decision that goes back to Main/the operator each time** (do not flip it on our own). It is a global flag, so while it is on, any signup can upload. Keep the window short, the pilot account known, and turn it OFF again when the seller's cycle is done. The landing page says uploads are not open; update that sentence in the same change (small copy fix + deploy) or the page contradicts reality.
 5. Backups are running (green run of "Off-server backup and restore drill" within the last 12 h) before the first real upload.
 
 **Consent template (send, keep the reply):**
@@ -83,7 +83,7 @@ Anything unexpected (new column names, new status values, locale number formats)
 ## 7. Close-out per seller
 1. Final VIDR shows no `*Pending` rows for the processed orders (or each exception is explained in the log).
 2. Export the seller's pack and ledger for them (their data, theirs to keep).
-3. Delete the seller's uploaded data on request, and in any case follow the 30-day buyer-data purge. Turn `ALLOW_MANUAL_UPLOAD` OFF again (Main/Ahmed decision).
+3. Delete the seller's uploaded data on request, and in any case follow the 30-day buyer-data purge. Turn `ALLOW_MANUAL_UPLOAD` OFF again (Main/operator decision).
 4. Write a short result for Main: what worked, what Amazon showed, what to fix, and the four evidence-bar items each marked MET / NOT MET / PENDING. Only a COMPLETE cycle with acceptance proof at both ends (bar 3, from later reports) may be called "tested with a real seller"; anything less is "partially tested".
 
 ## 8. Stop rules

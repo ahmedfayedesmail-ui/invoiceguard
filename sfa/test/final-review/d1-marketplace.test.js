@@ -48,3 +48,19 @@ test('a file mixing two stores gives each finding its own marketplace, and never
   assert.match(md, /We have not verified how to file this on the ES marketplace/, 'the ES finding gets the ES step');
   assert.doesNotMatch(md, /could not tell which marketplace/, 'neither finding is unknown');
 });
+
+// The marketplace is the file's own value, so a long or hostile one must not carry into the finding id: the id is repeated
+// in report.json and in every evidence row. It is capped, and two long values that share a prefix still get different ids.
+test('a very long marketplace value does not lengthen the finding id, and two long values stay distinct', () => {
+  const long = 'Amazon.' + 'x'.repeat(2000);
+  const other = 'Amazon.' + 'x'.repeat(60) + 'A';
+  const third = 'Amazon.' + 'x'.repeat(60) + 'B';
+  const a = d1(runAudit({ settlements: [stepFile(long)] }));
+  const b = d1(runAudit({ settlements: [stepFile(other)] }));
+  const c = d1(runAudit({ settlements: [stepFile(third)] }));
+  assert.equal(a.length, 1); assert.equal(b.length, 1); assert.equal(c.length, 1);
+  assert.ok(a[0].id.length <= 120, 'id is ' + a[0].id.length + ' chars');
+  assert.ok(b[0].id.length <= 120, 'id is ' + b[0].id.length + ' chars');
+  assert.notEqual(b[0].id, c[0].id, 'two marketplaces that differ past the cap must not share an id');
+  assert.match(String(a[0].marketplace), /^Amazon\.x+$/, 'the finding still carries the marketplace the file named, not a code');
+});
