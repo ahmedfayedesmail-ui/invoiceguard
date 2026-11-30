@@ -22,7 +22,7 @@ const BLOCKER_SENTENCE = { // plain next step per blocker code; unknown codes fa
   HELD_CLAIM_ATTACH: 'Attach the items listed under "You must get this" below. Only you can supply them.',
   NOT_CLAIMABLE: 'This is not an amount you can claim, so there is nothing to submit yet. Read the reason shown on this card.',
 };
-export const blockerSentence = (b) => BLOCKER_SENTENCE[b.code] ?? (clean(b.text, 300) || 'Something must be added before this case can be submitted. Open the checklist below.');
+export const blockerSentence = (b) => (Object.hasOwn(BLOCKER_SENTENCE, b.code) ? BLOCKER_SENTENCE[b.code] : null) ?? (clean(b.text, 300) || 'Something must be added before this case can be submitted. Open the checklist below.');
 
 /** The second axis. Never the same badge as the arithmetic state. */
 export function submitBadge(f) {

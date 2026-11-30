@@ -160,7 +160,7 @@ export const HELD_UNTIL = {
 };
 export const HELD_UNTIL_GENERIC = 'the hold named on each finding is cleared';
 export const heldUntilText = (codes) => {
-  const list = [...new Set((codes ?? []).map((c) => HELD_UNTIL[c] ?? HELD_UNTIL_GENERIC))];
+  const list = [...new Set((codes ?? []).map((c) => (Object.hasOwn(HELD_UNTIL, c) ? HELD_UNTIL[c] : HELD_UNTIL_GENERIC)))];
   return list.length ? list.join(' and ') : 'the named hold is cleared';
 };
 
