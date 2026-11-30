@@ -16,7 +16,7 @@ import { progressText } from './ui/progress.js';
 import { proseToken } from './ui/token.js';
 import { coverageEl } from './ui/coverage.js';
 import { summaryEl, filingBadge, filingBlockersEl, filingActive, routeLabelEl } from './ui/filing.js';
-import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cleanScopeEl, cellsText, dataQualityView, ingestEl } from './ui/claim.js';
+import { submitBadge, blockerList, checklistEl, claimableLines, blindSpotsEl, cleanScopeEl, cellsText, dataQualityView, ingestEl, firstNumberEl } from './ui/claim.js';
 import { $, el, fmtBytes, num, tick } from './ui/dom.js';
 import { TIERS, tierOf, amountOf, sortFindings, summarise, moneyText, moneyMap, reviewFlags, explain, confidenceText, planChecks } from './ui/model.js';
 import { validateSettlement, validatePreview, validateDeclared, validateRulePack, MAX_BYTES } from './ui/validate.js';
@@ -225,15 +225,16 @@ function show(report, settlements, meta = {}) {
   const specs = [];
   for (const k of ['confirmed', 'needs_review', 'estimate', 'listing', 'held']) {
     const t = S.tiers[k];
-    specs.push({ cls: 't-' + k, label: TIERS[k].label, k, money: filingActive(SUM) ? null : (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, est: k === 'estimate' });
+    specs.push({ cls: 't-' + k, label: TIERS[k].label, k, money: filingActive(SUM) ? null : (t.cells && cellsText(t.cells)) || (t.money ? moneyMap(t.money) : null), count: t.count, meaning: TIERS[k].meaning, short: TIERS[k].short, est: k === 'estimate' });
   }
-  const tiles = specs.filter((x) => x.count > 0).map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label, 'data-group': x.k, 'data-count': String(x.count) }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : plural(x.count, 'finding')), el('p', {}, (x.money ? `${plural(x.count, 'finding')}. ` : '') + x.meaning)));
+  const tiles = specs.filter((x) => x.count > 0).map((x) => el('div', { class: 'tile ' + x.cls, role: 'group', 'aria-label': x.label, 'data-group': x.k, 'data-count': String(x.count) }, el('div', { class: 'n' }, x.label), el('div', { class: 'big' }, x.money ? (x.est ? 'about ' : '') + x.money : plural(x.count, 'finding')), el('p', {}, (x.money ? `${plural(x.count, 'finding')}. ` : '') + x.short), el('p', { class: 'vh' }, x.meaning)));
   const emptyGroups = specs.filter((x) => !(x.count > 0)).map((x) => x.label);
   const legacy = S.legacy; const dqv0 = dataQualityView(report, rnames());
   const routeEl = report.findings.length ? summaryEl(SUM, TOTALS?.heldNoCurrency) : null;
   out.append(el('div', { class: 'card', id: 'readout' }, el('h3', {}, 'In short. What this file shows'),
     report.findings.length ? null : el('p', { id: 'no-findings' }, 'No findings. Nothing crossed the checks that ran. This does not mean there are no errors.'),
     report.findings.length ? null : cleanScopeEl(report, settlements.length),
+    report.findings.length ? firstNumberEl(report, TOTALS, settlements.length) : null,
     report.findings.length ? el('div', { class: 'tiles', id: 'group-tiles' }, tiles) : null,
     report.findings.length && emptyGroups.length ? el('p', { class: 'small mut', id: 'group-empty' }, 'No findings in: ' + emptyGroups.join(', ') + '.') : null,
     report.findings.length ? (legacy ? el('p', { class: 'small' }, el('b', {}, 'Totals are not split by group yet. '), `This engine version gives one combined figure: ${Object.entries(S.legacyTotals).map(([c, v]) => moneyText(v, c)).join(', ') || 'none'}. Read it as an upper bound at most: it can include Fee Preview estimates and overlapping findings, and it is not a refund. The groups above are counted but not summed. Read the amount on each finding.`) : el('p', { class: 'small' }, 'Each group is added up on its own, in its own currency, by the checking engine. Groups and currencies are never added together. Findings of this kind can overlap, so treat the confirmed figure as an upper bound for a case, not a refund.')) : null,

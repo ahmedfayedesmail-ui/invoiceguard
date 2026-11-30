@@ -83,6 +83,18 @@ export function claimableLines(report) {
   return out;
 }
 
+/** Item 6: the first useful number, above the group tiles. The money the gate lets the seller ask about in the first
+ *  currency that has any, else the count and what is missing. One line, no verdict, nothing added across currencies. */
+export function firstNumberEl(report, totals, nFiles) {
+  const by = totals?.byCurrency ?? {};
+  const findings = report?.findings ?? [];
+  const cur = Object.keys(by).find((c) => Number.isSafeInteger(by[c]?.claimable?.minor) && by[c].claimable.minor > 0);
+  const text = cur
+    ? `You can point to ${minorText(by[cur].claimable.minor, cur)} in your own files (${plural(by[cur].claimable.count, 'finding')}).`
+    : `${plural(findings.length, 'finding')} in ${plural(nFiles ?? 0, 'file')}, and no amount you can point to in your files yet: each one says what is missing.`;
+  return el('p', { id: 'first-number', class: 'first-number' }, text);
+}
+
 /** The scope of a run with no findings: what ran and what was not and cannot be checked. Fixed limits are written plainly; nothing here is a verdict. */
 export function cleanScopeEl(report, nFiles) {
   const rules = report?.health?.rulesRun, notRun = report?.health?.rulesNotRun;

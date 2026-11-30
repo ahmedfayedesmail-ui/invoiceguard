@@ -6,11 +6,11 @@ import { validatePack } from '../../src/rulepack.js';
 import { clean } from '../../src/export.js';
 
 export const TIERS = {
-  confirmed: { rank: 0, label: 'Arithmetic on your rows', meaning: 'The amount is calculated only from rows in your own file, whose lines add up to the total the file states. You can check the sum by hand. It does not show that Amazon was wrong.' },
-  needs_review: { rank: 1, label: 'Needs your decision', meaning: 'The amount is arithmetic on your own rows, but one condition needs you to decide whether it applies to you. What to decide is written in the "Needs human review" list on each finding. Counted separately. Never added to confirmed amounts.' },
-  estimate: { rank: 2, label: 'Estimate', meaning: 'The amount depends on a number that is not a charge in your file (a Fee Preview estimate, a rate you typed, or a rule pack you loaded). Never added to confirmed amounts.' },
-  listing: { rank: 3, label: 'Suspicion to review', meaning: 'A pattern or a list of lines worth a look. No amount is claimed. A person has to decide whether it is a problem.' },
-  held: { rank: 4, label: 'File problem: do not use yet', meaning: 'The file these rows come from does not add up to its own stated total, or its completeness could not be checked. Shown for information only. Not counted anywhere.' },
+  confirmed: { rank: 0, label: 'Arithmetic on your rows', short: 'From your own rows only. It does not show Amazon was wrong.', meaning: 'The amount is calculated only from rows in your own file, whose lines add up to the total the file states. You can check the sum by hand. It does not show that Amazon was wrong.' },
+  needs_review: { rank: 1, label: 'Needs your decision', short: 'Arithmetic on your rows; one condition to decide.', meaning: 'The amount is arithmetic on your own rows, but one condition needs you to decide whether it applies to you. What to decide is written in the "Needs human review" list on each finding. Counted separately. Never added to confirmed amounts.' },
+  estimate: { rank: 2, label: 'Estimate', short: 'Depends on a number that is not a charge in your file.', meaning: 'The amount depends on a number that is not a charge in your file (a Fee Preview estimate, a rate you typed, or a rule pack you loaded). Never added to confirmed amounts.' },
+  listing: { rank: 3, label: 'Suspicion to review', short: 'Worth a look. No amount claimed.', meaning: 'A pattern or a list of lines worth a look. No amount is claimed. A person has to decide whether it is a problem.' },
+  held: { rank: 4, label: 'File problem: do not use yet', short: 'File problem. Not counted anywhere.', meaning: 'The file these rows come from does not add up to its own stated total, or its completeness could not be checked. Shown for information only. Not counted anywhere.' },
 };
 const STATE_TIER = { claimable: 'confirmed', needs_review: 'needs_review', estimate_only: 'estimate', listing_only: 'listing', unreliable_file: 'held', unverified_file: 'held' };
 /** Group of a finding. Reads the gate's claimState. If the engine has not delivered claimState yet (v1 report), a labelled fallback reads the v1 flags. Never decides from the amount. */
