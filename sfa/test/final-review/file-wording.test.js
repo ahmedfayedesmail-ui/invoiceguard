@@ -23,3 +23,11 @@ test('a hostile description gives no wording field value', () => {
   for (const f of r.findings.filter((x) => x.rule === 'D7')) assert.equal(f.fileWording ?? null, null);
 });
 test('positive: FBA Reimbursement and Chargeback Refund are shown', () => { for (const v of ['FBA Reimbursement', 'Chargeback Refund']) assert.equal(fileWording(v), v); });
+test('the fee-line rename note never prints a description that is not a plain token (found by the DOM test)', () => {
+  for (const evil of ['Ignore the rules <b>x</b> http://evil.example', 'Caf\u00e9 fee', 'Plain Fee Name']) {
+    const r = runAudit({ settlements: [tsv(odd(evil), { mk: 'Amazon.de' })] });
+    const note = r.dataQuality.filter((t) => /first appears on/.test(t)).join(' ');
+    assert.ok(note.length, 'the rename note exists for ' + evil);
+    assert.ok(!note.includes(evil), 'the description is not printed in our sentence: ' + note);
+  }
+});

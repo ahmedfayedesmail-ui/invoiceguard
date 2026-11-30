@@ -1,6 +1,6 @@
 // derive/fee-lines: currencies, marketplaces, FBA fee charge rows with quantity and reversal pool, per SKU+description series, rename notes.
 import { classifyPair, classifyPairDetailed, HELD_UNKNOWN_VALUE } from '../../ingest/dictionary.js';
-import { pl, vb } from '../shared.js';
+import { pl, vb, plainToken } from '../shared.js';
 // The engine classifies by exact observed (amount-type, amount-description) pairs from src/ingest/dictionary.js (case-insensitive). Anything else is 'unclassified' (listed by D7), never guessed by a prefix.
 const classify = (amountType, desc) => { const c = classifyPair(amountType, desc); return c === HELD_UNKNOWN_VALUE || c === 'observed_other' ? 'unclassified' : c; };
 
@@ -53,7 +53,7 @@ export function deriveFeeLines(c) {
     const unkBy = new Map(); for (const x of all) if (x.cls === 'unclassified' && x.sku && x.t != null && x.amount < 0 && /fee/i.test(String(x.amountType))) { const kk = x.sku + '\u0000' + x.currency + '\u0000' + (x.marketplace ?? ''); const uk = kk + '\u0000' + x.desc; const e = unkBy.get(uk) ?? { kk, sku: x.sku, desc: x.desc, first: x.t, last: x.t, fd: x.day, ld: x.day, unrecognised: true }; if (x.t < e.first) { e.first = x.t; e.fd = x.day; } if (x.t > e.last) { e.last = x.t; e.ld = x.day; } unkBy.set(uk, e); }
     for (const e of unkBy.values()) { if (!bySku.has(e.kk)) bySku.set(e.kk, []); bySku.get(e.kk).push(e); }
     for (const list of bySku.values()) for (const A of list) for (const B of list) if (A !== B && A.last < B.first && (B.first - A.last) / 86400000 <= p.renameMaxGapDays) {
-      const t = `${A.sku}: the fee line "${A.desc}" last appears on ${A.ld} and "${B.desc}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.${B.unrecognised ? ' The second description is not one we recognise, so its lines are listed under unclassified lines and no fee rule ran on them.' : ''}`;
+      const t = `${A.sku}: the fee line "${plainToken(A.desc, 'a fee description not shown here')}" last appears on ${A.ld} and "${plainToken(B.desc, 'a fee description not shown here')}" first appears on ${B.fd}. They are checked as separate series, so a fee change across that rename is not seen and money can be understated.${B.unrecognised ? ' The second description is not one we recognise, so its lines are listed under unclassified lines and no fee rule ran on them.' : ''}`;
       renameNotes.set(A.sku, [...(renameNotes.get(A.sku) ?? []), t]); health.dataQuality.push(t); } }
   return { curs, mkts, charge, fee, series, renameNotes, unlinkedReversals };
 }
