@@ -35,4 +35,18 @@ test('the caveat is summed over the claimable currencies', () => {
   const r = withFiling({ ready: 0, held: 0, noRoute: 1, pastWindow: 0 }, { EUR: 450, GBP: 900 }); r.totals.byCurrency.GBP.filing = cellsOf({ ready: 9, held: 0, noRoute: 0, pastWindow: 0 });
   assert.match(T(r), /no claim route stated here, see below/);
 });
+
+// QA: the summary said "no amount you can point to in your files yet" beside a D1 card showing 5.60 EUR. Nothing was
+// confirmed, but the card does show an amount a decision or a missing file gates, so the line must say which kind it means.
+test('no confirmed money but a card with a gated amount: the line says no amount is confirmed yet, not that there is none', () => {
+  const r = { partial: false, findings: [{ currency: 'EUR', claimState: 'needs_review' }], totals: { byCurrency: { EUR: { claimable: cell(0, 0), needsReview: cell(560, 1), estimate: cell(0, 0) } } } };
+  const t = firstNumberText(r, r.totals, 1);
+  assert.match(t, /no amount is confirmed yet/);
+  assert.match(t, /not money you can point to in your files until/);
+  assert.doesNotMatch(t, /no amount you can point to in your files yet/);
+});
+test('with no money anywhere the plain line still stands', () => {
+  const r = { partial: false, findings: [{ currency: 'EUR', claimState: 'needs_review' }], totals: { byCurrency: { EUR: { claimable: cell(0, 0), needsReview: cell(0, 0), estimate: cell(0, 0) } } } };
+  assert.match(firstNumberText(r, r.totals, 1), /no amount you can point to in your files yet/);
+});
 test('no claimable money keeps the count line', () => { assert.match(T({ partial: false, findings: [{}, {}], totals: { byCurrency: {} } }), /^2 findings in 2 files/); });

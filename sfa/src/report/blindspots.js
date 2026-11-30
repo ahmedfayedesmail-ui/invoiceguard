@@ -26,6 +26,9 @@ const spot = (code, severity, what, why, whatWouldUnlockIt, ref = null) => ({
  * What would unlock a held rule: the engine's own field when it sends one, otherwise the one generic sentence. This never reads the
  * reason text for a phrase (a control made of prose switches itself off when someone rewords the prose).
  */
+/** Why a lone fee line flags no rule, said where the audit explains what it did not check. D1 needs a per-unit step with an
+ *  earlier level to compare against, so one line, however far it sits from the rest, is not a step and is not checked as one. */
+export const SINGLE_LINE_NOT_A_STEP = 'A single fee line is never a step on its own: a per-unit change needs an earlier level to compare with, so one line, however far it sits from the rest, is not checked as a step.';
 export const GENERIC_UNLOCK = 'Fix the cause named above and run the audit again.';
 /** D3 and D4 compare a settlement fee with a Fee Preview row, so a Fee Preview file for the same period is what lets them run. */
 const UNLOCK_BY_RULE = { D3: 'Upload the Fee Preview file for the same period.', D4: 'Upload the Fee Preview file for the same period.' };

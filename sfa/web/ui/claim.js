@@ -7,6 +7,7 @@ import { clean } from '../../src/report/text.js';
 import { submissionChecklist, STATUS } from '../../src/report/submission.js';
 import { hasRouteFiles } from '../../src/report/claim-checklist.js';
 import { claimStateOf, filingStateOf, filingBlockersOf } from '../../src/report/state.js';
+import { SINGLE_LINE_NOT_A_STEP } from '../../src/report/blindspots.js';
 // held is what the older tree called blocked. The merged names are the only names read here: no namespace import, no fallback.
 const submitStateOf = (f) => { const v = filingStateOf(f); return v === 'held' ? 'blocked' : v === 'ready' ? 'ready' : v == null ? null : 'other'; };
 const submitBlockersOf = (f) => filingBlockersOf(f);
@@ -90,7 +91,13 @@ export function firstNumberText(report, totals, nFiles) {
   const findings = report?.findings ?? [];
   // Every currency with claimable money, in code order so the line does not depend on the order the file listed them.
   const curs = Object.keys(by).filter((c) => Number.isSafeInteger(by[c]?.claimable?.minor) && by[c].claimable.minor > 0).sort();
-  if (!curs.length) return `${plural(findings.length, 'finding')} in ${plural(nFiles ?? 0, 'file')}, and no amount you can point to in your files yet: each one says what is missing.`;
+  if (!curs.length) {
+    // Nothing is confirmed yet, but a card may still show an amount that a decision or a missing file gates. Saying only
+    // "no amount" beside a card showing 5.60 reads as a contradiction, so the line names which kind of amount it means.
+    const gated = Object.keys(by).filter((c) => (Number(by[c]?.needsReview?.minor) || 0) > 0 || (Number(by[c]?.estimate?.minor) || 0) > 0).sort();
+    if (gated.length) return `${plural(findings.length, 'finding')} in ${plural(nFiles ?? 0, 'file')}, and no amount is confirmed yet: the amounts on the cards are not money you can point to in your files until the decision or the file each card names is settled.`;
+    return `${plural(findings.length, 'finding')} in ${plural(nFiles ?? 0, 'file')}, and no amount you can point to in your files yet: each one says what is missing.`;
+  }
   const amounts = curs.map((c) => minorText(by[c].claimable.minor, c)).join(' and ');
   const count = curs.reduce((n, c) => n + Number(by[c].claimable.count ?? 0), 0);
   const sep = curs.length > 1 ? ' These are separate currencies and are not added together.' : '';
@@ -112,13 +119,26 @@ export function cleanScopeEl(report, nFiles) {
   const skipped = Array.isArray(notRun) && notRun.length ? ` ${plural(notRun.length, 'rule')} did not run because something it needs was not loaded (listed below under what could not be checked).` : '';
   return el('div', { id: 'clean-scope', class: 'small' },
     el('p', {}, ran + skipped),
-    el('p', {}, 'Not checked: whether the fees match Amazon\'s published rates (this tool has no verified rate source), anything in a report you did not load, and charges that never appeared as rows in these files.'),
+    el('p', {}, 'Not checked: whether the fees match Amazon\'s published rates (this tool has no verified rate source), anything in a report you did not load, and charges that never appeared as rows in these files. ' + SINGLE_LINE_NOT_A_STEP),
     el('p', {}, 'This describes the checks above. It is not a verdict on the fees.'));
 }
 
-/** report.health.blindSpots: code, severity, what, why, whatWouldUnlockIt. A calm list, always next to the findings. */
+/**
+ * The gap list the page renders, and the one the heading counts. The export's own list (blindSpotsOf, in report.blindSpots) is the
+ * complete one: it holds every rule that did not run, every held SKU, every skipped row and every claim step not researched.
+ * report.health.blindSpots is the engine's shorter list of plain sentences and must never replace it, or the heading says (0)
+ * beside a summary that says three rules did not run. A plain-sentence list is still shown when it is all there is.
+ */
+export function blindSpotList(report) {
+  const structured = Array.isArray(report?.blindSpots) && report.blindSpots.some((b) => b && typeof b === 'object') ? report.blindSpots : null;
+  if (structured) return structured;
+  const strings = Array.isArray(report?.health?.blindSpots) ? report.health.blindSpots : Array.isArray(report?.blindSpots) && report.blindSpots.every((b) => typeof b === 'string') ? report.blindSpots : null;
+  return strings && strings.length ? strings.map((what) => ({ code: 'ENGINE_NOTE', what })) : null;
+}
+
+/** The gap list: code, severity, what, why, whatWouldUnlockIt. A calm list, always next to the findings. */
 export function blindSpotsEl(report) {
-  const raw = report?.health?.blindSpots ?? report?.blindSpots;
+  const raw = blindSpotList(report);
   if (!Array.isArray(raw)) return el('div', { class: 'card', id: 'blind' }, el('h3', {}, 'What this audit did not check'), el('p', { class: 'small' }, 'This engine version does not list its gaps. Assume it checked only what the plan above said would run, and that anything else was not looked at.'));
   const rules = report?.health?.rulesRun, notRun = report?.health?.rulesNotRun;
   const ran = Array.isArray(rules) ? `Checked: ${plural(rules.length, 'rule')} ran.` : '';
