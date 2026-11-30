@@ -1,7 +1,7 @@
 // Round 2, item 2 (security condition 6): live page. A plain unknown description shows once, as text in a <code> row; hostile and accented descriptions never reach the page and create no elements.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withPage, skip } from './ux-fixes.test.js';
+import { withPage, skip } from './page-helper.js';
 import { tsv, run, rep } from '../a-engine/redteam/gen.mjs';
 const file = (desc) => tsv([...run(rep(3, 3), 'S1', 0, 1), ...run([4], 'S1', 50, 10, 1, { desc })], { mk: 'Amazon.de' });
 const wording = (page) => page.$$eval('#findings article code', (c) => c.map((x) => x.textContent));

@@ -1,7 +1,7 @@
 // Round 2, item 7: a file with no findings gets an honest scope: what ran, and what was not and cannot be checked. Never a verdict. Live, at phone width.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withPage, skip, CLEAN } from './ux-fixes.test.js';
+import { withPage, skip, CLEAN } from './page-helper.js';
 test('zero findings (live, 360px): a scope block follows the one sentence, says what ran and what was not checked, and does not scroll sideways', { timeout: 120000, skip }, async () => {
   await withPage({ width: 360, height: 800 }, async (page, { add, run }) => {
     await add('clean.txt', CLEAN); await run();
