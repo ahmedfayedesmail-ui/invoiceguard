@@ -25,6 +25,7 @@ import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js'
 
 const NOT_REFUND = 'What this does not prove: these figures are arithmetic on rows in your own files. They are not the view Amazon takes of those charges.';
 
+import { dupHeldNote } from './dup-label.js';
 export const EU_FEE_NAMES = 'This tool has not yet seen a real settlement file from your store, and it knows no fee spelling used in one. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
   report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
@@ -95,7 +96,7 @@ export function reportMarkdown(report, opts = {}) {
     const routeCounts = new Map();
     for (const f of findings) if (claimStateOf(f) === 'claimable' && typeof f.money === 'number' && (f.currency ?? '') === cur && f.routeLabel) routeCounts.set(f.routeLabel, (routeCounts.get(f.routeLabel) ?? 0) + 1);
     const routeText = routeCounts.size ? `: ${[...routeCounts].map(([label, n]) => (routeCounts.size === 1 && n === b.claimable.count ? label : `${n} with "${label}"`)).join(', ')}` : '';
-    L.push(`- ${cur}: money you can point to in your own files ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}${routeText}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
+    L.push(`- ${cur}: money you can point to in your own files ${formatMinor(b.claimable.minor, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}${routeText}); needs review ${formatMinor(b.needsReview.minor, cur)} (${b.needsReview.count}${dupHeldNote(findings, cur) ? ';' + dupHeldNote(findings, cur).replace(/\.$/, '') : ''}); estimate ${formatMinor(b.estimate.minor, cur)} (${b.estimate.count}, never counted)`);
   }
   if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');

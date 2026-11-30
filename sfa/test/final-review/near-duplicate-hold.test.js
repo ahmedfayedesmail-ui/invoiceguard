@@ -15,3 +15,10 @@ test('rows repeated with the posted day +1 are held, not claimable', () => {
   assert.ok((f.holds ?? []).some((h) => h.nearDupLines), 'carries the near-duplicate hold');
   assert.equal(r.totals.byCurrency.EUR.claimable.minor, 0);
 });
+test('rows repeated with only the shipment id different are held too', () => {
+  const a = run(rep(9, 5), 'S1', 100, 10).map((r) => ({ ...r, 'shipment-id': 'SHIP-A' }));
+  const b = run(rep(9, 5), 'S1', 100, 10).map((r) => ({ ...r, 'shipment-id': 'SHIP-B' }));
+  const r = runAudit({ settlements: [tsv([...base(), ...a, ...b])] });
+  const f = r.findings.find((x) => x.rule === 'D1');
+  assert.notEqual(f.claimState, 'claimable'); assert.ok((f.holds ?? []).some((h) => h.nearDupLines || h.dupLines));
+});

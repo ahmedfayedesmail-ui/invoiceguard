@@ -1,0 +1,3 @@
+// A needs-review figure that includes a finding held as possible repeated lines (dupLines / nearDupLines holds) is labelled in the totals lines. The figure stays in the totals; it is never hidden.
+export const dupHeldIn = (findings, cur) => (findings ?? []).filter((f) => String(f.currency ?? '').toUpperCase() === String(cur ?? '').toUpperCase() && (f.holds ?? []).some((h) => h.dupLines || h.nearDupLines)).length;
+export const dupHeldNote = (findings, cur) => { const n = dupHeldIn(findings, cur); return n ? ` ${n === 1 ? '1 finding' : n + ' findings'} in it may be double counted, unverified.` : ''; };
