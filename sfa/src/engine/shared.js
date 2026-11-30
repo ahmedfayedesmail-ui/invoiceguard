@@ -51,6 +51,8 @@ export const storeDomain = (s) => (String(s ?? '').toLowerCase().match(/amazon\.
 /** True unless both names read as an Amazon domain and the domains differ. A name we cannot read is never treated as a different marketplace. */
 export const sameStore = (a, b) => { const x = storeDomain(a), y = storeDomain(b); return !x || !y || x === y; };
 
+/** The seller's own wording for an unknown fee description, for display as DATA in its own field (never inside our sentences). Short plain phrases only: letters, digits, single spaces and . , & ( ) / -, at most 48 characters and 6 words. Anything else gives null and the card keeps its positional label. */
+export const fileWording = (v) => (typeof v === 'string' && v.length <= 48 && /^[A-Za-z0-9][A-Za-z0-9 .,&()\/-]*$/.test(v) && !/ {2}| $/.test(v) && !/[A-Za-z0-9]\.[A-Za-z]{2,}|^www/i.test(v) && v.split(' ').length <= 6 ? v : null);
 /** A file-controlled value printed in prose is a plain token ([A-Za-z0-9._:-], at most 64) printed as-is, or it is not printed and a positional reference stands in. No sanitise-and-truncate. */
 export const plainToken = (v, ref) => (typeof v === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(v) ? v : ref);
 export const plainList = (arr, noun) => arr.map((v, i) => plainToken(v, `${noun} ${i + 1}`));

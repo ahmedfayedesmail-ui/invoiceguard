@@ -316,6 +316,7 @@ function findingCard(f, n, report, settlements) {
     el('div', { class: 'head' }, el('span', { class: 'badge b-rev' }, 'Finding ' + n), tierBadge(t), filingBadge(f) ?? (typeof f.filingState === 'string' ? null : submitBadge(f)), flags.length ? el('span', { class: 'badge b-warn' }, `Needs human review (${flags.length})`) : null),
     el('h3', { id: 'ft-' + n }, clean(f.title, 300)), amountEl(f), routeLabelEl(f),
     el('div', { class: 'kv' }, el('b', {}, 'Why it appeared'), ex.why),
+    typeof f.fileWording === 'string' && f.fileWording ? el('div', { class: 'kv' }, el('b', {}, 'Name in your file (shown as written)'), el('code', {}, f.fileWording)) : null,
     sameLinesEl(f, report),
     el('p', { class: 'small' }, 'Formula: ' + clean(f.formula, 700)),
     el('p', { class: 'small mut' }, `Rule ${f.rule}${f.firstDay ? ', first posted ' + f.firstDay : ''}, ${plural(f.refsTotal, 'row')}. ${confidenceText(f)}${f.status ? ` Status: ${statusSentence(f.status)}` : ''}`),
