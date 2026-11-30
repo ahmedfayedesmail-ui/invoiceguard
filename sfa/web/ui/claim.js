@@ -94,8 +94,10 @@ export function firstNumberText(report, totals, nFiles) {
   const amounts = curs.map((c) => minorText(by[c].claimable.minor, c)).join(' and ');
   const count = curs.reduce((n, c) => n + Number(by[c].claimable.count ?? 0), 0);
   const sep = curs.length > 1 ? ' These are separate currencies and are not added together.' : '';
-  // A claimable finding whose filing state is anything but ready (or not stated) may be held by a filing blocker, no route or a past window.
-  const held = findings.some((f) => claimStateOf(f) === 'claimable' && filingStateOf(f) !== 'ready') ? ' (some may be held, see below)' : '';
+  // The caveat names the actual cause, read from the gate's own filing cells. With no filing cells the figure is listed as "no claim route stated" (fail closed, as summary.js does).
+  const sum = (k) => curs.reduce((n, c) => n + Number((by[c].filing?.[k] ?? (k === 'noRoute' && !by[c].filing ? by[c].claimable : null))?.minor ?? 0), 0);
+  const why = [sum('noRoute') > 0 && 'no claim route stated here', sum('held') > 0 && 'some held', sum('pastWindow') > 0 && 'some past the window'].filter(Boolean);
+  const held = why.length ? ` (${why.join('; ')}, see below)` : '';
   if (report?.partial !== false) return `Part of your file could not be read, so this is not a full count. In what was read: ${amounts}${held} in your own files (${plural(count, 'finding')}).${sep}`;
   return `You can point to ${amounts}${held} in your own files (${plural(count, 'finding')}).${sep}`;
 }

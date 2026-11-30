@@ -14,13 +14,25 @@ test('two currencies: both are named, neither silently dropped, and not added', 
   assert.match(t, /separate|not added/i);
 });
 test('the text does not depend on the order the currencies arrive in', () => { assert.equal(T(rep({ EUR: 450, GBP: 900 })), T(rep({ GBP: 900, EUR: 450 }))); });
-test('one currency keeps the plain line', () => { assert.match(T(rep({ EUR: 450 })), /^You can point to .*4\.50/); });
+test('one currency keeps the plain line', () => { assert.match(T(withFiling({ ready: 4.5, held: 0, noRoute: 0, pastWindow: 0 })), /^You can point to 4\.50 EUR in your own files \(1 finding\)\.$/); });
 test('a partial run does not lead with "You can point to" and says part of the file was not read', () => {
   for (const partial of [true, undefined]) { const r = rep({ EUR: 450 }, { partial }); if (partial === undefined) delete r.partial; const t = T(r); assert.doesNotMatch(t, /^You can point to/); assert.match(t, /not (a )?full|could not be read|skipped|partial/i, String(partial)); assert.match(t, /4\.50/); }
 });
-test('some of it may be held: the line says so when a claimable finding is not ready to file', () => {
-  const r = rep({ EUR: 450 }, { findings: [{ currency: 'EUR', claimState: 'claimable', filingState: 'held' }] });
-  assert.match(T(r), /some may be held, see below/);
-  assert.doesNotMatch(T(rep({ EUR: 450 })), /may be held/);
+const cellsOf = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, { minor: n * 100, count: n ? 1 : 0 }]));
+const withFiling = (filing, o = { EUR: 450 }) => { const r = rep(o); for (const c of Object.keys(r.totals.byCurrency)) r.totals.byCurrency[c].filing = cellsOf(filing); return r; };
+test('the caveat names the actual cause, from the filing cells', () => {
+  assert.match(T(withFiling({ ready: 0, held: 0, noRoute: 4.5, pastWindow: 0 })), /\(no claim route stated here, see below\)/);
+  assert.match(T(withFiling({ ready: 3, held: 1.5, noRoute: 0, pastWindow: 0 })), /\(some held, see below\)/);
+  assert.match(T(withFiling({ ready: 3, held: 0, noRoute: 0, pastWindow: 1.5 })), /\(some past the window, see below\)/);
+  assert.match(T(withFiling({ ready: 0, held: 1, noRoute: 2, pastWindow: 1.5 })), /\(no claim route stated here; some held; some past the window, see below\)/);
+});
+test('no caveat when every claimable figure is ready, and no "held" claim when the cause is only a missing route', () => {
+  assert.doesNotMatch(T(withFiling({ ready: 4.5, held: 0, noRoute: 0, pastWindow: 0 })), /see below/);
+  assert.doesNotMatch(T(withFiling({ ready: 0, held: 0, noRoute: 4.5, pastWindow: 0 })), /held/);
+});
+test('with no filing cells at all the line fails closed to "no claim route stated here"', () => { assert.match(T(rep({ EUR: 450 })), /no claim route stated here, see below/); });
+test('the caveat is summed over the claimable currencies', () => {
+  const r = withFiling({ ready: 0, held: 0, noRoute: 1, pastWindow: 0 }, { EUR: 450, GBP: 900 }); r.totals.byCurrency.GBP.filing = cellsOf({ ready: 9, held: 0, noRoute: 0, pastWindow: 0 });
+  assert.match(T(r), /no claim route stated here, see below/);
 });
 test('no claimable money keeps the count line', () => { assert.match(T({ partial: false, findings: [{}, {}], totals: { byCurrency: {} } }), /^2 findings in 2 files/); });

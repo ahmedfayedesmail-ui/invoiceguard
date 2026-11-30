@@ -33,10 +33,11 @@ test('two currencies at 360px: both amounts are in the line, it wraps, and nothi
       const { firstNumberEl } = await import('./ui/claim.js');
       const cell = (minor) => ({ minor, count: 1, money: minor / 100 });
       const report = { partial: false, findings: [{ currency: 'GBP', claimState: 'claimable', filingState: 'held' }, { currency: 'EUR', claimState: 'claimable', filingState: 'ready' }] };
-      const totals = { byCurrency: { GBP: { claimable: cell(900) }, EUR: { claimable: cell(450) } } };
+      const f = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, { minor: n, count: n ? 1 : 0 }]));
+      const totals = { byCurrency: { GBP: { claimable: cell(900), filing: f({ ready: 0, held: 900, noRoute: 0, pastWindow: 0 }) }, EUR: { claimable: cell(450), filing: f({ ready: 0, held: 0, noRoute: 450, pastWindow: 0 }) } } };
       const e = firstNumberEl(report, totals, 2); document.querySelector('#first-number').replaceWith(e); return e.textContent;
     });
-    assert.match(text, /EUR 4\.50|4\.50 EUR|€4\.50/); assert.match(text, /GBP 9\.00|9\.00 GBP|£9\.00/); assert.match(text, /some may be held/);
+    assert.match(text, /EUR 4\.50|4\.50 EUR|€4\.50/); assert.match(text, /GBP 9\.00|9\.00 GBP|£9\.00/); assert.match(text, /no claim route stated here; some held, see below/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'no sideways scroll at 360px');
     await (await page.$('#first-number')).screenshot({ path: '/downloads/first-number-multicurrency-360.png' });
   });
