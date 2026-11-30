@@ -22,9 +22,9 @@ const CLS = new Map([
   ['itemfees|fbaperunitfulfillmentfee', 'fba_fee'], ['itemfees|fbaweightbasedfee', 'fba_fee'], ['itemfees|fbaperorderfulfillmentfee', 'fba_fee'],
   ['itemprice|shipping', 'shipping'], ['itemprice|tax', 'tax'], ['promotion|shipping', 'promotion'],
 ]);
-/** Pairs seen in a cited source but not in the generated value-sets.js (whose source JSON is not on this branch, so it is not edited by hand). Same status as every other value: observed, not authoritative. Class is always 'observed_other' (never a fee we audit). Add a pair only with a URL and the evidence. */
+/** Pairs seen in a cited source but not in the generated value-sets.js (whose source JSON is not on this branch, so it is not edited by hand). Same status as every other value: observed, not authoritative. Class is always 'observed_other' (never a fee we audit). Add a pair only with a cited entry in docs/research/pair-supplement-sources.json (no URL in this file). */
 export const PAIR_SUPPLEMENT = [
-  { pair: 'itemwithheldtax|marketplacefacilitatorvat-principal', url: 'https://truebooks.co.uk/guides/amazon-marketplace-facilitator-vat', evidence: 'worked example table row: Order | ItemWithheldTax | MarketplaceFacilitatorVAT-Principal (read 2026-11-30; a vendor guide, not Amazon)' },
+  { pair: 'itemwithheldtax|marketplacefacilitatorvat-principal' },
 ];
 const SUPP = new Set(PAIR_SUPPLEMENT.map((x) => x.pair));
 /** classifyPairDetailed(amountType, desc) -> { cls, known, heldReason, pairSeen, typeKnown, descKnown, observed:true, authoritative:false } */

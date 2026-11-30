@@ -1,0 +1,6 @@
+{
+ "about": "Source citations for PAIR_SUPPLEMENT in src/ingest/dictionary.js. Citations live here, not in browser-loadable code (S1.2). Observed, not authoritative. Add a pair to the code only with an entry here.",
+ "pairs": [
+  { "pair": "itemwithheldtax|marketplacefacilitatorvat-principal", "url": "https://truebooks.co.uk/guides/amazon-marketplace-facilitator-vat", "evidence": "worked example table row: Order | ItemWithheldTax | MarketplaceFacilitatorVAT-Principal (read 2026-11-30; a vendor guide, not Amazon)" }
+ ]
+}
