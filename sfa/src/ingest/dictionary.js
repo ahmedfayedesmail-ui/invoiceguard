@@ -22,13 +22,19 @@ const CLS = new Map([
   ['itemfees|fbaperunitfulfillmentfee', 'fba_fee'], ['itemfees|fbaweightbasedfee', 'fba_fee'], ['itemfees|fbaperorderfulfillmentfee', 'fba_fee'],
   ['itemprice|shipping', 'shipping'], ['itemprice|tax', 'tax'], ['promotion|shipping', 'promotion'],
 ]);
+/** Pairs seen in a cited source but not in the generated value-sets.js (whose source JSON is not on this branch, so it is not edited by hand). Same status as every other value: observed, not authoritative. Class is always 'observed_other' (never a fee we audit). Add a pair only with a URL and the evidence. */
+export const PAIR_SUPPLEMENT = [
+  { pair: 'itemwithheldtax|marketplacefacilitatorvat-principal', url: 'https://truebooks.co.uk/guides/amazon-marketplace-facilitator-vat', evidence: 'worked example table row: Order | ItemWithheldTax | MarketplaceFacilitatorVAT-Principal (read 2026-11-30; a vendor guide, not Amazon)' },
+];
+const SUPP = new Set(PAIR_SUPPLEMENT.map((x) => x.pair));
 /** classifyPairDetailed(amountType, desc) -> { cls, known, heldReason, pairSeen, typeKnown, descKnown, observed:true, authoritative:false } */
 export function classifyPairDetailed(amountType, desc) {
   const t = norm(amountType), d = norm(desc); const e = DESC.get(d);
   const typeKnown = TYPES.has(t), descKnown = !!e;
   const pairSeen = !!e && (e.types.has(t) || e.uncertain.has(t));
   const noTypeEvidence = !!e && e.types.size === 0 && e.uncertain.size === 0; // description seen without any amount-type recorded
-  const known = descKnown && typeKnown && (pairSeen || noTypeEvidence);
+  const suppKnown = SUPP.has(t.replace(/\s/g, '') + '|' + d.replace(/\s/g, ''));
+  const known = suppKnown || (descKnown && typeKnown && (pairSeen || noTypeEvidence));
   if (!known) return { cls: HELD_UNKNOWN_VALUE, known: false, heldReason: HELD_UNKNOWN_VALUE_TEXT, pairSeen, typeKnown, descKnown, observed: true, authoritative: false };
   return { cls: CLS.get(t.replace(/\s/g, '') + '|' + d.replace(/\s/g, '')) ?? 'observed_other', known: true, heldReason: null, pairSeen, typeKnown, descKnown, observed: true, authoritative: false };
 }
