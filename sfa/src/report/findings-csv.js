@@ -38,7 +38,9 @@ export function findingsCsv(report, opts = {}) {
     const state = claimStateOf(f);
     const reasons = reasonCodesOf(f);
     const next = nextStep(f, { rank, state, fileNames: opts.fileNames ?? [], generatedAt: opts.generatedAt, detailCap: opts.detailCap });
-    const money = moneyCell(f.money, f.currency);
+    // A figure held because the lines may be repeats prints no amount (the counted repeat may be the whole figure); the reason code and next step say why.
+    const dupHeld = (f.holds ?? []).some((h) => h.dupLines || h.nearDupLines);
+    const money = dupHeld ? { text: '', minor: '' } : moneyCell(f.money, f.currency);
     const extra = moneyCell(f.extraMoney, f.currency);
     out.push(csvRow(FINDINGS_HEADER.map((h) => ({
       rank,
