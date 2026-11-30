@@ -17,4 +17,5 @@ export default [
   { id: 984, m: ['round2 B: the report.md formula line drops the held-duplicate label', 'src/report/report-md.js', "${(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? ' (the amount may be double counted, unverified)' : ''}`);", "${false ? ' (the amount may be double counted, unverified)' : ''}`);"] },
   { id: 985, m: ['round2 P2: the "could not be checked" line prints the SKU without mdText', 'src/report/report-md.js', "u.sku ? mdText(skuText(u.sku, index + 1), 80) : ''", "u.sku ? skuText(u.sku, index + 1) : ''"] },
   { id: 986, m: ['round2 D1 EU: ES and EU D1 fall back to the generic no-filing-step text', 'src/report/next-step.js', "finding.rule === 'D1' && D1_EU_WIDGET_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` :", "false ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` :"] },
+  { id: 987, m: ['round2 D1 marketplace: the finding drops the marketplace its own rows name, so the store text is unreachable', 'src/engine/rules/d1-unit-fee-step.js', 'marketplace: s.mkt || null, ', ''] },
 ];
