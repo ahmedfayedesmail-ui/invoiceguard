@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const FX = fileURLToPath(new URL('./fixtures/', import.meta.url));
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+export const FX = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const skip = process.env.SFA_SKIP_UI === '1' && 'SFA_SKIP_UI=1';
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css' };
 

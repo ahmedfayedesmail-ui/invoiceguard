@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { withPage, redTeam, truncated, skip, CLEAN } from './page-helper.js';
+import { withPage, redTeam, truncated, skip, CLEAN, ROOT } from './page-helper.js';
 
 // ---- 1. one meaning for "Held" ------------------------------------------------------------------------------------------------
 test('UX-1 truncated file (live run): the In short card counts the findings held for the bad file, and no tile named Held means two things', { timeout: 120000, skip }, async () => {
