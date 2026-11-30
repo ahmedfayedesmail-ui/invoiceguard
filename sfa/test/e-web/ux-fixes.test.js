@@ -31,7 +31,7 @@ async function withPage({ width = 1280, height = 900, rootPx = null }, fn) {
 const redTeam = () => readFileSync(FX + 'submit-states-settlement.txt', 'utf8');
 /** The red-team file with its last lines cut off but the file's own total kept: the settlement no longer adds up (a truncated download). */
 const truncated = () => { const l = redTeam().split('\n').filter(Boolean); return l.slice(0, l.length - 6).join('\n') + '\n'; };
-export { withPage, redTeam, truncated, skip };
+export { withPage, redTeam, truncated, skip, CLEAN };
 
 // ---- 1. one meaning for "Held" ------------------------------------------------------------------------------------------------
 test('UX-1 truncated file (live run): the In short card counts the findings held for the bad file, and no tile named Held means two things', { timeout: 120000, skip }, async () => {

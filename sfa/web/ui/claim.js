@@ -83,6 +83,17 @@ export function claimableLines(report) {
   return out;
 }
 
+/** The scope of a run with no findings: what ran and what was not and cannot be checked. Fixed limits are written plainly; nothing here is a verdict. */
+export function cleanScopeEl(report, nFiles) {
+  const rules = report?.health?.rulesRun, notRun = report?.health?.rulesNotRun;
+  const ran = Array.isArray(rules) ? `Checked: ${plural(rules.length, 'rule')} ran on ${plural(nFiles ?? 0, 'file')} (${rules.map((r) => clean(r, 12)).join(', ')}).` : 'Checked: this engine version does not list which rules ran.';
+  const skipped = Array.isArray(notRun) && notRun.length ? ` ${plural(notRun.length, 'rule')} did not run because something it needs was not loaded (listed below under what could not be checked).` : '';
+  return el('div', { id: 'clean-scope', class: 'small' },
+    el('p', {}, ran + skipped),
+    el('p', {}, 'Not checked: whether the fees match Amazon\'s published rates (this tool has no verified rate source), anything in a report you did not load, and charges that never appeared as rows in these files.'),
+    el('p', {}, 'This describes the checks above. It is not a verdict on the fees.'));
+}
+
 /** report.health.blindSpots: code, severity, what, why, whatWouldUnlockIt. A calm list, always next to the findings. */
 export function blindSpotsEl(report) {
   const raw = report?.health?.blindSpots ?? report?.blindSpots;
@@ -113,7 +124,8 @@ export function dataQualityView(report, names = [], localWarnings = []) {
   // A local warning that states a fact the engine's own notes already state (a settlement that does not add up, a missing summary row) is the same fact: say it once, in the engine's words.
   const sameFact = (w) => [/(does|do) not add up/i, /no summary row/i].some((re) => re.test(w) && dq.some((d) => re.test(d)));
   // Two engine notes are plain facts about a normal file (a byte order mark was removed, the encoding the file itself declared). They are listed quietly, not in the red box. The engine's words are printed as they are.
-  const INFO = [/byte order mark was removed\.?$/i, /^file \d+ was read as [\w-]+\.?$/i]; const isInfo = (d) => typeof d === 'string' && INFO.some((re) => re.test(d.trim()));
+  // The last INFO pattern is a limit of our list, not a problem with the file: quiet, never the red box (UX-11).
+  const INFO = [/byte order mark was removed\.?$/i, /^file \d+ was read as [\w-]+\.?$/i, /not seen in other sellers' reports.*limit of our list, not a finding about the lines\.$/i]; const isInfo = (d) => typeof d === 'string' && INFO.some((re) => re.test(d.trim()));
   const info = dq.filter(isInfo);
   const notes = [...rej, ...guessed, ...dq.filter((d) => !isInfo(d)), ...localWarnings.filter((w) => !dq.includes(w) && !sameFact(w))];
   const state = notes.length ? 'problems' : report?.dataQuality === undefined ? 'unsaid' : 'clean';
