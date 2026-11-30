@@ -42,9 +42,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/base64-js/index.js
+// ../../../tmp/gwB5/node_modules/base64-js/index.js
 var require_base64_js = __commonJS({
-  "node_modules/base64-js/index.js"(exports) {
+  "../../../tmp/gwB5/node_modules/base64-js/index.js"(exports) {
     "use strict";
     init_buffer_shim();
     exports.byteLength = byteLength;
@@ -144,9 +144,9 @@ var require_base64_js = __commonJS({
   }
 });
 
-// node_modules/ieee754/index.js
+// ../../../tmp/gwB5/node_modules/ieee754/index.js
 var require_ieee754 = __commonJS({
-  "node_modules/ieee754/index.js"(exports) {
+  "../../../tmp/gwB5/node_modules/ieee754/index.js"(exports) {
     init_buffer_shim();
     exports.read = function(buffer, offset, isLE, mLen, nBytes) {
       var e, m;
@@ -228,9 +228,9 @@ var require_ieee754 = __commonJS({
   }
 });
 
-// node_modules/buffer/index.js
+// ../../../tmp/gwB5/node_modules/buffer/index.js
 var require_buffer = __commonJS({
-  "node_modules/buffer/index.js"(exports) {
+  "../../../tmp/gwB5/node_modules/buffer/index.js"(exports) {
     "use strict";
     init_buffer_shim();
     var base64 = require_base64_js();
@@ -8887,13 +8887,13 @@ end`);
           value: true
         });
         exports3.default = _taggedTemplateLiteral;
-        function _taggedTemplateLiteral(strings, raw2) {
-          if (!raw2) {
-            raw2 = strings.slice(0);
+        function _taggedTemplateLiteral(strings, raw) {
+          if (!raw) {
+            raw = strings.slice(0);
           }
           return Object.freeze(Object.defineProperties(strings, {
             raw: {
-              value: Object.freeze(raw2)
+              value: Object.freeze(raw)
             }
           }));
         }
@@ -8903,11 +8903,11 @@ end`);
           value: true
         });
         exports3.default = _taggedTemplateLiteralLoose;
-        function _taggedTemplateLiteralLoose(strings, raw2) {
-          if (!raw2) {
-            raw2 = strings.slice(0);
+        function _taggedTemplateLiteralLoose(strings, raw) {
+          if (!raw) {
+            raw = strings.slice(0);
           }
-          strings.raw = raw2;
+          strings.raw = raw;
           return strings;
         }
       }, {}], 74: [function(require2, module3, exports3) {
@@ -47817,11 +47817,11 @@ end`);
                   }, reject);
                 }
               };
-              __makeTemplateObject = function(cooked, raw2) {
+              __makeTemplateObject = function(cooked, raw) {
                 if (Object.defineProperty) {
-                  Object.defineProperty(cooked, "raw", { value: raw2 });
+                  Object.defineProperty(cooked, "raw", { value: raw });
                 } else {
-                  cooked.raw = raw2;
+                  cooked.raw = raw;
                 }
                 return cooked;
               };
@@ -48844,10 +48844,7 @@ init_buffer_shim();
 // src/vidr.js
 init_buffer_shim();
 
-// sfa/src/ingest/vidr.js
-init_buffer_shim();
-
-// sfa/src/ingest/txid.js
+// src/txid.js
 init_buffer_shim();
 function classifyTransactionId(id, type) {
   const s = String(id ?? ""), t = String(type ?? "");
@@ -48859,7 +48856,7 @@ function classifyTransactionId(id, type) {
   return { role: null, format: null, unknown: true, why: 'the id starts with "Correction" but matches none of the known shapes' };
 }
 
-// sfa/src/ingest/vidr.js
+// src/vidr.js
 var num = (x) => {
   let s = String(x ?? "").trim();
   if (!s) return 0;
@@ -48880,7 +48877,6 @@ function parseTsv(text) {
     return Object.fromEntries(head.map((h, i2) => [h, (c[i2] ?? "").trim()]));
   });
 }
-var raw = (r, k) => k in r ? r[k] : null;
 var PARTS = ["item", "shipping", "gift-wrap", "item-promo", "shipping-promo", "gift-promo"];
 function parseVidr(text) {
   const rows = parseTsv(text);
@@ -48906,9 +48902,6 @@ function parseVidr(text) {
         sellerVat: r["seller-vat-number"],
         buyerVat: r["buyer-vat-number"] || null,
         buyerTaxType: r["buyer-tax-registration-type"] || null,
-        // Optional columns, raw (empty string and absent column are different facts). Value sets UNOBSERVED beyond the public synthetic sample; no rule may depend on them.
-        recommendedInvoiceFormat: raw(r, "recommended-invoice-format"),
-        buyerEInvoiceAccountId: raw(r, "buyer-e-invoice-account-id"),
         buyerCompany: r["buyer-company-name"] || r["billing-name"] || r["buyer-name"],
         poNumber: r["purchase-order-number"] || null,
         billing: { name: r["billing-name"], lines: [r["bill-address-1"], r["bill-address-2"], r["bill-address-3"]].filter(Boolean), city: r["bill-city"], postal: r["bill-postal-code"], country: r["bill-country"] },
@@ -48994,8 +48987,8 @@ var COUNTRY_BY_DOMAIN = { "amazon.es": "ES", "amazon.fr": "FR", "amazon.de": "DE
 var rateOf = (excl, vat) => {
   if (vat === 0) return 0;
   if (!(excl > 0) || vat < 0) return null;
-  const raw2 = vat / excl * 100, near = Math.round(raw2 * 2) / 2, tol = excl >= 10 ? 0.2 : excl >= 3 ? 0.6 : 1.5;
-  return Math.abs(raw2 - near) <= tol && near > 0 && near <= 30 ? near : null;
+  const raw = vat / excl * 100, near = Math.round(raw * 2) / 2, tol = excl >= 10 ? 0.2 : excl >= 3 ? 0.6 : 1.5;
+  return Math.abs(raw - near) <= tol && near > 0 && near <= 30 ? near : null;
 };
 function parseOrderReport(rows, { useDeliveryAddress = false } = {}) {
   const byOrder = /* @__PURE__ */ new Map(), out = { shipments: [], held: [], skipped: [], problems: [] };
@@ -49146,8 +49139,8 @@ function nameMatches(a, b) {
   return inter / Math.min(x.size, y.size) >= 0.6;
 }
 var L = "TRWAGMYFPDXBNJZSQVHLCKE";
-function spanishNifValid(raw2) {
-  const v = String(raw2 ?? "").replace(/^ES/i, "").replace(/[\s.\-]/g, "").toUpperCase();
+function spanishNifValid(raw) {
+  const v = String(raw ?? "").replace(/^ES/i, "").replace(/[\s.\-]/g, "").toUpperCase();
   if (/^\d{8}[A-Z]$/.test(v)) return L[+v.slice(0, 8) % 23] === v[8];
   if (/^[XYZ]\d{7}[A-Z]$/.test(v)) return L[+("XYZ".indexOf(v[0]) + v.slice(1, 8)) % 23] === v[8];
   if (/^[KLM]\d{7}[A-Z]$/.test(v)) return L[+v.slice(1, 8) % 23] !== void 0;

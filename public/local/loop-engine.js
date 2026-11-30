@@ -36,9 +36,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/base64-js/index.js
+// ../../../tmp/gwB5/node_modules/base64-js/index.js
 var require_base64_js = __commonJS({
-  "node_modules/base64-js/index.js"(exports) {
+  "../../../tmp/gwB5/node_modules/base64-js/index.js"(exports) {
     "use strict";
     init_buffer_shim();
     exports.byteLength = byteLength;
@@ -138,9 +138,9 @@ var require_base64_js = __commonJS({
   }
 });
 
-// node_modules/ieee754/index.js
+// ../../../tmp/gwB5/node_modules/ieee754/index.js
 var require_ieee754 = __commonJS({
-  "node_modules/ieee754/index.js"(exports) {
+  "../../../tmp/gwB5/node_modules/ieee754/index.js"(exports) {
     init_buffer_shim();
     exports.read = function(buffer, offset, isLE, mLen, nBytes) {
       var e, m;
@@ -222,9 +222,9 @@ var require_ieee754 = __commonJS({
   }
 });
 
-// node_modules/buffer/index.js
+// ../../../tmp/gwB5/node_modules/buffer/index.js
 var require_buffer = __commonJS({
-  "node_modules/buffer/index.js"(exports) {
+  "../../../tmp/gwB5/node_modules/buffer/index.js"(exports) {
     "use strict";
     init_buffer_shim();
     var base64 = require_base64_js();
@@ -1841,10 +1841,7 @@ init_buffer_shim();
 // src/vidr.js
 init_buffer_shim();
 
-// sfa/src/ingest/vidr.js
-init_buffer_shim();
-
-// sfa/src/ingest/txid.js
+// src/txid.js
 init_buffer_shim();
 function classifyTransactionId(id, type) {
   const s = String(id ?? ""), t = String(type ?? "");
@@ -1879,9 +1876,6 @@ function parseTable(text) {
   });
   return { head, rows, truncated: body.length > MAX_ROWS, blankLines, raggedRows };
 }
-
-// src/txid.js
-init_buffer_shim();
 
 // src/reconcile.js
 var STATUS_MAP = Object.freeze({
