@@ -85,14 +85,22 @@ export function claimableLines(report) {
 
 /** Item 6: the first useful number, above the group tiles. The money the gate lets the seller ask about in the first
  *  currency that has any, else the count and what is missing. One line, no verdict, nothing added across currencies. */
-export function firstNumberEl(report, totals, nFiles) {
+export function firstNumberText(report, totals, nFiles) {
   const by = totals?.byCurrency ?? {};
   const findings = report?.findings ?? [];
-  const cur = Object.keys(by).find((c) => Number.isSafeInteger(by[c]?.claimable?.minor) && by[c].claimable.minor > 0);
-  const text = cur
-    ? `You can point to ${minorText(by[cur].claimable.minor, cur)} in your own files (${plural(by[cur].claimable.count, 'finding')}).`
-    : `${plural(findings.length, 'finding')} in ${plural(nFiles ?? 0, 'file')}, and no amount you can point to in your files yet: each one says what is missing.`;
-  return el('p', { id: 'first-number', class: 'first-number' }, text);
+  // Every currency with claimable money, in code order so the line does not depend on the order the file listed them.
+  const curs = Object.keys(by).filter((c) => Number.isSafeInteger(by[c]?.claimable?.minor) && by[c].claimable.minor > 0).sort();
+  if (!curs.length) return `${plural(findings.length, 'finding')} in ${plural(nFiles ?? 0, 'file')}, and no amount you can point to in your files yet: each one says what is missing.`;
+  const amounts = curs.map((c) => minorText(by[c].claimable.minor, c)).join(' and ');
+  const count = curs.reduce((n, c) => n + Number(by[c].claimable.count ?? 0), 0);
+  const sep = curs.length > 1 ? ' These are separate currencies and are not added together.' : '';
+  // A claimable finding whose filing state is anything but ready (or not stated) may be held by a filing blocker, no route or a past window.
+  const held = findings.some((f) => claimStateOf(f) === 'claimable' && filingStateOf(f) !== 'ready') ? ' (some may be held, see below)' : '';
+  if (report?.partial !== false) return `Part of your file could not be read, so this is not a full count. In what was read: ${amounts}${held} in your own files (${plural(count, 'finding')}).${sep}`;
+  return `You can point to ${amounts}${held} in your own files (${plural(count, 'finding')}).${sep}`;
+}
+export function firstNumberEl(report, totals, nFiles) {
+  return el('p', { id: 'first-number', class: 'first-number' }, firstNumberText(report, totals, nFiles));
 }
 
 /** The scope of a run with no findings: what ran and what was not and cannot be checked. Fixed limits are written plainly; nothing here is a verdict. */
