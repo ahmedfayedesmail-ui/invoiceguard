@@ -1841,7 +1841,10 @@ init_buffer_shim();
 // src/vidr.js
 init_buffer_shim();
 
-// src/txid.js
+// sfa/src/ingest/vidr.js
+init_buffer_shim();
+
+// sfa/src/ingest/txid.js
 init_buffer_shim();
 function classifyTransactionId(id, type) {
   const s = String(id ?? ""), t = String(type ?? "");
@@ -1876,6 +1879,9 @@ function parseTable(text) {
   });
   return { head, rows, truncated: body.length > MAX_ROWS, blankLines, raggedRows };
 }
+
+// src/txid.js
+init_buffer_shim();
 
 // src/reconcile.js
 var STATUS_MAP = Object.freeze({
