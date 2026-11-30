@@ -132,7 +132,7 @@ export function reportMarkdown(report, opts = {}) {
       { const cl2 = calendarLine(f); if (cl2) L.push(`- Fee calendar: ${mdText(cl2, 700)}`); }
       { const rs = referralStatement(f, f.marketplace); if (rs) L.push(`- Referral category: ${mdText(rs, 600)}`); }
       if (reasons.length) L.push(`- Reason codes: ${mdText(reasonText(reasons), 600)}`);
-      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state})${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim()) ? `, ${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim())}` : ''}`.trim());
+      if (typeof f.money === 'number') L.push(`- Money: ${formatMinor(toMinor(f.money, f.currency), f.currency)} ${f.currency ?? ''} (${state}${(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? '; may be double counted, unverified' : ''})${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim()) ? `, ${directionClause(f, (x) => `${formatMinor(toMinor(x, f.currency), f.currency)} ${f.currency ?? ''}`.trim())}` : ''}`.trim());
       if (typeof f.extraMoney === 'number') L.push(`- ${state === 'advisory' ? 'Cost observation' : 'Estimate'}: ${formatMinor(toMinor(f.extraMoney, f.currency), f.currency)} ${f.currency ?? ''} (${state === 'advisory' ? 'a cost, not money to recover; never counted in any total' : 'an estimate, never counted in any total'})`.trim());
       if (typeof f.money !== 'number' && typeof f.extraMoney !== 'number') L.push('- Money: none calculated for this finding');
       if (f.units != null) L.push(`- Units affected: ${f.units}`);
