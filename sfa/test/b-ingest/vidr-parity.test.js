@@ -19,18 +19,27 @@ function fixtures(dir, out = []) {
   return out;
 }
 const files = fixtures(REPO).filter((p) => !p.includes('node_modules'));
-// The fields the two parsers share. The SFA copy adds fields; nothing may be removed or changed.
-const SHARED = ['invoiceId', 'invoiceDate', 'sku', 'quantity', 'itemPrice', 'itemTax', 'shipPrice', 'shipTax', 'giftPrice', 'giftTax', 'buyerTaxType', 'buyerCompany'];
-const pick = (rows) => rows.map((r) => Object.fromEntries(SHARED.filter((k) => k in r).map((k) => [k, r[k]])));
+// The SFA copy adds these and nothing else. Everything else the v1 row carries (including nested items and the
+// incl/vat/excl totals) must match exactly, so the compared field set is read from the v1 row, never listed by hand.
+const SFA_ONLY = ['recommendedInvoiceFormat', 'buyerEInvoiceAccountId'];
+const MIN_KEYS = 25; // the v1 row has 32 keys today; a floor so this test can never go back to comparing a couple of fields
+const withoutSfaOnly = (row) => Object.fromEntries(Object.entries(row).filter(([k]) => !SFA_ONLY.includes(k)));
 
-test('the two VIdR parsers agree on every shared field for every fixture in the repo', () => {
+test('the two VIdR parsers agree on every v1 field for every fixture in the repo', () => {
   assert.ok(files.length >= 3, 'expected at least three VIdR fixtures, found ' + files.length + ': ' + files.join(', '));
+  let rows = 0, keysCompared = 0;
   for (const f of files) {
     const text = readFileSync(f, 'utf8');
     const a = v1(text), b = sfa(text);
     assert.equal(b.length, a.length, f + ': row count differs');
-    assert.deepEqual(pick(b), pick(a), f + ': the shared fields differ between src/vidr.js and sfa/src/ingest/vidr.js');
+    a.forEach((row, i) => {
+      assert.ok(Object.keys(row).length >= MIN_KEYS, f + ' row ' + i + ': the v1 row has too few keys to be a real comparison');
+      assert.deepEqual(withoutSfaOnly(b[i]), row, f + ' row ' + i + ': sfa/src/ingest/vidr.js differs from src/vidr.js');
+      rows += 1; keysCompared += Object.keys(row).length;
+    });
   }
+  assert.ok(rows >= 3, 'compared only ' + rows + ' rows');
+  assert.ok(keysCompared >= rows * MIN_KEYS, 'compared only ' + keysCompared + ' keys over ' + rows + ' rows');
 });
 
 test('the SFA copy is the one that adds fields, never the reverse', () => {
