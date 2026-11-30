@@ -43,3 +43,23 @@ test('the finding never enters a total, and the report.md line claims no money',
   const line = md.split('\n').filter((l) => /refund line found/.test(l)).join(' ');
   assert.doesNotMatch(line, /\bowed\b|you are owed/i);
 });
+
+// QA round: unclassifiable refund-ish rows, adjustments and mixed or blank currencies keep D10 quiet and become an unchecked entry.
+const unchecked = (r) => (r.unchecked ?? []).filter((u) => u.rule === 'D10');
+test('a refund row with a fee-like name we cannot classify keeps D10 quiet and lists the order line as unchecked', () => {
+  const r = audit([PRICE, FEE, REFUND, { ...FEE, 'transaction-type': 'Refund', 'amount-description': 'SomeNewFeeName', amount: '3.00' }]);
+  assert.deepEqual(d10(r), []); assert.equal(unchecked(r).length, 1, JSON.stringify(r.unchecked));
+  assert.match(unchecked(r)[0].reason, /cannot classify/);
+});
+test('an Adjustment or other-transaction row with a fee on the order line keeps D10 quiet', () => {
+  for (const extra of [{ 'transaction-type': 'Adjustment', 'amount-description': 'SomeAdjustment', amount: '3.00' }, { 'transaction-type': 'other-transaction', 'amount-type': 'other-transaction', 'amount-description': 'Odd', amount: '3.00' }]) {
+    const r = audit([PRICE, FEE, REFUND, { ...FEE, ...extra }]);
+    assert.deepEqual(d10(r), [], JSON.stringify(extra));
+  }
+});
+test('a refund in another currency than the fee, or a blank currency, is unchecked and never a finding', () => {
+  for (const cur of ['GBP', '']) {
+    const r = audit([{ ...PRICE, currency: 'EUR' }, { ...FEE, currency: 'EUR' }, { ...REFUND, currency: cur }]);
+    assert.deepEqual(d10(r), [], 'currency ' + cur); assert.equal(unchecked(r).length, 1, 'currency ' + cur + ' ' + JSON.stringify(r.unchecked));
+  }
+});
