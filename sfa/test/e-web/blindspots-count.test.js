@@ -35,6 +35,7 @@ test('the engine\'s plain-sentence list is a fallback, never a replacement for t
 
 test('with no structured list at all the plain sentences are still shown, and with nothing there is no list', () => {
   const strings = blindSpotList({ health: { blindSpots: ['a sentence'] } });
-  assert.deepEqual(strings, [{ code: 'ENGINE_NOTE', what: 'a sentence' }]);
+  assert.equal(strings.length, 1);
+  assert.equal(strings[0].what, 'a sentence', 'the engine sentence is shown as written');
   assert.equal(blindSpotList({ health: { blindSpots: [] } }), null, 'an empty engine list is not a list of gaps');
 });

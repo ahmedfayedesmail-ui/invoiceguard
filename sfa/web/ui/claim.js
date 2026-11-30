@@ -1,5 +1,6 @@
 // Submission checklist, submit badge, blocked-money lines and "what this audit did not check".
 // Everything here is read from the report and from src/report. This file adds no money and decides no status.
+import { blindSpotsOf } from '../../src/report/blindspots.js';
 import { plural } from './plural.js';
 import { proseToken } from './token.js';
 import { el } from './dom.js';
@@ -132,6 +133,10 @@ export function cleanScopeEl(report, nFiles) {
 export function blindSpotList(report) {
   const structured = Array.isArray(report?.blindSpots) && report.blindSpots.some((b) => b && typeof b === 'object') ? report.blindSpots : null;
   if (structured) return structured;
+  // The page reads the export view, which does not carry the list (report.json adds it). Build it here from the same function report.json
+  // and report.md use, so a run with findings never falls through to "this engine version does not list its gaps".
+  let built = null; try { built = report && typeof report === 'object' ? blindSpotsOf(report) : null; } catch { built = null; }
+  if (Array.isArray(built) && built.length) return built;
   const strings = Array.isArray(report?.health?.blindSpots) ? report.health.blindSpots : Array.isArray(report?.blindSpots) && report.blindSpots.every((b) => typeof b === 'string') ? report.blindSpots : null;
   return strings && strings.length ? strings.map((what) => ({ code: 'ENGINE_NOTE', what })) : null;
 }
@@ -145,6 +150,7 @@ export function blindSpotsEl(report) {
   const head = `What this audit did not check (${raw.length})`;
   return el('details', { class: 'card', id: 'blind', open: raw.length > 0 }, el('summary', {}, head),
     ran ? el('p', { class: 'small' }, ran + (Array.isArray(notRun) && notRun.length ? ` Not run: ${notRun.length}.` : '')) : null,
+    el('p', { class: 'small', id: 'blind-single-line' }, SINGLE_LINE_NOT_A_STEP),
     raw.length ? el('ul', { class: 'blind' }, raw.map((b) => el('li', {}, el('p', {}, el('b', {}, clean(b.what ?? b.code, 300))), b.why ? el('p', { class: 'small' }, 'Why: ' + clean(b.why, 400)) : null, b.whatWouldUnlockIt ? el('p', { class: 'small' }, 'What would let it be checked: ' + clean(b.whatWouldUnlockIt, 400)) : null))) : el('p', { class: 'small' }, 'The engine lists no gaps. That is not a promise that everything was checked.'));
 }
 
