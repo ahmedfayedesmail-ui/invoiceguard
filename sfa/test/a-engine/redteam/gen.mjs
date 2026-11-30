@@ -1,7 +1,7 @@
 // Synthetic settlement generator for the reviewer acceptance scenarios. Pure, no I/O, no repo imports.
 export const COLS=['settlement-id','settlement-start-date','settlement-end-date','deposit-date','total-amount','currency','transaction-type','order-id','merchant-order-id','adjustment-id','shipment-id','marketplace-name','amount-type','amount-description','amount','fulfillment-id','posted-date','posted-date-time','order-item-code','merchant-order-item-id','merchant-adjustment-item-id','sku','quantity-purchased','promotion-id'];
 const cents=(a)=>Math.round(parseFloat(String(a).replace(',','.'))*100);
-/** Flat File V2 tab-delimited text. A summary row is written with the true sum unless opts.total is given; opts.noSummary omits it. */
+/** Flat File V2 tab-delimited text. A summary row is written with the true sum unless opts.total is given. There is NO noSummary option (a test that passes it silently gets a normal summary row; to omit the summary, post-process the text). */
 export function tsv(lines,{sid='9001',cur='EUR',mk='Amazon.es',total,dropCols=[]}={}){
   const rows=lines.map(l=>({'settlement-id':sid,currency:cur,'marketplace-name':mk,'transaction-type':'Order',...l}));
   const sum=rows.reduce((a,r)=>a+cents(r.amount),0)/100;

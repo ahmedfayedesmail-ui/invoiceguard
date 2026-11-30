@@ -1,3 +1,5 @@
+> STALE HEAD NOTICE (round 2): this matrix describes integration head 875fca2 only. It is not the head of PR #7 (5af352b) and not the current branch. Its pass counts do not apply to later heads. Read it as history; the current state is in the latest round-2 report.
+
 # SFA v2 completion matrix on integration 875fca2
 
 Head: 875fca2 (tree 039afef04745) = 6d474f3 + the s12 patch only (git diff 6d474f3 875fca2 shows check.js, scenarios.js, one expected.json). Run by the QA gate owner, labelled: tree only, per-directory with SFA_PROP_RUNS and SFA_FUZZ_RUNS 25 (a 25-sample, not the full 150), harness `run.mjs` layers NOT run (exceeds my tool window), no full-sample property run. Verdicts are proven, partly proven, unproven. A directory passing is not used as evidence for any row; named tests are.
