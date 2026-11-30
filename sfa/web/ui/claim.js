@@ -71,9 +71,15 @@ export function claimableLines(report) {
   const missing = [...new Set((report?.findings ?? []).map((f) => String(f.currency ?? '').toUpperCase()).filter((c) => c && !Object.hasOwn(by, c)))];
   // The reason comes from the file's own status, never from the absence of a totals entry: a healthy file whose findings carry no money has no total either, and nothing is held. An unknown status counts as a problem (fail closed).
   const fileProblem = !(report?.reliable === true && report?.completenessChecked === true);
-  for (const cur of missing) out.push(fileProblem
-    ? `${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`
-    : `${cur}: no money figure is shown, because the findings in ${cur} are listed lines with no amount we can claim. The file adds up and no file problem is reported. This is not a zero.`);
+  for (const cur of missing) {
+    const hasAmount = (report?.findings ?? []).some((f) => String(f.currency ?? '').toUpperCase() === cur && [f.money, f.extraMoney].some((v) => typeof v === 'number' && Number.isFinite(v)));
+    const fileOk = report?.partial === true ? '' : ' The file adds up and no file problem is reported.'; // a partial run skipped rows: never say the file is fine
+    out.push(fileProblem
+      ? `${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`
+      : hasAmount
+        ? `${cur}: no total is shown. Some listed lines in ${cur} carry amounts, shown on their cards, not in any total.${fileOk} This is not a zero.`
+        : `${cur}: no money figure is shown, because the findings in ${cur} are listed lines with no amount we can claim.${fileOk} This is not a zero.`);
+  }
   return out;
 }
 

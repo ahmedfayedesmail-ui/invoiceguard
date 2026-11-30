@@ -23,3 +23,15 @@ test('a report that does not say anything about the file status is treated as a 
 test('a missing field fails closed: completenessChecked true with reliable missing, and reliable true with completenessChecked missing, are both file problems', () => {
   for (const extra of [{ completenessChecked: true }, { reliable: true }]) assert.match(claimableLines(rep(extra)).join(' '), /held/i, JSON.stringify(extra));
 });
+// Security P1-1: listing findings that carry money, and partial files.
+const repM = (extra, f0 = {}) => ({ findings: [{ currency: 'EUR', claimState: 'listing_only', extraMoney: 13.5, ...f0 }], totals: { byCurrency: {} }, reliable: true, completenessChecked: true, ...extra });
+test('listing lines that carry an amount: never "no money figure"; says the amounts are on the cards, not in a total', () => {
+  for (const f0 of [{ extraMoney: 13.5 }, { money: 13.5, extraMoney: undefined }]) {
+    const t = claimableLines(repM({}, f0)).join(' ');
+    assert.doesNotMatch(t, /no money figure/i, t); assert.match(t, /shown on their cards, not in any total/i, t); assert.match(t, /not a zero/i);
+  }
+});
+test('a partial file (rows skipped) never says the file adds up with no problem', () => {
+  const t = claimableLines({ ...repM({ partial: true }, { extraMoney: undefined }) }).join(' ');
+  assert.doesNotMatch(t, /adds up and no file problem/i, t); assert.match(t, /not a zero/i);
+});
