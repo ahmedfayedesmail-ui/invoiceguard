@@ -15,7 +15,7 @@ test('D1, D3 and D9 print the conditional sentence, no claim type, and no "publi
     const cl = claimChecklist(f, { marketplace: m });
     if (m !== 'US') { // no verified route in ES and DE: no conditional route sentence either
       assert.equal(cl.loaded, false); const t = reportMarkdown({ ok: true, findings: [f], totalsByCurrency: { EUR: 11 } }, {});
-      assert.ok(!t.includes(CONDITIONAL[rule]) && !/remeasure/i.test(t), `${rule} ${m}: a route is printed`); continue;
+      assert.ok(!t.includes(CONDITIONAL[rule]) && !/remeasure/i.test(rule === 'D1' ? t.split('\n').filter((l) => !/^- Next step:/.test(l)).join('\n') : t), `${rule} ${m}: a route is printed`); continue; // D1 on an EU store carries only the approved hedged sentence
     }
     assert.ok(cl.loaded, `vacuous: ${rule} ${m} has no route`);
     assert.equal(cl.title, '', `${rule} ${m}: a claim type is printed`);

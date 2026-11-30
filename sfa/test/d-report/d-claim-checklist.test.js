@@ -88,7 +88,8 @@ test('ES and DE: no route, document list, action or attach list for the whole fi
       assert.ok(!reasonCodesOf(f).some((r) => r.code === 'HELD_CLAIM_REPORT_MISSING'), `${rule} ${marketplace} is held for a US report`);
       assert.equal(n.statedWindow, null, `${rule} ${marketplace}: a deadline was computed`);
       assert.ok(text.includes(`We have not verified how to file this on the ${marketplace} marketplace`), `${rule} ${marketplace}: the honest line is missing`);
-      assert.ok(!/remeasure|erneut messen|Where to open this claim|What to ask for|Attach from this bundle|The form asks for|Documents:|appeal/i.test(text), `${rule} ${marketplace}: a route, action or list is printed`);
+      const routeText = rule === 'D1' ? text.split('\n').filter((l) => !/^Next step:/.test(l)).join('\n') : text; // D1 on an EU store carries the approved hedged next-step sentence (test/final-review/d1-eu-wording.test.js); the rest of the text must still print no route
+      assert.ok(!/remeasure|erneut messen|Where to open this claim|What to ask for|Attach from this bundle|The form asks for|Documents:|appeal/i.test(routeText), `${rule} ${marketplace}: a route, action or list is printed`);
       assert.equal(n.claimType, null); assert.deepEqual(n.attach, []); assert.deepEqual(n.attachBySeller, []);
       assert.match(text, /We have not confirmed a deadline for this claim/, `${rule} ${marketplace}: the unconfirmed-deadline sentence is missing`);
     }

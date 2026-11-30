@@ -6,6 +6,7 @@ import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './s
 import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
+import { EU_STORES } from './eu.js';
 import { detailCapOf } from './bounds.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, windowNotConfirmedLine, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
@@ -66,6 +67,9 @@ const BLOCKERS = {
   advisory: 'This is a cost observation, not an amount to claim. Do not open a case for it.',
 };
 
+// ES and the other EU stores, rule D1: what the fee step may be and what is documented, never a claim route or a window stated as fact.
+// The sources are in docs/research/eu-fba-fee-dispute-routes.md; none is named in code that a browser loads.
+const D1_EU_ACTION = 'This fee step may be a measurement or size-tier effect: compare your own packed-unit measurements with the dimensions Amazon used. If they differ, the documented EU route is the remeasure widget (type "remeasure" in the Seller Central search bar). Whether past fees are refunded, and how far back is not documented by Amazon in anything publicly readable. The step may also be a published rate-card change, which is not an overcharge, and nothing in the settlement file alone tells these apart.';
 export function nextStep(finding, ctx = {}) {
   const rank = ctx.rank ?? 1;
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
@@ -98,7 +102,7 @@ export function nextStep(finding, ctx = {}) {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
-  const action = eu ? EU_UNVERIFIED(mk) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
+  const action = eu ? (finding.rule === 'D1' && EU_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` : EU_UNVERIFIED(mk)) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
   const blockers = [];
   const stateBlocker = BLOCKERS[state];
   if (stateBlocker) blockers.push(stateBlocker);
