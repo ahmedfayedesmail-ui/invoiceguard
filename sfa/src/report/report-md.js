@@ -145,7 +145,7 @@ export function reportMarkdown(report, opts = {}) {
         const at = findings.findIndex((x) => x?.id === f.overlapsWith);
         L.push(at >= 0 ? `- This finding and finding ${at + 1} point at the same charge line. Finding ${at + 1} is the one counted; this one is held and not added again.` : '- This finding and another finding point at the same charge line. The other one is counted; this one is held and not added again. The other finding is not in this report, so it cannot be named here.');
       }
-      L.push(`- Formula: ${mdText(f.formula, 700)}`);
+      L.push(`- Formula: ${mdText(f.formula, 700)}${(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? ' (the amount may be double counted, unverified)' : ''}`);
       L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} ${nounFor(f.refsTotal ?? (f.refs ?? []).length, 'line')}${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
       if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
       L.push(`- Next step: ${mdText(next.action, 400)}`);

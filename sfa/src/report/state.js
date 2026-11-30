@@ -163,6 +163,7 @@ export function directionClause(f, fmt) {
   if (!d) return '';
   const n = f?.netAmount;
   const word = d === 'charged' ? 'an amount charged to you' : 'an amount credited to you';
+  if ((f?.holds ?? []).some((h) => h.dupLines || h.nearDupLines)) return word; // a held-duplicate finding prints no second figure: the sum of its lines is the same unverified amount, and the label sits on the first
   if (typeof n !== 'number' || !Number.isFinite(n) || n === 0) return word;
   return `${word}; in your file these lines add up to ${d === 'charged' ? 'charges' : 'credits'} of ${fmt(Math.abs(n))} in total`;
 }

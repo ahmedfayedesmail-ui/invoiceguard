@@ -25,3 +25,16 @@ test('no label on a clean needs-review figure', () => {
   const r = runAudit({ settlements: [tsv([...run(rep(6.2, 5), 'S1', 0, 1), ...run(rep(9, 5), 'S1', 100, 10)])] });
   assert.doesNotMatch(reportMarkdown(r, {}), /double counted/);
 });
+test('B leftovers: a held-duplicate finding prints no unlabelled "charges of" figure and its formula line carries the label', () => {
+  const r = runAudit({ settlements: [tsv([...run(rep(6.2, 5), 'S1', 0, 1), ...run(rep(9, 5), 'S1', 100, 10), ...run(rep(9, 5), 'S1', 100, 11)])] });
+  const md = reportMarkdown(r, {}), f = r.findings.find((x) => x.rule === 'D1'), ev = evidencePack(r, f, []).text;
+  for (const [name, text] of [['report.md', md], ['evidence', ev]]) {
+    assert.doesNotMatch(text, /charges of 28\.00/, name + ' prints an unlabelled charges figure');
+    const formula = text.split('\n').find((l) => /sum over 10 fee lines/.test(l)); assert.ok(formula, name + ' has the formula');
+    assert.match(formula, /may be double counted, unverified/, name + ': ' + formula);
+  }
+});
+test('B leftovers: a clean finding keeps its "charges of" figure and an unlabelled formula', () => {
+  const r = runAudit({ settlements: [tsv([...run(rep(6.2, 5), 'S1', 0, 1), ...run(rep(9, 5), 'S1', 100, 10)])] });
+  const md = reportMarkdown(r, {}); assert.match(md, /charges of \d+\.\d\d/); assert.doesNotMatch(md, /double counted/);
+});

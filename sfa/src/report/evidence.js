@@ -112,7 +112,7 @@ export function caseText(report, finding, book, opts = {}) {
   if (refl) v.push(`Referral category: ${refl}`);
   for (const l of packCitationLines(finding)) v.push(l);
   for (const l of limitsFor(finding.rule, report?.params)) v.push(`Limit: ${limitLine(l)}`);
-  t.push(`How it is calculated: ${clean(finding.formula, 600)}`);
+  t.push(`How it is calculated: ${clean(finding.formula, 600)}${(finding.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? ' (the amount may be double counted, unverified)' : ''}`);
   const shown = refs.length;
   const total = finding.refsTotal ?? shown;
   t.push(`Rows: ${total} ${nounFor(total, 'line')} of my files${shown < total ? ` (the first ${shown} are listed in evidence-${rank}.csv)` : ` (listed in evidence-${rank}.csv)`}.`);

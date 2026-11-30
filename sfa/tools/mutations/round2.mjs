@@ -9,4 +9,6 @@ export default [
   { id: 976, m: ['round2 P1-1: a partial run is told the file adds up', 'web/ui/claim.js', "report?.partial === false ? ' The file adds up and no file problem is reported.' : ''", "report?.partial !== true ? ' The file adds up and no file problem is reported.' : ''"] },
   { id: 977, m: ['round2 B: the report.md Money line drops the double-counted label', 'src/report/report-md.js', "(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? '; may be double counted, unverified'", "false ? '; may be double counted, unverified'"] },
   { id: 978, m: ['round2 B: the totals lines drop the double-counted label', 'src/report/dup-label.js', "return n ? ` ${n === 1", "return false ? ` ${n === 1"] },
+  { id: 983, m: ['round2 B: a held-duplicate finding prints the unlabelled "charges of" figure again', 'src/report/state.js', "if ((f?.holds ?? []).some((h) => h.dupLines || h.nearDupLines)) return word;", "if (false) return word;"] },
+  { id: 984, m: ['round2 B: the report.md formula line drops the held-duplicate label', 'src/report/report-md.js', "${(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? ' (the amount may be double counted, unverified)' : ''}`);", "${false ? ' (the amount may be double counted, unverified)' : ''}`);"] },
 ];
