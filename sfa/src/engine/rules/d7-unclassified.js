@@ -24,8 +24,18 @@ export function runD7(c) {
     const pairs = new Map(); let held = 0, total = 0;
     for (const x of all) { total++; if (x.dictKnown !== false) continue; held++; const k = String(x.amountType ?? '') + '\u0000' + String(x.desc ?? ''); pairs.set(k, (pairs.get(k) ?? 0) + 1); }
     if (held) {
-      const top = [...pairs].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 5).map(([k, n]) => { const [t, d] = k.split('\u0000'); return `${plainToken(t, 'a type not shown here')} | ${plainToken(d, 'a description not shown here')} (${pl(n, 'line', 'lines')})`; });
-      health.dataQuality.push(`${held} of ${total} lines (${Math.round(100 * held / total)}%) have an amount type and description pair not seen in other sellers' reports, so they are kept as unclassified and no fee rule ran on them. Most frequent: ${top.join('; ')}. This is a limit of our list, not a finding about the lines.`);
+      // A pair is named only when both values can be printed as themselves: a plain token as it is, or a short
+      // plain phrase (fileWording). A value we cannot print is never replaced by a placeholder inside this note;
+      // the note says how many of the most frequent pairs it could not name, so the seller knows they exist.
+      const show = (v) => plainToken(v, null) ?? fileWording(v);
+      const top = [...pairs].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 5);
+      const named = [], unnamed = [];
+      for (const [k, n] of top) { const [t, d] = k.split('\u0000'); const a = show(t), b = show(d); if (a && b) named.push(`${a} | ${b} (${pl(n, 'line', 'lines')})`); else unnamed.push(n); }
+      const namedText = named.length ? ` Most frequent: ${named.join('; ')}.` : '';
+      const unnamedText = !unnamed.length ? '' : named.length
+        ? ` ${unnamed.length} of the ${pl(top.length, 'most frequent pair', 'most frequent pairs')} ${vb(unnamed.length, 'is', 'are')} not named here, because the values cannot be printed safely.`
+        : ` ${unnamed.length === 1 ? 'The most frequent pair is' : `The ${unnamed.length} most frequent pairs are`} not named here, because the values cannot be printed safely.`;
+      health.dataQuality.push(`${held} of ${total} lines (${Math.round(100 * held / total)}%) have an amount type and description pair not seen in other sellers' reports, so they are kept as unclassified and no fee rule ran on them.${namedText}${unnamedText} This is a limit of our list, not a finding about the lines.`);
     }
   }
   return { findings, explained, unchecked, health };

@@ -106,7 +106,11 @@ test('h2 currency only on the summary row: the same D1 step is needs_review, cur
 // Two files list 79.98 (the fee twice, 2 lines) and 3.50, and the engine counts 1 repeated line worth 39.99. Whether a real fee repeats across files is unverified.
 test('g2 SKU-less monthly fee repeated in two files: counted in each, disclosed as possibleRepeat 1 line / 39.99, never silently merged', () => {
   const one = runAudit({ settlements: [T('g2a-monthly-fee-file1.tsv')] });
-  assert.deepEqual(one.findings.map((x) => x.extraMoney).sort((a, b) => a - b), [1.5, 39.99]); assert.deepEqual(one.dataQuality, []);
+  assert.deepEqual(one.findings.map((x) => x.extraMoney).sort((a, b) => a - b), [1.5, 39.99]); // Round 2, item 3 note: this fixture's SKU-less monthly fee sits in a type/description pair our list does not
+  // know, so the limit-of-list note fires on it now. That note is a limit of our list, not a problem with the file,
+  // so this keeps the property the line was written for: no problem is reported for one file. The possibleRepeat
+  // disclosure the test is really about is asserted below, unchanged.
+  assert.deepEqual(one.dataQuality.filter((t) => !/not seen in other sellers' reports.*limit of our list/.test(t)), []);
   const two = runAudit({ settlements: [T('g2a-monthly-fee-file1.tsv'), T('g2b-monthly-fee-file2-repeat.tsv')] });
   assert.equal(two.ok, true); assert.deepEqual(two.findings.map((x) => x.extraMoney).sort((a, b) => a - b), [3.5, 79.98]);
   assert.deepEqual(two.findings.map((x) => x.possibleRepeat).filter(Boolean), [{ lines: 1, amount: 39.99 }]);
