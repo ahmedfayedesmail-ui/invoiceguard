@@ -154,7 +154,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Timing: ${mdText(next.deadlineText, 1100)}`);
       if (next.blockers.length) { L.push('- Before sending, note:'); for (const b of next.blockers) L.push('  - ' + mdText(b, 300)); }
       if (f.windowNote) L.push(`- Note: ${mdText(f.windowNote, 400)}`);
-      if (quotedNote(f.deadline?.sourceNote)) L.push(`- ${quotedNote(f.deadline.sourceNote)}`);
+      if (quotedNote(f.deadline?.sourceNote)) L.push(`- ${mdText(quotedNote(f.deadline.sourceNote), 400)}`);
       for (const line of submissionSummary(f, { rank, asOf: opts.asOf, book: opts.book })) if (line !== next.action) L.push('- ' + mdText(line, 700));
       L.push(`- What this does not prove: ${mdText(f.doesNotProve, 600)}`);
       L.push('');
@@ -165,7 +165,7 @@ export function reportMarkdown(report, opts = {}) {
     if (report.unchecked?.length) {
       L.push('## What could not be checked', '');
       for (const [rule, items] of groupUnchecked(report)) {
-        items.slice(0, MD_HELD_PER_RULE).forEach(({ u, index }) => L.push(`- ${u.rule} ${u.sku ? skuText(u.sku, index + 1) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
+        items.slice(0, MD_HELD_PER_RULE).forEach(({ u, index }) => L.push(`- ${u.rule} ${u.sku ? mdText(skuText(u.sku, index + 1), 80) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
         if (items.length > MD_HELD_PER_RULE) L.push(`- ${rule}: and ${items.length - MD_HELD_PER_RULE} more ${nounFor(items.length - MD_HELD_PER_RULE, 'line')} held, counted in report.json (uncheckedSummary)`);
       }
       L.push('');

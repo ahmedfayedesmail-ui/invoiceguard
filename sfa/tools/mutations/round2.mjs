@@ -15,4 +15,5 @@ export default [
   { id: 982, m: ['round2 D10: Adjustment and other-transaction rows are no longer refund-ish', 'src/engine/rules/d10-refund-fee.js', "/adjust|other/i.test(String(x.type ?? ''))", "/zzzz/i.test(String(x.type ?? ''))"] },
   { id: 983, m: ['round2 B: a held-duplicate finding prints the unlabelled "charges of" figure again', 'src/report/state.js', "if ((f?.holds ?? []).some((h) => h.dupLines || h.nearDupLines)) return word;", "if (false) return word;"] },
   { id: 984, m: ['round2 B: the report.md formula line drops the held-duplicate label', 'src/report/report-md.js', "${(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? ' (the amount may be double counted, unverified)' : ''}`);", "${false ? ' (the amount may be double counted, unverified)' : ''}`);"] },
+  { id: 985, m: ['round2 P2: the "could not be checked" line prints the SKU without mdText', 'src/report/report-md.js', "u.sku ? mdText(skuText(u.sku, index + 1), 80) : ''", "u.sku ? skuText(u.sku, index + 1) : ''"] },
 ];

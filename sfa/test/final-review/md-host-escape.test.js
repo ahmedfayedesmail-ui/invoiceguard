@@ -56,7 +56,7 @@ test('report.md from a file-controlled description has no autolink, with and wit
 test('every file-controlled value printed in report-md.js goes through mdText or a wrapper that uses it', () => {
   const src = readFileSync(new URL('../../src/report/report-md.js', import.meta.url), 'utf8');
   const FIELD = /\.(title|sku|formula|desc|description|feeLine|reason|message|why|note|text|confidence|doesNotProve|action|claimType|attach|deadlineText|windowNote|sourceNote|sentence)\b/;
-  const WRAP = /\b(mdText|skuText|titleText|idToken|dataText|quotedNote)\s*\(/;
+  const WRAP = /\bmdText\s*\(/; // only mdText counts: skuText, titleText, dataText and the rest clean a value but leave a bare host linkable
   const bad = []; let wrapped = 0;
   for (const [i, line] of src.split('\n').entries()) {
     for (const m of line.matchAll(/\$\{([^}]*)\}/g)) {
@@ -102,5 +102,18 @@ test('the model finds a host even when punctuation sits against it, and mdText e
   for (const v of ['evil\u3002com', 'evil\uff0ecom', 'evil\uff61com', 'EVIL\uff0eMD']) {
     assert.ok(fuzzyLinks(v).length >= 1, v);
     assert.deepEqual(fuzzyLinks(mdText(v)), [], v + ' -> ' + mdText(v));
+  }
+});
+
+test('end to end: an unchecked D10 entry with a host-shaped SKU carries no link in report.md', () => {
+  const P = { 'order-id': '402-0000000-0000001', 'order-item-code': '1', 'amount-type': 'ItemPrice', 'amount-description': 'Principal', amount: '20.00', 'posted-date': '2026-10-05', quantity: 1 };
+  for (const sku of ['evil.md', 'www.evil.invalid']) {
+    const F = { ...P, sku, 'amount-type': 'ItemFees', 'amount-description': 'FBAPerUnitFulfillmentFee', amount: '-3.00' };
+    const rows = [{ ...P, sku }, F, { ...P, sku, 'transaction-type': 'Refund', amount: '-20.00' }, { ...F, 'transaction-type': 'Refund', 'amount-description': 'SomeNewFeeName', amount: '3.00' }];
+    const r = runAudit({ settlements: [tsv(rows)] });
+    assert.ok(r.unchecked.some((u) => u.rule === 'D10' && u.sku === sku), 'the D10 unchecked entry carries the SKU: ' + sku);
+    const md = reportMarkdown(r, {});
+    assert.ok(md.includes(sku.replace(/\./g, '\\.')) || !md.includes(sku), 'the SKU is escaped or replaced by a placeholder, never raw: ' + sku);
+    assert.deepEqual(fuzzyLinks(md), [], 'report.md carries a link for SKU ' + sku + ': ' + fuzzyLinks(md).join(', '));
   }
 });
