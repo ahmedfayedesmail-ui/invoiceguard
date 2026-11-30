@@ -6,7 +6,6 @@ import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './s
 import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
-import { EU_STORES } from './eu.js';
 import { detailCapOf } from './bounds.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, windowNotConfirmedLine, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 
@@ -67,9 +66,15 @@ const BLOCKERS = {
   advisory: 'This is a cost observation, not an amount to claim. Do not open a case for it.',
 };
 
-// ES and the other EU stores, rule D1: what the fee step may be and what is documented, never a claim route or a window stated as fact.
-// The sources are in docs/research/eu-fba-fee-dispute-routes.md; none is named in code that a browser loads.
-const D1_EU_ACTION = 'This fee step may be a measurement or size-tier effect: compare your own packed-unit measurements with the dimensions Amazon used. If they differ, the documented EU route is the remeasure widget (type "remeasure" into the search bar). Whether past fees are refunded, and how far back is not documented by Amazon in anything publicly readable. The step may also be a published rate-card change, which is not an overcharge, and nothing in the settlement file alone tells these apart.';
+// ES, FR, IT and UK, rule D1: what the fee step may be and what is documented, never a claim route or a window stated as fact.
+// The widget sentence prints only for a store the cited EU policy document names. DE has its own Amazon PDF with the same two
+// sentences, but the owner's scope note holds the DE text back; NL, PL, SE, BE and IE have no source at all and get the
+// not-verified line only. The sources are in docs/research/eu-fba-fee-dispute-routes.md; none is named in code a browser loads.
+const D1_EU_WIDGET_STORES = ['ES', 'FR', 'IT', 'UK'];
+const D1_EU_ACTION = 'This fee step may be a measurement or size-tier effect: compare your measurements with the dimensions Amazon used. If they differ, the documented EU route is the remeasure widget described in Amazon\'s EU policy documents (for dimensions and size tier only; type \"remeasure\" into the search bar). For the EU stores we found no public Amazon source, in anything we could read, on refunds of past fees or how far back. It may also be a published rate-card change, not an overcharge.';
+// The next-step sentence prints whole in report.md, evidence.txt and on the page. One cap for all of them, because the page
+// shows what the export writes: a longer sentence must never be cut in one place and shown in full in the other (S-18).
+export const NEXT_STEP_CAP = 700;
 export function nextStep(finding, ctx = {}) {
   const rank = ctx.rank ?? 1;
   const state = ctx.state ?? finding.claimState ?? 'needs_review';
@@ -102,7 +107,7 @@ export function nextStep(finding, ctx = {}) {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
-  const action = eu ? (finding.rule === 'D1' && EU_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` : EU_UNVERIFIED(mk)) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
+  const action = eu ? (finding.rule === 'D1' && D1_EU_WIDGET_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` : EU_UNVERIFIED(mk)) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
   const blockers = [];
   const stateBlocker = BLOCKERS[state];
   if (stateBlocker) blockers.push(stateBlocker);

@@ -11,7 +11,7 @@ import { KNOWN } from '../dictionary.js';
 import { SourceBook, lineAt, refsOf, baselineLabel } from './sources.js';
 import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, claimLanguageAllowed, filingStateOf, filingBlockerCodes } from './state.js';
 import { formatMinor, toMinor } from './money.js';
-import { nextStep as deriveNextStep } from './next-step.js';
+import { nextStep as deriveNextStep, NEXT_STEP_CAP } from './next-step.js';
 import { limitsFor, limitLine } from './limits.js';
 import { referralStatement } from './referral.js';
 import { partialInfo } from './partial.js';
@@ -129,7 +129,7 @@ export function caseText(report, finding, book, opts = {}) {
   if (finding.deadline?.date) v.push('Deadline from the window I entered: ' + finding.deadline.date + '. ' + clean(finding.deadline.basis, 300));
   if (next) {
     v.push('');
-    v.push('Next step: ' + clean(next.action, 400));
+    v.push('Next step: ' + clean(next.action, NEXT_STEP_CAP));
     if (next.claimType) v.push('What to ask for: ' + clean(next.claimType, 120));
     if (next.attach?.length) v.push('Attach from this bundle: ' + clean(next.attach.join('; '), 400));
     if (next.attachBySeller?.length) v.push('You must also attach (your own): ' + clean(next.attachBySeller.join('; '), 400));

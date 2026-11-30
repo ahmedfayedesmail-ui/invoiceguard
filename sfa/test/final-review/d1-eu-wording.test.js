@@ -5,18 +5,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { nextStep } from '../../src/report/next-step.js';
 const f = (extra = {}) => ({ rule: 'D1', claimState: 'claimable', currency: 'EUR', money: 14, sku: 'S1', ...extra });
-for (const mk of ['ES', 'DE', 'FR', 'IT', 'UK']) {
+for (const mk of ['ES', 'FR', 'IT', 'UK']) {
   test(`D1 on ${mk}: the six statements, and no route or window stated as fact`, () => {
     const a = nextStep(f(), { rank: 1, state: 'claimable', marketplace: mk }).action;
     assert.ok(a.startsWith(`We have not verified how to file this on the ${mk} marketplace, so no filing step is given here. This fee step may be a measurement or size-tier effect`), a);
-    assert.match(a, /compare your own packed-unit measurements with the dimensions Amazon used/i);
-    assert.match(a, /documented EU route is the remeasure widget/);
-    assert.match(a, /whether past fees are refunded/i);
-    assert.match(a, /how far back is not documented by Amazon in anything publicly readable/);
+    assert.match(a, /compare your measurements with the dimensions Amazon used/i);
+    assert.match(a, /the remeasure widget described in Amazon's EU policy documents \(for dimensions and size tier only(?:;|\))/);
+    assert.match(a, /for the EU stores we found no public Amazon source, in anything we could read, on refunds of past fees or how far back/i);
+    assert.doesNotMatch(a, /documented by Amazon in anything publicly readable/);
     assert.match(a, /may also be a published rate-card change/);
     assert.doesNotMatch(a, /\b\d+ days\b|within \d+|you can claim|ask Seller Support to correct|will be refunded/i, a);
     assert.doesNotMatch(a, /https?:|\.pdf/i, 'no source in the text');
-    assert.match(a, /\(type "remeasure" into the search bar\)/); assert.doesNotMatch(a, /Seller Central search/, 'the source sentence does not say Seller Central');
+    assert.match(a, /type "remeasure" into the search bar/); assert.doesNotMatch(a, /Seller Central search/, 'the source sentence does not say Seller Central');
   });
 }
 test('D1 with no marketplace, other EU rules and the US keep their text', () => {
@@ -29,8 +29,8 @@ test('the sources are in docs/research and no URL for them is in browser-loadabl
   assert.doesNotMatch(readFileSync(new URL('../../src/report/next-step.js', import.meta.url), 'utf8'), /phase-3policy|Certification_policy/);
 });
 
-test('a store with no Amazon source for the widget (NL, PL, SE, BE, IE) gets only the not-verified line, no widget clause', () => {
-  for (const mk of ['NL', 'PL', 'SE', 'BE', 'IE']) {
+test('a store the cited policy does not cover (DE is held back by the owner scope note; NL, PL, SE, BE, IE have no source) gets only the not-verified line, no widget clause', () => {
+  for (const mk of ['DE', 'NL', 'PL', 'SE', 'BE', 'IE']) {
     const a = nextStep(f(), { rank: 1, state: 'claimable', marketplace: mk }).action;
     assert.equal(a, `We have not verified how to file this on the ${mk} marketplace, so no filing step is given here.`);
     assert.doesNotMatch(a, /remeasure/i);

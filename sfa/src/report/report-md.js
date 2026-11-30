@@ -10,7 +10,7 @@ import { KNOWN } from '../dictionary.js';
 import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, reasonText } from './state.js';
 import { resolveTotals } from './totals.js';
 import { formatMinor, groupMinor, toMinor } from './money.js';
-import { nextStep } from './next-step.js';
+import { nextStep, NEXT_STEP_CAP } from './next-step.js';
 import { hasRouteFiles } from './claim-checklist.js';
 import { submissionSummary } from './submission.js';
 import { limitsFor, limitLine } from './limits.js';
@@ -148,7 +148,7 @@ export function reportMarkdown(report, opts = {}) {
       L.push(`- Formula: ${mdText(f.formula, 700)}${(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? ' (the amount may be double counted, unverified)' : ''}`);
       L.push(`- Rows: ${f.refsTotal ?? (f.refs ?? []).length} ${nounFor(f.refsTotal ?? (f.refs ?? []).length, 'line')}${f.refsTruncated ? `, first ${(f.refs ?? []).length} listed` : ''}; ${mdText(refsLabel(refsOf(f, opts.book)), 400) || 'no rows cited'}`);
       if (f.baselineRefs?.length) L.push(`- Earlier level (baseline) read from: ${mdText(baselineLabel(f, opts.book), 400)}. These rows are listed apart from the rows above, which are the ones carrying the difference.`);
-      L.push(`- Next step: ${mdText(next.action, 400)}`);
+      L.push(`- Next step: ${mdText(next.action, NEXT_STEP_CAP)}`);
       if (next.claimType) L.push(`- What to ask for: ${mdText(next.claimType, 120)}`);
       if (next.attach.length) L.push(`- Attach: ${mdText(next.attach.join('; '), 400)}`);
       L.push(`- Timing: ${mdText(next.deadlineText, 1100)}`);
