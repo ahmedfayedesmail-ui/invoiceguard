@@ -18,4 +18,6 @@ export default [
   { id: 985, m: ['round2 P2: the "could not be checked" line prints the SKU without mdText', 'src/report/report-md.js', "u.sku ? mdText(skuText(u.sku, index + 1), 80) : ''", "u.sku ? skuText(u.sku, index + 1) : ''"] },
   { id: 986, m: ['round2 D1 EU: ES and EU D1 fall back to the generic no-filing-step text', 'src/report/next-step.js', "finding.rule === 'D1' && D1_EU_WIDGET_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` :", "false ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` :"] },
   { id: 987, m: ['round2 D1 marketplace: the finding drops the marketplace its own rows name, so the store text is unreachable', 'src/engine/rules/d1-unit-fee-step.js', 'marketplace: s.mkt || null, ', ''] },
+  { id: 988, m: ['round2 QA: the summary prints the raw held code again instead of its plain sentence', 'src/report/summary.js', 'const heldWhy = heldUntilText(heldCodes);', "const heldWhy = heldCodes.length ? heldCodes.join(', ') : 'the named hold is cleared';"] },
+  { id: 989, m: ['round2 QA: the page no longer builds the gap list from the export view, so a run with findings shows the fallback', 'web/ui/claim.js', "? blindSpotsOf(report) : null; } catch { built = null; }", "? null : null; } catch { built = null; }"] },
 ];
