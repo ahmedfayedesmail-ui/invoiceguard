@@ -35,3 +35,20 @@ test('a partial file (rows skipped) never says the file adds up with no problem'
   const t = claimableLines({ ...repM({ partial: true }, { extraMoney: undefined }) }).join(' ');
   assert.doesNotMatch(t, /adds up and no file problem/i, t); assert.match(t, /not a zero/i);
 });
+
+// QA fix 4 (item 1 survivors): the two guards the mutation table did not catch.
+test('a report that does not say whether it was partial must not say the file adds up (fail closed)', () => {
+  const t = claimableLines(repM({ partial: undefined }, { extraMoney: undefined })).join(' ');
+  assert.doesNotMatch(t, /adds up and no file problem/i, t);
+  assert.match(t, /not a zero/i, t);
+});
+test('only an explicit partial: false lets the report say the file adds up', () => {
+  assert.match(claimableLines(repM({ partial: false }, { extraMoney: undefined })).join(' '), /adds up and no file problem/i);
+});
+test('a money value that is not a finite number is not an amount (NaN and Infinity are not money)', () => {
+  for (const bad of [NaN, Infinity, -Infinity]) {
+    const t = claimableLines(repM({}, { money: bad, extraMoney: undefined })).join(' ');
+    assert.match(t, /no money figure is shown/i, `${bad}: ${t}`);
+    assert.doesNotMatch(t, /carry amounts/i, `${bad}: ${t}`);
+  }
+});

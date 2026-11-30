@@ -73,7 +73,7 @@ export function claimableLines(report) {
   const fileProblem = !(report?.reliable === true && report?.completenessChecked === true);
   for (const cur of missing) {
     const hasAmount = (report?.findings ?? []).some((f) => String(f.currency ?? '').toUpperCase() === cur && [f.money, f.extraMoney].some((v) => typeof v === 'number' && Number.isFinite(v)));
-    const fileOk = report?.partial === true ? '' : ' The file adds up and no file problem is reported.'; // a partial run skipped rows: never say the file is fine
+    const fileOk = report?.partial === false ? ' The file adds up and no file problem is reported.' : ''; // only an explicit false lets us say the file adds up: a missing field fails closed // a partial run skipped rows: never say the file is fine
     out.push(fileProblem
       ? `${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`
       : hasAmount
