@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { claimStateOf, buildBundle, readZip, parseCsv, deriveTotals, formatMinor } from '../../src/report/index.js';
 import { exportView } from '../../src/report/view.js';
+import { heldUntilText } from '../../src/report/state.js';
 
 const dec = (ents, n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
 test('ready and blocked totals agree across report.json, findings.csv and report.md', async () => {
@@ -51,7 +52,7 @@ test('ready and blocked totals agree across report.json, findings.csv and report
     if (f.claimState !== 'claimable') continue;
     if (f.caseTextFile === null) { assert.ok(!ents.some((e) => e.name === `case-text-${f.rank}.txt`), `case-text-${f.rank}.txt exists for a store with no verified route`); continue; }
 const ct = dec(ents, `case-text-${f.rank}.txt`);
-    const want = f.filingState === 'held' ? `Filing state: held until ${f.filingBlockers.map((b) => b.code).join(', ')}` : f.filingState === 'ready' ? 'Filing state: a claim route is stated and nothing is held' : 'Filing state: money found, but no claim route is stated for it';
+    const want = f.filingState === 'held' ? `Filing state: held until ${heldUntilText(f.filingBlockers.map((b) => b.code))}` : f.filingState === 'ready' ? 'Filing state: a claim route is stated and nothing is held' : 'Filing state: money found, but no claim route is stated for it';
     assert.ok(ct.includes(want), `rank ${f.rank}: report.json says ${f.filingState}, the case text does not say "${want}"`);
     const row = csv.slice(1).find((r) => Number(r[h.indexOf('rank')]) === f.rank);
     assert.equal(row[h.indexOf('filing_state')], f.filingState, `rank ${f.rank}: findings.csv filing_state differs from report.json`);
@@ -70,7 +71,7 @@ test('when every claimable amount is blocked, the headline says none of it can b
   const md = reportMarkdown(report, {});
   const line = md.split('\n').find((l) => /^- EUR: .*found in/.test(l));
   assert.ok(line, 'no all-blocked headline line');
-  assert.match(line, /none of it can be filed yet: it is held until HELD_CLAIM_ATTACH/);
+  assert.match(line, /none of it can be filed yet: it is held until you attach what the claim needs/);
   assert.ok(!/- EUR: [^\n]*you can ask Amazon about/.test(md), 'an all-blocked currency still says you can ask Amazon about');
 });
 

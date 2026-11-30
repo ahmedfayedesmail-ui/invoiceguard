@@ -2,7 +2,7 @@
 // the rule and kind, the claim state and its reason codes, the rows cited, and the claim window
 // the seller entered (if any). Nothing is invented, and when the data does not say, the export
 // says that it does not say.
-import { STATE_TEXT, reasonCodesOf, reasonLine, claimLanguageAllowed } from './state.js';
+import { STATE_TEXT, reasonCodesOf, reasonLinePlain, claimLanguageAllowed } from './state.js';
 import { quotedNote, dataText, skuText, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { routeVerified } from './routes.js';
@@ -111,7 +111,7 @@ export function nextStep(finding, ctx = {}) {
   const blockers = [];
   const stateBlocker = BLOCKERS[state];
   if (stateBlocker) blockers.push(stateBlocker);
-  for (const r of reasons) blockers.push(reasonLine(r));
+  for (const r of reasons) blockers.push(reasonLinePlain(r));
   if (finding.windowNote) blockers.push(finding.windowNote);
   if (finding.refsTruncated) blockers.push(`Only the first ${finding.refs?.length ?? 0} of ${finding.refsTotal} rows are listed; the rest are counted, not shown.`);
   const checklist = claimChecklist(finding, { checklists: ctx.checklists, marketplace: ctx.marketplace });

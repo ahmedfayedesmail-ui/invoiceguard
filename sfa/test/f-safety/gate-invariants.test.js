@@ -103,7 +103,9 @@ for (const [label, files] of Object.entries(FULL)) {
     const { idToken } = await import('../../src/report/text.js'); const { csvRows } = await import('./helpers.js');
     const rows = csvRows(csv).slice(1); // the bundle ranks findings its own way: find each finding's rank from findings.csv, never from array order
     report.findings.forEach((f) => { const row = rows.find((r) => r[1] === idToken(f.id, Number(r[0]))); assert.ok(row, f.id + ': not in findings.csv'); const ctf = b.files.find((x) => x.name === `case-text-${Number(row[0])}.txt`); const ct = ctf ? new TextDecoder().decode(ctf.bytes) : null; if (ct !== null) withCase++; // a finding with no route has no case text, by design (hasRouteFiles); every other surface still carries its codes
-      for (const r of f.reasons) { for (const [where, text] of [['findings.csv', csv], ['case text', ct], ['report.json', json]].filter(([w]) => w !== 'case text' || ct !== null)) assert.ok(text.includes(r.code), `${f.id}: reason ${r.code} missing from ${where}`);
+      for (const r of f.reasons) { for (const [where, text] of [['findings.csv', csv], ['case text', ct], ['report.json', json]].filter(([w]) => w !== 'case text' || ct !== null)) { // data files carry every code. The seller's case text names a held reason by its own words and never prints the held code (a reason with no words keeps its code).
+          const proseHeld = where === 'case text' && String(r.code).startsWith('HELD_') && r.text && !/the code is shown so you can ask/.test(r.text);
+          assert.ok(proseHeld ? text.includes(String(r.text).slice(0, 50)) && !text.includes(r.code) : text.includes(r.code), `${f.id}: reason ${r.code} missing from ${where}`); }
         // report.md is prose for the seller: the code or the gate's own text must be there, and the finding's state name must be
         assert.ok(md.includes(r.code) || md.includes(r.text) || md.includes(f.claimState), `${f.id}: reason ${r.code} is not conveyed in report.md`); } });
     assert.ok(withCase > 0, 'no finding had a case-text file, so the case-text check proved nothing');

@@ -59,7 +59,7 @@ test('the headline keeps each figure beside what can be said about it: ready, he
     f({ id: 'h', money: 5, marketplace: 'US', rule: 'D3' }),
     f({ id: 'n', money: 1.5, marketplace: 'ES', rule: 'D4' }),
   ] }, {});
-  assert.match(md, /- EUR: 16\.50 found in 3 findings\. Of that: 10\.00 you can ask Amazon about \(1\); 5\.00 that you cannot file yet, held until HELD_CLAIM_REPORT_MISSING \(1\); 1\.50 with no claim route stated, so the claim requirements are not stated here \(1\)\./);
+  assert.match(md, /- EUR: 16\.50 found in 3 findings\. Of that: 10\.00 you can ask Amazon about \(1\); 5\.00 that you cannot file yet, held until you add the claim report \(1\); 1\.50 with no claim route stated, so the claim requirements are not stated here \(1\)\./);
   const only = reportMarkdown({ findings: [f({ id: 'n', money: 1.5, marketplace: 'ES', rule: 'D4' })] }, {});
   assert.match(only, /- EUR: 1\.50 found in 1 finding\. No claim route is stated for any of it/);
   assert.ok(!/- EUR: [^\n]*you can ask Amazon about/.test(only), 'money with no stated route is never labelled ready');
@@ -85,7 +85,11 @@ test('reasons reach report.json, findings.csv, report.md and the case text; an u
   const csv = _pc(dec('findings.csv')); const cell = csv[1][csv[0].indexOf('reason_codes')];
   const md = dec('report.md'); const ct = dec('case-text-1.txt');
   for (const [name, text] of [['findings.csv', cell], ['report.md', md], ['case text', ct]]) {
-    for (const code of ['HELD_CLAIM_ATTACH', 'NETTED_AGAINST_CREDIT', 'TOTALLY_NEW_CODE_X']) assert.ok(text.includes(code.replaceAll('_', name === 'report.md' ? '\\_' : '_')), `${name} lost ${code}`);
+    for (const code of ['HELD_CLAIM_ATTACH', 'NETTED_AGAINST_CREDIT', 'TOTALLY_NEW_CODE_X']) {
+      const has = text.includes(code.replaceAll('_', name === 'report.md' ? '\\_' : '_'));
+      // findings.csv is data and keeps every code. The seller's prose (report.md, case text) names a held code in words and never prints it.
+      if (name === 'findings.csv' || !code.startsWith('HELD_')) assert.ok(has, `${name} lost ${code}`); else assert.ok(!has, `${name} prints the held code ${code}`);
+    }
     assert.ok(/no wording for/.test(text), `${name}: the unknown code has no generic sentence`);
     assert.ok(/from 465\.30 EUR to 415\.95 EUR/.test(text), `${name}: the amount move must show before 465.30 EUR and after 415.95 EUR`);
     assert.ok(/attach the carrier proof/.test(text), `${name}: the gate's own wording was changed or dropped`);

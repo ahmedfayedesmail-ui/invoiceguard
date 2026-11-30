@@ -105,7 +105,12 @@ export function reasonAmountText(r) {
   if (r.beforeMinor != null && r.afterMinor != null) return ` (changed the amount from ${f(r.beforeMinor)} to ${f(r.afterMinor)})`;
   return ` (changed the amount; only ${r.beforeMinor != null ? `the amount before, ${f(r.beforeMinor)}` : `the amount after, ${f(r.afterMinor)}`}, was given: the other end is missing, so check the arithmetic)`;
 }
+// A held code is an internal name: the line starts "Held:" and carries the reason's own sentence, never the code (see HELD_UNTIL).
 export const reasonLine = (r) => `${r.code}: ${r.text}${reasonAmountText(r)}`.replace(': (', ' (');
+// Seller prose (the case text and the next step) never prints a held code: that line starts "Held:" and carries the reason's own sentence.
+// A reason with no words of its own keeps its code, because its sentence says the code is shown so the seller can ask. Data files (findings.csv, report.json) keep every code.
+export const reasonLinePlain = (r) => (String(r.code).startsWith('HELD_') && r.text !== NO_WORDING_TEXT && r.text !== UNKNOWN_REASON_TEXT ? reasonLine({ ...r, code: 'Held' }) : reasonLine(r));
+export const reasonTextPlain = (reasons) => (reasons ?? []).map(reasonLinePlain).join(' | ');
 
 /**
  * Claim language ("Calculated difference") is only for a finding that could actually become a claim.
@@ -136,6 +141,28 @@ export const filingBlockersOf = (finding) => {
   return raw.map((b) => ({ code: String(b?.code ?? ''), text: String(b?.text ?? '') }));
 };
 export const filingBlockerCodes = (finding) => filingBlockersOf(finding).map((b) => b.code).filter(Boolean);
+/**
+ * What a held finding waits for, in words. A held code is an internal name and never reaches the seller. Each known code has its own
+ * sentence; a code with no sentence here (the gate can add one later) falls back to a generic one, never to the code itself.
+ */
+export const HELD_UNTIL = {
+  HELD_CLAIM_REPORT_MISSING: 'you add the claim report',
+  HELD_CLAIM_ATTACH: 'you attach what the claim needs',
+  HELD_CLAIM_WINDOW_CONFLICT: 'the two claim windows that disagree are settled',
+  HELD_OVERLAP: 'the overlapping lines are checked',
+  HELD_REPORT_DATE_UNREADABLE: 'the report carries a readable build date, so the window you entered can be checked',
+  HELD_CURRENCY_UNKNOWN: 'the file states a currency for these lines',
+  HELD_CONFIDENCE_UNSPECIFIED: 'the audit states how sure it is of this finding',
+  HELD_UNLINKED_REVERSAL: 'the positive fee lines are matched to the charges they reverse',
+  HELD_PACK_DERIVED: 'the figure is backed by your own files',
+  HELD_REFERRAL_CATEGORY: 'the fee category of your listings is known',
+  HELD_LOW_BASELINE: 'the earlier fee level is verified',
+};
+export const HELD_UNTIL_GENERIC = 'the hold named on each finding is cleared';
+export const heldUntilText = (codes) => {
+  const list = [...new Set((codes ?? []).map((c) => HELD_UNTIL[c] ?? HELD_UNTIL_GENERIC))];
+  return list.length ? list.join(' and ') : 'the named hold is cleared';
+};
 
 /**
  * Which way the money went, in words, so a credit and a charge are never both printed as a bare positive figure.

@@ -230,7 +230,8 @@ test('a case never names the seller own file; the real name stays in the manifes
 test('a held case never reads as claimable: every hold says the case cannot be submitted yet', () => {
   const f = finding({ rule: 'D3', checklistId: 'us-fba-fee-weight-dimensions', firstDay: '2026-08-01' });
   const text = caseText({ ok: true, findings: [f] }, f, null, { rank: 1, asOf: '2026-10-20' });
-  const holds = text.split('\n').filter((l) => l.includes('HELD_CLAIM_'));
+  const holds = text.split('\n').filter((l) => l.includes('Held: ')); // a held code is never printed; the line starts "Held:" and carries the hold's own sentence
+  assert.ok(!text.includes('HELD_CLAIM_'), 'no raw held code in the case text');
   assert.ok(holds.length >= 2, 'the case carries its holds');
   for (const h of holds) assert.ok(/cannot be submitted|cannot be dated|cannot file this yet/.test(h), 'a hold must say the case is not submittable: ' + h.slice(0, 120));
 });
