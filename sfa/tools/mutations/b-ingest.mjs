@@ -18,7 +18,7 @@ export default [
   { id: 208, m: ['B fee preview row cap off', 'src/ingest/feepreview.js', 'if (recs.length - 1 > lim.maxRows) return', 'if (false) return'] },
   { id: 209, m: ['B fee preview size cap off', 'src/ingest/feepreview.js', 'if (text.length > lim.maxBytes) return', 'if (false) return'] },
   { id: 210, m: ['B fee preview shifted row read', 'src/ingest/feepreview.js', 'if (c.length > header.length) { longLine++;', 'if (false) { longLine++;'] },
-  { id: 211, m: ['B dictionary: unknown pair no longer held (any known description accepted)', 'src/ingest/dictionary.js', 'const known = descKnown && typeKnown && (pairSeen || noTypeEvidence);', 'const known = descKnown;'] },
+  { id: 211, m: ['B dictionary: unknown pair no longer held (any known description accepted)', 'src/ingest/dictionary.js', 'const known = suppKnown || (descKnown && typeKnown && (pairSeen || noTypeEvidence));', 'const known = descKnown;'] },
   { id: 220, m: ['B dictionary: case-sensitive compare', 'src/ingest/dictionary.js', "export const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\\s+/g, ' ');", "export const norm = (s) => String(s ?? '').trim().replace(/\\s+/g, ' ');"] },
   { id: 221, m: ['B unknown values not counted in settlement stats', 'src/ingest/settlement.js', 'if (!classifyPairDetailed(r.amountType, r.desc).known) { n++;', 'if (false) { n++;'] },
   { id: 212, m: ['B declared: side order not enforced', 'src/ingest/declared.js', "if (!(a >= b && b >= c)) {", "if (false) {"] },

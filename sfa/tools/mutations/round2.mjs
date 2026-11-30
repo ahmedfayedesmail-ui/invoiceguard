@@ -1,0 +1,12 @@
+// Round 2 mutations (near-duplicate hold, held-duplicate csv, pair supplement, fileWording, no-total wording). Each must be caught by a test in test/final-review or test/e-web.
+export default [
+  { id: 970, m: ['round2 A: the near-duplicate hold is switched off', 'src/engine/index.js', 'if (nearDup.size) for (const f of findings)', 'if (false) for (const f of findings)'] },
+  { id: 971, m: ['round2 A: the near-duplicate key includes the posted day again', 'src/engine/index.js', "const k = [x.type, x.orderId, x.orderItemCode, x.sku, x.amountType, x.desc, x.amount, x.currency].join('|'); const n = (nearSeen", "const k = [x.type, x.orderId, x.orderItemCode, x.sku, x.amountType, x.desc, x.amount, x.currency, x.day].join('|'); const n = (nearSeen"] },
+  { id: 972, m: ['round2 B: findings.csv prints the amount of a held-duplicate figure', 'src/report/findings-csv.js', "const dupHeld = (f.holds ?? []).some((h) => h.dupLines || h.nearDupLines);", 'const dupHeld = false;'] },
+  { id: 973, m: ['round2 3: every pair counts as supplied', 'src/ingest/dictionary.js', 'const suppKnown = SUPP.has(', 'const suppKnown = !SUPP.has('] },
+  { id: 974, m: ['round2 2: fileWording length cap removed', 'src/engine/shared.js', 'v.length <= 48 &&', 'v.length <= 4800 &&'] },
+  { id: 975, m: ['round2 2: fileWording accepts domain shapes', 'src/engine/shared.js', '&& !/[A-Za-z0-9]\\.[A-Za-z]{2,}|^www/i.test(v)', ''] },
+  { id: 976, m: ['round2 P1-1: a partial run is told the file adds up', 'web/ui/claim.js', "report?.partial === true ? ''", "false ? ''"] },
+  { id: 977, m: ['round2 B: the report.md Money line drops the double-counted label', 'src/report/report-md.js', "(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? '; may be double counted, unverified'", "false ? '; may be double counted, unverified'"] },
+  { id: 978, m: ['round2 B: the totals lines drop the double-counted label', 'src/report/dup-label.js', "return n ? ` ${n === 1", "return false ? ` ${n === 1"] },
+];
