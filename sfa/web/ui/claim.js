@@ -73,7 +73,7 @@ export function claimableLines(report) {
   const fileProblem = !(report?.reliable === true && report?.completenessChecked === true);
   for (const cur of missing) out.push(fileProblem
     ? `${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`
-    : `${cur}: no money figure is shown, because the findings in ${cur} are listed lines with no amount to claim. The file adds up and no file problem is reported. This is not a zero.`);
+    : `${cur}: no money figure is shown, because the findings in ${cur} are listed lines with no amount we can claim. The file adds up and no file problem is reported. This is not a zero.`);
   return out;
 }
 

@@ -20,3 +20,6 @@ test('a report that does not say anything about the file status is treated as a 
   const t = claimableLines(rep({})).join(' ');
   assert.match(t, /held/i);
 });
+test('a missing field fails closed: completenessChecked true with reliable missing, and reliable true with completenessChecked missing, are both file problems', () => {
+  for (const extra of [{ completenessChecked: true }, { reliable: true }]) assert.match(claimableLines(rep(extra)).join(' '), /held/i, JSON.stringify(extra));
+});
