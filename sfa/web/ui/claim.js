@@ -69,7 +69,11 @@ export function claimableLines(report) {
   }
   // A currency that has findings but no totals entry means its summary total could not be read. Never shown as 0.00.
   const missing = [...new Set((report?.findings ?? []).map((f) => String(f.currency ?? '').toUpperCase()).filter((c) => c && !Object.hasOwn(by, c)))];
-  for (const cur of missing) out.push(`${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`);
+  // The reason comes from the file's own status, never from the absence of a totals entry: a healthy file whose findings carry no money has no total either, and nothing is held. An unknown status counts as a problem (fail closed).
+  const fileProblem = !(report?.reliable === true && report?.completenessChecked === true);
+  for (const cur of missing) out.push(fileProblem
+    ? `${cur}: no total is shown, because the total written in the file could not be read. The findings in ${cur} are held. This is not a zero.`
+    : `${cur}: no money figure is shown, because the findings in ${cur} are listed lines with no amount to claim. The file adds up and no file problem is reported. This is not a zero.`);
   return out;
 }
 
