@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runAudit } from '../../src/engine.js';
-import MarkdownIt from 'markdown-it';
+import { fuzzyLinks } from './fuzzy-link-model.mjs';
 import { reportMarkdown } from '../../src/export.js';
 import { tsv, run, rep } from '../a-engine/redteam/gen.mjs';
 const mk = (desc, n) => [...run(rep(3, 3), 'S1', 0, 1), ...run(rep(4, n), 'S1', 50, 10, 1, { desc })];
@@ -37,8 +37,7 @@ test('a bare domain in the pair is named as itself, and report.md carries no lin
   const n = note(r).join(' '); assert.match(n, /ItemFees \| evil-example\.com \(2 lines\)/, n);
   const md = reportMarkdown(r, {});
   assert.ok(md.includes('evil-example\\.com'), 'the value is printed with its dots escaped');
-  const hrefs = [...new MarkdownIt({ linkify: true }).render(md).matchAll(/<a\s[^>]*href="([^"]*)"/gi)].map((m) => m[1]).filter((h) => !/^http:\/\/report\.md$/.test(h));
-  assert.deepEqual(hrefs, [], hrefs.join(', '));
+  assert.deepEqual(fuzzyLinks(md), [], fuzzyLinks(md).join(', '));
 });
 test('the 64/65 boundary: a 64-character value is named, a 65-character one is not', () => {
   const at64 = 'A'.repeat(64), at65 = 'A'.repeat(65);

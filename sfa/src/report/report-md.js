@@ -214,12 +214,12 @@ export function reportMarkdown(report, opts = {}) {
   } else {
     L.push('2. There is no money here we can point to in your files as it stands: start with the rows marked needs_review, which say what is missing before a claim can be made.');
   }
-  L.push('4. report.md: this file, if a reviewer asks how a figure was reached or what was not checked.');
+  L.push('4. report\\.md: this file, if a reviewer asks how a figure was reached or what was not checked.');
   L.push('5. report.json: only if you are handing the bundle to a program; it carries the same numbers for a machine.');
   L.push('6. MANIFEST.txt: keep it with the bundle. It is how anyone checks that no file changed after export.', '');
 
   L.push('## How to use this bundle', '');
-  L.push('- findings.csv is the list; report.md is this file; report.json is the same data for a program.');
+  L.push('- findings.csv is the list; report\\.md is this file; report.json is the same data for a program.');
   L.push('- evidence-<n>.csv quotes the original line from your own file for every row a finding is built on, under that file\'s own column names.');
   if (anyRoute) L.push('- submission-<n>.csv (written only for a finding with a researched claim route) is the checklist for that claim type: what the researched requirements ask for, what this bundle already contains, what you must supply, and what no seller file can produce, each cited to its source.');
   if (anyRoute) L.push('- case-text-<n>.txt is paste-ready text for one finding, with the formula and its limits.');

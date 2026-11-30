@@ -4,16 +4,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import MarkdownIt from 'markdown-it';
+import { fuzzyLinks } from './fuzzy-link-model.mjs';
 import { mdText } from '../../src/report/text.js';
 import { runAudit } from '../../src/engine.js';
 import { reportMarkdown } from '../../src/export.js';
 import { tsv, run, rep } from '../a-engine/redteam/gen.mjs';
 
-// linkify on: the viewer that matters, the one that turns bare text into a link.
-const linky = new MarkdownIt({ html: true, linkify: true, typographer: false });
-const hrefs = (s) => [...linky.render(s).matchAll(/<a\s[^>]*href="([^"]*)"/gi)].map((m) => m[1]);
-const HOSTS = ['www.evil-example.com', 'evil-example.com', 'sub.evil-example.co.uk', 'evil-example.com/path', 'D7:evil-example.com:2026-10-10'];
+// The viewer that matters is the one that turns bare text into a link; the model in fuzzy-link-model.mjs is
+// deliberately stricter than the real thing, and it exists as a model because S6.1 allows no new devDependency.
+const hrefs = fuzzyLinks;
+const HOSTS = ['www.evil-example.com', 'evil-example.com', 'sub.evil-example.co.uk', 'evil-example.com/path', 'D7:evil-example.com:2026-10-10',
+  // .md, .ht and .zip are real top-level domains, so a description of one of these would link if it were exempt
+  'evil.md', 'evil.ht', 'evil.zip', 'EVIL.MD'];
 
 test('mdText escapes the dots of every host shape, and what it returns links nowhere', () => {
   const want = {
@@ -31,7 +33,7 @@ test('mdText escapes the dots of every host shape, and what it returns links now
   assert.match(mdText('evil-example.com/path'), /^evil-example\\\.com\/path/);
   // The control: the same words without the escape are exactly what a fuzzy-linkify viewer links, so the
   // assertion above is testing something real.
-  assert.deepEqual(hrefs('evil-example.com'), ['http://evil-example.com']);
+  assert.deepEqual(hrefs('evil-example.com'), ['evil-example.com']);
 });
 
 test('one pass never produces a double escape, and the visible characters stay', () => {
@@ -46,9 +48,7 @@ test('report.md from a file-controlled description has no autolink, with and wit
     const r = runAudit({ settlements: [tsv([...run(rep(3, 3), 'S1', 0, 1), ...run([4, 4], 'S1', 50, 10, 1, { desc: evil })], { mk: 'Amazon.de' })] });
     const md = reportMarkdown(r, {});
     assert.ok(md.includes('evil\\.invalid'), 'the text is still there, escaped: ' + evil);
-    // The only link report.md may carry is our own word "report.md", which no viewer resolves to anything real.
-    const bad = hrefs(md).filter((h) => !/^http:\/\/report\.md$/.test(h));
-    assert.deepEqual(bad, [], 'report.md carries a link for ' + evil + ': ' + bad.join(', '));
+    assert.deepEqual(hrefs(md), [], 'report.md carries a link for ' + evil + ': ' + hrefs(md).join(', '));
   }
 });
 
@@ -70,8 +70,14 @@ test('every file-controlled value printed in report-md.js goes through mdText or
 
 test('dotted SKUs, versions and order refs stay readable', () => {
   for (const v of ['AB.CD-123', '402-1000001-1234567', 'Fee v1.5', 'ABC.123', 'SKU-1.2.3']) assert.equal(mdText(v), v, v);
-  // Our own file names are not hosts: a line reference keeps its full name.
-  assert.equal(mdText('settlement-1.txt:14'), 'settlement-1.txt:14');
-  assert.equal(mdText('settlement-2.tx'), 'settlement-2.tx'); // a list of refs can end mid-name
-  assert.equal(mdText('evil-example.com.txt'), 'evil-example\\.com.txt'); // but a host in front of one is still escaped
+  // Our own file names are escaped too (.txt and .md are not TLDs, but .md is, and one rule is safer than a list):
+  // the visible text is identical, and no viewer links a line reference.
+  assert.equal(mdText('settlement-1.txt:14'), 'settlement-1\\.txt:14');
+  assert.equal(mdText('settlement-2.tx'), 'settlement-2\\.tx');
+  assert.equal(mdText('evil-example.com.txt'), 'evil-example\\.com\\.txt');
+});
+
+test('the link model is strict: it links a host-like run in every shape a crafted file can use', () => {
+  for (const v of ['evil-example.com', 'WWW.EVIL-EXAMPLE.COM', 'sub.evil-example.co.uk', 'evil-example.com/path', 'evil\uff0eexample.com', 'a.b.c.evil-example.com']) assert.ok(fuzzyLinks(v).length >= 1, v);
+  assert.deepEqual(fuzzyLinks('evil\\.example\\.com'), [], 'an escaped dot is not a link');
 });

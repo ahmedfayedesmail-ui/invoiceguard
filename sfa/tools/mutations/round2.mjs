@@ -6,7 +6,7 @@ export default [
   { id: 973, m: ['round2 3: every pair counts as supplied', 'src/ingest/dictionary.js', 'const suppKnown = SUPP.has(', 'const suppKnown = !SUPP.has('] },
   { id: 974, m: ['round2 2: fileWording length cap removed', 'src/engine/shared.js', 'v.length <= 48 &&', 'v.length <= 4800 &&'] },
   { id: 975, m: ['round2 2: fileWording accepts domain shapes', 'src/engine/shared.js', '&& !/[A-Za-z0-9]\\.[A-Za-z]{2,}|^www/i.test(v)', ''] },
-  { id: 976, m: ['round2 P1-1: a partial run is told the file adds up', 'web/ui/claim.js', "report?.partial === true ? ''", "false ? ''"] },
+  { id: 976, m: ['round2 P1-1: a partial run is told the file adds up', 'web/ui/claim.js', "report?.partial === false ? ' The file adds up and no file problem is reported.' : ''", "report?.partial !== true ? ' The file adds up and no file problem is reported.' : ''"] },
   { id: 977, m: ['round2 B: the report.md Money line drops the double-counted label', 'src/report/report-md.js', "(f.holds ?? []).some((h) => h.dupLines || h.nearDupLines) ? '; may be double counted, unverified'", "false ? '; may be double counted, unverified'"] },
   { id: 978, m: ['round2 B: the totals lines drop the double-counted label', 'src/report/dup-label.js', "return n ? ` ${n === 1", "return false ? ` ${n === 1"] },
 ];
