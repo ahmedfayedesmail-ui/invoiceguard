@@ -69,7 +69,7 @@ const BLOCKERS = {
 
 // ES and the other EU stores, rule D1: what the fee step may be and what is documented, never a claim route or a window stated as fact.
 // The sources are in docs/research/eu-fba-fee-dispute-routes.md; none is named in code that a browser loads.
-const D1_EU_ACTION = 'This fee step may be a measurement or size-tier effect: compare your own packed-unit measurements with the dimensions Amazon used. If they differ, the documented EU route is the remeasure widget (type "remeasure" in the Seller Central search bar). Whether past fees are refunded, and how far back is not documented by Amazon in anything publicly readable. The step may also be a published rate-card change, which is not an overcharge, and nothing in the settlement file alone tells these apart.';
+const D1_EU_ACTION = 'This fee step may be a measurement or size-tier effect: compare your own packed-unit measurements with the dimensions Amazon used. If they differ, the documented EU route is the remeasure widget (type "remeasure" into the search bar). Whether past fees are refunded, and how far back is not documented by Amazon in anything publicly readable. The step may also be a published rate-card change, which is not an overcharge, and nothing in the settlement file alone tells these apart.';
 export function nextStep(finding, ctx = {}) {
   const rank = ctx.rank ?? 1;
   const state = ctx.state ?? finding.claimState ?? 'needs_review';

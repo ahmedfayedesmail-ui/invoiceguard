@@ -67,3 +67,10 @@ Accessed: 2026-11-30. Public web only, no logins, no contact with anyone. Seller
 - No Amazon page found for DE/FR/IT specific windows beyond the two PDFs above. All store-specific windows for fee refunds are therefore third-party except the US 90 days.
 - I did not find any Amazon source on whether a remeasure appeal triggers an automatic refund of past fees in the EU.
 - Per the repo's finding: the product should state no route or window for D1 in the EU unless Ahmed (or a seller with login access) can read the EU Seller Central policy page and cite it. Suggested follow-up: have someone with a signed-in EU Seller Central account open "FBA fees reimbursement policy: Weight and dimensions" on the .es/.de store and paste its text. That is outside this task (no logins).
+
+
+## Live re-read for the wording in the report (2026-11-30)
+Both Amazon-hosted PDFs were fetched again as public pages and the sentence behind the next-step text was found verbatim. The next-step text says only what these sentences say, and "type remeasure into the search bar" does not add "Seller Central" because the sentence does not.
+- ES, FR, IT, UK: https://m.media-amazon.com/images/G/02/MP/phase-3policy.pdf: "If you disagree with our certified measurements, you can submit an appeal via the Remeasure FBA products and confirm fees widget. You can locate the widget by typing \"remeasure\" into the search bar." The same PDF names amazon.co.uk, amazon.fr, amazon.it and amazon.es.
+- DE (its own PDF, not the one above): https://m.media-amazon.com/images/G/02/rainier/help/Certification_policy.pdf?initialSessionID=261-9197062-2603249&ld=ASXXSCTDEDirect: same two sentences, for products listed on Amazon.de.
+- No Amazon source was found for any other EU store (NL, PL, SE, BE, IE and so on), so they get no widget clause.

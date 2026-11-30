@@ -16,6 +16,7 @@ for (const mk of ['ES', 'DE', 'FR', 'IT', 'UK']) {
     assert.match(a, /may also be a published rate-card change/);
     assert.doesNotMatch(a, /\b\d+ days\b|within \d+|you can claim|ask Seller Support to correct|will be refunded/i, a);
     assert.doesNotMatch(a, /https?:|\.pdf/i, 'no source in the text');
+    assert.match(a, /\(type "remeasure" into the search bar\)/); assert.doesNotMatch(a, /Seller Central search/, 'the source sentence does not say Seller Central');
   });
 }
 test('D1 with no marketplace, other EU rules and the US keep their text', () => {
@@ -26,4 +27,17 @@ test('D1 with no marketplace, other EU rules and the US keep their text', () => 
 test('the sources are in docs/research and no URL for them is in browser-loadable code', () => {
   assert.match(readFileSync(new URL('../../docs/research/eu-fba-fee-dispute-routes.md', import.meta.url), 'utf8'), /phase-3policy\.pdf/);
   assert.doesNotMatch(readFileSync(new URL('../../src/report/next-step.js', import.meta.url), 'utf8'), /phase-3policy|Certification_policy/);
+});
+
+test('a store with no Amazon source for the widget (NL, PL, SE, BE, IE) gets only the not-verified line, no widget clause', () => {
+  for (const mk of ['NL', 'PL', 'SE', 'BE', 'IE']) {
+    const a = nextStep(f(), { rank: 1, state: 'claimable', marketplace: mk }).action;
+    assert.equal(a, `We have not verified how to file this on the ${mk} marketplace, so no filing step is given here.`);
+    assert.doesNotMatch(a, /remeasure/i);
+  }
+});
+test('the doc quotes the two source sentences for the covered stores', () => {
+  const d = readFileSync(new URL('../../docs/research/eu-fba-fee-dispute-routes.md', import.meta.url), 'utf8');
+  assert.ok(d.includes('typing \\"remeasure\\" into the search bar') || d.includes('typing \\\\"remeasure\\\\" into the search bar') || /typing .{0,3}remeasure.{0,3} into the search bar/.test(d));
+  assert.match(d, /phase-3policy\.pdf/); assert.match(d, /Certification_policy\.pdf/);
 });
