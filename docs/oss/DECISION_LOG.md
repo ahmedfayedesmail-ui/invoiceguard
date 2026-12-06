@@ -26,11 +26,9 @@ The catalogue preserves each report label exactly as researched:
 - **STUDY** means architecture/reference candidate needing deeper review.
 - **HOLD** means current licensing policy or known constraints make direct integration unsuitable.
 
-All catalogue entries start with:
-- `currentGate=UNASSESSED`
-- `approval=NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION`
+At initial catalogue creation, every entry started with `currentGate=UNASSESSED`. Current gates now reflect the limited evidence recorded in preliminary review files: seven entries have reached `TECHNICAL-REVIEW`, two entries are `DEFERRED`, and the remaining 67 are `UNASSESSED`. No candidate is approved.
 
-These current gates intentionally override any risk of misreading the source report's PILOT/REUSE labels as approval.
+Every entry remains `approval=NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION`. A `TECHNICAL-REVIEW` label means read-only preliminary source inspection only; it does not imply a reproduced build, passing upstream tests, dependency/SBOM closure, security approval, legal clearance or integration permission. The report's PILOT/REUSE labels are not owner approval.
 
 ## Historical inventory checkpoint
 
@@ -53,3 +51,7 @@ Routine technical implementation, test design and evidence-backed candidate reje
 - 2026-12-06: catalogue transcribed from the 76-entry research report; owner decisions explicitly separated from report dispositions; Keycloak remains deferred pending the owner decision raised in prior discussion.
 - 2026-12-06: added preliminary source reviews #4 (Docling) and #5 (PaddleOCR). Root code licenses are distinguished from model-weight, data, KIE-subproject and transitive-dependency terms. Neither candidate is approved for copying or product integration; no source or model assets were copied.
 - 2026-12-06: added preliminary source review #6 (invoice2data). The review separates MIT core code from optional OCR/AI/cloud backends and bundled templates; no code, templates or fixtures are approved for reuse.
+
+- 2026-12-06: recorded preliminary read-only reviews for Formance Ledger (#9) and TigerBeetle (#10) as DEFERRED / IDEAS-ONLY; neither is needed for the current InvoiceGuard scope and no source was copied.
+- 2026-12-06: recorded DuckDB (#31) as a bounded isolated benchmark candidate after reviewing core and official Node API source. Node 22 compatibility, native binaries, dependency closure and OS-level isolation remain open; no package was installed or code copied.
+- 2026-12-06: aligned catalogue gates with nine preliminary review records: seven TECHNICAL-REVIEW (#1–3, #17–19, #31), two DEFERRED (#9–10), and 67 UNASSESSED. All 76 remain NOT APPROVED for copying or integration.
