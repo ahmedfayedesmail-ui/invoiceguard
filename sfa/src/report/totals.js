@@ -56,6 +56,10 @@ export function heldNoCurrencyOf(report, excluded = []) {
 export function deriveTotals(report) {
   const byCurrency = {};
   const excluded = [];
+  // A suspected duplicate holds every figure from its files. Those figures are the same lines read twice, so the entry names the cause and carries no
+  // number: a number labelled "kept out" still invites a reader to add it back (report text only; the counted totals do not change).
+  const dupFiles = new Set();
+  for (const f of report.findings ?? []) if (f.rule === 'D8' && f.kind === 'suspected_duplicate') for (const i of f.refsFiles ?? []) dupFiles.add(i);
   for (const [fi, f] of (report.findings ?? []).entries()) {
     const rank = fi + 1;
     const state = claimStateOf(f);
@@ -82,6 +86,9 @@ export function deriveTotals(report) {
       continue;
     }
     if (state === 'estimate_only' && f.money != null && f.extraMoney == null) { excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(f.money, cur), why: 'an estimate carrying a charge figure instead of an estimate figure; it is not counted' }); continue; }
+    if ((state === 'unreliable_file' || state === 'unverified_file') && Array.isArray(f.refsFiles) && f.refsFiles.some((i) => dupFiles.has(i))) {
+      excluded.push({ rank, id: f.id, currency: cur, state, minor: null, withheld: 'suspected_duplicate', why: 'these lines are in files that may repeat each other (see the duplicate finding), so the figure may count the same lines twice and none is shown' }); continue;
+    }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
     excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(f.money != null ? f.money : f.extraMoney, cur), why: `${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no claimable figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
   }

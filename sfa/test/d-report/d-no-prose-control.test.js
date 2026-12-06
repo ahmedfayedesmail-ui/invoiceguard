@@ -27,6 +27,7 @@ const SHAPE = [
   ["fee-types.js", "===:none", "compares a machine state or status enum key (a claim kind, a filing state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],
   ["report-md.js", "===:ok", "compares a machine state or status enum key (a claim kind, a filing state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],
   ["report-md.js", "===:refused", "compares a machine state or status enum key (a claim kind, a filing state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],
+  ["totals.js", "===:suspected_duplicate", "compares the machine kind enum of a D8 finding (suspected_duplicate) to find which files a suspected pair holds; it reads no wording and no seller text"],
   ["reproduce.js", "===:refused", "compares a figure status enum key before exporting an amount: a refused figure is written as no number, so the comparison reads a status, not wording"],
   ["fee-types.js", "===:review", "compares a machine state or status enum key (a claim kind, a filing state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],
   ["figure.js", "!==:money", "compares a machine state or status enum key (a claim state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],

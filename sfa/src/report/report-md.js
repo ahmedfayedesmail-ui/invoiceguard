@@ -115,7 +115,7 @@ export function reportMarkdown(report, opts = {}) {
   if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with the limits of each figure, are further down.', '');
   if (resolved.heldNoCurrency?.text) L.push(`- ${mdText(resolved.heldNoCurrency.text, 300)}`);
   for (const x of resolved.excluded) {
-    L.push(`- Kept out of every total: ${x.minor == null ? 'a figure with no currency' : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
+    L.push(`- Kept out of every total: ${x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
   }
   L.push('');
 
