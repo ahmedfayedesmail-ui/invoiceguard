@@ -20,8 +20,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; BUILD_TEST_LICENSE_CLOSURE_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/01-reconify.md"
     },
     {
       "id": 2,
@@ -36,8 +38,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; BUILD_TEST_LICENSE_CLOSURE_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/02-tiedout.md"
     },
     {
       "id": 3,
@@ -52,8 +56,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; BUILD_TEST_LICENSE_CLOSURE_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/03-openrecon.md"
     },
     {
       "id": 4,
