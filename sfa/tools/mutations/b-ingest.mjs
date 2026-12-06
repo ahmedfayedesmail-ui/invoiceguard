@@ -48,7 +48,7 @@ export default [
   { id: 238, m: ["RP encoding guard off", "src/ingest/reports.js", "if (text.slice(0, 4000).includes('\\u0000')) return", "if (false) return"] },
   { id: 239, m: ["RP row cap off", "src/ingest/reports.js", "if (recs.length - 1 > lim.maxRows) return", "if (false) return"] },
   { id: 240, m: ["RP row cap off-by-one", "src/ingest/reports.js", "recs.length - 1 > lim.maxRows", "recs.length - 1 >= lim.maxRows"] },
-  { id: 241, m: ["RP not-tsv guard off", "src/ingest/reports.js", "if (header.length < 3) return", "if (false) return"] },
+  { id: 241, m: ["RP not-tsv guard off", "src/ingest/reports.js", "if (header.length < 3) {", "if (false) {"] },
   { id: 242, m: ["RP duplicate column guard off", "src/ingest/reports.js", "if (dup.length) return", "if (false) return"] },
   { id: 243, m: ["RP wrong-report guard off", "src/ingest/reports.js", "if (m.status === 'refuse' || (m.status === 'match' && m.ids[0] !== spec.schemaId)) return", "if (false) return"] },
   { id: 244, m: ["RP wrong-report ignores other matched schema", "src/ingest/reports.js", "(m.status === 'match' && m.ids[0] !== spec.schemaId)", "false"] },
@@ -57,6 +57,9 @@ export default [
   { id: 247, m: ["RP customer-comments read as data", "src/ingest/reports.js", "drop: ['product-name', 'customer-comments'], pii: ['customer-comments'] }", "drop: ['product-name'], pii: ['customer-comments'] }"] },
   { id: 248, m: ["RP shifted-line guard off", "src/ingest/reports.js", "if (c.length > header.length) { longLine++;", "if (false) { longLine++;"] },
   { id: 249, m: ["RP unreadable int not counted", "src/ingest/reports.js", "else { bump(unreadable, col); row[d.as] = null; } }", "else { row[d.as] = null; } }"] },
+  // The same predicate lives in three files in three shapes (see the structural note in the morning report). This entry covers
+  // the settlement reader; src/ingest/stream-settlement.js:300 assigns inside a loop and is named as uncovered rather than forced.
+  { id: 310, m: ["B not-tsv guard off (settlement reader)", "src/ingest/settlement.js", "if (header.length < 3) return", "if (false) return"] },
   { id: 250, m: ["RP signed int accepted for unsigned", "src/ingest/reports.js", "uint: /^\\d+$/", "uint: /^-?\\d+$/"] },
   { id: 251, m: ["RP amount unreadable not counted", "src/ingest/reports.js", "if (x === null) bump(unreadable, col); row[d.as] = x;", "row[d.as] = x;"] },
   { id: 252, m: ["RP ambiguous date counted as bad", "src/ingest/reports.js", "if (p.ambiguous) bump(ambiguousDate, col); else bump(badDate, col);", "bump(badDate, col);"] },
