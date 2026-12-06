@@ -249,7 +249,8 @@ export function parseBankStatement(text, profile = {}) {
     };
   }
   return {
-    parserVersion: BANK_STATEMENT_PARSER_VERSION,\n    currencyStandard: { name: 'ISO 4217 List One', published: ISO_4217_LIST_ONE_PUBLISHED, source: 'SIX Group — https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html' },
+    parserVersion: BANK_STATEMENT_PARSER_VERSION,
+    currencyStandard: { name: 'ISO 4217 List One', published: ISO_4217_LIST_ONE_PUBLISHED, source: 'SIX Group — https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html' },
     status: rejected.length ? 'PARTIAL_REVIEW' : 'PARSED',
     source: { format: 'delimited-text', delimiter: t.delimiter, confirmedMapping: true, mappedColumns: columns },
     rowCount: t.rows.length, acceptedCount: rows.length, rejectedCount: rejected.length,
