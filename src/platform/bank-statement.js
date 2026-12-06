@@ -95,30 +95,35 @@ function detectHeaderDelimiter(text) {
 
 /** RFC-4180-style delimited reader that preserves record-start physical line numbers. */
 function readBankDelimited(text, delimiter, maxRows) {
-  const input = String(text).replace(/^\uFEFF/, '');
+  const input = String(text).replace(/^\\uFEFF/, '');
   const records = [];
+  const blankLines = [];
+  let leadingBlankLineCount = 0;
   let cells = [], field = '', quoted = false, afterQuote = false;
   let line = 1, recordLine = 1, touched = false, truncated = false;
   const pushRecord = () => {
     cells.push(field);
     if (touched || cells.length > 1) records.push({ row: recordLine, cells });
+    else if (records.length === 0) leadingBlankLineCount++;
+    else blankLines.push(recordLine);
     cells = []; field = ''; afterQuote = false; touched = false;
   };
+  const overLimit = () => records.length > 0 && records.length - 1 + blankLines.length > maxRows;
   for (let i = 0; i < input.length; i++) {
     const ch = input[i];
     if (quoted) {
       if (ch === '"') {
         if (input[i + 1] === '"') { field += '"'; i++; }
         else { quoted = false; afterQuote = true; }
-      } else if (ch === '\r' || ch === '\n') {
-        field += '\n';
-        if (ch === '\r' && input[i + 1] === '\n') i++;
+      } else if (ch === '\\r' || ch === '\\n') {
+        field += '\\n';
+        if (ch === '\\r' && input[i + 1] === '\\n') i++;
         line++;
       } else field += ch;
       touched = true;
       continue;
     }
-    if (afterQuote && ch !== delimiter && ch !== '\r' && ch !== '\n' && !/[ \t]/.test(ch)) {
+    if (afterQuote && ch !== delimiter && ch !== '\\r' && ch !== '\\n' && !/[ \\t]/.test(ch)) {
       return { ok: false, error: 'Unexpected character after a closing quote in the bank statement.' };
     }
     if (ch === '"') {
@@ -126,22 +131,22 @@ function readBankDelimited(text, delimiter, maxRows) {
       quoted = true; touched = true;
     } else if (ch === delimiter) {
       cells.push(field); field = ''; afterQuote = false; touched = true;
-    } else if (ch === '\r' || ch === '\n') {
-      if (ch === '\r' && input[i + 1] === '\n') i++;
+    } else if (ch === '\\r' || ch === '\\n') {
+      if (ch === '\\r' && input[i + 1] === '\\n') i++;
       pushRecord();
       line++;
       recordLine = line;
-      if (records.length > maxRows + 1) { truncated = true; break; }
-    } else if (afterQuote && /[ \t]/.test(ch)) {
+      if (overLimit()) { truncated = true; break; }
+    } else if (afterQuote && /[ \\t]/.test(ch)) {
       // Ignore insignificant whitespace between a closing quote and the next delimiter.
     } else {
-      field += ch; if (ch !== ' ' && ch !== '\t') touched = true;
+      field += ch; if (ch !== ' ' && ch !== '\\t') touched = true;
     }
   }
   if (quoted) return { ok: false, error: 'The bank statement contains an unterminated quoted field.' };
   if (!truncated && (touched || cells.length > 0 || field !== '')) {
     pushRecord();
-    if (records.length > maxRows + 1) truncated = true;
+    if (overLimit()) truncated = true;
   }
   if (records.length < 2) return { ok: false, error: 'The file has no header and data rows.' };
   const head = records[0].cells.map(value => value.trim());
@@ -151,7 +156,9 @@ function readBankDelimited(text, delimiter, maxRows) {
   return {
     ok: true, delimiter, head,
     rows: body.map(record => ({ row: record.row, cells: record.cells })),
-    truncated: truncated || records.length > maxRows + 1,
+    blankLines,
+    leadingBlankLineCount,
+    truncated,
     raggedRows
   };
 }
@@ -239,6 +246,9 @@ export function parseBankStatement(text, profile = {}) {
       description: get('description') || null, counterparty: get('counterparty') || null
     });
   }
+  const ignoredRows = t.blankLines.map(row => ({
+    row, disposition: 'IGNORED', reason: 'Blank physical record; no transaction fields were present.'
+  }));
   const totalsByCurrency = {};
   for (const currency of [...new Set(rows.map(x => x.currency))].sort()) {
     const items = rows.filter(x => x.currency === currency);
@@ -251,10 +261,12 @@ export function parseBankStatement(text, profile = {}) {
   return {
     parserVersion: BANK_STATEMENT_PARSER_VERSION,
     currencyStandard: { name: 'ISO 4217 List One', published: ISO_4217_LIST_ONE_PUBLISHED, source: 'SIX Group — https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html' },
-    status: rejected.length ? 'PARTIAL_REVIEW' : 'PARSED',
+    status: rejected.length || ignoredRows.length ? 'PARTIAL_REVIEW' : 'PARSED',
     source: { format: 'delimited-text', delimiter: t.delimiter, confirmedMapping: true, mappedColumns: columns },
-    rowCount: t.rows.length, acceptedCount: rows.length, rejectedCount: rejected.length,
-    rows, rejected, totalsByCurrency
+    rowCount: t.rows.length, sourceRecordCount: t.rows.length + ignoredRows.length,
+    acceptedCount: rows.length, rejectedCount: rejected.length, ignoredCount: ignoredRows.length,
+    leadingBlankLineCount: t.leadingBlankLineCount,
+    rows, rejected, ignoredRows, totalsByCurrency
   };
 }
 
