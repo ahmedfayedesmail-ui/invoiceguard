@@ -189,7 +189,8 @@ test('blank physical records are accounted as ignored and never silently dropped
 
 test('blank physical records count toward the safe row limit', () => {
   const lines = ['Date,Amount,Currency,Reference'];
-  for (let i = 0; i < 20001; i++) lines.push('');
+  // join() does not emit a final empty physical record; add one extra empty cell to create 20,001 blank records.
+  for (let i = 0; i < 20002; i++) lines.push('');
   const input = lines.join('\n');
   assert.throws(() => parseBankStatement(input, {
     confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
