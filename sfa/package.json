@@ -28,6 +28,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@tanstack/table-core": "^8.21.3"
+    "@tanstack/table-core": "8.21.3"
   }
 }

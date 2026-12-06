@@ -49,9 +49,19 @@ test('S5.3 every registered claim still appears in shipped text (stale registry 
   const blob = shippedFiles().map(read).join('\n'); for (const c of CLAIMS) assert.ok(c.re.test(blob), 'registry entry no longer in the product: ' + c.re);
 });
 
+// S6.1 runtime allowlist. A runtime dependency is code that ships to the seller's browser, so it is held tighter than a
+// dev dependency: named here on purpose, pinned to one exact version (no ^ and no ~), and the only entry is the table core
+// the findings table is built on, vendored under web/app/vendor and never fetched at runtime.
+export const RUNTIME_DEPS = { '@tanstack/table-core': '8.21.3' };
 const lock = () => JSON.parse(read('package-lock.json')); const pkg = () => JSON.parse(read('package.json'));
-test('S6.1 no runtime dependency, no install-time script, dev dependency set is exactly puppeteer-core', () => {
-  const p = pkg(); for (const k of ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies']) assert.equal(p[k], undefined, k);
+test('S6.1 no unlisted runtime dependency, no install-time script, dev dependency set is exactly puppeteer-core', () => {
+  const p = pkg(); for (const k of ['optionalDependencies', 'peerDependencies', 'bundledDependencies']) assert.equal(p[k], undefined, k);
+  assert.deepEqual(Object.keys(p.dependencies ?? {}).sort(), Object.keys(RUNTIME_DEPS).sort(), 'runtime dependency set changed: review it');
+  for (const [name, want] of Object.entries(RUNTIME_DEPS)) {
+    const got = p.dependencies?.[name];
+    assert.equal(got, want, name + ' must be pinned to the reviewed version ' + want + ', not ' + got);
+    assert.match(String(got), /^\d+\.\d+\.\d+$/, name + ' is not an exact version: ' + got);
+  }
   for (const k of ['preinstall', 'install', 'postinstall', 'prepare']) assert.equal(p.scripts?.[k], undefined, 'install-time script ' + k);
   assert.deepEqual(Object.keys(p.devDependencies ?? {}).sort(), ['puppeteer-core'], 'dev dependency set changed: review it');
 });
@@ -63,9 +73,13 @@ test('S6.2b no browser file imports the loopback server, and the pages load no s
   assert.deepEqual(server, [], 'a browser file imports server code: ' + JSON.stringify(server));
   for (const h of ['web/index.html', 'web/methodology.html']) assert.equal(/src\/server\//.test(read(h)), false, h + ' loads server code');
 });
-test('S6.3 lockfile: every package is dev-only, from registry.npmjs.org, has an integrity hash, runs no install script', () => {
-  const bad = []; for (const [k, v] of Object.entries(lock().packages)) { if (!k) continue; if (!v.dev) bad.push(k + ': not dev-only'); if (!/^https:\/\/registry\.npmjs\.org\//.test(v.resolved ?? '')) bad.push(k + ': resolved ' + v.resolved); if (!/^sha(512|384|256)-/.test(v.integrity ?? '')) bad.push(k + ': no integrity'); if (v.hasInstallScript) bad.push(k + ': install script'); }
+test('S6.3 lockfile: every package is dev-only or the reviewed runtime package, from registry.npmjs.org, has an integrity hash, runs no install script', () => {
+  const bad = []; for (const [k, v] of Object.entries(lock().packages)) { if (!k) continue; if (!v.dev && !(k.replace(/^node_modules\//, '') in RUNTIME_DEPS)) bad.push(k + ': not dev-only'); if (!/^https:\/\/registry\.npmjs\.org\//.test(v.resolved ?? '')) bad.push(k + ': resolved ' + v.resolved); if (!/^sha(512|384|256)-/.test(v.integrity ?? '')) bad.push(k + ': no integrity'); if (v.hasInstallScript) bad.push(k + ': install script'); }
   assert.deepEqual(bad, []);
+  for (const [name, want] of Object.entries(RUNTIME_DEPS)) {
+    assert.equal(lock().packages['node_modules/' + name]?.version, want, 'the lock installs ' + name + ' at a version the allowlist does not name');
+    assert.equal(lock().packages['']?.dependencies?.[name], want, 'the lock root still asks for ' + name + ' at ' + lock().packages['']?.dependencies?.[name] + ': npm would resolve it by range, not to the reviewed version');
+  }
 });
 test('S6.4 the dev dependency tree stays under 40 packages and uses only permissive licenses', () => {
   const lic = new Map(); for (const [k, v] of Object.entries(lock().packages)) if (k) lic.set(k, v.license ?? 'UNKNOWN');
