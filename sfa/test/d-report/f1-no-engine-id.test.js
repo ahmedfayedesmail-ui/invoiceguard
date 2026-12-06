@@ -38,3 +38,23 @@ test('F1: no engine id in any text file of the client package, any golden case',
   assert.ok(scanned >= 20, 'packaged ' + scanned);
   assert.deepEqual(leaks, []);
 });
+
+// F1, reopened (6 December, 23:24): the package also carries report.json, and report.json carries every finding's raw id. The test
+// above walks the package's text files and skips .json on the strength of "report.json keeps the raw id on purpose"; that reason was
+// never checked against who receives the file. The package is what the client receives, so the exception was the defect.
+// This test walks every entry, whatever its extension, so an artifact added later is covered the day it appears.
+const ANY_ID_ANY_FILE = /\b[A-Z]{1,3}\d{1,3}:[A-Za-z0-9%][\w.:%\-]*/g;
+test('F1: no engine id in ANY entry of the client package, JSON and HTML included', async () => {
+  let scanned = 0; const leaks = [];
+  for (const c of cases()) {
+    const r = runAudit(c.input); if (!r.ok) continue;
+    const p = await buildClientPackage(r, { generatedAt: '2026-01-01T00:00:00Z', clientRef: 'C1', period: '2026-Q3', grade: 'full', sources: c.texts });
+    scanned++;
+    for (const f of p.files) {
+      const txt = new TextDecoder().decode(f.bytes);
+      for (const m of txt.match(ANY_ID_ANY_FILE) ?? []) leaks.push(`${c.name} ${f.name} ${m}`);
+    }
+  }
+  assert.ok(scanned >= 20, 'packaged ' + scanned);
+  assert.deepEqual(leaks, [], 'an engine id reached a client artifact; entry and id are named above');
+});
