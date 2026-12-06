@@ -183,7 +183,7 @@ export function createSourceEnvelope(input) {
     capturedAt: validTimestamp(sourceInput.capturedAt, 'source.capturedAt'),
     ...(sourceInput.accountRef ? { accountRef: requiredText(sourceInput.accountRef, 'source account reference', 160) } : {}),
     ...(sourceInput.externalImportRef ? { externalImportRef: requiredText(sourceInput.externalImportRef, 'external import reference', 200) } : {}),
-    ...(sourceInput.period ? { period: sourceInput.period } : {})
+    ...(sourceInput.period ? { period: JSON.parse(canonicalJson(sourceInput.period)) } : {})
   };
   const parser = {
     id: requiredText(parserInput.id, 'parser id', 120),
@@ -213,12 +213,13 @@ export function createSourceEnvelope(input) {
     }
     if (!RECORD_DISPOSITIONS.includes(raw.disposition)) fail('INVALID_RECORD_DISPOSITION', 'Record ' + (index + 1) + ' has an unsupported disposition.');
     if (!Object.hasOwn(raw, 'normalized')) fail('MISSING_NORMALIZED_RECORD', 'Record ' + (index + 1) + ' needs a normalized value, including null for a rejected or ignored row.');
-    const normalizedHash = digest('invoiceguard.normalized-record.v1', raw.normalized);
+    const normalized = JSON.parse(canonicalJson(raw.normalized));
+    const normalizedHash = digest('invoiceguard.normalized-record.v1', normalized);
     const record = {
       recordId: expectedRecordId(artifactSha256, sourceLocator, raw.rawRecordHash),
       sourceLocator,
       rawRecordHash: raw.rawRecordHash,
-      normalized: raw.normalized,
+      normalized,
       normalizedHash,
       disposition: raw.disposition,
       issues: normalizeIssues(raw.issues)
