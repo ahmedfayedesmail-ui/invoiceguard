@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  canonicalJson, createSourceEnvelope, sha256Hex, verifySourceEnvelope,
+  SOURCE_ENVELOPE_SCHEMA
+} from '../src/ingestion/envelope.js';
+
+const raw = Buffer.from('date,amount,currency\n2026-12-06,10.00,EUR\n');
+const recordHash = sha256Hex(Buffer.from('2026-12-06,10.00,EUR'));
+const base = () => ({
+  id: 'import-test-1',
+  createdAt: '2026-12-06T10:00:00.000Z',
+  artifactBytes: raw,
+  fileName: 'bank.csv',
+  mediaType: 'text/csv',
+  source: {
+    channel: 'FILE_UPLOAD',
+    system: 'BANK_EXPORT',
+    capturedAt: '2026-12-06T09:00:00.000Z',
+    accountRef: 'masked-account-ref',
+    period: { from: '2026-12-01', to: '2026-12-06' }
+  },
+  parser: {
+    id: 'bank-statement-csv',
+    version: '1.0.0',
+    outputSchema: 'invoiceguard.bank-transaction.v1',
+    mappingProfileVersion: 'profile-3'
+  },
+  expectedRecordCount: 2,
+  records: [
+    {
+      sourceLocator: { kind: 'csv-row', value: 2 },
+      rawRecordHash: recordHash,
+      normalized: { amountMinor: '1000', currency: 'EUR', date: '2026-12-06' },
+      disposition: 'ACCEPTED',
+      issues: []
+    },
+    {
+      sourceLocator: { kind: 'csv-row', value: 3 },
+      rawRecordHash: sha256Hex(Buffer.from('rejected-row')),
+      normalized: null,
+      disposition: 'REJECTED',
+      issues: [{ code: 'INVALID_AMOUNT', severity: 'ERROR', message: 'Amount does not match declared separators.' }]
+    }
+  ]
+});
+
+test('creates a verifiable source envelope with source, parser and row-level provenance', () => {
+  const envelope = createSourceEnvelope(base());
+  assert.equal(envelope.schema, SOURCE_ENVELOPE_SCHEMA);
+  assert.equal(envelope.artifact.sha256, sha256Hex(raw));
+  assert.equal(envelope.coverage.sourceRecordCount, 2);
+  assert.equal(envelope.coverage.acceptedRecordCount, 1);
+  assert.equal(envelope.coverage.rejectedRecordCount, 1);
+  assert.equal(envelope.records[0].normalized.amountMinor, '1000');
+  assert.equal(verifySourceEnvelope(envelope).ok, true);
+});
+
+test('canonical JSON sorts keys recursively and normalizes negative zero', () => {
+  assert.equal(canonicalJson({ z: 1, a: { y: -0, x: true } }), '{"a":{"x":true,"y":0},"z":1}');
+  assert.equal(canonicalJson([2, 1]), '[2,1]');
+});
+
+test('rejects non-canonical values instead of silently dropping or changing data', () => {
+  assert.throws(() => canonicalJson({ amount: undefined }), /Undefined value/);
+  assert.throws(() => canonicalJson({ amount: Number.NaN }), /Non-finite number/);
+  const cyclic = {}; cyclic.self = cyclic;
+  assert.throws(() => canonicalJson(cyclic), /Cyclic value/);
+  assert.throws(() => canonicalJson(new Date()), /plain JSON objects/);
+  assert.throws(() => canonicalJson([, 1]), /Sparse array/);
+});
+
+test('requires explicit outcomes for every source record and forbids duplicate source locations', () => {
+  const incomplete = base();
+  delete incomplete.expectedRecordCount;
+  assert.throws(() => createSourceEnvelope(incomplete), /expectedRecordCount is required/);
+  assert.throws(() => createSourceEnvelope({ ...base(), expectedRecordCount: 3 }), /expectedRecordCount is required/);
+  const duplicate = base();
+  duplicate.records[1].sourceLocator = { kind: 'csv-row', value: 2 };
+  assert.throws(() => createSourceEnvelope(duplicate), /same source location/);
+});
+
+test('rejects untrusted or malformed provenance, timestamps and record identity', () => {
+  assert.throws(() => createSourceEnvelope({ ...base(), source: { ...base().source, capturedAt: '2026-12-06 09:00:00' } }), /explicit timezone/);
+  assert.throws(() => createSourceEnvelope({ ...base(), parser: { id: '', version: '1', outputSchema: 'x' } }), /non-empty string/);
+  assert.throws(() => createSourceEnvelope({ ...base(), records: [{ ...base().records[0], rawRecordHash: 'not-a-hash' }], expectedRecordCount: 1 }), /lowercase SHA-256/);
+  assert.throws(() => createSourceEnvelope({ ...base(), records: [{ ...base().records[0], disposition: 'MAYBE' }], expectedRecordCount: 1 }), /unsupported disposition/);
+});
+
+test('rejects oversized or empty files before building an envelope', () => {
+  assert.throws(() => createSourceEnvelope({ ...base(), artifactBytes: Buffer.alloc(0) }), /non-empty/);
+  assert.throws(() => createSourceEnvelope({ ...base(), maxArtifactBytes: 10 }), /configured 10 byte limit/);
+});
+
+test('detects changes to normalized records, row locators, record order, coverage and manifest metadata', () => {
+  const original = createSourceEnvelope(base());
+  const cases = [
+    (x) => { x.records[0].normalized.amountMinor = '1001'; },
+    (x) => { x.records[0].sourceLocator.value = 4; },
+    (x) => { x.records.reverse(); },
+    (x) => { x.coverage.acceptedRecordCount = 99; },
+    (x) => { x.parser.version = '9.9.9'; }
+  ];
+  for (const mutate of cases) {
+    const altered = structuredClone(original);
+    mutate(altered);
+    assert.equal(verifySourceEnvelope(altered).ok, false);
+  }
+});
+
+test('keeps the exact source artifact identity separate from normalized output identity', () => {
+  const a = createSourceEnvelope(base());
+  const changedMapping = base();
+  changedMapping.id = 'import-test-2';
+  changedMapping.parser.mappingProfileVersion = 'profile-4';
+  changedMapping.records[0].normalized.amountMinor = '999';
+  const b = createSourceEnvelope(changedMapping);
+  assert.equal(a.artifact.sha256, b.artifact.sha256);
+  assert.notEqual(a.records[0].normalizedHash, b.records[0].normalizedHash);
+  assert.notEqual(a.integrity.envelopeHash, b.integrity.envelopeHash);
+});
+
+test('rejects tampering with raw row digest, record disposition or issue evidence', () => {
+  const original = createSourceEnvelope(base());
+  for (const mutate of [
+    x => { x.records[0].rawRecordHash = sha256Hex(Buffer.from('different')); },
+    x => { x.records[0].disposition = 'REVIEW'; },
+    x => { x.records[0].issues.push({ code: 'NEW', severity: 'WARNING', message: 'Changed' }); }
+  ]) {
+    const altered = structuredClone(original);
+    mutate(altered);
+    assert.equal(verifySourceEnvelope(altered).ok, false);
+  }
+});
+
+test('does not persist or expose source artifact bytes in the envelope', () => {
+  const envelope = createSourceEnvelope(base());
+  assert.equal(Object.hasOwn(envelope, 'artifactBytes'), false);
+  assert.equal(JSON.stringify(envelope).includes('2026-12-06,10.00,EUR'), false);
+  assert.equal(envelope.artifact.byteLength, raw.byteLength);
+});
