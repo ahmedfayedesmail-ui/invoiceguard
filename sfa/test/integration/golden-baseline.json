@@ -1,10 +1,10 @@
 {
  "provenance": {
   "note": "v2 baseline: money, claim state and report structure per golden case, with no ids and no wording digests. golden.json is the v1 byte baseline and is left untouched.",
-  "generatedAt": "2026-12-06T23:28:32.212Z",
-  "commit": "44f1785f573153fae4498b6521f89ccda60a6249",
+  "generatedAt": "2026-12-06T23:28:50.839Z",
+  "commit": "c60d2cad2b2af840a1eb56bc4ad15cf649cf04fc",
   "branch": "agent1/combined",
-  "dirty": true,
+  "dirty": false,
   "node": "v22.23.5",
   "command": "node tools/golden-baseline.mjs"
  },
