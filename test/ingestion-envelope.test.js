@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   canonicalJson, createSourceEnvelope, sha256Hex, verifySourceEnvelope,
-  SOURCE_ENVELOPE_SCHEMA, SOURCE_ENVELOPE_MAX_BYTES
+  SOURCE_ENVELOPE_SCHEMA, SOURCE_ENVELOPE_MAX_BYTES, SOURCE_ENVELOPE_MAX_RECORDS
 } from '../src/ingestion/envelope.js';
 
 const raw = Buffer.from('date,amount,currency\n2026-12-06,10.00,EUR\n');
@@ -213,4 +213,18 @@ test('requires an opaque tenant scope reference before producing source identiti
   const input = base();
   delete input.tenantScopeRef;
   assert.throws(() => createSourceEnvelope(input), /tenant scope reference/);
+});
+
+ 
+test('rejects record counts above the hard safe limit before constructing row evidence', () => {
+  const row = base().records[0];
+  const records = Array.from({ length: SOURCE_ENVELOPE_MAX_RECORDS + 1 }, (_, index) => ({
+    ...row,
+    sourceLocator: { kind: 'csv-row', value: index + 2 }
+  }));
+  assert.throws(() => createSourceEnvelope({
+    ...base(),
+    expectedRecordCount: records.length,
+    records
+  }), /hard 20,000-record safe limit/);
 });
