@@ -19,3 +19,10 @@ test('the memory remedies name no environment the sentence cannot see, and offer
   assert.match(unlock('MEMORY_EXHAUSTED'), /add fewer files in one run/);
   assert.match(unlock('MEMORY_ESTIMATE_TOO_HIGH'), /by marketplace when a single month is still too big/);
 });
+
+test('a report inside the zip that is over the per-file limit is not told to unzip itself', () => {
+  const s = unlock('ARCHIVE_ENTRY_TOO_LARGE');
+  assert.match(s, /by marketplace/, 'the one case with no smaller date range needs the marketplace split');
+  assert.doesNotMatch(s, /Unzip the file yourself/, 'unzipping does not make a single oversized report smaller');
+  assert.match(unlock('ARCHIVE_TOO_LARGE'), /Unzip the file yourself/, 'the rest of the archive family keeps the unzip remedy');
+});

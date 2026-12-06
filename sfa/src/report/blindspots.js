@@ -50,6 +50,7 @@ function unlockForError(code, e) {
   if (code === 'TOO_LARGE' || code === 'TOO_MANY_ROWS' || code === 'MEMORY_ESTIMATE_TOO_HIGH') return 'Split the period into smaller settlement reports: by month, or by marketplace when a single month is still too big.';
   if (code === 'MEMORY_EXHAUSTED') return 'Add a smaller date range, or add fewer files in one run. The file ran out of memory while it was being read, so nothing was checked.';
   // A re-download gives the same refusal for these, so each family gets the action that can actually change the outcome.
+  if (code === 'ARCHIVE_ENTRY_TOO_LARGE') return 'A single report inside the zip is over the per-file limit, so unzipping it does not make it smaller. Split that report by marketplace, or add the other report files on their own.';
   if (String(code).startsWith('ARCHIVE_')) return 'Unzip the file yourself and add the report files on their own. Downloading the same zip again gives the same refusal.';
   if (code === 'RECORD_TOO_LARGE') return 'One line in the report is longer than this check can hold. Open the report, find the longest line, and download it again; if it is still refused, split the period.';
   if (code === 'ENCODING_JAPANESE') return 'Open the report as downloaded, save it as UTF-8 text without changing anything else, and add it again.';
