@@ -34,7 +34,7 @@ The exponent and its source/version must be explicit. Currency conversions are s
 
 ## Integrity and trust boundary
 
-The builder enforces a hard 25 MiB artifact ceiling. A caller may configure a lower per-import ceiling, but cannot raise the hard limit. Higher-volume ingestion must be split into bounded artifacts or handled by a separately reviewed streaming contract.
+The builder enforces a hard 25 MiB artifact ceiling and a hard 20,000-source-record ceiling. A caller may configure a lower per-import byte ceiling, but cannot raise the hard byte or record limits. The record ceiling bounds the amount of per-row hash/provenance work in one envelope. Higher-volume ingestion must be split into bounded artifacts or handled by a separately reviewed streaming contract.
 
 The envelope builder hashes artifact bytes in memory; it does not persist or expose those bytes in the returned envelope. The storage adapter responsible for retention must choose tenant-scoped encrypted object storage, lifecycle/retention controls, backup/restore, access logging and deletion behavior before real financial files are retained.
 
