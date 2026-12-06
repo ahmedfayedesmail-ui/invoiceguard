@@ -70,9 +70,9 @@ function addSafe(total, amount) {
 }
 
 function detectHeaderDelimiter(text) {
-  const first = String(text).replace(/^\\uFEFF/, '').split(/\\r?\\n/, 1)[0] ?? '';
-  const candidates = [',', ';', '\\t', '|'];
-  const priority = ['\\t', ';', ',', '|'];
+  const first = String(text).replace(/^\uFEFF/, '').split(/\r?\n/).find(line => line.trim() !== '') ?? '';
+  const candidates = [',', ';', '\t', '|'];
+  const priority = ['\t', ';', ',', '|'];
   const counts = candidates.map((delimiter) => {
     let quoted = false, count = 0;
     for (let i = 0; i < first.length; i++) {
@@ -89,7 +89,7 @@ function detectHeaderDelimiter(text) {
 
 /** RFC-4180-style delimited reader that preserves record-start physical line numbers. */
 function readBankDelimited(text, delimiter, maxRows) {
-  const input = String(text).replace(/^\\uFEFF/, '');
+  const input = String(text).replace(/^\uFEFF/, '');
   const records = [];
   let cells = [], field = '', quoted = false, afterQuote = false;
   let line = 1, recordLine = 1, touched = false, truncated = false;
@@ -104,15 +104,15 @@ function readBankDelimited(text, delimiter, maxRows) {
       if (ch === '"') {
         if (input[i + 1] === '"') { field += '"'; i++; }
         else { quoted = false; afterQuote = true; }
-      } else if (ch === '\\r' || ch === '\\n') {
-        field += '\\n';
-        if (ch === '\\r' && input[i + 1] === '\\n') i++;
+      } else if (ch === '\r' || ch === '\n') {
+        field += '\n';
+        if (ch === '\r' && input[i + 1] === '\n') i++;
         line++;
       } else field += ch;
       touched = true;
       continue;
     }
-    if (afterQuote && ch !== delimiter && ch !== '\\r' && ch !== '\\n' && !/[ \\t]/.test(ch)) {
+    if (afterQuote && ch !== delimiter && ch !== '\r' && ch !== '\n' && !/[ \t]/.test(ch)) {
       return { ok: false, error: 'Unexpected character after a closing quote in the bank statement.' };
     }
     if (ch === '"') {
@@ -120,16 +120,16 @@ function readBankDelimited(text, delimiter, maxRows) {
       quoted = true; touched = true;
     } else if (ch === delimiter) {
       cells.push(field); field = ''; afterQuote = false; touched = true;
-    } else if (ch === '\\r' || ch === '\\n') {
-      if (ch === '\\r' && input[i + 1] === '\\n') i++;
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && input[i + 1] === '\n') i++;
       pushRecord();
       line++;
       recordLine = line;
       if (records.length > maxRows + 1) { truncated = true; break; }
-    } else if (afterQuote && /[ \\t]/.test(ch)) {
+    } else if (afterQuote && /[ \t]/.test(ch)) {
       // Ignore insignificant whitespace between a closing quote and the next delimiter.
     } else {
-      field += ch; if (ch !== ' ' && ch !== '\\t') touched = true;
+      field += ch; if (ch !== ' ' && ch !== '\t') touched = true;
     }
   }
   if (quoted) return { ok: false, error: 'The bank statement contains an unterminated quoted field.' };
