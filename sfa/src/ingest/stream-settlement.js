@@ -264,7 +264,7 @@ async function run(source, opts) {
 async function scanPass(source, plan, lim, check, progress, headBytes) {
   const st = { bytes: 0, chunks: 0, counts: null }; const head = []; let headLen = 0; let headDone = false; let replacementChars = 0; let mojHead = ''; let mojibake = false;
   let recIx = 0, capped = false; const maxRec = lim.maxRows + 2;
-  let header = null, idx = null, pendingRefusal = null, late = null, tooLarge = false, nulRef = null, gateRef = null, trailingBlankIx = -1;
+  let header = null, idx = null, pendingRefusal = null, late = null, tooLarge = false, nulRef = null, gateRef = null, trailingBlankIx = -1, deferredRefusal = null;
   let needIxScan = 0, hasTotal = false;
   // convention accumulator: the same counts and examples as analyzeConvention, fed value by value in file order
   const A = { decisiveComma: 0, decisiveDot: 0, ambiguous: 0, invalid: 0, commaExample: '', dotExample: '', ambiguousExamples: [], invalidExamples: [], n: 0 };
@@ -297,7 +297,7 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
       if (i >= maxRec) { capped = true; return; }
       if (i === 0) {
         header = rec.cells.map((h) => h.trim().toLowerCase());
-        if (header.length < 3) { pendingRefusal = refuse('NOT_TSV', 'The first line is not a tab-delimited header. Use the tab-delimited Flat File V2 settlement report.'); continue; }
+        if (header.length < 3) { pendingRefusal = refuse('NOT_TSV', 'The first line has ' + (header.length <= 1 ? 'a single column' : header.length + ' columns') + ' separated by tabs. A Flat File V2 settlement report has 24 named columns on its first line. Check that the column names are on the first line, then download the report from Seller Central and add it without opening it in a spreadsheet.'); continue; }
         const legacy = V1_MARKERS.filter((m) => header.includes(m));
         if (legacy.length && !NEEDED.every((c) => header.includes(c))) { pendingRefusal = refuse('OLD_FORMAT_V1', 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.'); continue; }
         const dupCols = header.filter((h, k) => h && header.indexOf(h) !== k);
@@ -310,9 +310,9 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
         trailingBlankIx = blankAt;
         idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
         const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
-        if (missingNeeded.length) { pendingRefusal = refuse('MISSING_COLUMNS', 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', { missing: missingNeeded }); continue; }
+        if (missingNeeded.length) { (trailingBlankIx >= 0 ? (deferredRefusal = refuse('MISSING_COLUMNS', 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', { missing: missingNeeded })) : (pendingRefusal = refuse('MISSING_COLUMNS', 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', { missing: missingNeeded }))); continue; }
         const mc = CONTEXT_COLUMNS.filter((c) => idx[c] < 0);
-        if (mc.length && !lim.allowMissingContext) { pendingRefusal = refuse('MISSING_CONTEXT_COLUMNS', 'The settlement file has no ' + mc.join(' and no ') + ' column. Without ' + (mc.includes('transaction-type') ? 'transaction-type, refunds cannot be told apart from orders' : 'order-id, lines cannot be grouped by order') + ', so the amounts cannot be checked reliably. The file was not read. Use the settlement report as downloaded, with all 24 columns.', { missing: mc }); continue; }
+        if (mc.length && !lim.allowMissingContext) { const r0 = refuse('MISSING_CONTEXT_COLUMNS', 'The settlement file has no ' + mc.join(' and no ') + ' column. Without ' + (mc.includes('transaction-type') ? 'transaction-type, refunds cannot be told apart from orders' : 'order-id, lines cannot be grouped by order') + ', so the amounts cannot be checked reliably. The file was not read. Use the settlement report as downloaded, with all 24 columns.', { missing: mc }); if (trailingBlankIx >= 0) deferredRefusal = r0; else pendingRefusal = r0; continue; }
         needIxScan = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1; hasTotal = idx['total-amount'] >= 0;
         continue;
       }
@@ -352,6 +352,8 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
   if (gateRef) return { late: gateRef, mojibake, replacementChars }; // refusals the reference raises after the Japanese-encoding check (XML, not TSV): decided at the end so the order is the same
   if (capped) return { refusal: refuse('TOO_MANY_ROWS', `The file has more than ${lim.maxRows} data lines (a summary line counts as one). The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.`) };
   if (pendingRefusal) return { refusal: pendingRefusal };
+  // A header-only refusal is held until the rows are read, so a value under an unnamed trailing column is reported as the blank header it is.
+  if (deferredRefusal) return { refusal: deferredRefusal };
   if (!header) return { refusal: refuse('EMPTY', 'The file is empty.') };
   const missingContext = CONTEXT_COLUMNS.filter((c) => idx[c] < 0);
   const gaps = missingContext.map((c) => ({ code: 'MISSING_COLUMN_' + c.toUpperCase().replace(/-/g, '_'), column: c, effect: c === 'transaction-type' ? 'refunds_not_distinguishable' : 'orders_not_groupable', severity: 'needs_review' }));
