@@ -38,15 +38,23 @@ for (const [name, spec] of Object.entries(SCENARIOS)) {
     // The CSV carries finding_key, a salted hash of the finding's identity (text.js keyOf), so the row maps back to the finding without the
     // internal id being rendered anywhere. Changed from idToken when the reference took over finding_id: the reason is the P1 requirement that
     // no internal id reaches a client-facing file, and the key is what keeps the file readable by a machine.
-    for (const f of json.findings) assert.ok(csvIds.includes(norm(keyOf(f.id))), 'a finding is missing from findings.csv: ' + f.id + ' (expected ' + keyOf(f.id) + ')');
-    const want = new Set(json.findings.map((f) => norm(keyOf(f.id))));
+    // CHANGED (F1, 6 December, 23:24): this used to recompute the key from json.findings[].id. The packaged report.json no longer
+    // carries an engine id at all (src/report/report-json.js), so recomputing would test a field the client never receives. The
+    // assertion's job is that a CSV row and a report entry describe the same finding, so it now reads the key the client gets.
+    // What the old one still covers: that both artifacts are built from the same in-memory findings, because the key is derived
+    // from the finding's identity and is stable (text.js keyOf). Kill-check: the F1 package test walks every entry of every package
+    // and fails on any value in the engine's id shape, so an artifact that reintroduces ids fails without anyone remembering this.
+    for (const f of json.findings) assert.ok(csvIds.includes(norm(f.finding_key)), 'a finding is missing from findings.csv: ' + f.finding_key);
+    const want = new Set(json.findings.map((f) => norm(f.finding_key)));
     for (const id of csvIds) assert.ok(want.has(id), 'a CSV row does not map to a finding: ' + id);
     assert.equal(json.findings.length, report.findings.length);
     // the money on the page equals the money in the export, per currency (confirmed/claimable only; estimates never in totals)
     const sum = summarise(report); const exported = json.totals?.byCurrency ?? json.totalsByCurrency ?? {};
     // Property: money never goes missing from the export. Either a currency bucket carries it, or each finding with no bucket is named in totals.excluded with its amount (a listing-only finding has no claimable figure by design).
     const excludedIds = new Set((json.totals?.excluded ?? []).map((x) => x.id));
-    assert.ok(Object.keys(exported).length || report.findings.every((f) => excludedIds.has(f.id)), 'report.json carries no totals and does not name the findings it left out');
+    // Same change as above (F1): report.json's excluded list now names a finding by its finding_key, so the comparison is made in
+    // the key space rather than against the raw id the client never receives.
+    assert.ok(Object.keys(exported).length || report.findings.every((f) => excludedIds.has(keyOf(f.id))), 'report.json carries no totals and does not name the findings it left out');
     if (!sum.legacy) for (const [cur, v] of Object.entries(sum.tiers.confirmed.money ?? {})) {
       const e = exported[cur]; const em = e?.claimable?.money ?? e?.claimable ?? e;
       assert.equal(Number(em), Number(v), `page and export disagree on claimable money in ${cur}`);

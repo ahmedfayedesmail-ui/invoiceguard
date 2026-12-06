@@ -1,7 +1,7 @@
 // report.json: the audit report itself, without any raw file text, plus the export annotations a
 // reader needs to follow it (claim state, reason codes, normalised refs, next step, and how far
 // each number could be rebuilt from the rows it cites).
-import { titleText } from './text.js';
+import { titleText, keyOf } from './text.js';
 import { blindSpotsOf } from './blindspots.js';
 import { uncheckedSummary, keptUnchecked, detailCapOf } from './bounds.js';
 import { exportView, rankInCurrency } from './view.js';
@@ -35,13 +35,24 @@ export function reportJson(report, ctx = {}) {
       // Past the detail cap: the exact figure, state and reasons, without the rows, limits and next-step text. findings.csv has the full row.
       const { moneyMinor, extraMoneyMinor } = reproducibilityMinor(f);
       const keep = {};
-      for (const k of ['id', 'rule', 'kind', 'sku', 'currency', 'marketplace', 'firstDay', 'lastDay', 'units', 'orders', 'confidence', 'money', 'extraMoney', 'refsTotal', 'overlapsWith']) if (f[k] !== undefined) keep[k] = f[k];
+      // No engine id in this file: it is the report a client's tool reads (F1, PRODUCT-COMPLETION-MAP section 3.2, identity.js). The finding is
+      // named by finding_key, the same stable opaque key findings.csv carries (text.js keyOf), so a tool can join Monday's package to Tuesday's
+      // without either carrying the engine's own identifier. The raw id stays in the in-memory report, which no client receives.
+      for (const k of ['rule', 'kind', 'sku', 'currency', 'marketplace', 'firstDay', 'lastDay', 'units', 'orders', 'confidence', 'money', 'extraMoney', 'refsTotal', 'overlapsWith']) if (f[k] !== undefined) keep[k] = f[k];
+      if (f.id !== undefined) keep.finding_key = keyOf(f.id);
       return { ...keep, money: keep.money === undefined ? undefined : jsonFigure(keep.money), extraMoney: keep.extraMoney === undefined ? undefined : jsonFigure(keep.extraMoney), rank, reference: referenceOf(rank), title: titleText(f, rank), rankInCurrency: inCur[i], claimState: state, reasons: reasonCodesOf(f), moneyMinor, extraMoneyMinor, direction: directionOf(f), detailOmitted: true, evidenceFile: null, caseTextFile: null, detailNote: `Past the first ${cap} findings, this entry keeps the figure, state and reasons only. The row is complete in findings.csv.` };
     }
     const refs = refsOf(f, book);
     const { moneyMinor, extraMoneyMinor } = reproducibilityMinor(f);
+    // No engine id anywhere in this file (F1): the finding is named by finding_key, and the ids it links to are translated to the same
+    // kind of key, so a client's tool can follow a link without ever holding the engine's own identifier.
+    const { id: _rawId, ...rest } = f;
+    const asKey = (x) => (typeof x === 'string' && x.includes(':') ? keyOf(x) : x);
     return {
-      ...f,
+      ...rest,
+      ...(f.linkedFees === undefined ? {} : { linkedFees: f.linkedFees.map(asKey) }),
+      ...(f.overlapsWith === undefined ? {} : { overlapsWith: f.overlapsWith.map(asKey) }),
+      ...(f.id === undefined ? {} : { finding_key: keyOf(f.id) }),
       money: f.money === undefined ? undefined : jsonFigure(f.money),
       extraMoney: f.extraMoney === undefined ? undefined : jsonFigure(f.extraMoney),
       rank,
@@ -66,7 +77,15 @@ export function reportJson(report, ctx = {}) {
     };
   });
   const kept = Array.isArray(report?.unchecked) ? keptUnchecked(report) : null;
-  return {
+  // The last pass over the whole file: any string in a field named id or findingId that is in the engine's grammar becomes the same
+  // stable key (F1). Three places carry one: the finding itself, totals.excluded (which names the findings kept out of every total)
+  // and integrity.issues (which names the finding an issue is about). A field called id that holds something else, such as a limit
+  // code, is left alone because it is not in the grammar.
+  const asKey = (v) => (typeof v === 'string' && /^[A-Z]{1,3}\d{1,3}:/.test(v) ? keyOf(v) : v);
+  const scrub = (v) => (Array.isArray(v) ? v.map(scrub)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'id' || k === 'findingId') ? asKey(x) : scrub(x)]))
+      : v);
+  return scrub({
     ...(report ?? {}),
     schemaVersion: report?.schemaVersion ?? 2,
     exportFormat: EXPORT_FORMAT,
@@ -90,5 +109,5 @@ export function reportJson(report, ctx = {}) {
       'Any program or page that displays a data field must sanitise it on display: never as markup, a link, a spreadsheet cell or a file name.',
       'moneyMinor and extraMoneyMinor are integer minor units of that finding currency; totals are never added across currencies.',
     ],
-  };
+  });
 }
