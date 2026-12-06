@@ -10,6 +10,7 @@ export const CLAIMS = [
   { re: /Nothing is stored between visits/, test: 'office-storage S2.3 (no storage primitive in web/office; web/verify is covered by net-static S1.2 which bans every storage primitive in all shipped files)' }, // named test change by Pick A
   { re: /These records are pseudonymous, not anonymous: a file holder can test guessed lines using the stored salt/, test: 'b2-workspace fp-r1 FPR1-2 privacy + line-fingerprint canonical identity and salt storage tests' },
   { re: /read(s)? (on|by) this page only/i, test: 'browser-egress S2.1 (no request) + S2.2 (no storage)' },
+  { re: /CSV or TSV[^\n]*the file is read in this browser, nothing is sent anywhere/, test: 'browser-egress S2.1 (no request leaves the page) + S2.2 (no storage) + net-static S1.2 (no send primitive in any shipped file)' }, // the home screen drop zone, added 00:58: the claim was in the product and had no registry entry
   { re: /never sent anywhere/i, test: 'browser-egress S2.1 (canary server never reached) + S2.2 (hostile-file journey, no request carries user data) + net-static S1.2 (no send primitive in any shipped file)' },
   { re: /code makes no network requests, its security policy blocks them/i, test: 'net-static S1.2/S1.4 (every send primitive banned in shipped files; policy string checked) + browser-egress S2.1 (15 send routes, every attempt blocked by CSP, canary zero hits)' },
   { re: /a test tries every route a page can use to send data and finds none/i, test: 'browser-egress S2.1 (15 routes tried: fetch, xhr, beacon, websocket, eventsource, worker, blob worker, img, script, css, link-prefetch, iframe, form)' },
@@ -30,7 +31,10 @@ export const BANNED_CLAIMS = [/Network requests made since the page loaded/, /\b
 const WORDS = /\b(offline|private(ly)?|privacy|secure(ly)?|encrypt\w*|anonymous\w*|confidential|never (leaves|sent|uploaded)|no (network|upload|tracking|telemetry|analytics|server)|not (uploaded|sent|stored|shared|tracked)|nothing (is |was )?(sent|stored|uploaded|leaves|leaving)|(sent|uploaded|stored) anywhere|stays? (on|in) (this|your)|keeps nothing|on this page only|your (data|files?) (stay|never)|network (request|call|connection)|browser storage|discards everything|read (on|by) this page|refuse (any|every))\b/i;
 // Sentences that hit WORDS but make no privacy claim (exact text, each with the reason). Anything else must be registered.
 export const NOT_A_CLAIM = [/Check that the file was not uploaded twice\./, /^Privacy$/, /^It is client-confidential data/]; // third: classifies the workspace FILE's contents and advises where to keep it; it claims nothing about what the page does // first: duplicate-row advice about uploading the same file twice, says nothing about where data goes. second: the one-word badge label beside the registered privacy sentence
-const sentences = (s) => s.split(/(?<=[.!?])\s+|<[^>]+>/).map((x) => x.trim()).filter(Boolean);
+// Each string literal is its own candidate sentence. Splitting on punctuation and tags alone joined a run of short literals
+// into one blob, so an unregistered claim was reported as a fragment of source code (", text: label }), el(") instead of the
+// sentence a reader would recognise. A literal is the unit that reaches the page, so it is the unit checked and reported.
+const sentences = (s) => s.split(/\n+|<[^>]+>|(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
 const texts = () => shippedFiles().filter((x) => /web\/|src\/export|src\/report/.test(x)).map((f) => { const src = read(f); return [f, f.endsWith('.html') ? src.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, ' ') : [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n]){12,})\1/g)].map((m) => m[2]).join('\n')]; });
 
 test('S5.1 every privacy / offline / network claim in the UI, methodology page and report strings is registered with a proving test', () => {
