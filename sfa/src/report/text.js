@@ -5,6 +5,7 @@
 // Arabic letter mark, Mongolian vowel separator, zero-width set, word joiners, bidi isolates,
 // Hangul filler and the variation selector. Stripped before anything else is decided.
 import { parseAmount } from '../parse.js';
+import { isEngineId } from '../engine/identity.js';
 import { sumText, isCurrency } from './money.js';
 
 const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u0085\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\u3164\ufeff\ufe0f]/g;
@@ -215,12 +216,16 @@ export function titleText(finding, rank, max = 300, known = {}) {
  * longer id is long enough to carry a sentence of file text, so at 61 characters the id is replaced by the
  * generated form. If an engine id legitimately grows past 60, the CSV shows the generated id and the raw
  * id stays in report.json: change the bound here and in PLAIN_TOKEN together, and only after F has re-run C11.
+ *
+ * An engine id is never printed as itself, however short and plain it looks (F1, docs/PRODUCT-COMPLETION-MAP.md
+ * section 3.2): the engine's key names the engine's own parts, and a client surface names the thing in human terms
+ * (src/engine/identity.js, src/report/reference.js). Every id in the engine's grammar takes the generated form.
  */
 export function idToken(raw, rank) {
   const t = String(raw ?? '');
   if (!t) return '';
   const parts = t.toLowerCase().split(/[-_.:]+/).filter(Boolean);
-  if (PLAIN_TOKEN.test(t) && t.length <= 60 && !hasDeny(parts)) return t;
+  if (!isEngineId(t) && PLAIN_TOKEN.test(t) && t.length <= 60 && !hasDeny(parts)) return t;
   let h = 0x811c9dc5;
   for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return `finding-${rank}-${h.toString(16).padStart(8, '0')}`;

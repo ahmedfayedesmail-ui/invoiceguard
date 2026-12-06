@@ -2,7 +2,7 @@
 // the claim state, the reason codes, the next step and the rows cited. Totals are separate rows at
 // the end and live in their own three columns, so an estimate can never sit in a claimable column.
 import { exportView, rankInCurrency } from './view.js';
-import { clean, csvRow, idToken, keyOf, titleText, nounFor } from './text.js';
+import { clean, csvRow, keyOf, titleText, nounFor } from './text.js';
 import { KNOWN } from '../dictionary.js';
 import { claimStateOf, reasonCodesOf, STATE_TEXT, reasonText, filingStateOf, filingBlockersOf } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -137,7 +137,8 @@ export function findingsCsv(report, opts = {}) {
   }
   for (const x of resolved.excluded) {
     const row = Object.fromEntries(FINDINGS_HEADER.map((h) => [h, '']));
-    row.finding_id = `EXCLUDED:${idToken(x.id, x.rank ?? 0)}`;
+    // The client reference, the same label every other row carries, never the engine's id (F1).
+    row.finding_id = `EXCLUDED:${referenceOf(x.rank) || 'a finding'}`;
     row.rule = 'EXCLUDED';
     row.kind = x.state;
     row.claim_state = x.state;

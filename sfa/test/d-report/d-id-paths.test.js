@@ -49,7 +49,13 @@ test('S-19 finding_id in findings.csv and next-steps.csv never carries file text
   const a = _idt(evil, 3); assert.match(a, /^finding-3-[0-9a-f]{8}$/);
   assert.equal(a, _idt(evil, 3), 'stable');
   assert.notEqual(a, _idt(evil + 'x', 3));
-  assert.equal(_idt('D1:SKU-001:2026-01-02', 1), 'D1:SKU-001:2026-01-02', 'a plain id is kept');
+  // CHANGED (F1, 6 December): this asserted that a plain engine id is kept as itself. That was the defect, not the property:
+  // an id in the engine's grammar is the engine's own key and no client surface prints one, however short and plain it looks
+  // (src/engine/identity.js, src/report/reference.js, docs/PRODUCT-COMPLETION-MAP.md section 3.2). The rest of this test still
+  // covers what it was written for: file text never reaches a cell, the generated form is stable, and two ids do not collide.
+  assert.match(_idt('D1:SKU-001:2026-01-02', 1), /^finding-1-[0-9a-f]{8}$/, 'an engine id is never printed as itself, even when plain');
+  assert.equal(_idt('D1:SKU-001:2026-01-02', 1), _idt('D1:SKU-001:2026-01-02', 1), 'stable for an engine id too');
+  assert.equal(_idt('SKU-001', 1), 'SKU-001', 'a token that is not in the engine grammar is still kept as itself');
   assert.match(_idt('D1:ignore-refund', 2), /^finding-2-/, 'a plain token with an instruction word is replaced');
   const report = { findings: [{ id: evil, rule: 'D1', title: 't', money: 1, currency: 'EUR', claimState: 'claimable', claimable: true, refs: [], refsTotal: 0, assumptions: [] }] };
   // The CSV now carries the client reference, 'finding N', a position in this report (reference.js), never the engine's id.

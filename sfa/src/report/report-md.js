@@ -6,9 +6,9 @@ import { blindSpotsOf, blindSpotLines } from './blindspots.js';
 import { groupUnchecked, MD_HELD_PER_RULE, detailCapOf } from './bounds.js';
 import { exportView } from './view.js';
 import { figureFor, normCurrency } from './figure.js';
-import { quotedNote, mdText, dataText, skuText, titleText, idToken, nounFor } from './text.js';
+import { quotedNote, mdText, dataText, skuText, titleText, nounFor } from './text.js';
 import { packCitationLines } from './citation.js';
-import { REFERENCE_NOTE } from './reference.js';
+import { REFERENCE_NOTE, referenceOf } from './reference.js';
 import { KNOWN } from '../dictionary.js';
 import { directionClause, directionOf, claimStateOf, reasonCodesOf, STATE_TEXT, STATE_WORD, reasonTextPlain } from './state.js';
 import { resolveTotals } from './totals.js';
@@ -115,7 +115,9 @@ export function reportMarkdown(report, opts = {}) {
   if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with the limits of each figure, are further down.', '');
   if (resolved.heldNoCurrency?.text) L.push(`- ${mdText(resolved.heldNoCurrency.text, 300)}`);
   for (const x of resolved.excluded) {
-    L.push(`- Kept out of every total: ${x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`} from ${x.id == null ? 'a finding' : mdText(idToken(x.id, x.rank ?? 0), 120)}: ${mdText(x.why, 240)}`);
+    // The entry names the finding the way the rest of the report does, by its reference ('finding 3'), never by the engine's id.
+    const who = x.id == null ? 'a finding' : (referenceOf(x.rank) || 'a finding');
+    L.push(`- Kept out of every total: ${x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`} from ${who}: ${mdText(x.why, 240)}`);
   }
   L.push('');
 

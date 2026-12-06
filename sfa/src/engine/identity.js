@@ -24,3 +24,11 @@ export function identity(rule, parts) {
 
 /** The canonical internal id. The only place an engine id string is built. */
 export const identityId = (rule, parts) => identity(rule, parts).canonical;
+
+// The shape of a canonical id: a rule code, then a colon. Nothing else in this codebase puts a colon after a short rule code, and the
+// parts of a canonical id cannot contain a raw colon (they are escaped above), so this test decides "is this an engine id" without
+// having to know which rules exist. It is deliberately generous: a false positive costs a generated label, a false negative prints the
+// engine's key to a client.
+const ENGINE_ID = /^[A-Z]{1,3}\d{1,3}:/;
+/** True when a string is in the engine's own id grammar. Client surfaces never print one (see the note at the top of this file). */
+export const isEngineId = (raw) => ENGINE_ID.test(String(raw ?? ''));

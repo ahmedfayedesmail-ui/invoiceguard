@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { cases } from '../integration/golden-cases.js';
 import { runAudit } from '../../src/engine.js';
 import { findingsCsv, reportMarkdown } from '../../src/export.js';
+import { buildClientPackage } from '../../src/package/build.js';
 const ID = /\bD[1-9]:[A-Za-z0-9][^\s"',;)]*/g;
 test('F1: no engine id in report.md or findings.csv, any golden case', () => {
   let scanned = 0; const leaks = [];
@@ -15,5 +16,25 @@ test('F1: no engine id in report.md or findings.csv, any golden case', () => {
     for (const [k, v] of [['md', reportMarkdown(r)], ['csv', findingsCsv(r)]]) for (const m of v.match(ID) ?? []) leaks.push(`${c.name} ${k} ${m.slice(0, 70)}`);
   }
   assert.ok(scanned >= 20, 'scanned ' + scanned);
+  assert.deepEqual(leaks, []);
+});
+
+// The same property on the other client surfaces: the package the office sends carries accounting-findings.csv (which printed
+// idToken(f.id)), next-steps.csv, the client report and MANIFEST.txt. Measured before the fix (6 December): accounting-findings.csv
+// carried D6, D7 and D9 ids that report.md and findings.csv never showed, so the two surfaces above were not the whole defect.
+const ANY_ID = /\b[A-Z]{1,3}\d{1,3}:[A-Za-z0-9%][\w.:%\-]*/g;
+test('F1: no engine id in any text file of the client package, any golden case', async () => {
+  let scanned = 0; const leaks = [];
+  for (const c of cases()) {
+    const r = runAudit(c.input); if (!r.ok) continue;
+    const p = await buildClientPackage(r, { generatedAt: '2026-01-01T00:00:00Z', clientRef: 'C1', period: '2026-Q3', grade: 'full', sources: c.texts });
+    scanned++;
+    for (const f of p.files) {
+      if (f.name.endsWith('.json') || f.name.endsWith('.html')) continue; // report.json keeps the raw id on purpose; the html is scanned by its own tests
+      const txt = new TextDecoder().decode(f.bytes);
+      for (const m of txt.match(ANY_ID) ?? []) leaks.push(`${c.name} ${f.name} ${m.slice(0, 70)}`);
+    }
+  }
+  assert.ok(scanned >= 20, 'packaged ' + scanned);
   assert.deepEqual(leaks, []);
 });
