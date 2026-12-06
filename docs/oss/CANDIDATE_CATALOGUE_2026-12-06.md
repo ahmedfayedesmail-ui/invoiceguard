@@ -52,7 +52,7 @@ This human-readable index is transcribed from the source report. The research ag
 | 40 | [ExcelJS](https://github.com/exceljs/exceljs) | Data ingestion / ETL / databases | PILOT | MIT | UNASSESSED |
 | 41 | [Apache Arrow](https://github.com/apache/arrow) | Data ingestion / ETL / databases | STUDY | Apache-2.0 | UNASSESSED |
 | 42 | [OpenSearch](https://github.com/opensearch-project/OpenSearch) | Data ingestion / ETL / databases | PILOT | Apache-2.0 | UNASSESSED |
-| 43 | [PM4JS](https://github.com/pm4js/pm4js-core) | Process intelligence / mining / anomaly | PILOT | BSD-3-Clause core; verify every file | UNASSESSED |
+| 43 | [PM4JS](https://github.com/pm4js/pm4js-core) | Process intelligence / mining / anomaly | PILOT | BSD-3-Clause core; verify every file | DEFERRED |
 | 44 | [Rust4PM / process_mining](https://github.com/aarkue/rust4pm) | Process intelligence / mining / anomaly | PILOT | Apache-2.0 OR MIT | UNASSESSED |
 | 45 | [PM4Py](https://github.com/process-intelligence-solutions/pm4py) | Process intelligence / mining / anomaly | HOLD | AGPL-3.0; commercial license available | UNASSESSED |
 | 46 | [Apromore Core](https://github.com/apromore/ApromoreCore) | Process intelligence / mining / anomaly | HOLD | LGPL-3.0; archived | UNASSESSED |
