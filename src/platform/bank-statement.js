@@ -148,6 +148,8 @@ function readBankDelimited(text, delimiter, maxRows) {
     pushRecord();
     if (overLimit()) truncated = true;
   }
+  // Enforce the physical-record cap before header validation: a header plus more than 20,000 blank records is still over the preview limit.
+  if (truncated) return { ok: true, delimiter, head: [], rows: [], blankLines, leadingBlankLineCount, truncated: true, raggedRows: 0 };
   if (records.length < 2) return { ok: false, error: 'The file has no header and data rows.' };
   const head = records[0].cells.map(value => value.trim());
   if (head.length < 2) return { ok: false, error: 'The file does not look like a table with columns.' };
