@@ -18,17 +18,17 @@ This human-readable index is transcribed from the source report. The research ag
 | 6 | [Beancount](https://github.com/beancount/beancount) | Finance / reconciliation | HOLD | GPL-2.0-only | UNASSESSED |
 | 7 | [Pgledger](https://github.com/pgr0ss/pgledger) | Finance / reconciliation | STUDY | MIT (reported) | UNASSESSED |
 | 8 | [Openbill Core](https://github.com/openbill-service/openbill-core) | Finance / reconciliation | STUDY | Apache-2.0 | UNASSESSED |
-| 9 | [Formance Ledger](https://github.com/formancehq/ledger) | Finance / reconciliation | PILOT | MIT | UNASSESSED |
-| 10 | [TigerBeetle](https://github.com/tigerbeetle/tigerbeetle) | Finance / reconciliation | STUDY | Apache-2.0 | UNASSESSED |
+| 9 | [Formance Ledger](https://github.com/formancehq/ledger) | Finance / reconciliation | PILOT | MIT | DEFERRED |
+| 10 | [TigerBeetle](https://github.com/tigerbeetle/tigerbeetle) | Finance / reconciliation | STUDY | Apache-2.0 | DEFERRED |
 | 11 | [ReconForge ERP](https://github.com/amrzainmubarak/reconforge-erp) | Finance / reconciliation | STUDY | MIT (GitHub declaration) | UNASSESSED |
 | 12 | [Gideon Books](https://github.com/gideonsolutions/gideon-books) | Finance / reconciliation | STUDY | Apache-2.0 | UNASSESSED |
 | 13 | [OpenBooks](https://github.com/OpenBooksAccounting/OpenBooks) | Finance / reconciliation | STUDY | License needs exact confirmation | UNASSESSED |
 | 14 | [TPT OpenLedger](https://github.com/tpt-solutions/tpt-openledger) | Finance / reconciliation | STUDY | MIT OR Apache-2.0 | UNASSESSED |
 | 15 | [Reconify - opensyndicate/reconcile](https://github.com/opensyndicate/reconcile) | Finance / reconciliation | STUDY | MIT | UNASSESSED |
 | 16 | [Pavit Bank Reconciliation](https://github.com/pavitsu/pavit-bank-reconciliation) | Finance / reconciliation | STUDY | MIT | UNASSESSED |
-| 17 | [Docling](https://github.com/docling-project/docling) | Documents / invoices / OCR | PILOT | MIT for repo code; model terms vary | UNASSESSED |
-| 18 | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | Documents / invoices / OCR | PILOT | Apache-2.0 repo code; model terms vary | UNASSESSED |
-| 19 | [invoice2data](https://github.com/invoice-x/invoice2data) | Documents / invoices / OCR | PILOT | MIT | UNASSESSED |
+| 17 | [Docling](https://github.com/docling-project/docling) | Documents / invoices / OCR | PILOT | MIT for repo code; model terms vary | TECHNICAL-REVIEW |
+| 18 | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | Documents / invoices / OCR | PILOT | Apache-2.0 repo code; model terms vary | TECHNICAL-REVIEW |
+| 19 | [invoice2data](https://github.com/invoice-x/invoice2data) | Documents / invoices / OCR | PILOT | MIT | TECHNICAL-REVIEW |
 | 20 | [PDF.js](https://github.com/mozilla/pdf.js) | Documents / invoices / OCR | REUSE | Apache-2.0 | UNASSESSED |
 | 21 | [Apache Tika](https://github.com/apache/tika) | Documents / invoices / OCR | PILOT | Apache-2.0 project; subcomponents vary | UNASSESSED |
 | 22 | [WeasyPrint](https://github.com/Kozea/WeasyPrint) | Documents / invoices / OCR | PILOT | BSD-3-Clause | UNASSESSED |
@@ -40,7 +40,7 @@ This human-readable index is transcribed from the source report. The research ag
 | 28 | [django-xrechnung](https://codeberg.org/fsbraun/django-xrechnung) | Documents / e-invoicing / standards | PILOT | BSD-3-Clause | UNASSESSED |
 | 29 | [Shillinq](https://codeberg.org/Conduction/shillinq) | Documents / e-invoicing / standards | STUDY | EUPL-1.2 | UNASSESSED |
 | 30 | [Fatturino](https://codeberg.org/fatturino/fatturino) | Documents / e-invoicing / standards | HOLD | AGPL-3.0 | UNASSESSED |
-| 31 | [DuckDB](https://github.com/duckdb/duckdb) | Data ingestion / ETL / databases | PILOT | MIT | UNASSESSED |
+| 31 | [DuckDB](https://github.com/duckdb/duckdb) | Data ingestion / ETL / databases | PILOT | MIT | TECHNICAL-REVIEW |
 | 32 | [Polars](https://github.com/pola-rs/polars) | Data ingestion / ETL / databases | PILOT | MIT project; some components differ | UNASSESSED |
 | 33 | [Frictionless Python](https://github.com/frictionlessdata/frictionless-py) | Data ingestion / ETL / databases | PILOT | MIT | UNASSESSED |
 | 34 | [dlt](https://github.com/dlt-hub/dlt) | Data ingestion / ETL / databases | PILOT | Apache-2.0 core | UNASSESSED |
