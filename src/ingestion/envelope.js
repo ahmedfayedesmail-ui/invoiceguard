@@ -24,6 +24,7 @@ export function canonicalJson(value) {
     if (typeof item === 'string' || typeof item === 'boolean') return JSON.stringify(item);
     if (typeof item === 'number') {
       if (!Number.isFinite(item)) fail('NON_CANONICAL_VALUE', 'Non-finite number at ' + path + '.');
+      if (Number.isInteger(item) && !Number.isSafeInteger(item)) fail('UNSAFE_INTEGER', 'Unsafe integer at ' + path + '; use an exact decimal or minor-unit string.');
       return Object.is(item, -0) ? '0' : JSON.stringify(item);
     }
     if (typeof item !== 'object') fail('NON_CANONICAL_VALUE', 'Unsupported value at ' + path + '.');
