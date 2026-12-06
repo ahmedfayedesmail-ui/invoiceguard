@@ -1,12 +1,18 @@
 import { readDate } from '../loop/ledger.js';
 
 export const BANK_STATEMENT_PARSER_VERSION = 'bank-statement-preview-1';
-const ZERO_MINOR_UNITS = new Set(['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF','UGX','UYI','VND','VUV','XAF','XOF','XPF']);
-const THREE_MINOR_UNITS = new Set(['BHD','IQD','JOD','KWD','LYD','OMR','TND']);
+export const ISO_4217_LIST_ONE_PUBLISHED = '2026-09-17';
+// Exponents are from SIX Group's ISO 4217 List One (2026-09-17).
+// A null exponent means ISO publishes N.A.; undefined means the code is absent from this snapshot.
+const ISO_MINOR_UNIT_EXPONENT = Object.freeze(Object.fromEntries([
+  ...'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'.split(' ').map(code => [code, 0]),
+  ...'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BMD BND BOB BOV BRL BSD BTN BWP BYN BZD CAD CDF CHE CHF CHW CNY COP COU CRC CUP CVE CZK DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GTQ GYD HKD HNL HTG HUF IDR ILS INR IRR JMD KES KGS KHR KPW KYD KZT LAK LBP LKR LRD LSL MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MXV MYR MZN NAD NGN NIO NOK NPR NZD PAB PEN PGK PHP PKR PLN QAR RON RSD RUB SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TOP TRY TTD TWD TZS UAH USD USN UYU UZS VED VES WST XAD XCD XCG YER ZAR ZMW ZWG'.split(' ').map(code => [code, 2]),
+  ...'BHD IQD JOD KWD LYD OMR TND'.split(' ').map(code => [code, 3]),
+  ...'CLF UYW'.split(' ').map(code => [code, 4]),
+  ...'XAG XAU XBA XBB XBC XBD XDR XPD XPT XSU XTS XUA XXX'.split(' ').map(code => [code, null])
+]));
 export function currencyMinorUnits(currency) {
-  if (ZERO_MINOR_UNITS.has(currency)) return 0;
-  if (THREE_MINOR_UNITS.has(currency)) return 3;
-  return 2;
+  return Object.hasOwn(ISO_MINOR_UNIT_EXPONENT, currency) ? ISO_MINOR_UNIT_EXPONENT[currency] : undefined;
 }
 function fail(message, status = 400) {
   throw Object.assign(new Error(message), { status });
@@ -16,11 +22,11 @@ function normalizeReference(value) {
 }
 function parseMoneyMinor(value, decimal, thousands, precision) {
   const raw = String(value ?? '').trim();
-  if (!raw || precision < 0 || precision > 3) return raw ? NaN : null;
+  if (!raw || !Number.isInteger(precision) || precision < 0 || precision > 4) return raw ? NaN : null;
   const dec = decimal === ',' ? ',' : '.';
   const grp = thousands || '';
   if (grp && grp === dec) return NaN;
-  const esc = (s) => s === '.' ? '\\.' : s === '|' ? '\\|' : s;
+  const esc = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const esc = (s) => s === '.' ? '\\.' : s === '|' ? '\\|' : s;');
   const grouped = grp ? `(?:\\d{1,3}(?:${esc(grp)}\\d{3})+|\\d+)` : '\\d+';
   const fraction = precision ? `(\\d{1,${precision}})` : '(\\d+)';
   const re = new RegExp(`^(-?)(${grouped})(?:${esc(dec)}${fraction})?$`);
@@ -195,9 +201,13 @@ export function parseBankStatement(text, profile = {}) {
     if (!date) reasons.push('The booking date cannot be read under the declared date order.');
     const currency = get('currency').toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) reasons.push('Currency must be a three-letter ISO-style code; no currency is defaulted.');
-    const precision = /^[A-Z]{3}$/.test(currency) ? currencyMinorUnits(currency) : 2;
+    const precisionOverride = profile.currencyPrecisionOverrides?.[currency];
+    const precision = precisionOverride ?? (/^[A-Z]{3}$/.test(currency) ? currencyMinorUnits(currency) : undefined);
+    const precisionSource = precisionOverride !== undefined ? 'SELLER_CONFIRMED_PROVIDER_OVERRIDE' : 'SIX_ISO_4217_LIST_ONE_2026-09-17';
+    const precisionValid = Number.isInteger(precision) && precision >= 0 && precision <= 4;
+    if (!precisionValid) reasons.push('Currency minor-unit precision is unknown or not applicable; provide an explicit confirmed provider-specific override before parsing.');
     let signedMinor = null, direction = null;
-    if (amountMode === 'separate-credit-debit') {
+    if (precisionValid && amountMode === 'separate-credit-debit') {
       const creditRaw = get('creditAmount'), debitRaw = get('debitAmount');
       if (creditRaw && debitRaw) reasons.push('Both credit and debit amount columns are populated on the same row.');
       else if (!creditRaw && !debitRaw) reasons.push('Neither credit nor debit amount is populated.');
@@ -206,7 +216,7 @@ export function parseBankStatement(text, profile = {}) {
         if (!Number.isSafeInteger(minor) || minor < 0) reasons.push('Amount is not valid under the declared separators and currency precision.');
         else { direction = creditRaw ? 'CREDIT' : 'DEBIT'; signedMinor = creditRaw ? minor : -minor; }
       }
-    } else {
+    } else if (precisionValid) {
       const minor = parseMoneyMinor(get('amount'), profile.decimal, profile.thousands, precision);
       if (!Number.isSafeInteger(minor)) reasons.push('Amount is not valid under the declared separators and currency precision.');
       else {
@@ -222,7 +232,7 @@ export function parseBankStatement(text, profile = {}) {
     if (reasons.length) { rejected.push({ row, reasons }); continue; }
     rows.push({
       row, transactionId, date, direction, amountMinor: signedMinor, currency,
-      currencyMinorUnits: precision, references: [...new Set(references)],
+      currencyMinorUnits: precision, currencyPrecisionSource: precisionSource, references: [...new Set(references)],
       description: get('description') || null, counterparty: get('counterparty') || null
     });
   }
@@ -236,7 +246,7 @@ export function parseBankStatement(text, profile = {}) {
     };
   }
   return {
-    parserVersion: BANK_STATEMENT_PARSER_VERSION,
+    parserVersion: BANK_STATEMENT_PARSER_VERSION,\n    currencyStandard: { name: 'ISO 4217 List One', published: ISO_4217_LIST_ONE_PUBLISHED, source: 'SIX Group — https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html' },
     status: rejected.length ? 'PARTIAL_REVIEW' : 'PARSED',
     source: { format: 'delimited-text', delimiter: t.delimiter, confirmedMapping: true, mappedColumns: columns },
     rowCount: t.rows.length, acceptedCount: rows.length, rejectedCount: rejected.length,
