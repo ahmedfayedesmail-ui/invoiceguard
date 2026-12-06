@@ -168,7 +168,10 @@ export function createSourceEnvelope(input) {
   const bytes = input.artifactBytes;
   if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) fail('INVALID_ARTIFACT_BYTES', 'A non-empty Buffer or Uint8Array artifact is required.');
   const maxBytes = input.maxArtifactBytes ?? SOURCE_ENVELOPE_MAX_BYTES;
-  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || bytes.byteLength > maxBytes) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || maxBytes > SOURCE_ENVELOPE_MAX_BYTES) {
+    fail('INVALID_ARTIFACT_LIMIT', 'maxArtifactBytes must be a positive safe integer and cannot exceed the hard 25 MB limit.');
+  }
+  if (bytes.byteLength > maxBytes) {
     fail('ARTIFACT_TOO_LARGE', 'Artifact exceeds the configured ' + maxBytes + ' byte limit.');
   }
 
