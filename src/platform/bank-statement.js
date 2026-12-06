@@ -20,7 +20,7 @@ function parseMoneyMinor(value, decimal, thousands, precision) {
   const dec = decimal === ',' ? ',' : '.';
   const grp = thousands || '';
   if (grp && grp === dec) return NaN;
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const esc = (s) => s === '.' ? '\\.' : s === '|' ? '\\|' : s;
   const grouped = grp ? `(?:\\d{1,3}(?:${esc(grp)}\\d{3})+|\\d+)` : '\\d+';
   const fraction = precision ? `(\\d{1,${precision}})` : '(\\d+)';
   const re = new RegExp(`^(-?)(${grouped})(?:${esc(dec)}${fraction})?$`);
@@ -97,9 +97,14 @@ export function parseBankStatement(text, profile = {}) {
   if (typeof profile.thousands !== 'string' || profile.thousands.length > 1) fail('Thousands separator must be an explicit single character or an empty string.');
   const referenceFields = ['reference','invoiceNumber','orderRef','shippingId'].filter((f) => ix[f] !== null);
   if (!referenceFields.length && ix.transactionId === null) fail('Map at least one reference field or a stable transaction ID.');
+  const transactionIdCounts = new Map();
+  if (ix.transactionId !== null) for (const record of t.rows) {
+    const id = String(record.cells[ix.transactionId] ?? '').trim();
+    if (id) transactionIdCounts.set(id, (transactionIdCounts.get(id) ?? 0) + 1);
+  }
+  const duplicateTransactionIds = new Set([...transactionIdCounts].filter(([, count]) => count > 1).map(([id]) => id));
   const rows = [];
   const rejected = [];
-  const seenIds = new Set();
   for (const record of t.rows) {
     const row = record.row, cells = record.cells;
     const get = (field) => ix[field] === null ? '' : String(cells[ix[field]] ?? '').trim();
@@ -129,8 +134,7 @@ export function parseBankStatement(text, profile = {}) {
       }
     }
     const transactionId = get('transactionId') || null;
-    if (transactionId && seenIds.has(transactionId)) reasons.push('Duplicate transaction ID in this statement; row is not eligible for matching.');
-    if (transactionId) seenIds.add(transactionId);
+    if (transactionId && duplicateTransactionIds.has(transactionId)) reasons.push('Duplicate transaction ID in this statement; every occurrence is withheld from matching.');
     const references = referenceFields.map((field) => get(field)).filter(Boolean);
     if (!references.length && !transactionId) reasons.push('No reference or stable transaction ID is present.');
     if (reasons.length) { rejected.push({ row, reasons }); continue; }

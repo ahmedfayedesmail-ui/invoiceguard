@@ -75,6 +75,16 @@ test('bank parsing handles three-decimal currencies and keeps unreadable rows vi
   assert.equal(parsed.rows[0].amountMinor, 12345);
 });
 
+test('duplicate bank transaction identifiers withhold every repeated row', () => {
+  const text = 'Date,Amount,Currency,Reference,Transaction ID\\n2026-12-01,10.00,EUR,INV-1,tx-dup\\n2026-12-01,10.00,EUR,INV-1,tx-dup\\n';
+  const parsed = parseBankStatement(text, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '', amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference', transactionId: 'Transaction ID' }
+  });
+  assert.equal(parsed.acceptedCount, 0);
+  assert.equal(parsed.rejectedCount, 2);
+});
+
 test('bank-to-invoice linking returns advisory candidates and never mutates invoice state', () => {
   const db = openDb();
   db.prepare('INSERT INTO invoices (seller_id,number,shipment_key,kind,rectifies,issued_at,total,vat,json,feed_id,upload_status,uploaded_at,error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
