@@ -53,6 +53,13 @@ export function heldNoCurrencyOf(report, excluded = []) {
   const text = n > 0 ? `${n} ${nounFor(n, 'finding')} ${n === 1 ? 'carries a money figure, but its currency' : 'carry a money figure, but their currencies'} could not be read, so that money is in no total.` : '';
   return { count: n, text };
 }
+// Decision 1 (parent, 22:38): an excluded line names the money AND what the money is, because "finding 7" on its own is a
+// position, not a fact. A finding states at most one fee wording (the file's own description, else the fee line), so it cannot
+// aggregate several fee types and there is nothing to summarise; where it states none, this is null and the caller keeps the
+// reference alone instead of inventing a name for the money. The days are the finding's own first and last day, so the line can
+// never name a day the finding does not contain.
+const feeWordsOf = (f) => { for (const v of [f?.descriptionLabel, f?.feeLine, f?.amountDescription, f?.desc]) if (typeof v === 'string' && v.trim()) return v.trim(); return null; };
+const isoDay = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 export function deriveTotals(report) {
   const byCurrency = {};
   const excluded = [];
@@ -91,6 +98,16 @@ export function deriveTotals(report) {
     }
     // Everything else keeps its figure visible but outside the three totals, with the reason.
     excluded.push({ rank, id: f.id, currency: cur, state, minor: toMinor(f.money != null ? f.money : f.extraMoney, cur), why: `${state === 'unreliable_file' ? 'the file does not add up' : state === 'unverified_file' ? 'completeness of the file was not checked' : state === 'listing_only' ? 'no claimable figure by design' : state === 'advisory' ? 'a cost observation, not money to recover' : 'no figure in a form that can be totalled'}` });
+  }
+  // One place fills in what the money is, rather than every push site: each excluded entry names the finding it came from, so the
+  // fee wording and the days come from that finding and nowhere else. An entry whose finding states no fee keeps null, and the
+  // report prints it by reference alone rather than inventing a name for it.
+  for (const x of excluded) {
+    const f = (report.findings ?? [])[x.rank - 1];
+    if (f == null) continue;
+    x.fee = feeWordsOf(f);
+    x.dayFrom = isoDay(f.firstDay);
+    x.dayTo = isoDay(f.lastDay) ?? isoDay(f.firstDay);
   }
   return { byCurrency, excluded, source: 'findings' };
 }

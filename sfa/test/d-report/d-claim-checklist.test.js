@@ -241,7 +241,11 @@ test('(marketplace, rule) picks the pack: a fee step, a pattern, a listing and a
     const c = claimChecklist(finding({ rule }));
     assert.equal(c.loaded, false, `${rule} must not borrow the weight-and-dimensions pack`);
     assert.deepEqual(c.required, []);
-    assert.ok(/No researched claim checklist covers rule/i.test(c.note), c.note);
+    // Decision 2 (parent, 22:38): the note names the check in words from RULE_LABELS, not by its code. The old assertion pinned the
+    // words "covers rule"; it still checks the same thing (a note that says so rather than an invented checklist) and now also checks
+    // that the code is gone from the client text.
+    assert.match(c.note, /No researched claim checklist covers .+ yet/i, c.note);
+    assert.ok(!/covers rule/i.test(c.note), `the client text still carries the code: ${c.note}`);
     const next = nextStep(finding({ rule }), { rank: 1 });
     assert.deepEqual(next.attachBySeller, [], `${rule}: nothing is asked of the seller from a pack that does not apply`);
     assert.ok(!next.blockers.some((b) => b.startsWith('HELD_CLAIM_CHECKLIST_MISSING')), 'not stated is a limit, not a block');

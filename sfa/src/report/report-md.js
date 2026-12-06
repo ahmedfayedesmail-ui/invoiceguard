@@ -33,7 +33,20 @@ import { refsOf, refsLabel, neutralFileName, baselineLabel } from './sources.js'
 const NOT_REFUND = 'What this does not prove: these figures are arithmetic on rows in your own files. They are not the view Amazon takes of those charges.';
 
 import { dupHeldNote } from './dup-label.js';
-import { RULE_LABELS } from '../engine/derive/coverage.js';
+import { RULE_LABELS, ruleWords } from '../engine/derive/coverage.js';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The days an excluded figure came from, in words: "17 September", "3-5 March", "29 September to 12 October". A date that does
+ *  not exist in the calendar (2026-02-30) is not turned into words: it returns null, so the line keeps its reference alone rather
+ *  than printing a day the finding does not contain. */
+export function excludedDayWords(from, to) {
+  const one = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? '')); if (!m) return null; const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]); const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null; return { y, mo, d }; };
+  const a = one(from); if (!a) return null;
+  const b = one(to);
+  if (!b || (a.y === b.y && a.mo === b.mo && a.d === b.d)) return `${a.d} ${MONTHS[a.mo - 1]}`;
+  if (a.y === b.y && a.mo === b.mo) return `${a.d}-${b.d} ${MONTHS[a.mo - 1]}`;
+  return `${a.d} ${MONTHS[a.mo - 1]} to ${b.d} ${MONTHS[b.mo - 1]}`;
+}
 export const EU_FEE_NAMES = 'This tool has not yet seen a real settlement file from your store, and it knows no fee spelling used in one. On a real file from your store, fee lines may be listed as a line type we have not seen. That is a limit of this tool, not a sign that nothing was charged.';
 export function reportMarkdown(report, opts = {}) {
   report = exportView(report, opts.book, { generatedAt: opts.generatedAt });
@@ -110,14 +123,20 @@ export function reportMarkdown(report, opts = {}) {
     const routeText = routeCounts.size ? `: ${[...routeCounts].map(([label, n]) => (routeCounts.size === 1 && n === b.claimable.count ? label : `${n} with "${label}"`)).join(', ')}` : '';
     L.push(`- ${showCur(cur)}: money you can point to in your own files ${fig(b.claimable, cur)} (${b.claimable.count} ${nounFor(b.claimable.count, 'finding')}${routeText}); needs review ${fig(b.needsReview, cur)} (${b.needsReview.count}${dupHeldNote(findings, cur) ? ';' + dupHeldNote(findings, cur).replace(/\.$/, '') : ''}); estimate ${fig(b.estimate, cur)} (${b.estimate.count}, never counted)`);
   }
-  if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push('- A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of dimension and weight findings (D3 and D9): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means \'not computed\', not \'nothing is wrong\'.');
+  if ((h.rulesRun ?? []).some((r) => r === 'D3' || r === 'D9') || (report?.findings ?? []).some((f) => f.rule === 'D3' || f.rule === 'D9')) L.push(`- A fee that was always wrong, with no step in its history, is shown as an estimate and never as money we can point to in your files. This is true today of the dimension and weight checks (${ruleWords('D3')}; ${ruleWords('D9')}): they are not in any claimable total until a verified fee table lets the tool compute the correct fee. A total of zero for them means 'not computed', not 'nothing is wrong'.`);
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');
   if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with the limits of each figure, are further down.', '');
   if (resolved.heldNoCurrency?.text) L.push(`- ${mdText(resolved.heldNoCurrency.text, 300)}`);
   for (const x of resolved.excluded) {
     // The entry names the finding the way the rest of the report does, by its reference ('finding 3'), never by the engine's id.
+    // Decision 1 (parent, 22:38): a bookkeeper reconciling a total needs to know what the money is without leaving the line, so the
+    // fee type and the day are named beside it and the reference stays. The two travel together: where the finding states no fee,
+    // the day alone would be a date with no subject, so the line keeps the reference alone and no name is invented for the money.
     const who = x.id == null ? 'a finding' : (referenceOf(x.rank) || 'a finding');
-    L.push(`- Kept out of every total: ${x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`} from ${who}: ${mdText(x.why, 240)}`);
+    const money = x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`;
+    const when = x.fee ? excludedDayWords(x.dayFrom, x.dayTo) : null;
+    const what = x.fee ? ` of "${mdText(x.fee, 80)}" fees${when ? ` from ${when}` : ''}` : '';
+    L.push(`- Kept out of every total: ${money}${what} (${who}), ${mdText(x.why, 240)}`);
   }
   L.push('');
 
@@ -148,7 +167,7 @@ export function reportMarkdown(report, opts = {}) {
       for (const t of c.types) {
         // Two lists, never one: the rows that make up the figure, and the rows that only show the old price it is measured against.
         const figure = t.money === 0 && t.count > 0 && !t.refs.length ? 'listed, no figure' : (c.currency == null ? 'listed, no figure' : moneyText(t.minor, c.currency));
-        L.push(`- ${mdText(t.feeLine, 120)}: ${figure} (${KIND_WORD[t.kind] ?? t.kind})${t.heldBecause.length ? `: ${mdText(t.heldBecause.join('; '), 240)}` : ''}`);
+        L.push(`- ${mdText(t.feeWords ?? t.feeLine, 120)}: ${figure} (${KIND_WORD[t.kind] ?? t.kind})${t.heldBecause.length ? `: ${mdText(t.heldBecause.join('; '), 240)}` : ''}`);
         if (t.refs.length) L.push(`  - The rows that make up this figure: ${fmtRows(t.refs)}`);
         if (t.baselineRefs.length) L.push(`  - The rows showing the old price: ${fmtRows(t.baselineRefs)}`);
       }
@@ -222,8 +241,8 @@ export function reportMarkdown(report, opts = {}) {
     if (report.unchecked?.length) {
       L.push('## What could not be checked', '');
       for (const [rule, items] of groupUnchecked(report)) {
-        items.slice(0, MD_HELD_PER_RULE).forEach(({ u, index }) => L.push(`- ${mdText(u.rule, 20)} ${u.sku ? mdText(skuText(u.sku, index + 1), 80) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
-        if (items.length > MD_HELD_PER_RULE) L.push(`- ${rule}: and ${items.length - MD_HELD_PER_RULE} more ${nounFor(items.length - MD_HELD_PER_RULE, 'line')} held, counted in report.json (uncheckedSummary)`);
+        items.slice(0, MD_HELD_PER_RULE).forEach(({ u, index }) => L.push(`- ${mdText(ruleWords(u.rule), 80)} ${u.sku ? mdText(skuText(u.sku, index + 1), 80) : ''}: ${mdText(dataText(u.reason, 300), 300)}`));
+        if (items.length > MD_HELD_PER_RULE) L.push(`- ${mdText(ruleWords(rule), 80)}: and ${items.length - MD_HELD_PER_RULE} more ${nounFor(items.length - MD_HELD_PER_RULE, 'line')} held, counted in report.json (uncheckedSummary)`);
       }
       L.push('');
     }
@@ -232,8 +251,8 @@ export function reportMarkdown(report, opts = {}) {
   L.push('## Report health', '');
   // What ran and what did not is printed once, under "What was read", when the engine's coverage says it per rule.
   const perRuleShown = Array.isArray(report?.coverage?.perRule) && report.coverage.perRule.length > 0;
-  if (!perRuleShown) L.push(`- Rules run: ${mdText((h.rulesRun ?? []).join(', '), 120) || 'none'}`);
-  if (!perRuleShown) for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${mdText(n.rules.join(', '), 80)}): ${mdText(dataText(n.reason, 400), 400)}`);
+  if (!perRuleShown) L.push(`- Checks run: ${mdText((h.rulesRun ?? []).map(ruleWords).join('; '), 400) || 'none'}`);
+  if (!perRuleShown) for (const n of h.rulesNotRun ?? []) L.push(`- Not run (${mdText(n.rules.map(ruleWords).join('; '), 300)}): ${mdText(dataText(n.reason, 400), 400)}`);
   for (const n of h.rejected ?? []) L.push(`- File ${n.file + 1} rejected: ${mdText(dataText(n.message, 300), 300)}`);
   for (const n of h.notes ?? []) L.push('- ' + mdText(dataText(n, 300), 300));
   for (const n of h.blindSpots ?? []) L.push('- Blind spot: ' + mdText(dataText(n, 300), 300));
@@ -267,7 +286,7 @@ export function reportMarkdown(report, opts = {}) {
   L.push('1. findings.csv: the list. Every row states whether it is money we can point to in your files, needs a person to decide, or is only an estimate.');
   if (claimable.length) {
     const first = claimable[0];
-    L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (rule ${mdText(first.f.rule, 20)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
+    L.push(`2. evidence-${first.rank}.csv: the rows behind finding ${first.rank} (${mdText(ruleWords(first.f.rule), 80)}), quoted from your own file, cell for cell. This is what answers "where does this number come from".`);
     if (routed.length) L.push(`3. case-text-${routed[0].rank}.txt: paste this into the claim description for finding ${routed[0].rank}; it carries the same figure and its limits.`);
     if (claimable.length > 1) L.push(`   The other findings with money we can point to are ${claimable.filter((x) => x.rank !== first.rank).slice(0, 50).map((x) => x.rank).join(', ')}${claimable.length > 51 ? ` and ${claimable.length - 51} more` : ''}; each has its own evidence-<n>.csv${routed.length ? ' and, where a route is verified for the store, case-text-<n>.txt' : ''}.`);
   } else {

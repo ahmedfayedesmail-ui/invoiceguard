@@ -177,6 +177,8 @@ const SHAPE = [
   ["summary.js", "===:ready", "a filing-state code this module sets itself (presentation, a value)"],
   ["totals.js", "===:advisory", "a claim state code the gate sets (a value)"],
   ["totals.js", "===:claimable", "a claim state code the gate sets (a value)"],
+  ["report-md.js", "/^(\\d{4})-(\\d{2})-(\\d{2})$/", "a calendar-date shape, not wording: it decides whether a day can be printed at all, and a day that does not exist is refused"],
+  ["totals.js", "/^\\d{4}-\\d{2}-\\d{2}$/", "the same calendar-date shape, checked before a day is carried to the text"],
   ["totals.js", "===:estimate_only", "a claim state code the gate sets (a value)"],
   ["totals.js", "===:held", "a filing-state code this module sets itself (presentation, a value)"],
   ["totals.js", "===:listing_only", "a claim state code the gate sets (a value)"],

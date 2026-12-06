@@ -9,6 +9,7 @@ import { routeVerified } from './routes.js';
 import { detailCapOf } from './bounds.js';
 import { marketOf, EU_UNVERIFIED, claimChecklist, windowSettled, windowNotConfirmedLine, attachFor, reimbursedCheck, windowConflict, statedWindow, duplicateClaimWarning } from './claim-checklist.js';
 import { amountText } from './money.js';
+import { ruleWords } from '../engine/derive/coverage.js';
 
 const ACTIONS = {
   D1: {
@@ -108,7 +109,7 @@ export function nextStep(finding, ctx = {}) {
     deadlineText = 'We have not confirmed a deadline for this claim: no claim window was entered and this tool does not know the real one. Check Seller Central.';
   }
 
-  const action = eu ? (finding.rule === 'D1' && D1_EU_WIDGET_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` : EU_UNVERIFIED(mk)) : map ? map.action : `No specific next step is defined for rule ${finding.rule ?? 'unknown'}. Read the rows below and decide whether to ask Seller Support about them.`;
+  const action = eu ? (finding.rule === 'D1' && D1_EU_WIDGET_STORES.includes(String(mk ?? '').toUpperCase()) ? `${EU_UNVERIFIED(mk)} ${D1_EU_ACTION}` : EU_UNVERIFIED(mk)) : map ? map.action : `No specific next step is defined for ${ruleWords(finding.rule ?? null)}. Read the rows below and decide whether to ask Seller Support about them.`;
   const blockers = [];
   // BREAK 2: a set held for completeness is not a file with a missing summary row, so its blocker is the remedy that can help. The finding carries
   // the marker the gate set, never a phrase read back out of prose.

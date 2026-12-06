@@ -34,6 +34,7 @@ test('upload names never appear in the coverage lines', () => {
 });
 
 import { coverageStructure } from '../../src/report/coverage.js';
+import { RULE_LABELS } from '../../src/engine/derive/coverage.js';
 test('coverageStructure is the one sanitised structure: no upload name, no seller fee text, no free text from the file survives', () => {
   const base = fixture({});
   const hostile = cov({ feeTypes: ['Commission', HOSTILE], rowsByClass: { item_price: 5, ['Bad Key ' + HOSTILE]: 1 } });
@@ -89,7 +90,8 @@ test('coverage.run and coverage.packs print in the page order with the page word
   const packs = [{ id: 'es-std-2026', disposition: 'selected', usedBy: ['D9'], validFrom: '2026-02-01', validTo: '2026-12-31', reason: null }, { id: 'es-old', disposition: 'out_of_period', usedBy: [], validFrom: null, validTo: null, reason: 'Valid before your file starts.' }, { id: 'x<script>', disposition: 'held', usedBy: [], reason: 'Not accepted.' }];
   const md = reportMarkdown({ ...base.report, coverage: { ...cov(), run, packs } }, { book: base.book });
   assert.match(md, /No bundled fee table was consulted in this run: only a table you supplied could be used\./);
-  assert.match(md, /Fee table used: es-std-2026 \(valid 2026-02-01 to 2026-12-31\), by D9\./);
+  // Decision 2 (parent, 22:38): the check is named in words from RULE_LABELS. Same assertion, spelled label instead of code.
+  assert.match(md, new RegExp(`Fee table used: es-std-2026 \\(valid 2026-02-01 to 2026-12-31\\), by ${RULE_LABELS.D9}\\.`));
   assert.match(md, /Fee table not used: es-old\. Valid before your file starts\./);
   assert.match(md, /Fee table not used: a table whose id is not printed\. Not accepted\./);
   assert.ok(!md.includes('<script>'), 'a pack id with markup was echoed');

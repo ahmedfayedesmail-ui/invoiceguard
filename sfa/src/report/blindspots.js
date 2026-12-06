@@ -10,7 +10,7 @@
 import { clean, dataText, idToken, nounFor } from './text.js';
 import { groupUnchecked, MD_HELD_PER_RULE } from './bounds.js';
 import { claimChecklist, windowStatusOf, windowSettled, windowReasonLine } from './claim-checklist.js';
-import { RULE_LABELS } from '../engine/derive/coverage.js';
+import { RULE_LABELS, ruleWords } from '../engine/derive/coverage.js';
 import { reconcileStatusOf } from './reconcile-status.js';
 
 const SEV_ORDER = { high: 0, medium: 1, low: 2 };
@@ -161,7 +161,7 @@ export function blindSpotsOf(report, opts = {}) {
         const mk = tok(String(w.market ?? f?.marketplace ?? ''), 'this-marketplace');
         if (!hasDocs && !euGaps.has(`${mk}|nodocs`)) euGaps.set(`${mk}|nodocs`, spot(`EU_NO_PUBLISHED_DOCUMENT_LIST:${mk}`, 'medium', `No published document list was found for some claim types on Amazon.${mk.toLowerCase()} (checks: ${[...noClaim.get(k).rules].sort().map((x) => RULE_LABELS[x] ?? 'a check').join(', ')}). The report shows the route as a case in Seller Central and never another store's list.`, 'The research found no Amazon page or forum post with a document list for this store and claim type.', 'Check in Seller Central which documents the case needs, or wait for a published list.'));
         const spread = new Set((w.windows ?? []).map((x) => `${x.maxDays}|${x.maxMonths}`));
-        if (spread.size > 1 && !euGaps.has(`${mk}|${[...spread].sort().join(',')}`)) euGaps.set(`${mk}|${[...spread].sort().join(',')}`, spot(`CLAIM_WINDOW_UNVERIFIED:${mk}:${f?.rule}`, 'medium', `The sources found for Amazon.${mk.toLowerCase()} give different claim windows for rule ${f?.rule}. Every candidate is shown with its source and no deadline is chosen.`, 'The windows come from forum posts that disagree.', 'Confirm the window in Seller Central.'));
+        if (spread.size > 1 && !euGaps.has(`${mk}|${[...spread].sort().join(',')}`)) euGaps.set(`${mk}|${[...spread].sort().join(',')}`, spot(`CLAIM_WINDOW_UNVERIFIED:${mk}:${f?.rule}`, 'medium', `The sources found for Amazon.${mk.toLowerCase()} give different claim windows for ${ruleWords(f?.rule ?? null)}. Every candidate is shown with its source and no deadline is chosen.`, 'The windows come from forum posts that disagree.', 'Confirm the window in Seller Central.'));
       }
     } else if (!windowSettled(c) && !conflicts.has(c.id)) conflicts.set(c.id, c);
   }

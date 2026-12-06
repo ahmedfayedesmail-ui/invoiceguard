@@ -7,6 +7,10 @@ export const RULE_LABELS = Object.freeze({
   D7: 'Lines we could not classify or attribute', D8: 'Identical repeated lines', D9: 'Size tier crossing from a fee table you supplied',
   D10: 'Refund fee that was not given back',
 });
+// Decision 2 (parent, 22:38): humans get words, machines get codes, and the two must never disagree about which rule it is, so
+// both come from RULE_LABELS above rather than being written by hand anywhere. A rule with no label falls back to its code, so a
+// new rule is never silently lost from the client text while it waits for a label.
+export const ruleWords = (rule) => (rule == null ? 'a check this report does not name' : (RULE_LABELS[rule] ?? String(rule)));
 // One fixed sentence per pack disposition. reason is never null: every entry in packs carries its sentence, written here, never composed by a consumer from the code.
 const num = (v) => String(+Number(v).toFixed(4));
 /** Per rule: what the check can and cannot see. Composed from the parameters in force, so the text cannot drift from the check. Plain seller language, rendered verbatim. */

@@ -123,7 +123,10 @@ test('a rule the research does not cover produces a checklist that says so, not 
   const sub = submissionChecklist(finding({ rule: 'ZZ' }));
   assert.equal(sub.loaded, false);
   assert.deepEqual(sub.requirements, []);
-  assert.ok(/No researched claim checklist covers rule/.test(sub.note));
+  // Decision 2 (parent, 22:38): words, not the code. The old assertion pinned "covers rule"; the intent is unchanged and the code is
+  // now asserted absent.
+  assert.match(sub.note, /No researched claim checklist covers .+/);
+  assert.ok(!/covers rule/.test(sub.note), `the client text still carries the code: ${sub.note}`);
 });
 
 test('the bundle carries a submission CSV for a finding with a route, its header is stable, and a finding with no route gets none', async () => {

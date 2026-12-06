@@ -13,6 +13,7 @@ import { marketCode } from './marketplace.js';
 import { hasVerifiedRoute } from './routes.js';
 import { euLayer, EU_STORES, surchargeLines } from './eu.js';
 import { EU_FORM_PACKS, FORM_PACK, FORM_PACK_ID, FORM_RULES, FORM_ACCESSED_ON, NOT_STATED } from './claim-form.js';
+import { ruleWords } from '../engine/derive/coverage.js';
 
 /**
  * Which researched checklist governs an engine rule, for the marketplace it was researched in.
@@ -99,7 +100,7 @@ function findChecklistInner(finding, opts) {
   const market = marketOf(f, opts);
   if (!id && f.rule === 'D6' && market) return { pack: null, market, windowOnly: { market, lines: surchargeLines(market), flags: [] }, why: 'A fuel and logistics surcharge is a published change, not a claim type.' };
   if (!id && f.rule === 'D5' && market && market !== 'US') return { pack: null, market, why: 'We could not find an Amazon page that describes a claim route for this in your store.' };
-  if (!id) return { pack: null, market, why: `No researched claim checklist covers rule ${f.rule ?? 'unknown'} yet: this finding is not one of the claim types the research has a pack for.` };
+  if (!id) return { pack: null, market, why: `No researched claim checklist covers ${ruleWords(f.rule ?? null)} yet: this finding is not one of the claim types the research has a pack for.` };
   const pack = list.find((c) => c?.id === id) ?? null;
   // ES and DE: the route is in the dimensions certification policy (claim-form.js). No US figure or list is carried over.
   if (FORM_RULES.includes(f.rule) && EU_FORM_PACKS[market] && !opts.checklists && (!f.checklistId || f.checklistId === 'us-fba-fee-weight-dimensions')) return { pack: EU_FORM_PACKS[market], market, id: EU_FORM_PACKS[market].id };

@@ -11,6 +11,7 @@
 //   unknown, never folded into a stated one.
 // - A held figure is shown with the reason it is held, and the entry says it is in no total.
 import { claimStateOf, filingStateOf } from './state.js';
+import { ruleWords } from '../engine/derive/coverage.js';
 import { figureFor } from './figure.js';
 import { fromMinor, moneyText, UNSAFE_TOTAL_TEXT, normCurrency } from './money.js';
 /** A figure as words: the unavailable sentence when it keeps no exact number, never a bare currency code. */
@@ -38,6 +39,14 @@ const kindOf = (f, state) => {
 // The finding's fee or field id: the identity component the export carries so a reader can tell which fee a row is about without
 // reading a title sentence. Exported because findings.csv and next-steps.csv both need it and it must be one definition.
 export const feeTypeOf = (f) => String(f?.feeLine ?? f?.amountDescription ?? f?.desc ?? '').trim() || (f?.rule ? `rule ${f.rule}` : 'unstated fee');
+
+/** The same fee type in the words a person reads: the description the file itself states when it states one, otherwise the rule's
+ *  own label from RULE_LABELS. feeTypeOf stays the machine identity (findings.csv carries it), so the client text and the machine
+ *  column can never disagree about which fee a figure belongs to. */
+const feeWording = (f) => String(f?.descriptionLabel ?? f?.feeLine ?? f?.amountDescription ?? f?.desc ?? '').trim();
+export const feeWordsFor = (f) => feeWording(f) || ruleWords(f?.rule ?? null);
+/** The same words, or null when the finding states no fee at all. Used where naming the money would mean inventing a name for it. */
+export const feeWordsOrNull = (f) => feeWording(f) || null;
 
 /** The rows a list names, deduplicated: { file, line } only, in the order given. Both must be whole numbers as written (D5, peer review): a file of '0'
  *  or a line of 1.5 is not a row, and '0' would print as "file 01" once the reader adds one. A ref that is not a row is left out, never coerced. */
@@ -104,7 +113,7 @@ export function feeTypeBreakdown({ findings = [], totals = null } = {}) {
     const curKey = fg.status === 'ok' ? (fg.currency ?? '') : (normCurrency(f.currency) ?? '');
     const types = bucket(curKey);
     const key = `${kind}\u0000${feeTypeOf(f)}`;
-    const entry = types.get(key) ?? { feeLine: feeTypeOf(f), kind, state, minor: 0, money: 0, count: 0, refs: [], baselineRefs: [], refsTotal: 0, heldBecause: [], inTotals: kind !== 'held', inClaimableNumber: kind === 'claimable', seenStates: new Set(), seenCurrencies: new Set() };
+    const entry = types.get(key) ?? { feeLine: feeTypeOf(f), feeWords: feeWordsFor(f), kind, state, minor: 0, money: 0, count: 0, refs: [], baselineRefs: [], refsTotal: 0, heldBecause: [], inTotals: kind !== 'held', inClaimableNumber: kind === 'claimable', seenStates: new Set(), seenCurrencies: new Set() };
     entry.count += 1;
     if (fg.status === 'ok') entry.figured = true;
     entry.seenStates.add(state);

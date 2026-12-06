@@ -11,6 +11,7 @@ import { normCurrency } from './money.js';
 const canonicalCurrency = (c) => normCurrency(c) === c;
 import { neutralFileName } from './sources.js';
 import { count, agree } from '../contracts/plural.js';
+import { ruleWords } from '../engine/derive/coverage.js';
 
 const isInt = (v) => Number.isInteger(v) && v >= 0;
 const CLASS_KEY = /^[a-z][a-z_]{0,30}$/;
@@ -137,7 +138,8 @@ export function coverageLines(report, book) {
   else if (c.run.bundledFeeTablesConsulted === false) L.push(`- No bundled fee table was consulted in this run${c.run.packSelection === 'seller_supplied_only' ? ': only a table you supplied could be used' : ''}.`);
   else if (c.run.bundledFeeTablesConsulted === null) L.push('- This run did not say whether any bundled fee table was consulted.');
   const pk = (p) => `${p.label ?? p.id ?? 'a table whose id is not printed'}${p.validFrom || p.validTo ? ` (valid ${p.validFrom ?? '?'} to ${p.validTo ?? '?'})` : ''}`;
-  for (const p of c.packs.filter((x) => x.disposition === 'selected')) L.push(`- Fee table used: ${pk(p)}${p.usedBy.length ? `, by ${p.usedBy.join(', ')}` : ''}.`);
+  // Decision 2: the check that used the table is named in words, from RULE_LABELS, not by its code.
+  for (const p of c.packs.filter((x) => x.disposition === 'selected')) L.push(`- Fee table used: ${pk(p)}${p.usedBy.length ? `, by ${p.usedBy.map(ruleWords).join(', ')}` : ''}.`);
   for (const p of c.packs.filter((x) => x.disposition !== 'selected')) L.push(`- Fee table not used: ${pk(p)}.${p.reason ? ` ${p.reason}` : ' No reason was given.'}`);
   const ran = c.perRule.filter((r) => r.ran); const skipped = c.perRule.filter((r) => !r.ran);
   if (ran.some((r) => r.flagged != null)) L.push('- A check that flagged nothing does not show that the charges it looked at were correct.');
