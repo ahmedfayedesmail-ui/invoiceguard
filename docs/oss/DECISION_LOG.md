@@ -17,6 +17,8 @@
 | Formance Ledger (#9) | **DEFERRED / IDEAS-ONLY** | **NO OWNER ADOPTION DECISION REQUIRED FOR NON-ADOPTION** | Root MIT at pinned commit `100aca4c69f7250111f37fdd87d9309515ed95ea`; Go 1.27 distributed double-entry ledger with large dependency/service footprint. Useful accounting/idempotency concepts, but it would create a second financial authority. No code copied. See `reviews/preliminary/09-formance-ledger.md`. |
 | TigerBeetle (#10) | **DEFERRED / IDEAS-ONLY** | **NO OWNER ADOPTION DECISION REQUIRED FOR NON-ADOPTION** | Root and inspected Go-client licenses Apache-2.0 at pinned commit `b5958419b082656de469499cc16f5cd2e3157033`; specialist strict-serializable OLTP transfer database, not an invoice reconciliation engine. No code copied. See `reviews/preliminary/10-tigerbeetle.md`. |
 | DuckDB (#31) | **PILOT CANDIDATE / TECHNICAL-REVIEW** | **OWNER APPROVAL REQUIRED BEFORE DEPENDENCY OR PRODUCT INTEGRATION** | Core and inspected official Node API package declare MIT at pinned commits `c3285b74725adf478a95b17c43a17083cf0a1586` and `850fb0fc4e242b4dd172a6d8f0073eeb6869f72a`. Useful for large-file profiling/joins, but its own security policy says the embedded engine runs with host privileges and needs OS-level isolation for untrusted inputs. Use `@duckdb/node-api`, not deprecated `duckdb`; no package installed or code copied. See `reviews/preliminary/31-duckdb.md`. |
+| ExcelJS (#40) | **DEFERRED** | **NO OWNER ADOPTION DECISION REQUIRED FOR NON-ADOPTION** | Root MIT, but latest inspected release is v4.4.0 (2023-10-19), pinned master commit is 2024-01-12 and CI matrix stops at Node 20. Dependency closure, Node 22, ZIP/XML resource isolation and security scan are open. No package installed or code copied. See `reviews/preliminary/40-exceljs.md`. |
+| PM4JS (#43) | **DEFERRED / STUDY-ONLY** | **NO OWNER ADOPTION DECISION REQUIRED FOR NON-ADOPTION** | Root BSD-3 at pinned commit `3eb7378dd5db8db72d7474454d69a455855b9e25`, but upstream declares CC BY-SA 2.5 heapq code used by its alignment implementation; package lock version 0.0.35 mismatches package 0.0.39 and security/dependency closure is incomplete. Benchmark-only on synthetic data; no code copied. See `reviews/preliminary/43-pm4js.md`. |
 
 ## Source report disposition labels
 
@@ -26,7 +28,7 @@ The catalogue preserves each report label exactly as researched:
 - **STUDY** means architecture/reference candidate needing deeper review.
 - **HOLD** means current licensing policy or known constraints make direct integration unsuitable.
 
-At initial catalogue creation, every entry started with `currentGate=UNASSESSED`. Current gates now reflect the limited evidence recorded in preliminary review files: seven entries have reached `TECHNICAL-REVIEW`, two entries are `DEFERRED`, and the remaining 67 are `UNASSESSED`. No candidate is approved.
+At initial catalogue creation, every entry started with `currentGate=UNASSESSED`. Current gates now reflect the limited evidence recorded in preliminary review files: seven entries have reached `TECHNICAL-REVIEW`, four entries are `DEFERRED` (#9, #10, #40 and #43), and the remaining 65 are `UNASSESSED`. No candidate is approved.
 
 Every entry remains `approval=NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION`. A `TECHNICAL-REVIEW` label means read-only preliminary source inspection only; it does not imply a reproduced build, passing upstream tests, dependency/SBOM closure, security approval, legal clearance or integration permission. The report's PILOT/REUSE labels are not owner approval.
 
@@ -55,3 +57,6 @@ Routine technical implementation, test design and evidence-backed candidate reje
 - 2026-12-06: recorded preliminary read-only reviews for Formance Ledger (#9) and TigerBeetle (#10) as DEFERRED / IDEAS-ONLY; neither is needed for the current InvoiceGuard scope and no source was copied.
 - 2026-12-06: recorded DuckDB (#31) as a bounded isolated benchmark candidate after reviewing core and official Node API source. Node 22 compatibility, native binaries, dependency closure and OS-level isolation remain open; no package was installed or code copied.
 - 2026-12-06: aligned catalogue gates with nine preliminary review records: seven TECHNICAL-REVIEW (#1–3, #17–19, #31), two DEFERRED (#9–10), and 67 UNASSESSED. All 76 remain NOT APPROVED for copying or integration.
+
+- 2026-12-06: reviewed ExcelJS (#40) and deferred it pending current maintenance, Node 22 proof, dependency/security closure and bounded XLSX parsing; no package installed or code copied.
+- 2026-12-06: reviewed PM4JS (#43) and deferred runtime adoption because its own third-party inventory identifies a CC BY-SA 2.5 alignment dependency and package-lock/package versions differ; retained as a possible synthetic benchmark comparator only, no source copied.

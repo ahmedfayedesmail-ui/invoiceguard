@@ -49,7 +49,7 @@ This human-readable index is transcribed from the source report. The research ag
 | 37 | [Airbyte](https://github.com/airbytehq/airbyte) | Data ingestion / ETL / databases | HOLD | ELv2 core; Protocol MIT | UNASSESSED |
 | 38 | [Apache Kafka](https://github.com/apache/kafka) | Data ingestion / ETL / databases | STUDY | Apache-2.0 | UNASSESSED |
 | 39 | [Apache Iceberg](https://github.com/apache/iceberg) | Data ingestion / ETL / databases | STUDY | Apache-2.0 | UNASSESSED |
-| 40 | [ExcelJS](https://github.com/exceljs/exceljs) | Data ingestion / ETL / databases | PILOT | MIT | UNASSESSED |
+| 40 | [ExcelJS](https://github.com/exceljs/exceljs) | Data ingestion / ETL / databases | PILOT | MIT | DEFERRED |
 | 41 | [Apache Arrow](https://github.com/apache/arrow) | Data ingestion / ETL / databases | STUDY | Apache-2.0 | UNASSESSED |
 | 42 | [OpenSearch](https://github.com/opensearch-project/OpenSearch) | Data ingestion / ETL / databases | PILOT | Apache-2.0 | UNASSESSED |
 | 43 | [PM4JS](https://github.com/pm4js/pm4js-core) | Process intelligence / mining / anomaly | PILOT | BSD-3-Clause core; verify every file | DEFERRED |

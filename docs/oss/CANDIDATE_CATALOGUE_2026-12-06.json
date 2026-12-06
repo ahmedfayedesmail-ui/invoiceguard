@@ -662,8 +662,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "DEFERRED",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; MAINTENANCE_NODE22_SECURITY_AND_DEPENDENCY_GAPS; NO_PACKAGE_INSTALLED_OR_CODE_COPIED",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/40-exceljs.md"
     },
     {
       "id": 41,
