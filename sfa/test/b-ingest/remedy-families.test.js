@@ -26,3 +26,12 @@ test('a report inside the zip that is over the per-file limit is not told to unz
   assert.doesNotMatch(s, /Unzip the file yourself/, 'unzipping does not make a single oversized report smaller');
   assert.match(unlock('ARCHIVE_TOO_LARGE'), /Unzip the file yourself/, 'the rest of the archive family keeps the unzip remedy');
 });
+
+test('each archive code that the unzip remedy does not fit gets its own line', () => {
+  assert.doesNotMatch(unlock('ARCHIVE_DAMAGED'), /Unzip the file yourself/, 'unzipping does not repair a damaged archive');
+  assert.match(unlock('ARCHIVE_DAMAGED'), /Download the report again/);
+  assert.match(unlock('ARCHIVE_ENCRYPTED'), /with the password/, 'the encrypted case needs the password named');
+  assert.match(unlock('ARCHIVE_ENCRYPTED'), /not opened here/);
+  assert.match(unlock('ARCHIVE_TOO_LARGE'), /Unzip the file yourself/, 'the rest of the archive family keeps the unzip remedy');
+  assert.match(unlock('ARCHIVE_NO_REPORT'), /Unzip the file yourself/);
+});
