@@ -14,6 +14,8 @@
 | OASIS UBL (#27) | **STUDY / STANDARDS REFERENCE ONLY** | **OWNER DECISION NOT RECORDED HERE** | The source report explicitly says OASIS policy terms apply and this is not a blanket permissive code license. Verify specific schema/example redistribution terms before copying artifacts. |
 | KoSIT | **NOT IN THE 76-ENTRY PDF CATALOGUE** | **SEPARATE CANDIDATE / DECISION PENDING** | This name appeared in an earlier project discussion, but it is not one of the 76 entries in the attached research report. Do not silently add it to the 76 count. Create a separately numbered supplemental record only after the agents verify the exact repository, scope, version, license and use case. |
 | Germany / Peppol country-network packs | **ROADMAP / MODULAR RESEARCH ONLY** | **NO PRODUCT COMMITMENT RECORDED** | Not a standalone entry in the 76 list. Treat country/network support as optional versioned packs, not as global-core assumptions. |
+| Formance Ledger (#9) | **DEFERRED / IDEAS-ONLY** | **NO OWNER ADOPTION DECISION REQUIRED FOR NON-ADOPTION** | Root MIT at pinned commit `100aca4c69f7250111f37fdd87d9309515ed95ea`; Go 1.27 distributed double-entry ledger with large dependency/service footprint. Useful accounting/idempotency concepts, but it would create a second financial authority. No code copied. See `reviews/preliminary/09-formance-ledger.md`. |
+| TigerBeetle (#10) | **DEFERRED / IDEAS-ONLY** | **NO OWNER ADOPTION DECISION REQUIRED FOR NON-ADOPTION** | Root and inspected Go-client licenses Apache-2.0 at pinned commit `b5958419b082656de469499cc16f5cd2e3157033`; specialist strict-serializable OLTP transfer database, not an invoice reconciliation engine. No code copied. See `reviews/preliminary/10-tigerbeetle.md`. |
 
 ## Source report disposition labels
 
