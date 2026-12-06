@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { DATA_ONLY, HANDLE, HANDLE_LINES, NAME_RES, CITY_RE, COUNTRY_RE, scan } from '../../tools/lib/personal-names.mjs';
+import { DATA_ONLY, HANDLE, HANDLE_LINES, NAME_RES, CITY_RE, COUNTRY_RE, BRAND_EMAILS, scan } from '../../tools/lib/personal-names.mjs';
 
 const REPO = execFileSync('git', ['-C', fileURLToPath(new URL('../../', import.meta.url)), 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const tracked = () => execFileSync('git', ['-C', REPO, 'ls-files'], { encoding: 'utf8' }).split('\n').filter((f) => f && !f.includes('node_modules/'));
@@ -46,6 +46,45 @@ test('the scanner catches planted identifiers in csv, svg, tsv, toml, env and ex
   for (const k of Object.keys(planted)) assert.ok(bad.some((b) => b.startsWith(k + ':')), k + ' was not caught');
   assert.ok(!bad.some((b) => b.startsWith('bin.dat')), 'a binary file should be skipped');
   assert.ok(!bad.some((b) => b.startsWith('clean.csv')), 'a clean file should pass');
+});
+
+test('the city is caught in any casing, and the graphics library is not: slash and letter exclusions only', () => {
+  const dir = mkdtempSync(tmpdir() + '/nopn-');
+  // Fragmented so this file, which is scanned by itself, does not carry the token it plants.
+  const lib = 'Needs a Python runtime and Pango/' + 'cai' + 'ro (pango absent on this box).\npy' + 'cai' + 'ro is also absent.\n';
+  writeFileSync(dir + '/lib.md', lib);
+  writeFileSync(dir + '/place.md', 'the office in Cai' + 'ro closed early\n');
+  writeFileSync(dir + '/lower.md', '// a note: he lives in cai' + 'ro now\n');
+  writeFileSync(dir + '/hyphen.md', 'a cai' + 'ro-based office\n');
+  const { bad } = scan(dir, ['lib.md', 'place.md', 'lower.md', 'hyphen.md']);
+  assert.deepEqual(bad, ['place.md: a city', 'lower.md: a city', 'hyphen.md: a city'], 'the library name was flagged, or a real mention was missed');
+});
+
+test('a phone number in any form people type is caught, and so is any address at a personal domain', () => {
+  const dir = mkdtempSync(tmpdir() + '/nopn-');
+  const core = ['1018', '4573', '34'].join('');
+  // Every value below is written in pieces so this file, which is scanned by itself, does not carry what it plants.
+  writeFileSync(dir + '/e164.md', '+20' + core + '\n');
+  writeFileSync(dir + '/local.md', '0' + core + '\n');
+  writeFileSync(dir + '/spaced.md', 'call 0101 84' + '5 7334\n');
+  writeFileSync(dir + '/dashed.csv', 'x,0101-84' + '5-7334\n');
+  writeFileSync(dir + '/dotted.md', '0101.84' + '5.7334\n');
+  writeFileSync(dir + '/mail.md', 'write to someone@' + 'gm' + 'ail.com\n');
+  writeFileSync(dir + '/brand.md', BRAND_EMAILS[0].address + '\n');
+  writeFileSync(dir + '/clean2.md', 'nothing here but 12345 and a date 2026-12-06\n');
+  const files = ['e164.md', 'local.md', 'spaced.md', 'dashed.csv', 'dotted.md', 'mail.md', 'brand.md', 'clean2.md'];
+  const { bad } = scan(dir, files);
+  assert.deepEqual(bad, [
+    'e164.md: a phone number', 'local.md: a phone number', 'spaced.md: a phone number',
+    'dashed.csv: a phone number', 'dotted.md: a phone number', 'mail.md: a personal email address',
+  ], 'a number form was missed, or the brand address or a clean file was flagged');
+});
+
+test('every brand address on the allowlist is still needed: it is still in the file it names', () => {
+  for (const e of BRAND_EMAILS) {
+    const text = readFileSync(REPO + '/' + e.file, 'utf8');
+    assert.ok(text.includes(e.address), `${e.address} is no longer in ${e.file}; drop the allowlist entry`);
+  }
 });
 
 test('the handle allowlist covers exactly the listed lines: the same handle on another line or in another file still fails', () => {

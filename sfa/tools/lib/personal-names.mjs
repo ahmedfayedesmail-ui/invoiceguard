@@ -14,12 +14,32 @@ export const NAME_RES = [
   new RegExp('ah' + 'med', 'i'), new RegExp('ah' + 'mad', 'i'), new RegExp('fa' + 'yed', 'i'), new RegExp('fa' + 'yid', 'i'),
   new RegExp('\u0623\u062d\u0645\u062f'), new RegExp('\u0627\u062d\u0645\u062f'), new RegExp('\u0641\u0627\u064a\u062f'), new RegExp('\u0641\u0627\u0626\u062f'),
 ];
-export const CITY_RE = new RegExp('\\bCai' + 'ro\\b', 'i');
+// The city, matched case-insensitively in any casing, because a careless mention in a comment is the case that matters most.
+// The one exclusion is narrow: a token preceded by a slash or a letter is not the place. That is exactly what makes the dependency
+// written Pango/cairo and pycairo (docs/reuse/AUDIT76-merged.md, a licence table) pass, while a standalone mention in prose, in
+// any casing, fails. Do not write such a mention into this comment: this file is scanned by itself.
+export const CITY_RE = new RegExp('(?<![\\w/])Cai' + 'ro\\b', 'i');
 export const COUNTRY_RE = new RegExp('\\bEg' + 'ypt\\b', 'i');
 
+// The values below are constants by design. The source of truth is the operator himself: if he ever changes his name, city or
+// number, this file must be updated by hand. Nothing here derives them from a profile, because a check that reads a source it
+// cannot verify is worse than an honest constant.
+export const PHONE_CORE = ['1018', '4573', '34'].join(''); // his number without the country code and the leading zero
+const PHONE_SEP = /[\s\-.()/]/g; // the separators people actually type in a number
+// Any address at one of these is somebody's personal mailbox, whatever the local part says.
+export const PERSONAL_DOMAINS = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'yahoo.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'mail.ru', 'yandex.com']);
+// The addresses at a personal domain that are the product's own, each with the file it belongs to. A test asserts every entry is
+// still there, in that file, so this list cannot quietly grow into a way to keep a personal address in the tree.
+// This one is the brand address: public by design, the one the product uses to reach sellers, and not the operator's mailbox.
+export const BRAND_EMAILS = [
+  { address: 'invoiceguardapp@proton.me', file: 'docs/RUNBOOK-HOSTING.md' },
+];
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
 /** Scan named files under root. Returns { bad: [file: what], checked }. Binary files (a NUL in the first 8 KB) are skipped. */
-export function scan(root, files, { dataOnly = DATA_ONLY, handleLines = HANDLE_LINES } = {}) {
+export function scan(root, files, { dataOnly = DATA_ONLY, handleLines = HANDLE_LINES, brandEmails = BRAND_EMAILS } = {}) {
   const bad = [];
+  const brand = new Set(brandEmails.map((e) => String(e.address ?? e).toLowerCase()));
   let checked = 0;
   for (const rel of files) {
     let buf;
@@ -31,6 +51,13 @@ export function scan(root, files, { dataOnly = DATA_ONLY, handleLines = HANDLE_L
       const l = handleLines.has(rel + ':' + (i + 1)) ? line.split(HANDLE).join('') : line;
       if (NAME_RES.some((re) => re.test(l))) hits.add('a personal name');
       if (CITY_RE.test(l)) hits.add('a city');
+      // A number is caught in any form people type it: the separators are removed before the digits are compared, so spaces,
+      // dashes, dots, parentheses and a slash between groups all still match.
+      if (l.replace(PHONE_SEP, '').includes(PHONE_CORE)) hits.add('a phone number');
+      for (const m of l.match(EMAIL_RE) ?? []) {
+        const dom = m.slice(m.lastIndexOf('@') + 1).toLowerCase();
+        if (PERSONAL_DOMAINS.has(dom) && !brand.has(m.toLowerCase())) hits.add('a personal email address');
+      }
       if (!dataOnly.has(rel) && COUNTRY_RE.test(l)) hits.add('a country');
     });
     if (hits.size) bad.push(`${rel}: ${[...hits].join(', ')}`);
