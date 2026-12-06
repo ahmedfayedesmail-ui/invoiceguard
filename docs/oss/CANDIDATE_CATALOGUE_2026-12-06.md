@@ -4,7 +4,7 @@
 **Research cut-off:** 6 December 2026  
 **Count:** 76 entries.
 
-This human-readable index is transcribed from the source report. The machine-readable catalogue in `CANDIDATE_CATALOGUE_2026-12-06.json` preserves each candidate's description, InvoiceGuard opportunity and watch-outs.
+This human-readable index is transcribed from the source report. The research agent initially returned 59 de-duplicated candidates; follow-up primary-source checks and targeted searches expanded the curated catalogue to 76 distinct records. The machine-readable catalogue in `CANDIDATE_CATALOGUE_2026-12-06.json` preserves each candidate's description, InvoiceGuard opportunity and watch-outs.
 
 **Important distinction:** The source report's PILOT / REUSE / STUDY / HOLD disposition is a research recommendation, not legal clearance or approval to copy. Every candidate's current gate is deliberately `UNASSESSED` pending exact repository/commit/path, dependency, license, model/data asset, security and technical review.
 
@@ -100,3 +100,7 @@ This human-readable index is transcribed from the source report. The machine-rea
 
 The source research report describes 59 researched candidates plus 9 additional projects/standards. It is a shortlist, not an exhaustive market inventory. Repository-level license labels are not guarantees for every file, dependency, font, model, weight, sample, plugin, generated bundle or dataset.
 
+
+## Source-report consistency notes
+
+The executive summary also mentions OCA Connector (AGPL) as high-risk and RapidFuzz as string similarity rather than reconciliation, but neither appears as a numbered entry in the 76-candidate catalogue. They are unnumbered mentions only and are not silently counted as entries 77 or 78. Agents may create supplemental records only after independently identifying the exact repository, version and applicable license.
