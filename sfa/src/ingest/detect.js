@@ -9,7 +9,7 @@ const MSG = {
   // What a person actually drops on the page. Naming the kind of file is observation; guessing why it is not a report is not.
   pdf: 'This is a PDF, not a report this tool reads. In Seller Central, download the report as a tab-delimited text file, not as a PDF, and add that file.',
   image: 'This is an image, not a report this tool reads. Download the report from Seller Central as a tab-delimited text file and add that file.',
-  zip: 'This is a spreadsheet or a zip file, not a tab-delimited report. Save the report as tab-delimited text from the program that made it, then add that file.',
+  zip: 'This is a spreadsheet or a zip file, not a tab-delimited report. If you built this file yourself, save it as tab-delimited text from the program that made it and add that file. If it came from Seller Central, download the report again and add it unopened: re-saving an export in a spreadsheet can change its quoting and number formats.',
   html: 'This is a web page, not a report file. Use the report download in Seller Central rather than the page it opened in your browser.',
   binary: 'This file is not plain text: it contains characters a text file does not. It may be a PDF, a spreadsheet, or text saved in another encoding. Download the report again and add it without opening it in another program.',
 };
