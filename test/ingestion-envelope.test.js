@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   canonicalJson, createSourceEnvelope, sha256Hex, verifySourceEnvelope,
-  SOURCE_ENVELOPE_SCHEMA
+  SOURCE_ENVELOPE_SCHEMA, SOURCE_ENVELOPE_MAX_BYTES
 } from '../src/ingestion/envelope.js';
 
 const raw = Buffer.from('date,amount,currency\n2026-12-06,10.00,EUR\n');
@@ -92,6 +92,12 @@ test('rejects untrusted or malformed provenance, timestamps and record identity'
 test('rejects oversized or empty files before building an envelope', () => {
   assert.throws(() => createSourceEnvelope({ ...base(), artifactBytes: Buffer.alloc(0) }), /non-empty/);
   assert.throws(() => createSourceEnvelope({ ...base(), maxArtifactBytes: 10 }), /configured 10 byte limit/);
+});
+
+test('a per-call artifact limit may lower, but cannot raise, the hard envelope size cap', () => {
+  assert.throws(() => createSourceEnvelope({
+    ...base(), maxArtifactBytes: SOURCE_ENVELOPE_MAX_BYTES + 1
+  }), /cannot exceed the hard 25 MB limit/);
 });
 
 test('detects changes to normalized records, row locators, record order, coverage and manifest metadata', () => {
