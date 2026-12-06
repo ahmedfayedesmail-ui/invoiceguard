@@ -201,9 +201,12 @@ export function parseBankStatement(text, profile = {}) {
     if (!date) reasons.push('The booking date cannot be read under the declared date order.');
     const currency = get('currency').toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) reasons.push('Currency must be a three-letter ISO-style code; no currency is defaulted.');
+    const standardPrecision = /^[A-Z]{3}$/.test(currency) ? currencyMinorUnits(currency) : undefined;
     const precisionOverride = profile.currencyPrecisionOverrides?.[currency];
-    const precision = precisionOverride ?? (/^[A-Z]{3}$/.test(currency) ? currencyMinorUnits(currency) : undefined);
-    const precisionSource = precisionOverride !== undefined ? 'SELLER_CONFIRMED_PROVIDER_OVERRIDE' : 'SIX_ISO_4217_LIST_ONE_2026-09-17';
+    // An ISO code with N.A. is not a currency amount and cannot be overridden into one.
+    const precision = standardPrecision === null ? null : (precisionOverride ?? standardPrecision);
+    const precisionSource = standardPrecision === null ? 'ISO_NOT_APPLICABLE' :
+      precisionOverride !== undefined ? 'SELLER_CONFIRMED_PROVIDER_OVERRIDE' : 'SIX_ISO_4217_LIST_ONE_2026-09-17';
     const precisionValid = Number.isInteger(precision) && precision >= 0 && precision <= 4;
     if (!precisionValid) reasons.push('Currency minor-unit precision is unknown or not applicable; provide an explicit confirmed provider-specific override before parsing.');
     let signedMinor = null, direction = null;
