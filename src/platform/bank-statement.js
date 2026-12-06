@@ -76,7 +76,7 @@ function addSafe(total, amount) {
 }
 
 function detectHeaderDelimiter(text) {
-  const first = String(text).replace(/^\uFEFF/, '').split(/\r?\n/).find(line => line.trim() !== '') ?? '';
+  const first = String(text).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).find(line => line.trim() !== '') ?? '';
   const candidates = [',', ';', '\t', '|'];
   const priority = ['\t', ';', ',', '|'];
   const counts = candidates.map((delimiter) => {
