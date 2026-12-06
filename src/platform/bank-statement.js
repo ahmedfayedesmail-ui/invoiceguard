@@ -148,7 +148,7 @@ export function parseBankStatement(text, profile = {}) {
   for (const currency of [...new Set(rows.map(x => x.currency))].sort()) {
     const items = rows.filter(x => x.currency === currency);
     totalsByCurrency[currency] = {
-      creditMinor: items.filter(x => x.amountMinor > 0).reduce(addSafe, 0),
+      creditMinor: items.filter(x => x.amountMinor > 0).reduce((total, row) => addSafe(total, row.amountMinor), 0),
       debitMinor: items.filter(x => x.amountMinor < 0).reduce((n, x) => addSafe(n, Math.abs(x.amountMinor)), 0),
       rowCount: items.length
     };
