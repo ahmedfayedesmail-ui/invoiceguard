@@ -26,7 +26,7 @@ function parseMoneyMinor(value, decimal, thousands, precision) {
   const dec = decimal === ',' ? ',' : '.';
   const grp = thousands || '';
   if (grp && grp === dec) return NaN;
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');');
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const grouped = grp ? `(?:\\d{1,3}(?:${esc(grp)}\\d{3})+|\\d+)` : '\\d+';
   const fraction = precision ? `(\\d{1,${precision}})` : '(\\d+)';
   const re = new RegExp(`^(-?)(${grouped})(?:${esc(dec)}${fraction})?$`);
