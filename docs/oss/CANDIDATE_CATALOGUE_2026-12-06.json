@@ -730,8 +730,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; CARGO_BUILD_TEST_SECURITY_AND_INVOICEGUARD_BENCHMARK_PENDING; NO_CODE_COPIED",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/44-rust4pm.md"
     },
     {
       "id": 45,
