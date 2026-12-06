@@ -154,8 +154,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "DEFERRED",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_REVIEW_COMPLETE; DEFERRED_FROM_PRODUCT_SCOPE; NO_CODE_COPIED",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/09-formance-ledger.md"
     },
     {
       "id": 10,
@@ -170,8 +172,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "DEFERRED",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_REVIEW_COMPLETE; DEFERRED_FROM_PRODUCT_SCOPE; NO_CODE_COPIED",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/10-tigerbeetle.md"
     },
     {
       "id": 11,
@@ -282,8 +286,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; MODEL_ASSET_DEPENDENCY_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/04-docling.md"
     },
     {
       "id": 18,
@@ -298,8 +304,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; KIE_MODEL_ASSET_DEPENDENCY_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/05-paddleocr.md"
     },
     {
       "id": 19,
@@ -314,8 +322,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; TEMPLATE_DEPENDENCY_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/06-invoice2data.md"
     },
     {
       "id": 20,
@@ -506,8 +516,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "TECHNICAL-REVIEW",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; NODE22_BUILD_ISOLATION_LICENSE_SECURITY_AND_BENCHMARK_EVIDENCE_OPEN",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/31-duckdb.md"
     },
     {
       "id": 32,
