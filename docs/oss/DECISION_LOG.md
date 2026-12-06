@@ -48,3 +48,4 @@ Routine technical implementation, test design and evidence-backed candidate reje
 
 - 2026-12-06: initial policy branch created.
 - 2026-12-06: catalogue transcribed from the 76-entry research report; owner decisions explicitly separated from report dispositions; Keycloak remains deferred pending the owner decision raised in prior discussion.
+- 2026-12-06: added preliminary source reviews #4 (Docling) and #5 (PaddleOCR). Root code licenses are distinguished from model-weight, data, KIE-subproject and transitive-dependency terms. Neither candidate is approved for copying or product integration; no source or model assets were copied.
