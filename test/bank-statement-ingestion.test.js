@@ -21,7 +21,7 @@ test('auto-detects semicolon headers in CR-only bank exports', () => {
     'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
     '06/12/2026;10,25;EUR;INV-1;tx-1;CREDIT',
     '06/12/2026;1,00;EUR;INV-2;tx-2;CREDIT'
-  ].join('\\r');
+  ].join('\r');
   const out = parseBankStatement(input, { ...profile, delimiter: 'auto' });
   assert.equal(out.source.delimiter, ';');
   assert.equal(out.acceptedCount, 2);
