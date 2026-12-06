@@ -35,6 +35,22 @@ export const URL_EXEMPTIONS = [
   { path: 'src/runtime/client.js', kind: 'exact-literal', literal: "'http://page.invalid/'", reason: 'default base to resolve the worker URL in the guard that refuses cross-origin; .invalid cannot resolve (RFC 2606); never requested', proof: 'S1.1f' },
 ];
 export const URL_TEXT_ALLOWED = new Set(URL_EXEMPTIONS.filter((e) => e.kind !== 'exact-literal').map((e) => e.path));
+
+// S1.2 exemptions for the web app (Lane A, 6 Dec). ONE row per hit, each naming why the hit is not egress, plus the number
+// of occurrences that file has: S1.2 fails if the count changes, so a new use cannot hide behind an old row, and a row whose
+// hit is gone fails as stale. This lifts nothing but the named hit in the named file; every other rule still applies there.
+// The innerHTML rows are held by a second guard that proves the escaping: test/f-safety/innerhtml-file-name.ui.test.js
+// (a hostile uploaded file name, real Chrome, the handler must not run).
+export const PRIMITIVE_EXEMPTIONS = [
+  { hit: 'web/app/components/shell.js: remote URL in code', count: 2, pattern: "['\"`]\\s*(https?|wss?|ftp)://", reason: 'SVG namespace identifier, not an address: createElementNS needs the literal URI and requests nothing. The two are the only URL text in the file.' },
+  { hit: 'web/app/components/ui.js: remote URL in code', count: 1, pattern: "['\"`]\\s*(https?|wss?|ftp)://", reason: 'the same SVG namespace string held in one const and passed to createElementNS. Nothing is requested; it is the only URL text in the file.' },
+  { hit: 'web/app/components/shell.js: localStorage', count: 2, pattern: '\\blocalStorage\\b', reason: 'the reader\'s own theme flag ig.mode (light or advanced), never file data, never sent anywhere; both calls are inside try/catch so a blocked store cannot break the page.' },
+  { hit: 'web/app/main.js: dynamic import', count: 2, pattern: '\\bimport\\s*\\(', reason: 'lazy route loading of two project modules, ./pages/process.js and ./pages/process-evidence.js: relative, same origin, and S6.2 fails any bare specifier or URL import in browser code.' },
+  { hit: 'web/app/pages/case.js: innerHTML', count: 2, pattern: '\\.innerHTML\\s*=', reason: 'the page paints its own template string; every seller value in it goes through the file\'s esc() and the file-name guard test (innerhtml-file-name.ui.test.js) proves a hostile name cannot execute.' },
+  { hit: 'web/app/pages/findings.js: innerHTML', count: 1, pattern: '\\.innerHTML\\s*=', reason: 'the same: one template string, every fact, label and process name escaped with esc(x.k) and esc(x.v) before it is concatenated.' },
+  { hit: 'web/app/pages/process.js: innerHTML', count: 1, pattern: '\\.innerHTML\\s*=', reason: 'one repaint of render()\'s own template string, whose 48 interpolations run through esc(); no value from the loaded file is concatenated raw.' },
+  { hit: "web/app/pages/not-found.js: el() sets href outside the download rule on a: '#/'", count: 1, pattern: "href:\\s*'#/'", reason: 'an in-page hash route, not a URL: #/ is the app\'s own home route and requests nothing. Every other href assignment is refused by the download rule.' },
+];
 // THE DOWNLOAD RULE (shared with workstream E, exact): the only permitted assignment to href is  a.href = <blobUrl>  where
 //   (1) a was created in the same file by  a = document.createElement('a')  and also gets  a.download = ...  (or setAttribute('download', ...)), and
 //   (2) <blobUrl> is  URL.createObjectURL(...)  written inline, or an identifier that the same file initialises with  URL.createObjectURL(...).
@@ -72,7 +88,10 @@ export function elHits(src) {
   return hits;
 }
 // The one place a prop becomes an attribute by a computed name. It is allowed in exactly this file, because every el() call is checked above.
-export const DYNAMIC_ATTR_ALLOWED = new Set(['web/ui/dom.js']); // web/app.js is also allowed, only while it defines its own el() helper (the pre-E layout)
+// The el() helper is the one place a computed attribute NAME is set, and it must be the only place: these two files are
+// the helper's app-side copies (components/dom.js and components/ui.js), each defining its own el(). Every other file that
+// sets an attribute by a computed name fails, and web/app.js is allowed only while it defines its own el() helper.
+export const DYNAMIC_ATTR_ALLOWED = new Set(['web/ui/dom.js', 'web/app/components/dom.js', 'web/app/components/ui.js']);
 const dynAttr = (name, src) => (/\bsetAttribute\s*\(\s*[^'"`\s]/.test(src) && !(DYNAMIC_ATTR_ALLOWED.has(name) || (name === 'web/app.js' && /\bconst el = \(/.test(src))) ? [name + ': setAttribute with a computed attribute name'] : []);
 
 // postMessage: the Worker protocol. Allowed ONLY in these two files, ONLY as <receiver>.postMessage(data[, transferList]) on the receiver named here, and NEVER with a string targetOrigin
@@ -145,9 +164,16 @@ test('S1.1d postMessage is allowed only as the Worker protocol in two exact file
 });
 
 test('S1.2 no network, storage, telemetry, eval or HTML-injection primitive appears in any file the browser can load (web/, src/, gen/, excluding the Node-only loopback server)', () => {
-  const hits = [];
-  for (const f of browserFiles()) { const src = f.endsWith('.js') || f.endsWith('.mjs') ? stripJsComments(read(f)) : read(f); if (f.endsWith('.js') || f.endsWith('.mjs')) hits.push(...scan(f, src)); }
-  assert.deepEqual(hits, []);
+  const hits = []; const sources = new Map();
+  for (const f of browserFiles()) { const src = f.endsWith('.js') || f.endsWith('.mjs') ? stripJsComments(read(f)) : read(f); sources.set(f, src); if (f.endsWith('.js') || f.endsWith('.mjs')) hits.push(...scan(f, src)); }
+  const explained = new Set(PRIMITIVE_EXEMPTIONS.map((e) => e.hit));
+  assert.deepEqual(hits.filter((h) => !explained.has(h)), [], 'a send, storage or injection primitive with no reasoned exemption');
+  for (const e of PRIMITIVE_EXEMPTIONS) {
+    assert.ok(hits.includes(e.hit), 'stale exemption, the hit is gone so the row must go: ' + e.hit);
+    assert.ok(typeof e.reason === 'string' && e.reason.length >= 80, 'an exemption needs a reason that says why it is not egress: ' + e.hit);
+    const path = e.hit.split(': ')[0]; const n = (sources.get(path)?.match(new RegExp(e.pattern, 'g')) ?? []).length;
+    assert.equal(n, e.count, `${e.hit}: the file now has ${n} occurrences, the exemption was written for ${e.count}; a new use needs its own row and its own reason`);
+  }
 });
 
 test('S1.3 HTML pages: no remote resource, no form, no iframe/object/embed, no inline script or handler, no link/meta tag that can fetch', () => {
