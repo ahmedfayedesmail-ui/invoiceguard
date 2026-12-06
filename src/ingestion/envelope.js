@@ -31,16 +31,28 @@ export function canonicalJson(value) {
     seen.add(item);
     let result;
     if (Array.isArray(item)) {
+      const ownKeys = Reflect.ownKeys(item).filter(key => key !== 'length');
+      for (const key of ownKeys) {
+        if (typeof key !== 'string' || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= item.length) {
+          fail('NON_CANONICAL_ARRAY_PROPERTY', 'Arrays may contain only indexed items at ' + path + '.');
+        }
+      }
       for (let i = 0; i < item.length; i++) {
         if (!Object.hasOwn(item, i)) fail('SPARSE_ARRAY', 'Sparse array item at ' + path + '[' + i + '].');
+        const descriptor = Object.getOwnPropertyDescriptor(item, String(i));
+        if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) fail('NON_CANONICAL_ARRAY_ITEM', 'Array items must be enumerable data properties at ' + path + '[' + i + '].');
       }
       result = '[' + item.map((child, i) => encode(child, path + '[' + i + ']')).join(',') + ']';
     } else {
       if (!plainObject(item)) fail('NON_PLAIN_OBJECT', 'Only plain JSON objects are accepted at ' + path + '.');
-      const keys = Object.keys(item).sort();
+      if (Object.getOwnPropertySymbols(item).length) fail('SYMBOL_PROPERTY', 'Symbol properties are not allowed at ' + path + '.');
+      const descriptors = Object.getOwnPropertyDescriptors(item);
+      const keys = Reflect.ownKeys(descriptors).sort();
       const pairs = [];
       for (const key of keys) {
-        const child = item[key];
+        const descriptor = descriptors[key];
+        if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) fail('NON_CANONICAL_PROPERTY', 'Object properties must be enumerable data properties at ' + path + '.' + key + '.');
+        const child = descriptor.value;
         if (child === undefined) fail('UNDEFINED_VALUE', 'Undefined value at ' + path + '.' + key + '.');
         pairs.push(JSON.stringify(key) + ':' + encode(child, path + '.' + key));
       }
@@ -235,19 +247,41 @@ export function verifySourceEnvelope(envelope) {
     if (!Array.isArray(envelope.records) || !plainObject(envelope.artifact) || !HASH_RE.test(envelope.artifact.sha256 ?? '')) {
       fail('INVALID_ENVELOPE', 'Envelope record or artifact structure is invalid.');
     }
+    if (!Number.isSafeInteger(envelope.artifact.byteLength) || envelope.artifact.byteLength <= 0) {
+      fail('INVALID_ARTIFACT_LENGTH', 'Artifact byteLength must be a positive safe integer.');
+    }
+    requiredText(envelope.id, 'envelope id', 100);
+    validTimestamp(envelope.createdAt, 'createdAt');
+    requiredText(envelope.artifact.mediaType, 'media type', 120);
+    if (!plainObject(envelope.source) || !plainObject(envelope.parser)) fail('INVALID_PROVENANCE', 'Envelope source or parser provenance is invalid.');
+    requiredText(envelope.source.channel, 'source channel', 40);
+    requiredText(envelope.source.system, 'source system', 120);
+    validTimestamp(envelope.source.capturedAt, 'source.capturedAt');
+    requiredText(envelope.parser.id, 'parser id', 120);
+    requiredText(envelope.parser.version, 'parser version', 80);
+    requiredText(envelope.parser.outputSchema, 'parser output schema', 120);
+
     const seen = new Set();
     for (const record of envelope.records) {
       if (!plainObject(record) || !plainObject(record.sourceLocator)) fail('INVALID_RECORD', 'Envelope contains a malformed record.');
-      const locator = canonicalJson(record.sourceLocator);
+      const sourceLocator = normalizeLocator(record.sourceLocator);
+      const locator = canonicalJson(sourceLocator);
       if (seen.has(locator)) fail('DUPLICATE_SOURCE_LOCATOR', 'Envelope repeats a source locator.');
       seen.add(locator);
+      if (typeof record.rawRecordHash !== 'string' || !HASH_RE.test(record.rawRecordHash)) fail('INVALID_RAW_RECORD_HASH', 'Envelope contains an invalid raw-record digest.');
+      if (!RECORD_DISPOSITIONS.includes(record.disposition)) fail('INVALID_RECORD_DISPOSITION', 'Envelope contains an invalid record disposition.');
+      if (canonicalJson(normalizeIssues(record.issues)) !== canonicalJson(record.issues)) fail('INVALID_ISSUES', 'Envelope contains non-canonical issue evidence.');
       if (record.normalizedHash !== digest('invoiceguard.normalized-record.v1', record.normalized)) {
         fail('NORMALIZED_HASH_MISMATCH', 'Normalized record hash mismatch at ' + locator + '.');
       }
-      if (record.recordId !== expectedRecordId(envelope.artifact.sha256, record.sourceLocator, record.rawRecordHash)) {
+      if (record.recordId !== expectedRecordId(envelope.artifact.sha256, sourceLocator, record.rawRecordHash)) {
         fail('RECORD_ID_MISMATCH', 'Source record identity mismatch at ' + locator + '.');
       }
       if (record.recordHash !== expectedRecordHash(record)) fail('RECORD_HASH_MISMATCH', 'Source record digest mismatch at ' + locator + '.');
+    }
+    if (!Number.isSafeInteger(envelope.coverage?.sourceRecordCount) ||
+        envelope.coverage.sourceRecordCount !== envelope.records.length) {
+      fail('INCOMPLETE_SOURCE_COVERAGE', 'Envelope does not account for its declared source-record count.');
     }
     const expectedCoverage = coverageFor(envelope.records);
     if (canonicalJson(envelope.coverage) !== canonicalJson(expectedCoverage)) fail('COVERAGE_MISMATCH', 'Envelope coverage counters do not match its records.');
