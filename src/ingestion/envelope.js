@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 export const SOURCE_ENVELOPE_SCHEMA = 'invoiceguard.source-envelope.v1';
 export const SOURCE_ENVELOPE_MAX_BYTES = 25 * 1024 * 1024;
+export const SOURCE_ENVELOPE_MAX_RECORDS = 20_000;
 export const RECORD_DISPOSITIONS = Object.freeze(['ACCEPTED', 'REJECTED', 'REVIEW', 'IGNORED']);
 const HASH_RE = /^[a-f0-9]{64}$/;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/;
@@ -200,6 +201,9 @@ export function createSourceEnvelope(input) {
 
   const inputRecords = input.records;
   if (!Array.isArray(inputRecords)) fail('INVALID_RECORDS', 'Envelope records must be an array, including rejected and ignored source rows.');
+  if (inputRecords.length > SOURCE_ENVELOPE_MAX_RECORDS) {
+    fail('TOO_MANY_SOURCE_RECORDS', 'Envelope exceeds the hard 20,000-record safe limit; use a separately reviewed streaming contract.');
+  }
   if (!Number.isSafeInteger(input.expectedRecordCount) || input.expectedRecordCount < 0 ||
       input.expectedRecordCount !== inputRecords.length) {
     fail('INCOMPLETE_SOURCE_COVERAGE', 'expectedRecordCount is required and every source record must have an accepted, rejected, review or ignored outcome.');
