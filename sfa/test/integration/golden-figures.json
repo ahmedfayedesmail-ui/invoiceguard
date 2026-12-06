@@ -13,7 +13,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-09-22",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-09-22",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -66,7 +66,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-09-29",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-09-29",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -190,7 +190,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:FuelAndLogisticsSurcharge:2026-09-17",
+    "id": "D7:FuelAndLogisticsSurcharge:ItemFees:EUR::2026-09-17",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -199,7 +199,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-09-29",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-09-29",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -288,7 +288,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:FuelAndLogisticsSurcharge:2026-09-13",
+    "id": "D7:FuelAndLogisticsSurcharge:ItemFees:EUR::2026-09-13",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -297,7 +297,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-09-22",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-09-22",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -350,7 +350,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:FuelAndLogisticsSurcharge:2026-09-17",
+    "id": "D7:FuelAndLogisticsSurcharge:ItemFees:EUR::2026-09-17",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -359,7 +359,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-09-29",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-09-29",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -446,7 +446,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:FuelAndLogisticsSurcharge:2026-09-17",
+    "id": "D7:FuelAndLogisticsSurcharge:ItemFees:EUR::2026-09-17",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -656,7 +656,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-10-01",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-10-01",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -727,7 +727,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:Miscellaneous adjustment:2026-10-01",
+    "id": "D7:Miscellaneous adjustment:other-transaction:EUR::2026-10-01",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -874,7 +874,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:FuelAndLogisticsSurcharge:2026-09-16",
+    "id": "D7:FuelAndLogisticsSurcharge:ItemFees:EUR::2026-09-16",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
@@ -963,7 +963,7 @@
     "cur": "EUR"
    },
    {
-    "id": "D7:FuelAndLogisticsSurcharge:2026-09-16",
+    "id": "D7:FuelAndLogisticsSurcharge:ItemFees:EUR::2026-09-16",
     "rule": "D7",
     "state": "listing_only",
     "claimable": false,
