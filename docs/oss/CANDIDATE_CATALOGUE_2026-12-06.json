@@ -710,8 +710,10 @@
       "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
       "sourceResearchCutoff": "2026-12-06",
       "sourceStatus": "RESEARCH_CATALOGUE_ENTRY_NOT_INDEPENDENTLY_REVERIFIED",
-      "currentGate": "UNASSESSED",
-      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
+      "currentGate": "DEFERRED",
+      "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION",
+      "reviewStatus": "PRELIMINARY_SOURCE_REVIEW_COMPLETE; MIXED_THIRD_PARTY_LICENSE_PACKAGE_LOCK_SECURITY_AND_NODE22_GAPS; NO_CODE_COPIED",
+      "preliminaryReviewPath": "docs/oss/reviews/preliminary/43-pm4js.md"
     },
     {
       "id": 44,
