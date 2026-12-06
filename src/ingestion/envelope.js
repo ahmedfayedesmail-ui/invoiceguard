@@ -4,7 +4,7 @@ export const SOURCE_ENVELOPE_SCHEMA = 'invoiceguard.source-envelope.v1';
 export const SOURCE_ENVELOPE_MAX_BYTES = 25 * 1024 * 1024;
 export const RECORD_DISPOSITIONS = Object.freeze(['ACCEPTED', 'REJECTED', 'REVIEW', 'IGNORED']);
 const HASH_RE = /^[a-f0-9]{64}$/;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/;
 
 function fail(code, message) {
   throw Object.assign(new Error(message), { code });
@@ -82,8 +82,17 @@ function requiredText(value, field, max = 160) {
 }
 
 function validTimestamp(value, field) {
-  if (typeof value !== 'string' || !ISO_DATE_RE.test(value) || Number.isNaN(Date.parse(value))) {
-    fail('INVALID_TIMESTAMP', field + ' must be an ISO-8601 timestamp with an explicit timezone.');
+  const match = typeof value === 'string' ? ISO_DATE_RE.exec(value) : null;
+  if (!match) fail('INVALID_TIMESTAMP', field + ' must be an ISO-8601 timestamp with an explicit timezone.');
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second, 0);
+  const calendarValid = date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day && hour <= 23 && minute <= 59 && second <= 59;
+  const zoneValid = match[8] === undefined || (Number(match[9]) <= 23 && Number(match[10]) <= 59);
+  if (!calendarValid || !zoneValid || Number.isNaN(Date.parse(value))) {
+    fail('INVALID_TIMESTAMP', field + ' must be a real calendar timestamp with a valid explicit timezone.');
   }
   return value;
 }
