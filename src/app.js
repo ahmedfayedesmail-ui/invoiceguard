@@ -26,6 +26,11 @@ import { validateVat } from './vies.js';
 import { renderPdfCached as renderPdf } from './pdf.js';
 import * as F from './features.js';
 import { PACKS } from './rules.js';
+import { migratePlatformAccess, resolvePlatformContext, hasPlatformPermission, grantPlatformMembership } from './platform/access.js';
+import { analyzePlatformProcess } from './platform/process-intelligence.js';
+import { parseBankStatement, suggestBankInvoiceLinks } from './platform/bank-statement.js';
+import { extractInvoiceTextCandidates } from './platform/invoice-text-extraction.js';
+import { exportSellerAuditEvidence } from './platform/evidence-export.js';
 
 const INDEX = readFileSync(new URL('../public/index.html', import.meta.url));
 const FAVICON = readFileSync(new URL('../public/favicon.svg', import.meta.url));
@@ -50,7 +55,7 @@ Check each total against the order in Seller Central before you upload. InvoiceG
 const apis = new Map(); // seller_id -> api instance (mock keeps state)
 
 export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'dev-secret-change-me', validate = cachedValidator(validateVat), env = process.env, oauthFetch = fetch } = {}) {
-  migrateAuth(db); migrateSecurity(db); migrateSecLog(db); ensureRepairTables(db); // round-22: the pack/mark/reject routes touch the repairs table directly, so it must exist from boot, not only after the first manual upload
+  migrateAuth(db); migrateSecurity(db); migrateSecLog(db); ensureRepairTables(db); migratePlatformAccess(db); // round-22: the pack/mark/reject routes touch the repairs table directly, so it must exist from boot, not only after the first manual upload
   const MAX_INFLIGHT = Number(process.env.MAX_INFLIGHT ?? 400); let inflight = 0;
   const fails = new Map(); // login throttle: key -> { n, until }
   const FAIL_MAX = 8, FAIL_WINDOW = 15 * 60e3;
@@ -311,7 +316,7 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
         return json(res, 404, { error: 'not found' });
       }
       if (req.method !== 'GET' && !String(req.headers['content-type']).startsWith('application/json')) return json(res, 415, { error: 'json only' });
-      const body = req.method === 'GET' ? {} : await readBody(req, p === '/api/export/external' ? 8e6 : p.startsWith('/api/manual/') ? 6e6 : 64e3);
+      const body = req.method === 'GET' ? {} : await readBody(req, p === '/api/export/external' ? 8e6 : p.startsWith('/api/manual/') ? 6e6 : p.startsWith('/api/platform/') ? 8e6 : 64e3);
       if (p === '/api/signup') {
         const email = String(body.email ?? '').trim().toLowerCase(), pw = String(body.password ?? '');
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: 'Enter a valid email' });
@@ -358,6 +363,85 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
         return json(res, 200, { ok: true }, { 'set-cookie': `sid=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=1209600${secureFlag(req)}` });
       }
       const user = userOf(req); if (!user) return json(res, 401, { error: 'Sign in required' });
+      if (p.startsWith('/api/platform/')) {
+        const isGet = req.method === 'GET';
+        if (!isGet && req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' }, { allow: 'GET, POST' });
+        const requestedSellerId = body.sellerId ?? url.searchParams.get('sellerId') ?? null;
+        const context = resolvePlatformContext(db, user, requestedSellerId);
+        if (!context) return json(res, 403, { error: 'No unique InvoiceGuard seller membership is available for this account.' });
+        const { seller, role } = context;
+        const requirePermission = (permission) => hasPlatformPermission(role, permission);
+        const denied = (permission) => json(res, 403, { error: 'Your platform role does not permit this action.', requiredPermission: permission, role });
+        try {
+          if (p === '/api/platform/access/members') {
+            if (isGet) {
+              if (!requirePermission('access:read')) return denied('access:read');
+              const members = db.prepare(`
+                SELECT m.user_id AS userId, u.email AS email, m.role AS role,
+                  m.granted_by AS grantedBy, m.created_at AS createdAt, m.updated_at AS updatedAt
+                FROM platform_memberships m JOIN users u ON u.id=m.user_id
+                WHERE m.seller_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.email
+              `).all(seller.id);
+              return json(res, 200, { sellerId: seller.id, members });
+            }
+            if (!requirePermission('access:manage')) return denied('access:manage');
+            const email = String(body.email ?? '').trim().toLowerCase();
+            const requestedRole = String(body.role ?? '');
+            if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return json(res, 400, { error: 'Enter a valid registered email address.' });
+            const target = db.prepare('SELECT id,seller_id FROM users WHERE email=?').get(email);
+            if (!target) return json(res, 404, { error: 'The user must create an InvoiceGuard account before being added.' });
+            if (target.id === user.id) return json(res, 409, { error: 'The current owner cannot be re-assigned through this endpoint.' });
+            if (target.seller_id && target.seller_id !== seller.id) return json(res, 409, { error: 'This account is already attached to another seller profile.' });
+            const otherMembership = db.prepare('SELECT seller_id FROM platform_memberships WHERE user_id=? AND seller_id<>? LIMIT 1').get(target.id, seller.id);
+            if (otherMembership) return json(res, 409, { error: 'This account already belongs to another seller workspace; multi-workspace switching is not enabled yet.' });
+            const membership = grantPlatformMembership(db, { sellerId: seller.id, targetUserId: target.id, role: requestedRole, grantedBy: user.id });
+            logEvent(db, seller.id, 'platform.access.role_granted', { actorUserId: user.id, targetUserId: target.id, role: requestedRole });
+            return json(res, 200, { ok: true, membership });
+          }
+          if (p === '/api/platform/process/analyze' && req.method === 'POST') {
+            if (!requirePermission('process:analyze')) return denied('process:analyze');
+            const result = analyzePlatformProcess(body);
+            return json(res, 200, result);
+          }
+          if (p === '/api/platform/bank/preview' && req.method === 'POST') {
+            if (!requirePermission('bank:preview')) return denied('bank:preview');
+            const parsed = parseBankStatement(body.content, body.profile);
+            const suggestions = suggestBankInvoiceLinks(db, seller.id, parsed.rows);
+            return json(res, 200, {
+              schema: 'invoiceguard.bank-preview.v1',
+              parser: parsed,
+              suggestions,
+              summary: {
+                candidateMatches: suggestions.filter(x => x.status === 'CANDIDATE_MATCH_REQUIRES_CONFIRMATION').length,
+                ambiguous: suggestions.filter(x => x.status === 'AMBIGUOUS_REFERENCE').length,
+                amountConflicts: suggestions.filter(x => x.status === 'AMOUNT_CONFLICT').length,
+                currencyConflicts: suggestions.filter(x => x.status === 'CURRENCY_CONFLICT').length,
+                unmatched: suggestions.filter(x => x.status === 'UNMATCHED_REFERENCE').length,
+                invoiceStateChanges: 0,
+                persisted: false
+              }
+            });
+          }
+          if (p === '/api/platform/documents/extract-text' && req.method === 'POST') {
+            if (!requirePermission('documents:extract')) return denied('documents:extract');
+            return json(res, 200, extractInvoiceTextCandidates(body.text));
+          }
+          if (p === '/api/platform/evidence/export' && req.method === 'POST') {
+            if (!requirePermission('evidence:export')) return denied('evidence:export');
+            const result = await exportSellerAuditEvidence(db, seller.id, {
+              requireSignature: env.INVOICEGUARD_EVIDENCE_REQUIRE_SIGNATURE === '1',
+              env
+            });
+            return json(res, 200, result);
+          }
+          return json(res, 404, { error: 'Unknown platform route.' });
+        } catch (error) {
+          return json(res, Number.isInteger(error?.status) ? error.status : 500, {
+            error: error?.message || 'Platform operation failed.',
+            ...(error?.details ? { details: error.details } : {})
+          });
+        }
+      }
       if (p === '/api/logout') { logSec(db, req, 'logout', user.id); db.prepare('DELETE FROM sessions WHERE token=?').run(cookie(req, 'sid')); return json(res, 200, { ok: true }, { 'set-cookie': 'sid=; Max-Age=0; Path=/' }); }
       if (p === '/api/recovery/new') { // replaces all earlier codes; needs the current password
         const fk = 'rcn|' + user.id; if (throttled(fk, 10)) return json(res, 429, { error: 'Too many wrong attempts. Try again later.' });

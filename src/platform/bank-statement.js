@@ -1,0 +1,205 @@
+import { readDelimited, readDate } from '../loop/ledger.js';
+
+export const BANK_STATEMENT_PARSER_VERSION = 'bank-statement-preview-1';
+const ZERO_MINOR_UNITS = new Set(['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF','UGX','UYI','VND','VUV','XAF','XOF','XPF']);
+const THREE_MINOR_UNITS = new Set(['BHD','IQD','JOD','KWD','LYD','OMR','TND']);
+export function currencyMinorUnits(currency) {
+  if (ZERO_MINOR_UNITS.has(currency)) return 0;
+  if (THREE_MINOR_UNITS.has(currency)) return 3;
+  return 2;
+}
+function fail(message, status = 400) {
+  throw Object.assign(new Error(message), { status });
+}
+function normalizeReference(value) {
+  return String(value ?? '').normalize('NFKC').trim().toLocaleLowerCase('en');
+}
+function parseMoneyMinor(value, decimal, thousands, precision) {
+  const raw = String(value ?? '').trim();
+  if (!raw || precision < 0 || precision > 3) return raw ? NaN : null;
+  const dec = decimal === ',' ? ',' : '.';
+  const grp = thousands || '';
+  if (grp && grp === dec) return NaN;
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const grouped = grp ? `(?:\\d{1,3}(?:${esc(grp)}\\d{3})+|\\d+)` : '\\d+';
+  const fraction = precision ? `(\\d{1,${precision}})` : '(\\d+)';
+  const re = new RegExp(`^(-?)(${grouped})(?:${esc(dec)}${fraction})?$`);
+  const match = re.exec(raw);
+  if (!match) return NaN;
+  const fractionRaw = precision ? (match[3] ?? '') : (match[3] ?? '');
+  if (!precision && fractionRaw) return NaN;
+  const integer = match[2].split(grp || '\\u0000').join('');
+  const scale = 10 ** precision;
+  const minor = BigInt(integer) * BigInt(scale) + BigInt((fractionRaw || '').padEnd(precision, '0') || '0');
+  const signed = match[1] === '-' ? -minor : minor;
+  const number = Number(signed);
+  return Number.isSafeInteger(number) ? number : NaN;
+}
+function resolveDirection(profile, amountMinor, rawDirection) {
+  if (profile.amountMode === 'signed') {
+    const positiveDirection = profile.positiveDirection;
+    if (!['CREDIT', 'DEBIT'].includes(positiveDirection)) fail('A signed amount requires an explicitly declared positiveDirection of CREDIT or DEBIT.');
+    if (amountMinor === 0) return { direction: 'ZERO', signedMinor: 0 };
+    const direction = (amountMinor > 0) === (positiveDirection === 'CREDIT') ? 'CREDIT' : 'DEBIT';
+    return { direction, signedMinor: direction === 'CREDIT' ? Math.abs(amountMinor) : -Math.abs(amountMinor) };
+  }
+  if (profile.amountMode === 'absolute-with-direction') {
+    const map = profile.directionValues;
+    if (!map || !Array.isArray(map.CREDIT) || !Array.isArray(map.DEBIT) || !profile.columns.direction) {
+      fail('An absolute amount requires an explicit direction column and CREDIT/DEBIT value mapping.');
+    }
+    const value = normalizeReference(rawDirection);
+    const direction = map.CREDIT.some(x => normalizeReference(x) === value) ? 'CREDIT'
+      : map.DEBIT.some(x => normalizeReference(x) === value) ? 'DEBIT' : null;
+    if (!direction) return { direction: null, signedMinor: null, error: 'Direction value is not in the confirmed CREDIT/DEBIT mapping.' };
+    if (amountMinor < 0) return { direction: null, signedMinor: null, error: 'Absolute-with-direction amounts must not contain a sign.' };
+    return { direction, signedMinor: direction === 'CREDIT' ? amountMinor : -amountMinor };
+  }
+  fail('amountMode must be signed or absolute-with-direction.');
+}
+function headerIndex(headers, name) {
+  if (!name) return null;
+  const ix = headers.indexOf(name);
+  if (ix < 0) fail(`Mapped bank-statement column "${name}" is not present in the header.`);
+  return ix;
+}
+function addSafe(total, amount) {
+  const next = total + amount;
+  if (!Number.isSafeInteger(next)) fail('Statement totals exceed JavaScript safe integer precision; split the statement.');
+  return next;
+}
+
+/** Parse a bank CSV/TSV using a seller-confirmed, exact header/value profile. */
+export function parseBankStatement(text, profile = {}) {
+  if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 6 * 1024 * 1024) fail('Bank statement must be text and no larger than 6 MB.', 413);
+  if (profile.confirmed !== true) fail('The bank column mapping must be explicitly confirmed before preview.');
+  const delimiters = { comma: ',', semicolon: ';', tab: '\t', pipe: '|' };
+  const delimiter = profile.delimiter ?? 'auto';
+  if (delimiter !== 'auto' && !Object.hasOwn(delimiters, delimiter)) fail('Delimiter must be auto, comma, semicolon, tab or pipe.');
+  const t = readDelimited(text, delimiter === 'auto' ? null : delimiters[delimiter]);
+  if (!t.ok) fail(t.error);
+  if (t.truncated) fail('Bank statement exceeds the 20,000-row safe preview limit.', 413);
+  if (t.raggedRows) fail('Bank statement has rows with a different number of columns from the header.');
+  if (t.head.some((h) => !h) || new Set(t.head).size !== t.head.length) fail('Bank statement header cells must be non-empty and unique.');
+  const columns = profile.columns ?? {};
+  const ix = {};
+  for (const field of ['date','currency','transactionId','reference','invoiceNumber','orderRef','shippingId','description','counterparty','direction','amount','creditAmount','debitAmount']) ix[field] = headerIndex(t.head, columns[field]);
+  if (ix.date === null || ix.currency === null) fail('Confirmed mapping requires date and currency columns.');
+  const amountMode = profile.amountMode;
+  if (amountMode === 'separate-credit-debit') {
+    if (ix.creditAmount === null || ix.debitAmount === null) fail('Separate-column mode requires both creditAmount and debitAmount columns.');
+  } else if (ix.amount === null) fail('Confirmed mapping requires an amount column.');
+  if (amountMode === 'signed' && !['CREDIT','DEBIT'].includes(profile.positiveDirection)) fail('Signed amount mode requires positiveDirection.');
+  if (amountMode === 'absolute-with-direction' && ix.direction === null) fail('Absolute amount mode requires a direction column.');
+  if (!['signed','absolute-with-direction','separate-credit-debit'].includes(amountMode)) fail('Unsupported amountMode.');
+  if (!['ISO','DMY','MDY'].includes(profile.dateOrder)) fail('Date order must be explicitly declared as ISO, DMY or MDY.');
+  if (!['.', ','].includes(profile.decimal)) fail('Decimal separator must be explicitly declared as a comma or point.');
+  if (typeof profile.thousands !== 'string' || profile.thousands.length > 1) fail('Thousands separator must be an explicit single character or an empty string.');
+  const referenceFields = ['reference','invoiceNumber','orderRef','shippingId'].filter((f) => ix[f] !== null);
+  if (!referenceFields.length && ix.transactionId === null) fail('Map at least one reference field or a stable transaction ID.');
+  const rows = [];
+  const rejected = [];
+  const seenIds = new Set();
+  for (const record of t.rows) {
+    const row = record.row, cells = record.cells;
+    const get = (field) => ix[field] === null ? '' : String(cells[ix[field]] ?? '').trim();
+    const reasons = [];
+    const date = readDate(get('date'), profile.dateOrder);
+    if (!date) reasons.push('The booking date cannot be read under the declared date order.');
+    const currency = get('currency').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) reasons.push('Currency must be a three-letter ISO-style code; no currency is defaulted.');
+    const precision = /^[A-Z]{3}$/.test(currency) ? currencyMinorUnits(currency) : 2;
+    let signedMinor = null, direction = null;
+    if (amountMode === 'separate-credit-debit') {
+      const creditRaw = get('creditAmount'), debitRaw = get('debitAmount');
+      if (creditRaw && debitRaw) reasons.push('Both credit and debit amount columns are populated on the same row.');
+      else if (!creditRaw && !debitRaw) reasons.push('Neither credit nor debit amount is populated.');
+      else {
+        const minor = parseMoneyMinor(creditRaw || debitRaw, profile.decimal, profile.thousands, precision);
+        if (!Number.isSafeInteger(minor) || minor < 0) reasons.push('Amount is not valid under the declared separators and currency precision.');
+        else { direction = creditRaw ? 'CREDIT' : 'DEBIT'; signedMinor = creditRaw ? minor : -minor; }
+      }
+    } else {
+      const minor = parseMoneyMinor(get('amount'), profile.decimal, profile.thousands, precision);
+      if (!Number.isSafeInteger(minor)) reasons.push('Amount is not valid under the declared separators and currency precision.');
+      else {
+        const resolved = resolveDirection(profile, minor, get('direction'));
+        direction = resolved.direction; signedMinor = resolved.signedMinor;
+        if (resolved.error) reasons.push(resolved.error);
+      }
+    }
+    const transactionId = get('transactionId') || null;
+    if (transactionId && seenIds.has(transactionId)) reasons.push('Duplicate transaction ID in this statement; row is not eligible for matching.');
+    if (transactionId) seenIds.add(transactionId);
+    const references = referenceFields.map((field) => get(field)).filter(Boolean);
+    if (!references.length && !transactionId) reasons.push('No reference or stable transaction ID is present.');
+    if (reasons.length) { rejected.push({ row, reasons }); continue; }
+    rows.push({
+      row, transactionId, date, direction, amountMinor: signedMinor, currency,
+      currencyMinorUnits: precision, references: [...new Set(references)],
+      description: get('description') || null, counterparty: get('counterparty') || null
+    });
+  }
+  const totalsByCurrency = {};
+  for (const currency of [...new Set(rows.map(x => x.currency))].sort()) {
+    const items = rows.filter(x => x.currency === currency);
+    totalsByCurrency[currency] = {
+      creditMinor: items.filter(x => x.amountMinor > 0).reduce(addSafe, 0),
+      debitMinor: items.filter(x => x.amountMinor < 0).reduce((n, x) => addSafe(n, Math.abs(x.amountMinor)), 0),
+      rowCount: items.length
+    };
+  }
+  return {
+    parserVersion: BANK_STATEMENT_PARSER_VERSION,
+    status: rejected.length ? 'PARTIAL_REVIEW' : 'PARSED',
+    source: { format: 'delimited-text', delimiter: t.delimiter, confirmedMapping: true, mappedColumns: columns },
+    rowCount: t.rows.length, acceptedCount: rows.length, rejectedCount: rejected.length,
+    rows, rejected, totalsByCurrency
+  };
+}
+
+function decimalStringToMinor(value, precision) {
+  if (value === null || value === undefined || value === '') return null;
+  const raw = String(value).trim();
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
+  if (!match || (match[3] ?? '').length > precision) return null;
+  const magnitude = BigInt(match[2]) * BigInt(10 ** precision) + BigInt((match[3] ?? '').padEnd(precision, '0') || '0');
+  const signed = match[1] === '-' ? -magnitude : magnitude;
+  const n = Number(signed);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/** Exact references only; all results are advisory and never change invoice state. */
+export function suggestBankInvoiceLinks(db, sellerId, transactions) {
+  const invoices = db.prepare('SELECT number, shipment_key, total, json FROM invoices WHERE seller_id=?').all(sellerId).map((row) => {
+    let doc = {}; try { doc = JSON.parse(row.json || '{}'); } catch {}
+    return { ...row, doc, currency: String(doc.currency ?? '').toUpperCase(),
+      refs: [row.number, doc.number, doc.orderId, doc.shippingId, String(row.shipment_key ?? '').replace(/^(SHIPMENT:|REFUND:)/, '')]
+        .filter(Boolean).map(normalizeReference) };
+  });
+  const invoiceByRef = new Map();
+  for (const invoice of invoices) for (const ref of new Set(invoice.refs)) {
+    if (!invoiceByRef.has(ref)) invoiceByRef.set(ref, new Set());
+    invoiceByRef.get(ref).add(invoice);
+  }
+  return transactions.map((transaction) => {
+    if (transaction.direction !== 'CREDIT') return { row: transaction.row, status: 'NOT_INCOMING_PAYMENT', candidates: [], changesInvoiceState: false };
+    const matching = new Map();
+    for (const ref of transaction.references.map(normalizeReference)) {
+      for (const invoice of invoiceByRef.get(ref) ?? []) matching.set(invoice.number, invoice);
+    }
+    const candidates = [...matching.values()];
+    if (!candidates.length) return { row: transaction.row, status: 'UNMATCHED_REFERENCE', candidates: [], changesInvoiceState: false };
+    if (candidates.length > 1) return { row: transaction.row, status: 'AMBIGUOUS_REFERENCE', candidates: candidates.map(x => ({ invoiceNumber: x.number })), changesInvoiceState: false };
+    const invoice = candidates[0];
+    if (!invoice.currency || invoice.currency !== transaction.currency) {
+      return { row: transaction.row, status: 'CURRENCY_CONFLICT', candidates: [{ invoiceNumber: invoice.number, invoiceCurrency: invoice.currency || null }], changesInvoiceState: false };
+    }
+    const expectedMinor = decimalStringToMinor(invoice.total, transaction.currencyMinorUnits);
+    if (expectedMinor === null) return { row: transaction.row, status: 'AMOUNT_UNVERIFIABLE', candidates: [{ invoiceNumber: invoice.number }], changesInvoiceState: false };
+    if (expectedMinor !== transaction.amountMinor) {
+      return { row: transaction.row, status: 'AMOUNT_CONFLICT', candidates: [{ invoiceNumber: invoice.number, expectedMinor, receivedMinor: transaction.amountMinor }], changesInvoiceState: false };
+    }
+    return { row: transaction.row, status: 'CANDIDATE_MATCH_REQUIRES_CONFIRMATION', candidates: [{ invoiceNumber: invoice.number, amountMinor: expectedMinor, currency: invoice.currency }], changesInvoiceState: false };
+  });
+}
