@@ -34,6 +34,8 @@ The exponent and its source/version must be explicit. Currency conversions are s
 
 ## Integrity and trust boundary
 
+The builder enforces a hard 25 MiB artifact ceiling. A caller may configure a lower per-import ceiling, but cannot raise the hard limit. Higher-volume ingestion must be split into bounded artifacts or handled by a separately reviewed streaming contract.
+
 The envelope builder hashes artifact bytes in memory; it does not persist or expose those bytes in the returned envelope. The storage adapter responsible for retention must choose tenant-scoped encrypted object storage, lifecycle/retention controls, backup/restore, access logging and deletion behavior before real financial files are retained.
 
 The SHA-256 envelope digest detects accidental or unauthorized changes only when compared with a trusted previously stored digest. It is **not a digital signature**, does not prove who uploaded the file, does not prove that the source system authored it, and does not create external immutability. Do not describe this contract as a sealed audit record or legal proof.
