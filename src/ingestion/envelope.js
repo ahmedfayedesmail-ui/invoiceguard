@@ -132,8 +132,8 @@ function recordMaterial(record) {
   };
 }
 
-function expectedRecordId(artifactSha256, sourceLocator, rawRecordHash) {
-  return digest('invoiceguard.source-record-id.v1', { artifactSha256, sourceLocator, rawRecordHash });
+function expectedRecordId(tenantScopeRef, artifactSha256, sourceLocator, rawRecordHash) {
+  return digest('invoiceguard.source-record-id.v1', { tenantScopeRef, artifactSha256, sourceLocator, rawRecordHash });
 }
 
 function expectedRecordHash(record) {
@@ -173,6 +173,7 @@ export function createSourceEnvelope(input) {
   }
 
   const artifactSha256 = sha256Hex(bytes);
+  const tenantScopeRef = requiredText(input.tenantScopeRef, 'tenant scope reference', 100);
   const sourceInput = input.source;
   const parserInput = input.parser;
   if (!plainObject(sourceInput) || !plainObject(parserInput)) fail('INVALID_PROVENANCE', 'Source and parser provenance must be plain objects.');
@@ -216,7 +217,7 @@ export function createSourceEnvelope(input) {
     const normalized = JSON.parse(canonicalJson(raw.normalized));
     const normalizedHash = digest('invoiceguard.normalized-record.v1', normalized);
     const record = {
-      recordId: expectedRecordId(artifactSha256, sourceLocator, raw.rawRecordHash),
+      recordId: expectedRecordId(tenantScopeRef, artifactSha256, sourceLocator, raw.rawRecordHash),
       sourceLocator,
       rawRecordHash: raw.rawRecordHash,
       normalized,
@@ -232,6 +233,7 @@ export function createSourceEnvelope(input) {
   const envelope = {
     schema: SOURCE_ENVELOPE_SCHEMA,
     id: input.id == null ? randomUUID() : requiredText(input.id, 'envelope id', 100),
+    tenantScopeRef,
     createdAt,
     source,
     artifact: {
@@ -262,6 +264,7 @@ export function verifySourceEnvelope(envelope) {
       fail('INVALID_ARTIFACT_LENGTH', 'Artifact byteLength must be a positive safe integer.');
     }
     requiredText(envelope.id, 'envelope id', 100);
+    requiredText(envelope.tenantScopeRef, 'tenant scope reference', 100);
     validTimestamp(envelope.createdAt, 'createdAt');
     requiredText(envelope.artifact.mediaType, 'media type', 120);
     if (!plainObject(envelope.source) || !plainObject(envelope.parser)) fail('INVALID_PROVENANCE', 'Envelope source or parser provenance is invalid.');
@@ -285,7 +288,7 @@ export function verifySourceEnvelope(envelope) {
       if (record.normalizedHash !== digest('invoiceguard.normalized-record.v1', record.normalized)) {
         fail('NORMALIZED_HASH_MISMATCH', 'Normalized record hash mismatch at ' + locator + '.');
       }
-      if (record.recordId !== expectedRecordId(envelope.artifact.sha256, sourceLocator, record.rawRecordHash)) {
+      if (record.recordId !== expectedRecordId(envelope.tenantScopeRef, envelope.artifact.sha256, sourceLocator, record.rawRecordHash)) {
         fail('RECORD_ID_MISMATCH', 'Source record identity mismatch at ' + locator + '.');
       }
       if (record.recordHash !== expectedRecordHash(record)) fail('RECORD_HASH_MISMATCH', 'Source record digest mismatch at ' + locator + '.');
