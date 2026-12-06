@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { cases } from '../integration/golden-cases.js';
 import { runAudit } from '../../src/engine.js';
 import { reportMarkdown } from '../../src/export.js';
-import { excludedDayWords } from '../../src/report/report-md.js';
+import { excludedDayWords, excludedLine } from '../../src/report/report-md.js';
 
 const mdOf = (name) => {
   const c = cases().find((x) => x.name === name);
@@ -25,11 +25,30 @@ test('an excluded line names the fee type and the day, and keeps its reference',
     `the second excluded figure was not named: ${lines.join(' | ')}`);
 });
 
-test('a finding that states no fee type keeps the reference alone: no summary is invented for it', () => {
+test('a finding that states no fee type keeps its day and its reference, and is given no invented name', () => {
   const lines = excludedLines(mdOf('corpus-1004'));
-  // finding 9 is a D8 with no fee description in it, so there is nothing truthful to name it by.
-  assert.ok(lines.some((l) => l === '- Kept out of every total: 3.95 EUR (finding 9), no claimable figure by design'),
-    `a finding with no fee type was given a summary: ${lines.join(' | ')}`);
+  // finding 9 is a D8 with no fee description in it: the day is still a fact we hold, so it prints; the fee name does not, because
+  // the finding does not state one.
+  assert.ok(lines.some((l) => l === '- Kept out of every total: 3.95 EUR from 23 September (finding 9), no claimable figure by design'),
+    `the day or the reference was withheld from a finding with no fee type: ${lines.join(' | ')}`);
+});
+
+test('the four shapes: fee and day, fee only, day only, neither. No shape names a fee the finding does not state', () => {
+  const base = { rank: 7, id: 'D7:x', currency: 'EUR', minor: 6054, why: 'no claimable figure by design' };
+  const shapes = {
+    'fee and day': { ...base, fee: 'FuelAndLogisticsSurcharge', dayFrom: '2026-09-17', dayTo: null },
+    'fee only': { ...base, fee: 'FuelAndLogisticsSurcharge', dayFrom: null, dayTo: null },
+    'day only': { ...base, fee: null, dayFrom: '2026-09-23', dayTo: null },
+    neither: { ...base, fee: null, dayFrom: null, dayTo: null },
+  };
+  assert.equal(excludedLine(shapes['fee and day']), '- Kept out of every total: 60.54 EUR of "FuelAndLogisticsSurcharge" fees from 17 September (finding 7), no claimable figure by design');
+  assert.equal(excludedLine(shapes['fee only']), '- Kept out of every total: 60.54 EUR of "FuelAndLogisticsSurcharge" fees (finding 7), no claimable figure by design');
+  assert.equal(excludedLine(shapes['day only']), '- Kept out of every total: 60.54 EUR from 23 September (finding 7), no claimable figure by design');
+  assert.equal(excludedLine(shapes.neither), '- Kept out of every total: 60.54 EUR (finding 7), no claimable figure by design');
+  for (const [name, x] of Object.entries(shapes)) {
+    if (x.fee == null) assert.ok(!excludedLine(x).includes(' of "'), `${name}: a fee name appeared where the finding states none`);
+    assert.match(excludedLine(x), /\(finding 7\)/, `${name}: the reference was lost`);
+  }
 });
 
 test('every excluded line in every golden case keeps its reference and its money, and none reads "from finding N"', () => {

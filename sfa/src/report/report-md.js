@@ -36,6 +36,19 @@ import { dupHeldNote } from './dup-label.js';
 import { RULE_LABELS, ruleWords } from '../engine/derive/coverage.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/**
+ * One excluded line. Decision 1 (parent, 22:38) and the ruling on it (01:44): the line's job is to let a bookkeeper find the money
+ * again, so it names what the money is and when it was charged, and keeps the reference. The fee name and the day are independently
+ * optional, because either one alone is a usable anchor; the reference is always there. Neither is ever invented: where the finding
+ * states no fee, the line carries no fee name at all rather than a plausible-sounding one.
+ */
+export function excludedLine(x) {
+  const who = x.id == null ? 'a finding' : (referenceOf(x.rank) || 'a finding');
+  const money = x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`;
+  const what = x.fee ? ` of "${mdText(x.fee, 80)}" fees` : '';
+  const when = excludedDayWords(x.dayFrom, x.dayTo);
+  return `- Kept out of every total: ${money}${what}${when ? ` from ${when}` : ''} (${who}), ${mdText(x.why, 240)}`;
+}
 /** The days an excluded figure came from, in words: "17 September", "3-5 March", "29 September to 12 October". A date that does
  *  not exist in the calendar (2026-02-30) is not turned into words: it returns null, so the line keeps its reference alone rather
  *  than printing a day the finding does not contain. */
@@ -127,17 +140,7 @@ export function reportMarkdown(report, opts = {}) {
   if (currencies.length > 1) L.push('- Each currency is added up on its own. Two currencies are never added together, and nothing is converted.', '');
   if (summary.length) L.splice(summaryIdx, 0, '## In short', '', ...summary, 'The full totals, with the limits of each figure, are further down.', '');
   if (resolved.heldNoCurrency?.text) L.push(`- ${mdText(resolved.heldNoCurrency.text, 300)}`);
-  for (const x of resolved.excluded) {
-    // The entry names the finding the way the rest of the report does, by its reference ('finding 3'), never by the engine's id.
-    // Decision 1 (parent, 22:38): a bookkeeper reconciling a total needs to know what the money is without leaving the line, so the
-    // fee type and the day are named beside it and the reference stays. The two travel together: where the finding states no fee,
-    // the day alone would be a date with no subject, so the line keeps the reference alone and no name is invented for the money.
-    const who = x.id == null ? 'a finding' : (referenceOf(x.rank) || 'a finding');
-    const money = x.minor == null ? (x.withheld ? 'a figure withheld' : 'a figure with no currency') : `${groupMinor(x.minor, x.currency)} ${showCur(x.currency)}`;
-    const when = x.fee ? excludedDayWords(x.dayFrom, x.dayTo) : null;
-    const what = x.fee ? ` of "${mdText(x.fee, 80)}" fees${when ? ` from ${when}` : ''}` : '';
-    L.push(`- Kept out of every total: ${money}${what} (${who}), ${mdText(x.why, 240)}`);
-  }
+  for (const x of resolved.excluded) L.push(excludedLine(x));
   L.push('');
 
   // A3: which fees a figure is made of, and where in the file each part comes from. Three kinds of figure stay apart, and a held figure is shown with

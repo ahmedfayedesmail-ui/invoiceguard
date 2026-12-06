@@ -16,7 +16,10 @@ const V1_DRIFTED = [
   'gen-0-3', 'gen-0-11', 'gen-1-3', 'gen-1-11', 'gen-2-3', 'gen-2-11', 'gen-3-3', 'gen-3-11', 'gen-4-3', 'gen-4-11', 'gen-5-3', 'gen-5-11',
   'held-d1-us-no-fee-preview', 'released-d1-us-fee-preview',
 ];
-test('golden: the v1 byte digests, compared every run against the known set of drifted cases', () => {
+// Named for what it is: the drifted set is all 26 of 26 cases, so this can never report a new drift. Adding a case that must NOT
+// drift needs a new recorded digest, which is a golden fixture and is not touched tonight. Until then this is a snapshot, not
+// coverage, and the morning report says so in those words.
+test('golden: the v1 byte digests are a snapshot of 26 of 26 drifted cases, and cannot detect a new drift', () => {
   const drifted = cases().filter((c) => JSON.stringify(digest(c)) !== JSON.stringify(golden[c.name])).map((c) => c.name).sort();
   assert.deepEqual(drifted, V1_DRIFTED.slice().sort(), 'the set of cases whose v1 digest differs has changed: ' + drifted.join(', '));
 });
