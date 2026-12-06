@@ -10,7 +10,7 @@ This folder holds InvoiceGuard's controlled intake process for external source c
 4. **[Proof-of-integration programme](PROOF_OF_INTEGRATION_PROGRAMME.md)** — ordered bake-offs and acceptance criteria.
 5. **[Component review template](COMPONENT_REVIEW_TEMPLATE.md)** — one review record per candidate.
 6. **[Integration boundaries](INTEGRATION_BOUNDARIES.md)** — adapters, cross-language services, financial authority and data locality.
-7. **[Preliminary candidate reviews](reviews/preliminary/)** — source-level reviews for Reconify, tiedout, OpenRecon, Docling, PaddleOCR, invoice2data, Formance Ledger and TigerBeetle.
+7. **[Preliminary candidate reviews](reviews/preliminary/)** — source-level reviews for Reconify, tiedout, OpenRecon, Docling, PaddleOCR, invoice2data, Formance Ledger, TigerBeetle and DuckDB.
 8. **[Decision log](DECISION_LOG.md)** — separates source-report dispositions from owner decisions.
 9. **[Agent execution handoff](AGENT_EXECUTION_HANDOFF.md) — balanced two-agent ownership, review protocol and completion criteria.
 
