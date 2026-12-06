@@ -47,7 +47,10 @@ export function parseReport(kind, text, opts = {}) {
   const missing = schema.requiredColumns.filter((c) => !header.includes(c));
   // A blank label between two named columns means the header was edited; a trailing blank is what a real export carries.
   const blankAt = header.findIndex((h) => h === '');
-  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', missing, message: `The ${L} header has an empty column label in column ${blankAt + 1}, between two named columns, so it is not clear what that column holds. The file is not read.` };
+  const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
+  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', missing, message: `The ${L} header has an empty column label in column ${blankAt + 1}, ${where}, so it is not clear what that column holds. The file is not read.` };
+  // A trailing blank label is a trailing tab only when nothing sits under it (C1 D1: the value used to be dropped silently).
+  if (blankAt >= 0 && recs.slice(1).some((r) => String(r.cells[blankAt] ?? '').trim() !== '')) return { ok: false, error: 'BLANK_HEADER', missing, message: `The ${L} header has an empty column label in column ${blankAt + 1}, at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read.` };
   if (m.status !== 'match' && missing.length) return { ok: false, error: header.some((h) => Object.keys(spec.cols).includes(h)) ? 'MISSING_COLUMNS' : 'UNKNOWN_SCHEMA', missing, message: `The file does not match the ${L} report: missing ${missing.join(', ')}. It was not read, because guessing the layout could attach numbers to the wrong SKU.` };
   const idx = Object.fromEntries(Object.keys(spec.cols).map((c) => [c, header.indexOf(c)]));
   const piiDropped = (spec.pii ?? []).filter((c) => header.includes(c));

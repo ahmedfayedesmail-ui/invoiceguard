@@ -264,7 +264,7 @@ async function run(source, opts) {
 async function scanPass(source, plan, lim, check, progress, headBytes) {
   const st = { bytes: 0, chunks: 0, counts: null }; const head = []; let headLen = 0; let headDone = false; let replacementChars = 0; let mojHead = ''; let mojibake = false;
   let recIx = 0, capped = false; const maxRec = lim.maxRows + 2;
-  let header = null, idx = null, pendingRefusal = null, late = null, tooLarge = false, nulRef = null, gateRef = null;
+  let header = null, idx = null, pendingRefusal = null, late = null, tooLarge = false, nulRef = null, gateRef = null, trailingBlankIx = -1;
   let needIxScan = 0, hasTotal = false;
   // convention accumulator: the same counts and examples as analyzeConvention, fed value by value in file order
   const A = { decisiveComma: 0, decisiveDot: 0, ambiguous: 0, invalid: 0, commaExample: '', dotExample: '', ambiguousExamples: [], invalidExamples: [], n: 0 };
@@ -304,7 +304,10 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
         if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) { pendingRefusal = refuse('DUPLICATE_COLUMN', 'The header repeats the column "' + shown(dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h)), 1, 'column') + '", so it is not clear which one holds the data. The file is not read.', { missing: [] }); continue; }
         // A blank label between two named columns means the header was edited; a blank label at the end is a trailing tab in a real export.
         const blankAt = header.findIndex((h) => h === '');
-        if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) { pendingRefusal = refuse('BLANK_HEADER', 'The header has an empty column label in column ' + (blankAt + 1) + ', between two named columns, so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', { missing: NEEDED.filter((c) => !header.includes(c)) }); continue; }
+        const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
+        if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) { pendingRefusal = refuse('BLANK_HEADER', 'The header has an empty column label in column ' + (blankAt + 1) + ', ' + where + ', so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', { missing: NEEDED.filter((c) => !header.includes(c)) }); continue; }
+        // A trailing blank label is a trailing tab only while nothing sits under it; a value under an unnamed column holds the file (C1 D1).
+        trailingBlankIx = blankAt;
         idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
         const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
         if (missingNeeded.length) { pendingRefusal = refuse('MISSING_COLUMNS', 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', { missing: missingNeeded }); continue; }
@@ -314,6 +317,7 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
         continue;
       }
       if (pendingRefusal) continue;
+      if (trailingBlankIx >= 0 && String(rec.cells[trailingBlankIx] ?? '').trim() !== '') { pendingRefusal = refuse('BLANK_HEADER', 'The header has an empty column label in column ' + (trailingBlankIx + 1) + ', at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', {}); continue; }
       if (rec.raw.trim() === '') { blanksPending++; continue; }
       if (pend) { flush(pend); blankMid += blanksPending; }
       else blankMid += blanksPending; // blank records before the first non-blank record are inside the data range too

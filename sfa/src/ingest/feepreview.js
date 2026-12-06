@@ -32,7 +32,10 @@ export function parseFeePreview(text, opts = {}) {
   }
   // A blank label between two named columns means the header was edited and the unnamed column may hold a value we read; a trailing blank is a real export's trailing tab.
   const blankAt = header.findIndex((h) => h === '');
-  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The Fee Preview header has an empty column label in column ' + (blankAt + 1) + ', between two named columns, so it is not clear what that column holds. The file is not read.' };
+  const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
+  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The Fee Preview header has an empty column label in column ' + (blankAt + 1) + ', ' + where + ', so it is not clear what that column holds. The file is not read.' };
+  // A trailing blank label is a trailing tab only when nothing sits under it (C1 D1: a value under it used to be dropped and the comparison vanished).
+  if (blankAt >= 0 && recs.slice(1).some((r) => String(r.cells[blankAt] ?? '').trim() !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The Fee Preview header has an empty column label in column ' + (blankAt + 1) + ', at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read.' };
   if (!header.includes('sku')) return { ok: false, error: 'MISSING_COLUMNS', message: 'The Fee Preview file has no sku column.' };
   const dup = header.filter((h, i) => h && header.indexOf(h) !== i && FEE_PREVIEW_COLUMNS.includes(h));
   if (dup.length) return { ok: false, error: 'DUPLICATE_COLUMN', message: `The Fee Preview header repeats the column ${shown(dup[0], 1, 'column')}, so it is not clear which one holds the data. The file is not read.` };

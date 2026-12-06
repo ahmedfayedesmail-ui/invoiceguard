@@ -15,14 +15,15 @@ export const DECLARED_MESSAGES = {
   ONE_COLUMN: 'The declared-dimensions header row is a single column, so no separator was found between the column names. If the file was saved by a spreadsheet, save it as tab- or comma-separated text and add it again.',
   MISSING_COLUMNS: 'The declared-dimensions file is missing {cols}. It needs a header row with sku, longest, median, shortest, dimUnit, weight, weightUnit (tab or comma separated). Your measurements were not used.',
   DUPLICATE_COLUMN: 'The declared-dimensions header repeats a column, so it is not clear which one holds your value. The file was not read.',
-  BLANK_HEADER: 'The declared-dimensions file has an empty column name in column {col} of its header row, between two named columns, so it is not clear what that column holds. Your measurements were not used.',
+  BLANK_HEADER: 'The declared-dimensions file has an empty column name in column {col} of its header row, {where}, so it is not clear what that column holds. Your measurements were not used.',
+  BLANK_HEADER_DATA: 'The declared-dimensions file has an empty column name in column {col}, at the end of its header row, and that column holds a value on some lines, so it is not clear what those values are. Your measurements were not used.',
   TOO_MANY_ROWS: 'The declared-dimensions file has more than {max} lines. It was not read. Split it or remove SKUs you do not need.',
   TOO_LARGE: 'The declared-dimensions file is larger than 5 MB. It was not read.',
   NO_VALID_ROWS: 'No line in the declared-dimensions file could be used. Your measurements were not used, so size-tier checks are marked as not checked.',
   ROWS_REJECTED: '{n} of the declared-dimensions file {were} not used because a value is missing or not valid (see the reasons). Those SKUs are marked as not checked against your measurements.',
   NOT_PROVIDED: 'No declared-dimensions file was added. Size-tier checks against your own measurements were not run.',
 };
-export function declaredMessage(code, v = {}) { return (DECLARED_MESSAGES[code] ?? '').replace('{n}', v.n == null ? '' : count(v.n, 'line')).replace('{were}', agree(v.n, 'was', 'were')).replace('{cols}', count((v.cols ?? []).length, 'column') + ': ' + (v.cols ?? []).join(', ')).replace('{max}', v.max ?? DECLARED_LIMITS.maxRows).replace('{col}', v.col ?? ''); }
+export function declaredMessage(code, v = {}) { return (DECLARED_MESSAGES[code] ?? '').replace('{n}', v.n == null ? '' : count(v.n, 'line')).replace('{were}', agree(v.n, 'was', 'were')).replace('{cols}', count((v.cols ?? []).length, 'column') + ': ' + (v.cols ?? []).join(', ')).replace('{max}', v.max ?? DECLARED_LIMITS.maxRows).replace('{col}', v.col ?? '').replace('{where}', v.where ?? 'between two named columns'); }
 
 /**
  * validateDeclared(text, { file, fileName, maxRows, maxBytes })
@@ -41,7 +42,10 @@ export function validateDeclared(text, opts = {}) {
   const t = readTable(text, { delimiter }); const head = t.records[0].cells.map(k);
   const missing = DECLARED_COLUMNS.filter((c, i) => !head.includes(KEYS[i]));
   const blankAt = head.findIndex((h) => h === '');
-  if (blankAt >= 0 && head.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', missing, message: declaredMessage('BLANK_HEADER', { col: blankAt + 1 }) };
+  const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
+  if (blankAt >= 0 && head.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', missing, message: declaredMessage('BLANK_HEADER', { col: blankAt + 1, where }) };
+  // A trailing blank label is a trailing tab only when nothing sits under it (C1 D1: the value used to be dropped silently).
+  if (blankAt >= 0 && t.records.slice(1).some((r) => String(r.cells[blankAt] ?? '').trim() !== '')) return { ok: false, error: 'BLANK_HEADER', missing, message: declaredMessage('BLANK_HEADER_DATA', { col: blankAt + 1 }) };
   if (missing.length && head.length <= 1) return { ok: false, error: 'MISSING_COLUMNS', missing, message: DECLARED_MESSAGES.ONE_COLUMN };
   if (missing.length) return { ok: false, error: 'MISSING_COLUMNS', missing, message: declaredMessage('MISSING_COLUMNS', { cols: missing }) };
   if (head.filter((h, i) => head.indexOf(h) !== i).some((h) => KEYS.includes(h))) return { ok: false, error: 'DUPLICATE_COLUMN', missing: [], message: declaredMessage('DUPLICATE_COLUMN') };

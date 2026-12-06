@@ -72,7 +72,11 @@ export function parseSettlement(text, opts = {}) {
   // A blank label BETWEEN two named columns means the header was edited, and the unnamed column may hold the data someone is looking for, so the
   // file is held. A blank label at the END is what a real export carries (a trailing tab), so it is left alone rather than refusing a good file.
   const blankAt = header.findIndex((h) => h === '');
-  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The header has an empty column label in column ' + (blankAt + 1) + ', between two named columns, so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', missing: NEEDED.filter((c) => !header.includes(c)) };
+  const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
+  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The header has an empty column label in column ' + (blankAt + 1) + ', ' + where + ', so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', missing: NEEDED.filter((c) => !header.includes(c)) };
+  // A trailing blank label is only a trailing tab when nothing sits under it. A value under an unnamed column is data with no meaning attached,
+  // so the file is held rather than read around it (C1 D1: the value used to be dropped silently).
+  if (blankAt >= 0 && recs.slice(1).some((r) => String(r.cells[blankAt] ?? '').trim() !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The header has an empty column label in column ' + (blankAt + 1) + ', at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', missing: NEEDED.filter((c) => !header.includes(c)) };
   const idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
   const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
   if (missingNeeded.length) return { ok: false, error: 'MISSING_COLUMNS', message: 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', missing: missingNeeded };
