@@ -64,6 +64,7 @@ test('canonical JSON sorts keys recursively and normalizes negative zero', () =>
 test('rejects non-canonical values instead of silently dropping or changing data', () => {
   assert.throws(() => canonicalJson({ amount: undefined }), /Undefined value/);
   assert.throws(() => canonicalJson({ amount: Number.NaN }), /Non-finite number/);
+  assert.throws(() => canonicalJson({ amount: 9007199254740992 }), /Unsafe integer/);
   const cyclic = {}; cyclic.self = cyclic;
   assert.throws(() => canonicalJson(cyclic), /Cyclic value/);
   assert.throws(() => canonicalJson(new Date()), /plain JSON objects/);
