@@ -69,14 +69,96 @@ function addSafe(total, amount) {
   return next;
 }
 
+function detectHeaderDelimiter(text) {
+  const first = String(text).replace(/^\\uFEFF/, '').split(/\\r?\\n/, 1)[0] ?? '';
+  const candidates = [',', ';', '\\t', '|'];
+  const priority = ['\\t', ';', ',', '|'];
+  const counts = candidates.map((delimiter) => {
+    let quoted = false, count = 0;
+    for (let i = 0; i < first.length; i++) {
+      const ch = first[i];
+      if (ch === '"') {
+        if (quoted && first[i + 1] === '"') i++;
+        else quoted = !quoted;
+      } else if (!quoted && ch === delimiter) count++;
+    }
+    return { delimiter, count };
+  });
+  return counts.sort((a, b) => b.count - a.count || priority.indexOf(a.delimiter) - priority.indexOf(b.delimiter))[0].delimiter;
+}
+
+/** RFC-4180-style delimited reader that preserves record-start physical line numbers. */
+function readBankDelimited(text, delimiter, maxRows) {
+  const input = String(text).replace(/^\\uFEFF/, '');
+  const records = [];
+  let cells = [], field = '', quoted = false, afterQuote = false;
+  let line = 1, recordLine = 1, touched = false, truncated = false;
+  const pushRecord = () => {
+    cells.push(field);
+    if (touched || cells.length > 1) records.push({ row: recordLine, cells });
+    cells = []; field = ''; afterQuote = false; touched = false;
+  };
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (input[i + 1] === '"') { field += '"'; i++; }
+        else { quoted = false; afterQuote = true; }
+      } else if (ch === '\\r' || ch === '\\n') {
+        field += '\\n';
+        if (ch === '\\r' && input[i + 1] === '\\n') i++;
+        line++;
+      } else field += ch;
+      touched = true;
+      continue;
+    }
+    if (afterQuote && ch !== delimiter && ch !== '\\r' && ch !== '\\n' && !/[ \\t]/.test(ch)) {
+      return { ok: false, error: 'Unexpected character after a closing quote in the bank statement.' };
+    }
+    if (ch === '"') {
+      if (field !== '' || afterQuote) return { ok: false, error: 'A quote appeared inside an unquoted bank-statement field.' };
+      quoted = true; touched = true;
+    } else if (ch === delimiter) {
+      cells.push(field); field = ''; afterQuote = false; touched = true;
+    } else if (ch === '\\r' || ch === '\\n') {
+      if (ch === '\\r' && input[i + 1] === '\\n') i++;
+      pushRecord();
+      line++;
+      recordLine = line;
+      if (records.length > maxRows + 1) { truncated = true; break; }
+    } else if (afterQuote && /[ \\t]/.test(ch)) {
+      // Ignore insignificant whitespace between a closing quote and the next delimiter.
+    } else {
+      field += ch; if (ch !== ' ' && ch !== '\\t') touched = true;
+    }
+  }
+  if (quoted) return { ok: false, error: 'The bank statement contains an unterminated quoted field.' };
+  if (!truncated && (touched || cells.length > 0 || field !== '')) {
+    pushRecord();
+    if (records.length > maxRows + 1) truncated = true;
+  }
+  if (records.length < 2) return { ok: false, error: 'The file has no header and data rows.' };
+  const head = records[0].cells.map(value => value.trim());
+  if (head.length < 2) return { ok: false, error: 'The file does not look like a table with columns.' };
+  const body = records.slice(1, maxRows + 2);
+  const raggedRows = body.filter(record => record.cells.length !== head.length).length;
+  return {
+    ok: true, delimiter, head,
+    rows: body.map(record => ({ row: record.row, cells: record.cells })),
+    truncated: truncated || records.length > maxRows + 1,
+    raggedRows
+  };
+}
+
 /** Parse a bank CSV/TSV using a seller-confirmed, exact header/value profile. */
 export function parseBankStatement(text, profile = {}) {
   if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 6 * 1024 * 1024) fail('Bank statement must be text and no larger than 6 MB.', 413);
   if (profile.confirmed !== true) fail('The bank column mapping must be explicitly confirmed before preview.');
-  const delimiters = { comma: ',', semicolon: ';', tab: '\t', pipe: '|' };
+  const delimiters = { comma: ',', semicolon: ';', tab: '\\t', pipe: '|' };
   const delimiter = profile.delimiter ?? 'auto';
   if (delimiter !== 'auto' && !Object.hasOwn(delimiters, delimiter)) fail('Delimiter must be auto, comma, semicolon, tab or pipe.');
-  const t = readDelimited(text, delimiter === 'auto' ? null : delimiters[delimiter]);
+  const resolvedDelimiter = delimiter === 'auto' ? detectHeaderDelimiter(text) : delimiters[delimiter];
+  const t = readBankDelimited(text, resolvedDelimiter, 20000);
   if (!t.ok) fail(t.error);
   if (t.truncated) fail('Bank statement exceeds the 20,000-row safe preview limit.', 413);
   if (t.raggedRows) fail('Bank statement has rows with a different number of columns from the header.');
