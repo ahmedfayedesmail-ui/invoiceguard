@@ -163,6 +163,18 @@ test('P7 the same reference names the same finding in report.md, findings.csv, n
     assert.match(f.reference, REF, 'report.json lost the reference');
   }
   for (const r of rows) assert.ok(sections.has(positionOf(r.finding_id)), `report.md has no section for ${r.finding_id}`);
+  // The join, not just the presence (parent, 6 December): an accountant's tool takes a key from a CSV and looks it up in report.json,
+  // so the three artifacts must agree on which finding a key names. Presence alone would let each derive its own key and still look
+  // correct on its own while every lookup returned nothing.
+  const keys = (list) => [...new Set(list.map((x) => x.finding_key).filter(Boolean))].sort();
+  const csvKeys = keys(rows), nsKeys = keys(nsRows), jsonKeys = keys(json.findings);
+  assert.ok(csvKeys.length >= 3, 'vacuous: findings.csv carries no keys');
+  assert.deepEqual(jsonKeys, csvKeys, 'report.json and findings.csv disagree on which finding a key names');
+  assert.deepEqual(nsKeys, csvKeys, 'next-steps.csv and findings.csv disagree on which finding a key names');
+  for (const r of rows) {
+    const ns = nsRows.find((x) => x.finding_id === r.finding_id);
+    if (ns) assert.equal(ns.finding_key, r.finding_key, `the same position names a different finding in the two CSVs: ${r.finding_id}`);
+  }
 });
 
 test('P8 the overlap line names the target finding by its own position in each order', () => {

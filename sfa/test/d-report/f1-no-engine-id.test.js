@@ -58,3 +58,23 @@ test('F1: no engine id in ANY entry of the client package, JSON and HTML include
   assert.ok(scanned >= 20, 'packaged ' + scanned);
   assert.deepEqual(leaks, [], 'an engine id reached a client artifact; entry and id are named above');
 });
+
+// The join across artifacts, per golden case (parent, 6 December): a key taken from findings.csv must find the same finding in
+// report.json. Presence in both is not enough; the two sets must be the same set.
+test('F1: findings.csv and report.json agree on which finding each key names, every golden case', async () => {
+  let checked = 0; const bad = [];
+  for (const c of cases()) {
+    const r = runAudit(c.input); if (!r.ok) continue;
+    const p = await buildClientPackage(r, { generatedAt: '2026-01-01T00:00:00Z', clientRef: 'C1', period: '2026-Q3', grade: 'full', sources: c.texts });
+    const csv = new TextDecoder().decode(p.files.find((f) => f.name === 'findings.csv').bytes);
+    const header = csv.split('\n')[0].split(',');
+    const at = header.indexOf('finding_key');
+    const csvKeys = [...new Set(csv.split('\n').slice(1).filter(Boolean).map((l) => l.split(',')[at]).filter((x) => x && x.startsWith('fk1-')))].sort();
+    const json = JSON.parse(new TextDecoder().decode(p.files.find((f) => f.name === 'report.json').bytes));
+    const jsonKeys = [...new Set((json.findings ?? []).map((f) => f.finding_key).filter(Boolean))].sort();
+    checked++;
+    if (JSON.stringify(csvKeys) !== JSON.stringify(jsonKeys)) bad.push(c.name + ': csv ' + csvKeys.length + ' keys, report.json ' + jsonKeys.length);
+  }
+  assert.ok(checked >= 20, 'packaged ' + checked);
+  assert.deepEqual(bad, [], 'a key in one artifact does not name the same finding in the other');
+});
