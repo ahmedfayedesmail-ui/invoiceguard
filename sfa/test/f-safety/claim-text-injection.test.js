@@ -50,7 +50,11 @@ test('C5 the claim state in the case text never says claimable for a finding the
   const { report, book } = build('SYN-SKU-002'); for (const f of report.findings) { const st = R.claimStateOf(f); const ct = R.caseText(report, f, book, { rank: 1 }); assert.ok(ct.includes('Claim state: ' + st), st);
     if (st !== 'claimable') assert.ok(!/Calculated difference:/.test(ct), 'Calculated difference printed for ' + st); for (const rc of R.reasonCodesOf(f)) { if (String(rc.code).startsWith('HELD_')) { assert.ok(!ct.includes(rc.code), 'a held code reached seller prose: ' + rc.code); assert.ok(ct.includes('Held: ' + rc.text.slice(0, 40)), 'held reason sentence missing: ' + rc.code); } else assert.ok(ct.includes(rc.code), 'reason code missing from case text: ' + rc.code); } }
 });
-test('C6 the upload file names do not appear in text meant to be pasted into an Amazon form (decision needed: today "Attach from this bundle" lists them)', { todo: WAIT }, () => {
+// Decided 00:47 (Main): the bundle stops naming uploads in pasted text. The claim line names the file by its role
+// ("settlement-1.txt, listed in MANIFEST.txt with its SHA-256") and never by the seller's own file name, because an
+// accounting office names a file for the client it belongs to and that client's name must not reach Amazon. The names
+// stay on the page the seller sees. The expectation below is unchanged; only the code moved.
+test('C6 the upload file names do not appear in text meant to be pasted into an Amazon form', { todo: WAIT }, () => {
   const { report, book, f } = build('SYN-SKU-002', ['acme-llc-private-Q3.txt', 'acme-llc-private-Q4.txt', 'a', 'b']); const ct = R.caseText(report, f, book, { rank: 1, fileNames: book.names('settlement') });
   assert.ok(!/acme-llc-private/.test(ct), 'file name in case text');
 });
