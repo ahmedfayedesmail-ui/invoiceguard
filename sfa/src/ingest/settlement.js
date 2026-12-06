@@ -21,6 +21,20 @@ const V1_MARKERS = ['price-type', 'item-related-fee-type', 'item-related-fee-amo
 // Declared budget (performance workstream): 500k data rows and 100 MB per file. Over the cap the file is REFUSED (held), never half-processed.
 import { estimateHeapBytes, heapBudgetBytes } from './stream-limits.js';
 
+// One place for the refusal sentences both settlement readers print. The chunked reader imports these, so an edit cannot reach one path and not the
+// other (C1 residual 1: the NOT_TSV sentence was once changed in settlement.js alone, and only the parity test caught the drift).
+export const SETTLEMENT_REFUSALS = {
+  notTsvSeparator: (sep) => 'The first line is separated by ' + sep + ', not tabs. Use the original tab-delimited Flat File V2 settlement report as downloaded. A file re-saved from a spreadsheet is not read, because splitting it would shift columns.',
+  notTsvHeader: (n) => 'The first line has ' + (n <= 1 ? 'a single column' : n + ' columns') + ' separated by tabs. A Flat File V2 settlement report has 24 named columns on its first line. Check that the column names are on the first line, then download the report from Seller Central and add it without opening it in a spreadsheet.',
+  oldFormatV1: () => 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.',
+  duplicateColumn: (col) => 'The header repeats the column "' + shown(col, 1, 'column') + '", so it is not clear which one holds the data. The file is not read.',
+  blankHeader: (v = {}) => v.atEnd
+    ? 'The header has an empty column label in column ' + v.column + ', at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read. Use the settlement report as downloaded, with all 24 columns named.'
+    : 'The header has an empty column label in column ' + v.column + ', ' + v.where + ', so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.',
+  missingColumns: (missing) => 'Missing required columns: ' + missing.join(', ') + '. This does not look like a Flat File V2 settlement report.',
+  missingContextColumns: (missing) => 'The settlement file has no ' + missing.join(' and no ') + ' column. Without ' + (missing.includes('transaction-type') ? 'transaction-type, refunds cannot be told apart from orders' : 'order-id, lines cannot be grouped by order') + ', so the amounts cannot be checked reliably. The file was not read. Use the settlement report as downloaded, with all 24 columns.',
+};
+
 export const LIMITS = { maxBytes: 60e6, maxRows: 500_000, maxFieldLen: 500 };
 const mkIntern = () => { const m = new Map(); return (v) => { if (v === '') return ''; const h = m.get(v); if (h !== undefined) return h; if (m.size < 200000) m.set(v, v); return v; }; };
 const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
@@ -49,7 +63,7 @@ export function parseSettlement(text, opts = {}) {
   const tabs = (firstLine.match(/\t/g) || []).length;
   if (tabs < 2) {
     const commas = (firstLine.match(/,/g) || []).length, semis = (firstLine.match(/;/g) || []).length;
-    if (commas >= 2 || semis >= 2) return { ok: false, error: 'NOT_TSV', message: 'The first line is separated by ' + (commas >= semis ? 'commas' : 'semicolons') + ', not tabs. Use the original tab-delimited Flat File V2 settlement report as downloaded. A file re-saved from a spreadsheet is not read, because splitting it would shift columns.' };
+    if (commas >= 2 || semis >= 2) return { ok: false, error: 'NOT_TSV', message: SETTLEMENT_REFUSALS.notTsvSeparator(commas >= semis ? 'commas' : 'semicolons') };
   }
   const table = readTable(text, { delimiter: '\t', maxRecords: lim.maxRows + 2 }); // a hostile file never makes the reader build more records than the cap
   if (table.counts.capped && opts.overCap !== 'truncate') return { ok: false, error: 'TOO_MANY_ROWS', message: `The file has more than ${lim.maxRows} data lines (a summary line counts as one). The supported maximum is ${lim.maxRows} per file. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and audit each one.` };
@@ -63,25 +77,25 @@ export function parseSettlement(text, opts = {}) {
   if (estimate > budget) return { ok: false, error: 'MEMORY_ESTIMATE_TOO_HIGH', message: `This file is bigger than this check can handle in one go: checking it needs about ${Math.round(estimate / 1e6)} MB of memory and about ${Math.round(budget / 1e6)} MB is available here. Nothing was checked, and nothing was cut off silently. Split the report into smaller date ranges (by month, or by marketplace) and check each one.`, estimateBytes: estimate, budgetBytes: budget };
   const header = recs[0].cells.map((h) => h.trim().toLowerCase());
   // What was seen, not why: a first line with too few tab-separated cells has several possible causes and the file cannot say which.
-  if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: 'The first line has ' + (header.length <= 1 ? 'a single column' : header.length + ' columns') + ' separated by tabs. A Flat File V2 settlement report has 24 named columns on its first line. Check that the column names are on the first line, then download the report from Seller Central and add it without opening it in a spreadsheet.' };
+  if (header.length < 3) return { ok: false, error: 'NOT_TSV', message: SETTLEMENT_REFUSALS.notTsvHeader(header.length) };
   // Refuse as V1 only when the three V2 amount columns are absent. A V2 file that also carries a legacy-named column is read as V2 and the extra column is disclosed (stats.legacyColumnsIgnored).
   const legacyColumnsIgnored = V1_MARKERS.filter((m) => header.includes(m));
-  if (legacyColumnsIgnored.length && !NEEDED.every((c) => header.includes(c))) return { ok: false, error: 'OLD_FORMAT_V1', message: 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.' };
+  if (legacyColumnsIgnored.length && !NEEDED.every((c) => header.includes(c))) return { ok: false, error: 'OLD_FORMAT_V1', message: SETTLEMENT_REFUSALS.oldFormatV1() };
   const dupCols = header.filter((h, i) => h && header.indexOf(h) !== i);
-  if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) return { ok: false, error: 'DUPLICATE_COLUMN', message: 'The header repeats the column "' + shown(dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h)), 1, 'column') + '", so it is not clear which one holds the data. The file is not read.', missing: [] };
+  if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) return { ok: false, error: 'DUPLICATE_COLUMN', message: SETTLEMENT_REFUSALS.duplicateColumn(dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h))), missing: [] };
   // A blank label BETWEEN two named columns means the header was edited, and the unnamed column may hold the data someone is looking for, so the
   // file is held. A blank label at the END is what a real export carries (a trailing tab), so it is left alone rather than refusing a good file.
   const blankAt = header.findIndex((h) => h === '');
   const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
-  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The header has an empty column label in column ' + (blankAt + 1) + ', ' + where + ', so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', missing: NEEDED.filter((c) => !header.includes(c)) };
+  if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) return { ok: false, error: 'BLANK_HEADER', message: SETTLEMENT_REFUSALS.blankHeader({ column: blankAt + 1, where }), missing: NEEDED.filter((c) => !header.includes(c)) };
   // A trailing blank label is only a trailing tab when nothing sits under it. A value under an unnamed column is data with no meaning attached,
   // so the file is held rather than read around it (C1 D1: the value used to be dropped silently).
-  if (blankAt >= 0 && recs.slice(1).some((r) => String(r.cells[blankAt] ?? '').trim() !== '')) return { ok: false, error: 'BLANK_HEADER', message: 'The header has an empty column label in column ' + (blankAt + 1) + ', at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', missing: NEEDED.filter((c) => !header.includes(c)) };
+  if (blankAt >= 0 && recs.slice(1).some((r) => String(r.cells[blankAt] ?? '').trim() !== '')) return { ok: false, error: 'BLANK_HEADER', message: SETTLEMENT_REFUSALS.blankHeader({ column: blankAt + 1, atEnd: true }), missing: NEEDED.filter((c) => !header.includes(c)) };
   const idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
   const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
-  if (missingNeeded.length) return { ok: false, error: 'MISSING_COLUMNS', message: 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', missing: missingNeeded };
+  if (missingNeeded.length) return { ok: false, error: 'MISSING_COLUMNS', message: SETTLEMENT_REFUSALS.missingColumns(missingNeeded), missing: missingNeeded };
   const missingContext = CONTEXT_COLUMNS.filter((c) => idx[c] < 0);
-  if (missingContext.length && !opts.allowMissingContext) return { ok: false, error: 'MISSING_CONTEXT_COLUMNS', missing: missingContext, message: 'The settlement file has no ' + missingContext.join(' and no ') + ' column. Without ' + (missingContext.includes('transaction-type') ? 'transaction-type, refunds cannot be told apart from orders' : 'order-id, lines cannot be grouped by order') + ', so the amounts cannot be checked reliably. The file was not read. Use the settlement report as downloaded, with all 24 columns.' };
+  if (missingContext.length && !opts.allowMissingContext) return { ok: false, error: 'MISSING_CONTEXT_COLUMNS', missing: missingContext, message: SETTLEMENT_REFUSALS.missingContextColumns(missingContext) };
   const gaps = missingContext.map((c) => ({ code: 'MISSING_COLUMN_' + c.toUpperCase().replace(/-/g, '_'), column: c, effect: c === 'transaction-type' ? 'refunds_not_distinguishable' : 'orders_not_groupable', severity: 'needs_review' }));
   const missingOptional = SETTLEMENT_COLUMNS.filter((c) => idx[c] < 0);
   const unknownColumns = header.filter((h) => h && !SETTLEMENT_COLUMNS.includes(h));

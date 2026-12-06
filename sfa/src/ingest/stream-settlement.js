@@ -4,7 +4,7 @@
 import { shown, shownList } from './plain.js';
 import { sha256Init, sha256Add, sha256Hex } from './sha256.js';
 import { createRecordStream } from './stream-reader.js';
-import { SETTLEMENT_COLUMNS, CONTEXT_COLUMNS } from './settlement.js';
+import { SETTLEMENT_COLUMNS, CONTEXT_COLUMNS, SETTLEMENT_REFUSALS } from './settlement.js';
 import { parseAmount, amountParts, hasExcessPrecision, classifyAmountShape, conventionRefusal } from './numbers.js';
 import { exponentOf } from '../contracts/currency.js';
 import { isKnownCurrency } from '../data/iso4217.js';
@@ -287,7 +287,7 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
     const h = text.slice(0, 2000).trimStart();
     if (h.startsWith('<?xml') || h.startsWith('<')) return refuse('OLD_FORMAT_XML', 'This looks like the old XML settlement report. Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.');
     const firstLine = text.slice(0, Math.max(0, text.search(/\r\n|\n|\r/)) || 4000); const tabs = (firstLine.match(/\t/g) || []).length;
-    if (tabs < 2) { const commas = (firstLine.match(/,/g) || []).length, semis = (firstLine.match(/;/g) || []).length; if (commas >= 2 || semis >= 2) return refuse('NOT_TSV', 'The first line is separated by ' + (commas >= semis ? 'commas' : 'semicolons') + ', not tabs. Use the original tab-delimited Flat File V2 settlement report as downloaded. A file re-saved from a spreadsheet is not read, because splitting it would shift columns.'); }
+    if (tabs < 2) { const commas = (firstLine.match(/,/g) || []).length, semis = (firstLine.match(/;/g) || []).length; if (commas >= 2 || semis >= 2) return refuse('NOT_TSV', SETTLEMENT_REFUSALS.notTsvSeparator(commas >= semis ? 'commas' : 'semicolons')); }
     return null;
   };
   const rs = createRecordStream({ delimiter: '\t' });
@@ -297,27 +297,27 @@ async function scanPass(source, plan, lim, check, progress, headBytes) {
       if (i >= maxRec) { capped = true; return; }
       if (i === 0) {
         header = rec.cells.map((h) => h.trim().toLowerCase());
-        if (header.length < 3) { pendingRefusal = refuse('NOT_TSV', 'The first line has ' + (header.length <= 1 ? 'a single column' : header.length + ' columns') + ' separated by tabs. A Flat File V2 settlement report has 24 named columns on its first line. Check that the column names are on the first line, then download the report from Seller Central and add it without opening it in a spreadsheet.'); continue; }
+        if (header.length < 3) { pendingRefusal = refuse('NOT_TSV', SETTLEMENT_REFUSALS.notTsvHeader(header.length)); continue; }
         const legacy = V1_MARKERS.filter((m) => header.includes(m));
-        if (legacy.length && !NEEDED.every((c) => header.includes(c))) { pendingRefusal = refuse('OLD_FORMAT_V1', 'This looks like the old flat-file settlement report (it has separate price and fee columns). Amazon removed it on 2026-11-11. Download the Flat File V2 settlement report instead.'); continue; }
+        if (legacy.length && !NEEDED.every((c) => header.includes(c))) { pendingRefusal = refuse('OLD_FORMAT_V1', SETTLEMENT_REFUSALS.oldFormatV1()); continue; }
         const dupCols = header.filter((h, k) => h && header.indexOf(h) !== k);
-        if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) { pendingRefusal = refuse('DUPLICATE_COLUMN', 'The header repeats the column "' + shown(dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h)), 1, 'column') + '", so it is not clear which one holds the data. The file is not read.', { missing: [] }); continue; }
+        if (dupCols.some((h) => SETTLEMENT_COLUMNS.includes(h))) { pendingRefusal = refuse('DUPLICATE_COLUMN', SETTLEMENT_REFUSALS.duplicateColumn(dupCols.find((h) => SETTLEMENT_COLUMNS.includes(h))), { missing: [] }); continue; }
         // A blank label between two named columns means the header was edited; a blank label at the end is a trailing tab in a real export.
         const blankAt = header.findIndex((h) => h === '');
         const where = blankAt === 0 ? 'at the start of the header row' : 'between two named columns';
-        if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) { pendingRefusal = refuse('BLANK_HEADER', 'The header has an empty column label in column ' + (blankAt + 1) + ', ' + where + ', so it is not clear what that column holds. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', { missing: NEEDED.filter((c) => !header.includes(c)) }); continue; }
+        if (blankAt >= 0 && header.slice(blankAt).some((h) => h !== '')) { pendingRefusal = refuse('BLANK_HEADER', SETTLEMENT_REFUSALS.blankHeader({ column: blankAt + 1, where }), { missing: NEEDED.filter((c) => !header.includes(c)) }); continue; }
         // A trailing blank label is a trailing tab only while nothing sits under it; a value under an unnamed column holds the file (C1 D1).
         trailingBlankIx = blankAt;
         idx = Object.fromEntries(SETTLEMENT_COLUMNS.map((c) => [c, header.indexOf(c)]));
         const missingNeeded = NEEDED.filter((c) => idx[c] < 0);
-        if (missingNeeded.length) { (trailingBlankIx >= 0 ? (deferredRefusal = refuse('MISSING_COLUMNS', 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', { missing: missingNeeded })) : (pendingRefusal = refuse('MISSING_COLUMNS', 'Missing required columns: ' + missingNeeded.join(', ') + '. This does not look like a Flat File V2 settlement report.', { missing: missingNeeded }))); continue; }
+        if (missingNeeded.length) { (trailingBlankIx >= 0 ? (deferredRefusal = refuse('MISSING_COLUMNS', SETTLEMENT_REFUSALS.missingColumns(missingNeeded), { missing: missingNeeded })) : (pendingRefusal = refuse('MISSING_COLUMNS', SETTLEMENT_REFUSALS.missingColumns(missingNeeded), { missing: missingNeeded }))); continue; }
         const mc = CONTEXT_COLUMNS.filter((c) => idx[c] < 0);
-        if (mc.length && !lim.allowMissingContext) { const r0 = refuse('MISSING_CONTEXT_COLUMNS', 'The settlement file has no ' + mc.join(' and no ') + ' column. Without ' + (mc.includes('transaction-type') ? 'transaction-type, refunds cannot be told apart from orders' : 'order-id, lines cannot be grouped by order') + ', so the amounts cannot be checked reliably. The file was not read. Use the settlement report as downloaded, with all 24 columns.', { missing: mc }); if (trailingBlankIx >= 0) deferredRefusal = r0; else pendingRefusal = r0; continue; }
+        if (mc.length && !lim.allowMissingContext) { const r0 = refuse('MISSING_CONTEXT_COLUMNS', SETTLEMENT_REFUSALS.missingContextColumns(mc), { missing: mc }); if (trailingBlankIx >= 0) deferredRefusal = r0; else pendingRefusal = r0; continue; }
         needIxScan = Math.max(idx['amount'], idx['amount-description'], idx['amount-type']) + 1; hasTotal = idx['total-amount'] >= 0;
         continue;
       }
       if (pendingRefusal) continue;
-      if (trailingBlankIx >= 0 && String(rec.cells[trailingBlankIx] ?? '').trim() !== '') { pendingRefusal = refuse('BLANK_HEADER', 'The header has an empty column label in column ' + (trailingBlankIx + 1) + ', at the end of the header row, and that column holds a value on some lines, so it is not clear what those values are. The file is not read. Use the settlement report as downloaded, with all 24 columns named.', {}); continue; }
+      if (trailingBlankIx >= 0 && String(rec.cells[trailingBlankIx] ?? '').trim() !== '') { pendingRefusal = refuse('BLANK_HEADER', SETTLEMENT_REFUSALS.blankHeader({ column: trailingBlankIx + 1, atEnd: true }), {}); continue; }
       if (rec.raw.trim() === '') { blanksPending++; continue; }
       if (pend) { flush(pend); blankMid += blanksPending; }
       else blankMid += blanksPending; // blank records before the first non-blank record are inside the data range too
