@@ -148,7 +148,7 @@ test('does not assume two decimals for unknown or N.A. currency codes; only an e
   });
   assert.equal(parse('XXX', '1.00').acceptedCount, 0);
   assert.equal(parse('ZZZ', '1.00').acceptedCount, 0);
-  assert.equal(parse('XXX', '1.00', { XXX: 2 }).rows[0].amountMinor, 100);
+  assert.equal(parse('ZZZ', '1.00', { ZZZ: 2 }).rows[0].amountMinor, 100);\n  assert.equal(parse('XXX', '1.00', { XXX: 2 }).acceptedCount, 0);
 });
 
 test('uses explicit currency precision overrides for provider-specific amount conventions', () => {
