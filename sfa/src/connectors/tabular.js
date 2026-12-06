@@ -115,6 +115,34 @@ export function readTable({ name, text, mapping, locale = 'eu', dateFormat = 'YY
   }
   if (problems.length) return { ok: false, reason: `the file does not have the columns this connector needs: ${problems.join('; ')}`, file: name, sha256: hash, header };
 
+  // The decimal convention comes from the column, not from the page: a file that writes 10.00 is dot-decimal whatever the
+  // page default says, and asking the seller to switch a setting first is asking them to solve our problem. Detection only
+  // speaks when the column is unambiguous in one direction. A value with three digits after a dot (1.234) could be either
+  // convention, so it is held with a reason rather than read as 1234 or 1.23.
+  const amountAt = columns.amount?.index;
+  let amountLocale = locale; const ambiguousAmount = new Set();
+  if (amountAt != null) {
+    // Each value votes on which separator is the decimal point: the one that comes last wins, and a value with only one
+    // separator votes for it unless it has exactly three digits after it (1.234 could be either). An exponent is refused
+    // for its own reason and does not vote. The column decides when every vote agrees; when they do not, nothing is
+    // guessed and the values with a separator are held with a reason that says what the file contains.
+    const vals = lines.slice(1).map((l) => (cells(l, delim)?.[amountAt] ?? '').trim()).filter(Boolean);
+    let us = 0, eu = 0;
+    for (const v of vals) {
+      if (/[eE][-+]?\d/.test(v)) continue;
+      const d = v.lastIndexOf('.'), c = v.lastIndexOf(',');
+      if (d < 0 && c < 0) continue;
+      if (d >= 0 && c >= 0) { if (d > c) us += 1; else eu += 1; continue; }
+      const sep = d >= 0 ? '.' : ',';
+      const frac = v.slice(Math.max(d, c) + 1);
+      const count = (v.match(new RegExp('\\' + sep, 'g')) || []).length;
+      if (count === 1 && /^\d{3}$/.test(frac)) continue; // could be a decimal with three places or a thousands group
+      if (sep === '.') us += 1; else eu += 1;
+    }
+    const known = us && !eu ? 'us' : eu && !us ? 'eu' : null;
+    if (known) amountLocale = known;
+    else for (const v of vals) if (/[.,]/.test(v)) ambiguousAmount.add(v);
+  }
   const records = []; const refusals = []; const limits = [];
   if (!mapping.currency && !currency) limits.push('the file has no currency column and no currency was declared: amounts cannot be placed in minor units');
   for (let r = 1; r < lines.length; r++) {
@@ -130,7 +158,8 @@ export function readTable({ name, text, mapping, locale = 'eu', dateFormat = 'YY
       if (key === 'currency') { rec.values.currency = cell.trim() || null; continue; }
       if (key === 'amount') {
         const cur = rec.values.currency ?? currency;
-        const m = toMinor(cell, cur, locale);
+        if (ambiguousAmount.has(cell.trim())) { refusals.push({ row: r + 1, key, value: cell, reason: `this file writes ${cell.trim()}, where the dot could be a decimal point or a thousands separator. It is held rather than guessed: 1.234 could be 1,234.00 or 1.23` }); refused = true; continue; }
+        const m = toMinor(cell, cur, amountLocale);
         if (m.refused) { refusals.push({ row: r + 1, key, value: cell, reason: m.refused }); refused = true; continue; }
         rec.values.amountMinor = m.empty ? null : m.minor;
         if (m.empty) limits.push(`row ${r + 1}: the amount is empty and is kept as unknown, never as zero`);
