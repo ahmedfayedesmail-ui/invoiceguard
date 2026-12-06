@@ -34,7 +34,7 @@ function parseMoneyMinor(value, decimal, thousands, precision) {
   if (!match) return NaN;
   const fractionRaw = precision ? (match[3] ?? '') : (match[3] ?? '');
   if (!precision && fractionRaw) return NaN;
-  const integer = match[2].split(grp || '\\u0000').join('');
+  const integer = grp ? match[2].split(grp).join('') : match[2];
   const scale = 10 ** precision;
   const minor = BigInt(integer) * BigInt(scale) + BigInt((fractionRaw || '').padEnd(precision, '0') || '0');
   const signed = match[1] === '-' ? -minor : minor;
@@ -167,7 +167,7 @@ function readBankDelimited(text, delimiter, maxRows) {
 export function parseBankStatement(text, profile = {}) {
   if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 6 * 1024 * 1024) fail('Bank statement must be text and no larger than 6 MB.', 413);
   if (profile.confirmed !== true) fail('The bank column mapping must be explicitly confirmed before preview.');
-  const delimiters = { comma: ',', semicolon: ';', tab: '\\t', pipe: '|' };
+  const delimiters = { comma: ',', semicolon: ';', tab: '\t', pipe: '|' };
   const delimiter = profile.delimiter ?? 'auto';
   if (delimiter !== 'auto' && !Object.hasOwn(delimiters, delimiter)) fail('Delimiter must be auto, comma, semicolon, tab or pipe.');
   const resolvedDelimiter = delimiter === 'auto' ? detectHeaderDelimiter(text) : delimiters[delimiter];
