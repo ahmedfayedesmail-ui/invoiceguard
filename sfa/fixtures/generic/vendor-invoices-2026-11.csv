@@ -1,0 +1,8 @@
+Invoice date;Invoice no;Vendor;Amount;Currency;Description
+2026-11-03;INV-2026-0042;Northwind Supplies;1.234,56;EUR;Monthly service
+2026-11-05;INV-2026-0043;Northwind Supplies;89,00;EUR;Courier
+2026-11-09;INV-2026-0044;Baltic Freight;12.000,00;EUR;Annual logistics
+2026-11-12;INV-2026-0045;Northwind Supplies;0,005;EUR;Rounding test
+2026-11-14;INV-2026-0046;Baltic Freight;1.2e3;EUR;Exponent test
+2026-11-18;INV-2026-0047;Harbour Print;;EUR;Missing amount
+2026-11-21;INV-2026-0048;Harbour Print;450,75;EUR;Print run

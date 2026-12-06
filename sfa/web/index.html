@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>InvoiceGuard (prototype, synthetic data only)</title>
+<style>
+:root{
+  --ink:#17202a;--mut:#4a5866;--line:#c9d2dc;--bg:#f4f6f9;--card:#fff;
+  --pri:#1d4ed8;--pri-ink:#fff;--focus:#1d4ed8;
+  --ok:#0b6b3a;--ok-bg:#e6f4ec;--warn:#7a4b00;--warn-bg:#fff3d6;--rev:#34455a;--rev-bg:#e9eef4;--bad:#9f1c12;--bad-bg:#fdeceb;--dec:#5b3a8c;--dec-bg:#f0eafa;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--r:10px;
+  --t-sm:.875rem;--t-md:1rem;--t-lg:1.125rem;--t-xl:1.375rem;--t-2xl:1.75rem;--t-3xl:2.125rem
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:var(--t-md)/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+main,header .in,footer .in{max-width:62rem;margin:0 auto;padding:0 var(--s4)}
+main{padding-bottom:var(--s7)}
+h1{font-size:var(--t-2xl);line-height:1.2;margin:0}h2{font-size:var(--t-xl);line-height:1.25;margin:var(--s6) 0 var(--s3)}h3{font-size:var(--t-lg);line-height:1.3;margin:0 0 var(--s2)}h4{font-size:var(--t-md);margin:var(--s4) 0 var(--s1)}
+p{margin:var(--s2) 0}ul,ol{margin:var(--s2) 0;padding-left:1.25rem}
+a{color:var(--pri)}
+.skip{position:absolute;left:var(--s2);top:-4rem;background:var(--pri);color:var(--pri-ink);padding:var(--s2) var(--s4);border-radius:var(--r);z-index:10}.skip:focus{top:var(--s2)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header.top{background:#fff;border-bottom:1px solid var(--line)}header .in{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);padding-top:var(--s3);padding-bottom:var(--s3)}
+.mut{color:var(--mut)}.small{font-size:var(--t-sm)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);margin:var(--s3) 0}
+.badge{display:inline-flex;align-items:center;gap:var(--s1);border-radius:999px;padding:2px 10px;font-size:var(--t-sm);font-weight:600;line-height:1.5;border:1px solid transparent}
+.checklist{margin-top:var(--s3)}.cl-group{margin:var(--s2) 0;padding:var(--s2) var(--s3);border-left:6px solid var(--line,#999);border-radius:6px}.cl-group h5{margin:0 0 var(--s1);font-size:var(--t-md,1rem)}.cl-group ul{margin:0;padding-left:var(--s4)}.cl-missing{background:var(--bad-bg);border-left-color:var(--bad);font-weight:600}.cl-action{background:var(--warn-bg);border-left-color:var(--warn)}.cl-present{background:var(--ok-bg);border-left-color:var(--ok);font-weight:400}.cl-amazon{border-left-style:dashed;background:var(--rev-bg);border-left-color:var(--rev)}.cl-group .req{margin:0}.blockers{border:2px solid var(--bad);border-radius:6px;padding:var(--s2) var(--s3);margin:var(--s2) 0}
+.tile.t-blockedc{border:2px solid var(--bad);background:var(--bad-bg)}.b-warn{background:var(--warn-bg);color:var(--warn);border-color:#e6c477}.b-ok{background:var(--ok-bg);color:var(--ok);border-color:#9fd2b5}.b-bad{background:var(--bad-bg);color:var(--bad);border-color:#e6a8a3}.b-rev{background:var(--rev-bg);color:var(--rev);border-color:#b9c6d4}.b-dec{background:var(--dec-bg);color:var(--dec);border-color:#cbb9e6}
+code{background:#eaeef3;padding:1px 5px;border-radius:4px;font-size:.9em}
+button,.btn{font:inherit;min-height:44px;padding:var(--s2) var(--s4);border-radius:var(--r);border:2px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.alt,.btn.alt{background:#fff;color:var(--pri)}button.sm{min-height:44px;padding:2px var(--s3);font-size:var(--t-sm)}
+button[aria-disabled=true]{background:#e2e7ee;border-color:#e2e7ee;color:#3d4a58;cursor:not-allowed}
+[hidden]{display:none!important}/* the author display rules above (e.g. button{display:inline-flex}) would otherwise beat the UA [hidden] rule and show hidden elements */
+/* hero */
+.hero{padding:var(--s6) 0 var(--s3)}.hero-h{font-size:clamp(1.5rem,5vw,2.125rem);line-height:1.15;margin-top:0}.hero .lead{font-size:var(--t-lg);max-width:44rem}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);list-style:none;padding:0;margin:var(--s4) 0;counter-reset:s}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4)}
+.steps li::before{content:counter(s);display:inline-flex;width:1.75rem;height:1.75rem;align-items:center;justify-content:center;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;margin-right:var(--s2)}
+.privacy{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center}
+/* file slots */
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}.slot{margin:0}.slot.req{grid-column:1/-1;border-color:var(--pri);border-width:2px}
+.slot h3 .tag{font-size:var(--t-sm);font-weight:600;margin-left:var(--s2)}
+.unlock{font-size:var(--t-sm);color:var(--mut)}
+.drop{border:2px dashed #7a8a9b;border-radius:var(--r);padding:var(--s4);background:#fafbfd;margin-top:var(--s3)}.drop.over{border-color:var(--pri);background:#eef3ff}
+.drop input[type=file]{font:inherit;max-width:100%;width:100%}
+.drop input::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:var(--s2) var(--s4);margin-right:var(--s3);border-radius:var(--r);border:2px solid var(--pri);background:#fff;color:var(--pri);cursor:pointer}
+.files{list-style:none;padding:0;margin:var(--s3) 0 0}
+.file{border:1px solid var(--line);border-left-width:6px;border-radius:var(--r);padding:var(--s3);margin:var(--s2) 0;background:#fff}.file.ok{border-left-color:var(--ok)}.file.warn{border-left-color:#b36b00}.file.bad{border-left-color:var(--bad)}.file.busy{border-left-color:var(--pri)}
+.file .nm{font-weight:600;overflow-wrap:anywhere}.file .meta{font-size:var(--t-sm);color:var(--mut)}.file ul{font-size:var(--t-sm);margin:var(--s1) 0}
+.file .row{display:flex;gap:var(--s3);justify-content:space-between;align-items:flex-start}
+details.how{margin-top:var(--s3)}details.how summary{cursor:pointer;color:var(--pri);font-weight:600;min-height:44px;display:flex;align-items:center}
+/* inputs */
+label{display:block;font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
+input[type=text],input[type=number],input[type=date]{font:inherit;min-height:44px;padding:var(--s2) var(--s3);border:1px solid #6b7a8a;border-radius:8px;width:100%;color:var(--ink);background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.hint{font-size:var(--t-sm);margin-top:var(--s1)}.hint.err{color:var(--bad)}
+summary{list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"\25B8";display:inline-block;flex:none;width:1.25em;font-size:1rem}details[open]>summary::before{content:"\25BE"}
+details.adv>summary{cursor:pointer;font-weight:600;font-size:var(--t-lg);min-height:44px;display:flex;align-items:center}
+/* plan */
+.plan{list-style:none;padding:0;margin:0}.plan li{display:grid;grid-template-columns:2rem 1fr;gap:var(--s2);padding:var(--s2) 0;border-top:1px solid #e3e8ee}.plan li:first-child{border-top:0}.plan .ic{font-weight:700}.plan .yes .ic{color:var(--ok)}.plan .no .ic{color:var(--mut)}.plan .why{font-size:var(--t-sm);color:var(--mut)}
+.runbar{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin:var(--s4) 0}
+/* results */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:var(--s3);margin:var(--s3) 0}
+.first-number{font-size:var(--t-lg);font-weight:700;margin:0 0 var(--s3);overflow-wrap:anywhere}
+.tile{border:2px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);background:#fff}.tile .n{font-size:var(--t-sm);font-weight:700}.tile .big{font-size:var(--t-xl);font-weight:700;margin:var(--s1) 0;overflow-wrap:anywhere}.tile p{font-size:var(--t-sm);color:var(--mut);margin:0}
+.t-confirmed{border-color:var(--ok);border-left-width:8px}.t-needs_review{border-color:var(--dec);border-left-width:8px;border-style:solid}.t-estimate{border-color:#b36b00;border-style:dashed;border-left:8px solid #b36b00}.t-listing{border-color:#5b6b7d;border-style:dotted;border-left:8px solid #5b6b7d}.t-held{border-color:var(--bad);border-left-width:8px;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fdf3f2 10px,#fdf3f2 20px)}
+.money{font-weight:700;font-size:var(--t-xl)}.money.estimate::before{content:"about ";font-weight:500;font-size:var(--t-md)}.money.held{text-decoration:line-through;color:#5a2a26}
+.controls{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5);align-items:end;margin:var(--s3) 0}
+.seg{display:flex;flex-wrap:wrap;gap:var(--s2);border:0;padding:0;margin:0}.seg legend{font-size:var(--t-sm);color:var(--mut);padding:0;margin-bottom:var(--s1)}
+.seg label{margin:0;color:var(--ink);font-size:var(--t-sm)}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s3);border:2px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}.seg input:checked+span{border-color:var(--pri);background:#eaf0ff;font-weight:700}.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.finding{border-left-width:8px}.finding .head{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin-bottom:var(--s2)}.finding h3{margin:0;overflow-wrap:anywhere}
+.finding .kv{font-size:var(--t-sm);margin:var(--s2) 0}.finding .kv b{display:block;color:var(--mut);font-weight:600}
+.finding .dnp{background:#f3f5f8;border-radius:8px;padding:var(--s2) var(--s3);font-size:var(--t-sm)}
+.finding .flags{background:var(--warn-bg);border-radius:8px;padding:var(--s2) var(--s3) var(--s2) var(--s5);font-size:var(--t-sm);color:#4d3000}
+.finding .next{font-size:var(--t-sm);border-left:4px solid var(--pri);padding-left:var(--s3)}
+.finding details{margin-top:var(--s3)}.finding summary{cursor:pointer;font-weight:600;color:var(--pri);min-height:44px;display:flex;align-items:center}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:var(--t-sm)}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eef1f5}
+.top3{list-style:none;padding:0;margin:0}.top3 li{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;padding:var(--s2) 0;border-top:1px solid #e3e8ee}.top3 li:first-child{border-top:0}.top3 .t{flex:1 1 14rem;overflow-wrap:anywhere}
+.err{color:var(--bad)}
+.prog ol{list-style:none;padding:0}.prog li{padding:var(--s1) 0;color:var(--mut)}.prog li[aria-current=step]{color:var(--ink);font-weight:700}.prog li.done{color:var(--ok)}
+progress{width:100%;height:14px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:var(--s3)}
+footer{border-top:1px solid var(--line);background:#fff;margin-top:var(--s6)}footer .in{padding-top:var(--s4);padding-bottom:var(--s5)}
+@media(max-width:720px){
+  h1{font-size:var(--t-xl)}h2{font-size:var(--t-lg)}.steps,.slots,.grid{grid-template-columns:1fr}
+  .runbar{position:sticky;bottom:0;background:var(--bg);padding:var(--s3) 0;margin:0;border-top:1px solid var(--line);z-index:5}.runbar button{flex:1 1 100%}
+  .file .row{flex-direction:column}
+  .stack thead{position:absolute;left:-9999px}.stack tr{display:block;border:1px solid var(--line);border-radius:8px;margin:var(--s2) 0}.stack td{display:flex;gap:var(--s2);border:0;border-bottom:1px solid #eef1f5}.stack td::before{content:attr(data-h);font-weight:600;min-width:5.5rem;color:var(--mut)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* tap targets: 44 px */summary,select,.skip,footer a{min-height:44px;box-sizing:border-box}select{padding:var(--s2) var(--s3);font:inherit}.skip,footer a{display:inline-flex;align-items:center}
+a[download],.dl a,a[href='methodology.html']{display:inline-flex;align-items:center;min-height:44px}
+/* large text: nothing may be wider than the screen */body{overflow-wrap:anywhere}
+@media(forced-colors:active){.card,.tile,.file,.drop{border:2px solid CanvasText}.badge{border:1px solid CanvasText}button{border:2px solid ButtonText}}
+</style></head><body>
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="top"><div class="in"><h1>InvoiceGuard</h1><span class="badge b-warn">Prototype. Synthetic data only.</span></div></header>
+<div id="live" class="vh" role="status" aria-live="polite"></div>
+<main id="main" tabindex="-1">
+<section class="hero" aria-labelledby="promise">
+<h2 id="promise" class="hero-h">See where your Amazon fees changed.</h2>
+<p class="lead">Load your own settlement report. You get a short list of fee changes and flagged lines, each with the arithmetic, the exact rows in your file, and what it does not prove. You do not need a spreadsheet.</p>
+<ol class="steps"><li><b>Add your files.</b> One is required. Others unlock more checks.</li><li><b>Check.</b> The page tells you if a file has a problem before it starts.</li><li><b>Read the results.</b> Biggest fee changes and flagged lines first, with a next step for each.</li></ol>
+<div class="card" id="netcard"><div class="privacy"><span class="badge b-ok">Privacy</span><span>Your files are read by this page only and are never sent anywhere. The page's code makes no network requests, its security policy blocks them, and a test tries every route a page can use to send data and finds none. Opening the page or the methodology link loads it from where it is hosted; your files are not part of that.</span></div>
+<p class="small mut">The page does not use browser storage, so closing the tab discards everything. You can look at your browser's developer tools, Network tab, while you use it.</p></div>
+</section>
+
+<section aria-labelledby="h-files"><h2 id="h-files">1. Add your files</h2>
+<p class="mut">A file is checked the moment you add it. If it is the wrong report or damaged, you will be told here, in plain words, before anything runs.</p>
+<div class="slots">
+<div class="card slot req" id="slot-settle"><h3 id="t-settle">Settlement report <span class="badge b-warn tag">Required</span></h3>
+<p>The Flat File V2 settlement report: a tab-delimited text file with one settlement per file. You can choose several periods at once. Choosing files again replaces the ones already loaded, so an earlier file is never checked by mistake.</p>
+<p class="unlock">Runs: fee steps (D1), referral rate steps (held, never cleared), same-day changes (D2), odd lines (D7, D8).</p>
+<details class="how"><summary>Which file is this?</summary><p class="small">Amazon removed the old flat file and XML settlement reports on 2026-11-11. Those are rejected here. If you save the file from a spreadsheet, columns can change; use it exactly as downloaded.</p></details>
+<div class="drop" id="drop-settle"><input type="file" id="settle" multiple accept=".txt,.tsv,.csv,.zip,text/plain,text/tab-separated-values,application/zip,application/x-zip-compressed" aria-labelledby="t-settle"><p class="small mut" style="margin:var(--s2) 0 0">Choose files, or drop them here. A zip file of report files works too.</p></div>
+<ul class="files" id="list-settle" aria-live="polite"></ul></div>
+
+<div class="card slot" id="slot-preview"><h3 id="t-preview">FBA Fee Preview report <span class="badge b-rev tag">Recommended</span></h3>
+<p class="unlock">Unlocks: charged fee against Amazon's own estimate (D4), and the dimension check (D3). It also carries the weight and size Amazon used, which a finding needs before it can leave needs review.</p>
+<div class="drop" id="drop-preview"><input type="file" id="preview" accept=".txt,.tsv,.csv,text/plain" aria-labelledby="t-preview"></div>
+<ul class="files" id="list-preview" aria-live="polite"></ul></div>
+
+<div class="card slot" id="slot-declared"><h3 id="t-declared">Your own dimensions and weight <span class="badge b-rev tag">Optional</span></h3>
+<p class="unlock">CSV or tab file with columns <code>sku, longest, median, shortest, dimUnit, weight, weightUnit</code>. Unlocks the dimension check (D3) with the Fee Preview.</p>
+<div class="drop" id="drop-declared"><input type="file" id="declared" accept=".txt,.tsv,.csv,text/plain,text/csv" aria-labelledby="t-declared"></div>
+<ul class="files" id="list-declared" aria-live="polite"></ul></div>
+
+<div class="card slot" id="slot-rulepack"><h3 id="t-rulepack">Size-tier rule pack <span class="badge b-rev tag">Optional, advanced</span></h3>
+<p class="unlock">A JSON table you reviewed, with its source and dates. Unlocks the size-tier estimate (D9). Without it, tier changes are not checked. Nothing is built in. This version uses only a table you supply.</p>
+<div class="drop" id="drop-rulepack"><input type="file" id="rulepack" accept=".json,application/json,text/plain" aria-labelledby="t-rulepack"></div>
+<ul class="files" id="list-rulepack" aria-live="polite"></ul></div>
+</div>
+<details class="card" id="limits"><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Limits for one check</summary><ul id="limits-list" class="small"></ul><p class="small mut" id="limits-note"></p></details>
+<details class="card" id="does-not" open><summary class="small" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">What this version does not do</summary>
+<ol class="small">
+<li>Referral fees are not checked for EU stores, Spain included. A settlement file does not say which category a product is in, and we have not seen an EU Fee Preview file to read it from. Settlement fees, FBA fees and dimension and weight charges are checked.</li>
+<li><span id="dn-limit"></span> Above that a file is refused, never silently cut down.</li>
+<li>A file saved as UTF-16 is measured twice in slightly different ways: once by its size on disk, once by its size after decoding. A file very close to the limit can be accepted on the page and then refused. If a file is refused for its encoding, nothing from it is used.</li>
+<li>Keyboard use and screen-reader labels have been checked by automated tests: every control is reachable in order, and every control and finding has a name. Nobody who uses a screen reader has tested the page yet, so it may still read awkwardly.</li>
+</ol></details>
+<p><button type="button" id="demo" class="alt">Try with SYNTHETIC demo data</button> <span class="small mut">Made-up numbers, so you can see the results first.</span></p>
+<p class="small"><a href="methodology.html">How each check works, its sources, and what it cannot show</a></p>
+</section>
+
+<section aria-labelledby="h-opt"><h2 id="h-opt">2. Checks you set yourself (optional)</h2>
+<div class="card"><details class="adv" id="adv"><summary id="h-opt-sum">Add a surcharge rate or a claim window</summary>
+<p class="small mut">These numbers are not built into this version. Enter them with where you found them. A check runs only when every box for it is filled.</p>
+<h4>Surcharge</h4>
+<div class="grid"><div><label for="s-pat">Surcharge line text (words in the line description)</label><input type="text" id="s-pat" maxlength="100"></div><div><label for="s-rate">Surcharge rate, %</label><input type="number" id="s-rate" step="0.01" min="0" max="100" inputmode="decimal"></div>
+<div><label for="s-start">Surcharge starts (date)</label><input type="date" id="s-start"></div><div><label for="s-src">Where this rate comes from</label><select id="s-src"><option value="">Choose one</option><option>Amazon Seller Central page</option><option>Amazon fee notice</option><option>Amazon Seller Support reply</option><option>Something else</option></select></div></div>
+<p class="hint err" id="s-msg" aria-live="polite"></p>
+<h4>Claim window</h4>
+<div class="grid"><div><label for="w-days">Claim window you were told, days</label><input type="number" id="w-days" min="1" max="3650" inputmode="numeric"></div><div><label for="w-asof">Window as of (date)</label><input type="date" id="w-asof"></div>
+<div><label for="w-src">Where this window comes from</label><select id="w-src"><option value="">Choose one</option><option>Amazon Seller Central page</option><option>Amazon notice</option><option>Amazon Seller Support reply</option><option>Something else</option></select></div></div>
+<p class="hint err" id="w-msg" aria-live="polite"></p>
+</details></div></section>
+
+<section aria-labelledby="h-plan"><h2 id="h-plan">3. What will be checked</h2>
+<div class="card"><ul class="plan" id="plan" aria-live="polite"></ul></div>
+
+</section>
+<div class="runbar"><button type="button" id="run" aria-disabled="true" aria-describedby="run-hint">Check my fees</button><span id="run-hint" class="small mut">Add a settlement report to begin.</span></div>
+
+<section id="results" aria-label="Results"><div id="out" tabindex="-1"></div></section>
+<p class="small mut">Results are evidence from your own file for your own case. They do not show that Amazon made an error and do not promise any refund.</p>
+</main>
+<footer><div class="in small mut">Prototype. Tested on synthetic data only. Not legal or tax advice. <a href="methodology.html">Methodology</a></div></footer>
+<script type="module" src="app.js"></script></body></html>

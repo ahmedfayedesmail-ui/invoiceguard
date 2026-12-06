@@ -1,0 +1,33 @@
+# B8 portfolio queue: notes
+
+Branch `b8-portfolio-queue`, from `local/sfa-round4` at 2e9ede7. Synthetic data only. Validation level: Synthetic Technical (code and UI behaviour on made-up rows). No Financial Logic, Commercial Readiness or Real-world claim is made. The workspace the screen reads is the in-memory demo host; the B2 workspace file adapter is the integration lead's.
+
+## Built
+1. `src/office/portfolio-queue.js`: `buildPortfolioQueue({ clients, decisions?, clockFor? }, { currency? })` — one ranked work list across every client and every period of a workspace. Input contract is a proposal (header comment of the module), same style as `month-close.js`. Pure: no clock, no I/O.
+   - Ranking: claimable group first (largest amount first), then needs-review, then items with no amount; ties by client id, period id, finding key, so the same data always gives the same order. The sort key is returned as `SORT_KEY_TEXT` in plain words and shown on the page.
+   - Estimates: a separate list, sorted separately, marked with `*`; never in the ranked list and never a component of any claimable total.
+   - Held and unknown: `unreliable_file`, `unverified_file`, any unrecognised claim state, ambiguous findings (same identity twice in one run) and pruned periods are listed with the reason and no amount.
+   - Per currency: one currency selected at a time (most common among open value-bearing items, deterministic); totals are per currency (`totalsByCurrency`) and never summed across currencies; no grand-total field exists.
+   - Claim-by clock: only a `claim-clock.js` result with status `open` or `past` attaches a date (`deadlineDay`, `daysLeft`, source). Everything else — no window, a failed verification, or a result that carries date fields while claiming `not_verified` — collapses to "window not verified" with no date. The module does no date arithmetic and no day-count wording of its own (the text comes from claim-clock.js, which avoids the V5 strings).
+   - Decisions: an item whose decision is in force (accepted, dismissed, filed outside, closed as reimbursed) leaves the queue and is counted in `decidedCounts`; the decision stays in the office log. A deferred item stays, marked. A stale decision (numbers changed in a re-run) returns the item as open-with-history. A decision on a held item does not move it (it was never ranked).
+   - Completeness: `completeness` counts every finding into exactly one bucket (ranked / estimates / held / decided), plus pruned periods, so nothing is silently dropped.
+2. Screens: `web/office/portfolio.html` (stand-alone page, same CSP and footer as queue.html), `portfolio-view.js` (pure view model), `portfolio-screen.js` (DOM, all text via textContent, j/k keyboard on the ranked list), `portfolio-demo.js` (seeded synthetic 4-client multi-period workspace, one pruned period, EUR + GBP), `portfolio-page.js` (demo host: store, clockFor from claim-clock with a labelled made-up ES-only window, decisions through recordDecision).
+3. Tests: `test/b8-portfolio/` — behaviour tests (ranking across clients and periods, estimates, held, currencies, clock rule incl. a hostile clock result, decision flow, ambiguous findings, completeness), property tests (seeded random workspaces: ranking stable under input shuffle, sort key holds pairwise, totals equal an independent sum by state and currency, nothing dropped, no estimate above claimable, no date without a verified window), and a Chrome test (`portfolio.ui.test.js`, puppeteer-core + /usr/bin/google-chrome) that drives the page: ranked order, three separate totals, claimable total equals the sum of the visible claimable rows, estimates below the ranked list, held reasons, verified/unverified clock cells, no "days left" wording anywhere, a dismissal flow (item leaves the queue, decided line and office log grow, NOT SAVED footer), zero console errors and zero off-origin requests. A static test scans the five new web files for forbidden claim strings and primitives.
+
+## Decisions to check (architect)
+- "Ranked by claimable money first" was read as: the claimable group ranks above needs-review, not interleaved by value. One comparator change flips it if interleaving was meant. The tip's single-client queue mixes claimable and needs-review by value; the portfolio queue does not, so needs-review money never outranks claimable money.
+- Which decisions remove an item: accepted, dismissed, filed outside and closed as reimbursed leave the queue; deferred stays (grounded in the existing `ACTION_HELP.defer`: "The item stays in the queue as deferred"). Notes never move anything. All of them stay in the office log.
+- Held items are shown for every currency selection (they carry no amount); each names its own currency. Ranked and estimate lists are filtered to the selected currency; no-currency rows (listing-only) appear in every view.
+- Gate floor: added `test/b8-portfolio` (minPass 20, maxTodo 0). Without it the contracts floor tests fail ("every test directory has a floor"). Adjust if the integration reshapes the directory.
+- The V5 conflict named in `B3B-CASE-WORKFLOW-NOTES.md` stands: the clock text shown on a verified window is claim-clock.js's own wording ("N days to go" / "has passed"). B8 adds no new wording and no window of its own; the demo window is a labelled test value, and the repo still holds no verified real window.
+
+## Test state on this branch (this commit)
+- test/b8-portfolio: 20 pass. test/office: 96 pass (its static scan now covers the new web files). test/b7-office: 33. test/b2-workspace: 35. test/contracts: 36.
+- test/f-safety: 276 of 277 pass. The one failure, F-M1 (mutation manifest anchor missing in `src/engine/shared.js`, id 104), fails identically on the pristine tip 2e9ede7 — pre-existing, unrelated to this branch; not fixed here (engine area).
+
+## Not done
+- No adapter from the B2 workspace store to the portfolio input shape (the demo host builds the shape in memory); the store's period snapshots need a per-period `report` read, which is integration work.
+- No close-as-reimbursed proposal on the Portfolio screen (it needs the reimbursement proposal machinery; it lives on the Queue screen). The other four decision actions plus note are offered.
+- No .ics download button on the Portfolio screen (it exists on the Queue screen detail).
+- The portfolio screen is stand-alone (portfolio.html); merging it as a tab into office.html is left to integration to avoid conflicts with other teams' edits to that page.
+- Real workspace persistence for the screen (Mode A .sfaws save/open) — the footer says NOT SAVED, as on the other office demos.

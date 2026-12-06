@@ -1,0 +1,113 @@
+{
+  "basePin": {
+    "productCommit": "HEAD",
+    "productTreeMatches": true,
+    "benchHead": "1a077530bb144a48dcab246e038f56d1203e82c0",
+    "srcTree": "a896a450c34313284a525fc5bb2ae01c891a2409",
+    "srcDirty": false
+  },
+  "candidatePin": {
+    "productCommit": "HEAD",
+    "productTreeMatches": true,
+    "benchHead": "e084ca0630bc2416d2dced6f0b8215b1887649dd",
+    "srcTree": "8c30d11a1c5201340765f1e3d1cba21a2bba2f1d",
+    "srcDirty": false
+  },
+  "changes": {
+    "T1": [
+      {
+        "unit": "C004|Amazon.de|3",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C004-DE-01",
+            "firstDay": "2026-02-25",
+            "money": 2.97,
+            "state": "review"
+          }
+        ],
+        "after": []
+      },
+      {
+        "unit": "C014|Amazon.de|2",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C014-DE-01",
+            "firstDay": "2026-02-14",
+            "money": 3.57,
+            "state": "review"
+          }
+        ],
+        "after": []
+      }
+    ],
+    "T3": [
+      {
+        "unit": "C004|Amazon.de|",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C004-DE-01",
+            "firstDay": "2026-02-25",
+            "money": 13.7,
+            "state": "review"
+          }
+        ],
+        "after": []
+      },
+      {
+        "unit": "C014|Amazon.es|",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C014-ES-01",
+            "firstDay": "2026-03-06",
+            "money": 31.96,
+            "state": "review"
+          }
+        ],
+        "after": []
+      },
+      {
+        "unit": "C014|Amazon.de|",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C014-DE-01",
+            "firstDay": "2026-02-14",
+            "money": 27.79,
+            "state": "review"
+          }
+        ],
+        "after": []
+      },
+      {
+        "unit": "C033|Amazon.es|",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C033-ES-01",
+            "firstDay": "2026-03-03",
+            "money": 10.38,
+            "state": "review"
+          }
+        ],
+        "after": []
+      },
+      {
+        "unit": "C058|Amazon.de|",
+        "before": [
+          {
+            "rule": "D5",
+            "sku": "H2-C058-DE-02",
+            "firstDay": "2026-03-04",
+            "money": 13.68,
+            "state": "review"
+          }
+        ],
+        "after": []
+      }
+    ]
+  }
+}

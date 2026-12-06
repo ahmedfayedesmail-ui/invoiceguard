@@ -1,0 +1,18 @@
+# CONTAMINATED GENERATOR: recall in this table was produced with the planted waits drawn at 0.25 sigma (tools/sweep/curve.mjs line 45), so the planted group is tight by construction. These are not capability numbers and must not be quoted as such. See same-stream-twins.md.
+process             body  on the sample (planted faults present)                      on the clean twin (anything here is invented)
+invoice-approval    max   -                                                           -
+invoice-approval    q95   -                                                           -
+invoice-approval    q90   -                                                           -
+procure-to-pay      max   -                                                           -
+procure-to-pay      q95   Three-way match -> Exception review 68/380 sep 3.27         -
+procure-to-pay      q90   Three-way match -> Exception review 69/380 sep 3.07         -
+order-fulfilment    max   Return received -> Refund approved 57/900 sep 5.21 ; In transit -> Out for delivery 8/751 sep 6.39-
+order-fulfilment    q95   Return received -> Refund approved 57/900 sep 5.46 ; In transit -> Out for delivery 8/751 sep 6.62 ; Return requested -> Refund approved 57/900 sep 3.12-
+order-fulfilment    q90   Return received -> Refund approved 57/900 sep 5.71 ; In transit -> Out for delivery 8/751 sep 7.04 ; Return requested -> Refund approved 57/900 sep 3.29-
+accounts-payable    max   -                                                           -
+accounts-payable    q95   -                                                           -
+accounts-payable    q90   -                                                           -
+expense-management  max   -                                                           -
+expense-management  q95   Coding verified -> Reimbursement approved 51/300 sep 3.02 ; Finance reviewed -> Coding verified 48/300 sep 3.05-
+expense-management  q90   Coding verified -> Reimbursement approved 52/300 sep 3.03 ; Finance reviewed -> Coding verified 50/300 sep 3.01-
+{"inventedOnCleanTwins":{"max":0,"q95":0,"q90":0},"findingsOnSamples":{"max":2,"q95":6,"q90":6}}

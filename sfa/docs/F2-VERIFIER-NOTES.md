@@ -1,0 +1,10 @@
+# F2 independent verifier: B4b repost and B8 portfolio queue
+Validation level: Financial Logic, synthetic data only. No Synthetic-Technical-only, Commercial or Real-world claim. Measured on the stack C4 patch + B4b patch + B8 patch (3 commits, no gate-floor commit) on tip d864ff4, plus the F2 commits.
+Oracles: test/f2-verify/*.test.js. Exact BigInt sums, JSON-array identity, own comparator; no import from src for oracle logic (src is only the subject; mkFinding/mkReport helpers from test/office are fixtures).
+Fuzz: 400 random multi-period multi-currency (EUR, GBP, JPY, KWD) repost workspaces; 300 portfolio workspaces (1-5 clients, 1-3 periods, pruned periods, all claim states incl. unknown, null amounts, zero, negative, 123456789 minor), each run with auto and with forced GBP currency.
+Defects (red-first, each failed before the fix):
+1. repost: `order` on a period was documented but ignored; totals changed with the order periods were passed in. Fix: sort by `order` when every period has one.
+2. repost: amount beyond 2^53 minor units counted as usable (inexact sum). Fix: Number.isSafeInteger in toMinorSafe, row counts as unusable.
+3. portfolio: negative claimable/needs-review/estimate amount was netted into totals; amount unsafe or without currency stayed in the ranked list with no number and was in no total. Fix: such items go to held with BAD_AMOUNT_TEXT, counted in completeness.heldFindings. This is a behaviour decision for the architect (negatives held vs counted).
+Passed unchanged: per-currency possibleExcessMinor, group counts, nonOrder count, estimate_only class everywhere, ranking order, totals by state and currency, completeness buckets, duplicate-finding-in-run held, repeated clientId.
+Not done: sum overflow of many individually safe rows (>2^53 total) not guarded; decisions overlay not fuzzed (only the existing B8 tests); portfolio Chrome UI test not run (puppeteer-core missing here; google-chrome exists); crossPeriodReposts has no caller in src or web, so "no repost money in a money total" holds only because it is unwired: re-check at integration. Gate floor for test/f2-verify not added (architect owns floors): 12 tests.

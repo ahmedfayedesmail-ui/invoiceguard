@@ -1,0 +1,27 @@
+--- a/sfa/src/engine/rules/d5-referral-rate.js
++++ b/sfa/src/engine/rules/d5-referral-rate.js
+@@ -1,0 +2 @@
++import { exponentOf } from '../../contracts/currency.js';
+@@ -8 +9 @@
+-  for (const x of all) { if (!x.sku || !x.orderId || x.t == null) continue; const key = x.orderId + '|' + x.orderItemCode + '|' + x.sku + '|' + x.currency; let it = items.get(key); if (!it) { it = { sku: x.sku, cur: x.currency, mkt: x.marketplace ?? '', price: 0, comm: 0, qty: null, rows: [], t: x.t, day: x.day, order: x.orderId }; items.set(key, it); }
++  for (const x of all) { if (!x.sku || !x.orderId || x.t == null) continue; const key = x.orderId + '|' + x.orderItemCode + '|' + x.sku + '|' + x.currency; let it = items.get(key); if (!it) { it = { sku: x.sku, cur: x.currency, mkt: x.marketplace ?? '', price: 0, comm: 0, commissionLines: 0, qty: null, rows: [], t: x.t, day: x.day, order: x.orderId }; items.set(key, it); }
+@@ -10 +11 @@
+-    if (x.cls === 'referral_fee' && x.desc === 'Commission' && x.amount < 0 && !/refund/i.test(x.type)) { it.comm += -x.amount; it.rows.push(x); it.t = Math.min(it.t, x.t); } }
++    if (x.cls === 'referral_fee' && x.desc === 'Commission' && x.amount < 0 && !/refund/i.test(x.type)) { it.comm += -x.amount; it.commissionLines++; it.rows.push(x); it.t = Math.min(it.t, x.t); } }
+@@ -59,0 +61,16 @@
++      // A statistical candidate is not evidence that the configured floor was crossed. Each rounded
++      // commission line has its own half-minor-unit interval. A constant true segment rate must lie
++      // in every interval; only the smallest possible rise may establish the threshold. Empty
++      // intersections mean a constant-rate model was not supported, not permission to use a median.
++      const halfMinor = 0.5 / 10 ** exponentOf(cur);
++      const interval = (rows) => rows.reduce((out, x) => {
++        const e = halfMinor * x.commissionLines;
++        return { lo: Math.max(out.lo, (x.comm - e) / x.price * 100), hi: Math.min(out.hi, (x.comm + e) / x.price * 100) };
++      }, { lo: -Infinity, hi: Infinity });
++      const before = interval(a.rows), after = interval(b.rows);
++      if (before.lo > before.hi || after.lo > after.hi || after.lo - before.hi < p.refStepPts) {
++        unchecked.push({ rule: 'D5', sku, firstDay: b.rows[0].day,
++          whatWouldUnlockIt: 'Add settlement files with more varied item prices at each rate, or check the original commission calculation.',
++          reason: `A referral rate difference may begin on ${b.rows[0].day}, but rounding on the commission lines does not establish an increase of at least ${p.refStepPts} percentage points at one rate on each side. No amount is calculated for this difference.` });
++        continue;
++      }

@@ -1,0 +1,8 @@
+// node bench/report.mjs  -> prints a markdown results table from bench/out/scores.json (so numbers in docs are copied from output, not typed)
+import { readFileSync } from 'node:fs';
+const s = JSON.parse(readFileSync('bench/out/scores.json', 'utf8')); const pc = (a, b) => (b ? (a / b * 100).toFixed(1) + '%' : 'n/a');
+const L = ['| arm | T1 surfaced | T1 money right | T1 hard FP | T1 soft flags | T3 detected | T3 onset right | T3 hard FP | T4 top-10 overlap | T4 money captured | T4 (lump money excluded from truth) | T8 clean accused | T8 decoy accused | T6 warned | T6 silent wrong | T6 false alarm | T7 rows complete | T7 rows with limit text |', '|' + '---|'.repeat(18)];
+for (const a of Object.values(s)) L.push(`| ${a.arm} | ${a.T1.tp}/${a.T1.expected} (${pc(a.T1.tp, a.T1.expected)}) | ${a.T1.moneyCorrect} | ${a.T1.hardFp} | ${a.T1.softFp} | ${a.T3.detected}/${a.T3.expected} | ${a.T3.onsetExact} | ${a.T3.hardFp} | ${a.T4.overlap}/10 | ${a.T4.moneyCapturedPct}% | ${a.T4_noLumpTruth.overlap}/10, ${a.T4_noLumpTruth.moneyCapturedPct}% | ${a.T8_any.cleanAccused}/${a.T8_any.cleanClients} | ${a.T8_any.decoyAccused}/${a.T8_any.decoyClients} | ${a.T6.warned}/${a.T6.harmful} | ${a.T6.silentBad} | ${a.T6.falseAlarm}/${a.T6.benign} | ${a.T7.complete}/${a.T7.rows} | ${a.T7.withLimit}/${a.T7.rows} |`);
+console.log(L.join('\n'));
+const first = Object.values(s)[0]; console.log('\npin:', JSON.stringify(first.pin)); console.log('runtime ms (T1 files, T3 units):', Object.values(s).map((a) => `${a.arm} ${a.ms.T1}/${a.ms.T3}`).join('; '));
+console.log('T1 by class (tp/expected):', Object.values(s).map((a) => `${a.arm}: ` + Object.entries(a.T1.byClass).map(([k, v]) => `${k} ${v.tp}/${v.expected}`).join(', ')).join(' | '));

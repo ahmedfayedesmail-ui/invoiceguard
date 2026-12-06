@@ -1,0 +1,2949 @@
+{
+ "meta": {
+  "name": "InvoiceGuard seller-problem database",
+  "version": "1.0",
+  "built": "2026-12-03",
+  "builder": "Instinct task agent, for the QA workstream and the product roadmap",
+  "purpose": "A structured corpus of real, publicly stated Amazon seller problems, each mapped to the rules InvoiceGuard has today. Uncovered entries are the roadmap; covered entries are QA scenario seeds.",
+  "scope": "Public sources only. No seller was contacted, no account was created, nothing identifies a seller. Fee problems and invoice problems first, as instructed. v0.3 adds duty maps read from primary law: the Spanish B2C simplified-invoice map and the Italian SDI transmission state. v0.4 adds the German invoice duty from para. 14 UStG and para. 33 UStDV.",
+  "rules_reference": {
+   "source": "the owner's private invoiceguard repository at main (owner handle redacted), docs/PROBLEM-LOOP-ARCHITECTURE.md section 7 and src/rules.js, src/vidr.js, src/reconcile.js",
+   "families": {
+    "IG-F1": "SOURCE_INCOMPLETE: the file cannot support a conclusion",
+    "IG-F2": "UNMATCHED_DOCUMENT: a document with no match at Amazon, or an unconfirmed link",
+    "IG-F3": "DUPLICATE_DOCUMENT: one identity on several rows of one active file",
+    "IG-F4": "INVOICE_AMAZON_STATE: Amazon shows the invoice pending, rejected or not uploaded",
+    "IG-F5": "BOOKS_GAP: a document Amazon has and the books do not, or the reverse",
+    "IG-F6": "DATA_MISMATCH: currency or buyer tax id disagree on a confirmed pair",
+    "IG-F7": "CORRECTION_PAIR_OPEN: a correction with one side still open",
+    "IG-F8": "CREDIT_NOTE_AMAZON_STATE: credit note pending or rejected at Amazon",
+    "IG-E1": "VIES buyer VAT validation before issuing",
+    "IG-E2": "invoice deadline (one business day, 24h reading)",
+    "IG-E3": "country content rule (ES-INV-CONTENT and siblings)",
+    "IG-E4": "correction rules (rectificativa window, R-series, content)",
+    "IG-E5": "TransactionId classification (correction, reversal, corrected)",
+    "IG-E6": "rule-pack gating (unverified or overdue source holds documents)",
+    "IG-F9": "FEE_DISCREPANCY (proposed): a fee that disagrees with the seller's own numbers or a prior period",
+    "IG-F10": "CLAIM_DEADLINE (proposed): a recoverable amount whose claim window is closing",
+    "IG-F11": "INVENTORY_COST (proposed): storage and aged surcharge against turnover, reported as cost not error"
+   }
+  },
+  "counts": {
+   "total": 42,
+   "by_coverage": {
+    "uncovered": 16,
+    "covered": 18,
+    "partial": 7,
+    "conflict": 1
+   },
+   "by_category": {
+    "fee": 8,
+    "invoice": 31,
+    "books": 1,
+    "risk": 2
+   },
+   "fee_rule_specs": 8,
+   "duty_map_entries": {
+    "ES_B2C_DOCUMENT": 9,
+    "IT_SDI_TRANSMISSION": 6,
+    "DE_INVOICE_DUTY": 12
+   }
+  }
+ },
+ "problems": [
+  {
+   "id": "SP-001",
+   "title": "Inbound placement fee lands as an unplanned per-unit cost after the shipment split",
+   "category": "fee",
+   "process": "FBA inbound (Send to Amazon) placement fee",
+   "marketplaces": [
+    "US"
+   ],
+   "quote": "My last restock got split across 3 fulfillment centers and the inbound placement fee came out to $0.42 per unit on a $9.50 landed cost — call it 4% straight off the top before a single sale.",
+   "quote_lang": "en",
+   "summary": "Seller budgets a landed cost, then the placement fee for a multi-location split eats margin. The complaint is not that the fee exists but that the amount is only visible after the split is chosen, and the 'free' option needs carton counts the seller cannot meet.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread in this pass. Thread replies argue the 2026 rules (partial splits bulky-only, Amazon-optimized split with no fee at 5+ locations), so the same fee is widely misunderstood."
+   },
+   "money": {
+    "stated": true,
+    "text": "$0.42 per unit on a $9.50 landed cost, described as about 4% of landed cost"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "InvoiceGuard has no fee layer. Nothing in the rules engine reads the fee report or Send to Amazon options."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/Amazonsellercentral/comments/1x8v76j/inbound_placement_fee_added_042_per_unit_on_my/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2026-10-18",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Seed a fee report where the placement fee on a SKU exceeds 3% of landed cost and expect: nothing today (uncovered)."
+  },
+  {
+   "id": "SP-002",
+   "title": "Fulfilment fees charged on units that were still in transit and not checked in",
+   "category": "fee",
+   "process": "FBA fulfilment fee billing / fee report reconciliation",
+   "marketplaces": [
+    "US"
+   ],
+   "quote": "this morning's fee report already shows fulfillment charges on 40 of those units — about $214 I can't tie to any shipped order.",
+   "quote_lang": "en",
+   "summary": "A 43-unit inbound shipment had not been checked in, yet 40 fulfilment charges appeared. The seller reconciled twice; 28 charges later tied to real orders (reporting lag) and 12 tied to nothing.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread, but the replies confirm the pattern is routine ('reporting lag') and that some charges never tie out."
+   },
+   "money": {
+    "stated": true,
+    "text": "about $214 across 40 units; 12 charges unexplained"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "Fee report is not a source InvoiceGuard reads. No fee-to-order reconciliation exists."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/AmazonFBA/comments/1wur2w1/amazon_billed_me_fba_fulfillment_fees_on_43_units/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2026-10-01",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Fee report row with no matching order id. Expect today: no detection."
+  },
+  {
+   "id": "SP-003",
+   "title": "Fee overcharge after a re-measurement is corrected going forward but never refunded for past orders",
+   "category": "fee",
+   "process": "FBA fee remeasurement and reimbursement",
+   "marketplaces": [
+    "US",
+    "EU"
+   ],
+   "quote": "Once the fees are corrected in the Fee Preview, I follow up with a request for reimbursement for all orders within the past 90 days that were charged the inflated fees. However, the response is always the same, essentially stating that since the dimensions and fees are now correct, no re[imbursement]",
+   "quote_lang": "en",
+   "summary": "Seller wins the re-measurement, loses the refund. Support treats a corrected fee preview as closing the past overcharge. Replies describe it as hit or miss and say borderline size tiers are refused.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "Two independent threads (2023 and 2025) with the same shape; replies describe third-party reimbursement agencies charging 10% because in-house chasing fails."
+   },
+   "money": {
+    "stated": false,
+    "text": "90 days of orders at the inflated fee; no total stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "No fee audit. The pattern (a corrected measurement implies a past overcharge) is exactly the kind of arithmetic rule the engine could hold, but no fee source is read."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/1mev6xq/anyone_having_success_with_fba_fee_reimbursement/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2025-08-01",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/10yw96k/cant_get_reimbursement_for_overcharged_fba_fees/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2023-02-10",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Same SKU with two size tiers across two fee reports. Expect today: no detection."
+  },
+  {
+   "id": "SP-004",
+   "title": "Listings silently re-categorised, referral fee jumps from 8% to 15%",
+   "category": "fee",
+   "process": "Referral fee category",
+   "marketplaces": [
+    "US",
+    "EU"
+   ],
+   "quote": "Amazon had re-classified 3 of my ASINs into another category without any change on my side, pushing the referral fee from 8% to 15% at the same price. On about $4,200 of monthly sales through those listings, that's money I never budgeted for.",
+   "quote_lang": "en",
+   "summary": "Category drives the referral rate. A silent category change doubles the fee on every sale until someone notices. Seller Support is the only route and it moves slowly.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This thread plus a separate r/AmazonSeller question on how the category is decided. The pattern (rate change without a listing change) is the detectable signal."
+   },
+   "money": {
+    "stated": true,
+    "text": "8% to 15% on about $4,200 of monthly sales through three ASINs"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "No referral-fee tracking. Would need the fee/preview report per ASIN over time."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/Amazonsellercentral/comments/1wtyi6o/3_of_my_listings_got_silently_moved_to_a/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2026",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Two fee reports where one ASIN's referral rate changes with no listing change. Expect today: no detection."
+  },
+  {
+   "id": "SP-005",
+   "title": "Referral fee charged at the wrong category rate for years; the offer to make it good is token",
+   "category": "fee",
+   "process": "Referral fee category / reimbursement",
+   "marketplaces": [
+    "IN"
+   ],
+   "quote": "Amazon had been charging me 18% referral fees instead 6.5% fees for my catagory for 3.5 years on one of my ASIN. Yep. I have sold around 4000+ units for that ASIN. I asked them for reimbursement and they have 25$.",
+   "quote_lang": "en",
+   "summary": "A long-running wrong rate. The seller's own estimate of the loss is thousands; the reimbursement offered was $25. Replies discuss hiring a firm for 10-15% of the recovered value.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Single thread; the amounts and the duration make it the clearest example of the long-tail cost of not auditing rates."
+   },
+   "money": {
+    "stated": true,
+    "text": "18% charged instead of 6.5% for 3.5 years over 4,000+ units; $25 offered"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "Same gap as SP-004."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/AmazonFBA/comments/1gmckzz/referral_fees_reimbursement_urgent_help_pls/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2024-11-08",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Historical rate mismatch across many orders. Expect today: no detection."
+  },
+  {
+   "id": "SP-006",
+   "title": "Reimbursement claim windows compressed to 60 days, so an unaudited account loses money silently",
+   "category": "fee",
+   "process": "FBA reimbursement deadlines",
+   "marketplaces": [
+    "US",
+    "EU"
+   ],
+   "quote": "Before 2024, you had 18 months to file claims for lost or damaged inventory, overcharged fees, dimension mismeasurements, etc. Now you have 60 days. Some removal claims: as little as 15 days.",
+   "quote_lang": "en",
+   "summary": "The claim window is the deadline that makes every other fee problem expensive. A seller who does not reconcile monthly loses the right to claim. Reimbursement is now on manufacturing cost, which Amazon estimates low when the seller has not submitted a cost.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread, but it is the structural reason the fee complaints in SP-002/003/004 end in 'nothing recovered'."
+   },
+   "money": {
+    "stated": false,
+    "text": "no total stated; the post says accounts are 'permanently losing' money"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "InvoiceGuard's deadline machinery (IG-E2) is document deadlines. It has no fee-claim deadline concept, although the same countdown and hold logic would fit."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/AmazonFBA/comments/1t30e5j/amazon_compressed_reimbursement_claim_windows_to/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2026-05-03",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "A fee discrepancy older than the claim window. Expect today: no detection."
+  },
+  {
+   "id": "SP-007",
+   "title": "Storage and aged-inventory surcharges compound on slow movers until removal is the only exit",
+   "category": "fee",
+   "process": "FBA storage fees, aged inventory surcharge, removal",
+   "marketplaces": [
+    "US",
+    "EU"
+   ],
+   "quote": "The fees start climbing after 180 days and by 270 days they're painful enough to notice on my P&L. The obvious move is don't send slow movers to FBA but these products sell consistently through amazon and prime eligibility matters for the buy box.",
+   "quote_lang": "en",
+   "summary": "Storage cost against turnover: the seller is choosing between Prime eligibility and surcharges. The related thread is a seller asking for advice after being charged over $1k in storage fees in a month.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "Two threads in this pass (2023 and 2026); replies always point at the storage fee report as the only way to see it."
+   },
+   "money": {
+    "stated": true,
+    "text": "'over $1k in storage fees' in one thread; the other describes 180 to 270 day surcharge tiers without a figure"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "No inventory-age or storage-fee tracking."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/AmazonSeller/comments/1re54ow/slow_movers_racking_up_aged_inventory_surcharges/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2026",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://www.reddit.com/r/Amazonsellercentral/comments/10b2qdx/advice_wanted_charged_over_1k_in_storage_fees/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2023-01-13",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Inventory older than 180 days with surcharge rows. Expect today: no detection."
+  },
+  {
+   "id": "SP-008",
+   "title": "Lost-shipment reimbursement refused on a proof-of-delivery technicality",
+   "category": "fee",
+   "process": "FBA inbound loss reimbursement",
+   "marketplaces": [
+    "US"
+   ],
+   "quote": "Reimbursement for lost units denied because POD does not match with guideline",
+   "quote_lang": "en",
+   "summary": "Amazon loses or damages stock, then refuses the claim because the seller's proof of delivery does not match the required form. The seller carries the loss.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "Two threads surfaced with the same shape (denied on POD, denied on lost LTL shipment). Title-level evidence only: the thread bodies were not retrieved in this pass."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "No shipment or reimbursement tracking."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/xjdrqc/reimbursement_for_lost_units_denied_because_pod/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/ri1fy0/amazon_freight_ltl_lost_my_shipment_support_is/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ],
+    "note": "Bodies not fetched; treat as a lead to confirm."
+   },
+   "qa_hint": "Not testable from document data today."
+  },
+  {
+   "id": "SP-009",
+   "title": "Invoice Defect Rate over the 5% threshold, and the seller does not know that FBA sellers still owe invoices",
+   "category": "invoice",
+   "process": "Invoice Defect Rate (IDR) / Amazon Business invoicing",
+   "marketplaces": [
+    "UK",
+    "EU"
+   ],
+   "quote": "I've recently started receiving orders on my UK account, and I'm VAT registered. How should I send invoices to customers as an FBA seller? Is it okay to use Amazon's automatic invoicing system?",
+   "quote_lang": "en",
+   "summary": "A UK seller gets the IDR warning email, is VAT registered, and does not know whether Amazon invoices for them or whether they must upload. This is the single most common shape of the complaint: the metric moves before the seller understands the duty.",
+   "frequency": {
+    "mentions_found": 4,
+    "note": "This thread plus r/AmazonFBATips '100 percent invoice defect rate', the FBA business-customer upload thread, and the upload-button thread. IDR questions recur across UK, DE and ES forums."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated directly; the consequence is account suspension"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2"
+    ],
+    "note": "The VIDR states, per shipment, whether the seller's own invoice is required (is-amazon-invoiced, invoice-status) and the deadline rule holds the shipment. InvoiceGuard can list exactly the shipments that need the seller's invoice. What it cannot do is warn a seller who never pulls the report, because there is no Amazon connection."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://seller-forum.com/t/invoice-defect-rate-has-exceeded-the-threshold/7195",
+      "site": "seller-forum.com",
+      "type": "forum-mirror",
+      "date": "2025-11-18",
+      "accessed": "2026-11-29",
+      "note": "Mirror of an Amazon Seller Forums thread; the original is on sellercentral.amazon.co.uk."
+     },
+     {
+      "url": "https://www.reddit.com/r/AmazonFBATips/comments/1jxex7v/does_anyone_know_why_i_have_this/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2025-04-12",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR rows where is-business-order=TRUE and invoice-status is pending for the seller. Expected: one held shipment per row with the deadline and the missing document."
+  },
+  {
+   "id": "SP-010",
+   "title": "100% invoice defect rate with no idea what an invoice defect is",
+   "category": "invoice",
+   "process": "Invoice Defect Rate",
+   "marketplaces": [
+    "US",
+    "EU"
+   ],
+   "quote": "I have 100 percent invoice defect rate? Is this a bad thing? I use Amazon fba so why would I need to do invoices.",
+   "quote_lang": "en",
+   "summary": "The seller reads the metric as an FBA problem, not an invoicing duty. Replies are other sellers asking the same question, not answers.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread; grouped with SP-009 as the same misunderstanding."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2"
+    ],
+    "note": "Detection is covered; the education gap is a content problem, not an engine problem."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/AmazonFBATips/comments/1jxex7v/does_anyone_know_why_i_have_this/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2025-04-12",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Same as SP-009."
+  },
+  {
+   "id": "SP-011",
+   "title": "Amazon does not tell the seller when a business order arrives, so the 24-hour upload is missed",
+   "category": "invoice",
+   "process": "Business order detection and the one-business-day deadline",
+   "marketplaces": [
+    "UK",
+    "EU"
+   ],
+   "quote": "Amazon have sent me an email saying my invoice defect rate is too high because I have missed business orders coming in and as such have failed to upload invoices within 24 hours. The problem is that Amazon doesn't actually tell me when I have a business order, so the only solution I can think of is to check it ever day manually for FBA business orders.",
+   "quote_lang": "en",
+   "summary": "The defect is caused by missing notification, not by refusing to invoice. The seller's workaround is a daily manual check. This is the exact pain the product claims to remove.",
+   "frequency": {
+    "mentions_found": 3,
+    "note": "This thread, the 'no invoice uploaded note' thread, and the IDR announcement thread all describe the same notification gap."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2"
+    ],
+    "note": "Covered once the seller supplies the VIDR: the report lists business orders and their invoice status, so the daily manual check becomes a filtered list. The residual gap is that detection is pull-based (manual report upload), not a push alert."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/FulfillmentByAmazon/comments/1h0bvoi/help_uploading_invoices_for_fba_business_customers/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2024-11-26",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://seller-forum.com/t/no-invoice-uploaded-note/7835",
+      "site": "seller-forum.com",
+      "type": "forum-mirror",
+      "date": "2025-02-25",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR with several business orders and no invoice uploaded. Expected: each listed with days remaining against the deadline."
+  },
+  {
+   "id": "SP-012",
+   "title": "Seller cannot find where to upload an invoice, or whether Amazon is already invoicing for them",
+   "category": "invoice",
+   "process": "Seller Central invoice upload / VCS enrolment state",
+   "marketplaces": [
+    "CA",
+    "US",
+    "UK"
+   ],
+   "quote": "I see there's an option for Amazon to issue the invoices themselves, I am not sure how to do that or if it's already set. ... when I try to see if I can even upload an invoice there doesn't appear to be an option in the orders page.",
+   "quote_lang": "en",
+   "summary": "The seller cannot tell which mode they are in. The state that answers the question (who invoices this shipment) is in the VIDR but not in the order page the seller is looking at.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This thread and the 'yellow Upload Invoice button not available' thread (title-level)."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2",
+     "IG-E3"
+    ],
+    "note": "The VIDR's is-amazon-invoiced flag answers 'who invoices this shipment' per row. Covered as a read-out; not covered as guidance about Seller Central navigation, which the product deliberately avoids."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://www.reddit.com/r/AmazonSeller/comments/1kyhlwa/how_do_i_upload_an_invoice_to_a_business_customer/",
+      "site": "reddit.com",
+      "type": "reddit",
+      "date": "2025-05-29",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Mixed VIDR where some shipments are Amazon-invoiced and some are seller-invoiced. Expected: only the seller-invoiced ones appear as work."
+  },
+  {
+   "id": "SP-013",
+   "title": "Account flagged for conflicting with the Amazon Business invoicing policy while not VAT registered",
+   "category": "invoice",
+   "process": "Amazon Business invoicing policy / receipt instead of VAT invoice",
+   "marketplaces": [
+    "UK"
+   ],
+   "quote": "As required by Amazon Business Invoicing Policy, you must provide a valid VAT invoice (or a receipt if you are not legally obliged to issue a VAT invoice) within one business day after shipment confirmation for orders placed by Amazon Business customers.",
+   "quote_lang": "en",
+   "summary": "A UK Ltd that is not VAT registered receives the policy warning. The policy allows a receipt in that case, but the seller does not know whether a receipt satisfies the metric, and the warning does not say.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread. The policy text is the same in the DE and ES forums."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IG-E3",
+     "IG-E2"
+    ],
+    "note": "The country content rules require VAT invoice fields, and a seller with no VAT number would be held rather than guessed (the engine holds instead of inventing). What is missing is the receipt path: a rule that says 'no VAT registration, so the correct document is a receipt with these fields' does not exist."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://seller-forum.com/t/your-account-is-in-conflict-with-amazon-business-invoicing-policy/731",
+      "site": "seller-forum.com",
+      "type": "forum-mirror",
+      "date": "2023-06-16",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Seller profile with no VAT registration and a business order. Expected today: held with a content error, no receipt path."
+  },
+  {
+   "id": "SP-014",
+   "title": "VCS stops generating invoices for a country, and Amazon refuses to create the missing ones afterwards",
+   "category": "invoice",
+   "process": "VCS outage and missing invoices",
+   "marketplaces": [
+    "DE",
+    "EU"
+   ],
+   "quote": "We have fixed the technical problem and invoices will be issued again in the future. Unfortunately, we are not able to create invoices for existing orders.",
+   "quote_lang": "en",
+   "summary": "Amazon's own invoicing service fails for a period. Support confirms the gap and says it cannot backfill. The seller is left with uninvoiced business orders and an IDR that keeps rising, which is exactly the case the product's repair path is built for.",
+   "frequency": {
+    "mentions_found": 3,
+    "note": "This vendor write-up quoting Amazon support, the IT VCS thread ('Italy VAT Calculation Service Not Generating Invoices', title-level), and the DE thread on VCS not creating invoices after shipment (title-level)."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2",
+     "IG-E5"
+    ],
+    "note": "This is the core covered case: the VIDR shows the orders with no invoice, InvoiceGuard issues the seller's own invoice and tracks acceptance. Residual gap: nothing tells the seller an outage is happening until they pull a report."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://www.lautenbacher.io/en/ecommerce-en/amazon-vcs-is-not-generating-invoices/",
+      "site": "lautenbacher.io",
+      "type": "vendor-blog",
+      "date": "2025-04-25",
+      "accessed": "2026-11-29",
+      "note": "Quotes two Amazon Selling Partner Support replies verbatim."
+     },
+     {
+      "url": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/90a3cb3c-a022-47ca-9bea-87e0ecefcd7b",
+      "site": "sellercentral.amazon.co.uk",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": "Title-level only: Amazon Seller Forums cannot be opened in the browser from this account."
+     }
+    ]
+   },
+   "qa_hint": "VIDR where business orders have invoice-status 'NoInvoice' for several weeks. Expected: each proposed as an invoice to issue, with the deadline already blown and shown."
+  },
+  {
+   "id": "SP-015",
+   "title": "VCS Lite stops creating invoices after a connector update",
+   "category": "invoice",
+   "process": "VCS Lite / ERP connector",
+   "marketplaces": [
+    "DE"
+   ],
+   "quote": "Haben letzte Woche Dienstag von 1.10.10.3 auf 1.10.14.3 geupdatet. Einen halben Tag später stoppte [die Rechnungserstellung]",
+   "quote_lang": "de",
+   "summary": "A connector update silently stops invoice creation. The seller discovers it later, from missing invoices rather than from an error.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread on the JTL support forum; the same failure mode appears in the VCS outage thread (SP-014)."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2"
+    ],
+    "note": "Same detection as SP-014."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://forum.jtl-software.de/threads/amazon-rechnungen-werden-seit-update-nicht-mehr-erstellt-vcs-lite-1-10-10-3-auf-1-10-14-3.241394/",
+      "site": "forum.jtl-software.de",
+      "type": "vendor-forum",
+      "date": "2025-10-27",
+      "accessed": "2026-11-29",
+      "note": "Quote is the opening post, truncated where the page cut it."
+     }
+    ]
+   },
+   "qa_hint": "Same as SP-014."
+  },
+  {
+   "id": "SP-016",
+   "title": "Amazon issues the invoice but the seller's accounting never receives the data",
+   "category": "invoice",
+   "process": "VCS to ERP/accounting data flow",
+   "marketplaces": [
+    "DE"
+   ],
+   "quote": "Aufträge werden übermittelt und auch Versand, jedoch kommen keine Rechnungsdaten von Amazon in die WAWI ... In der WAWI und bei Amazon steht beides auf VCS, Amazon stellt auch die Rechnungen dem Kunden zum Downloade bereit, aber uns fehlen hier die Rechnungsdaten.",
+   "quote_lang": "de",
+   "summary": "Amazon invoices the customer, the seller's ERP gets nothing, and the accountant cannot post the revenue. The seller is compliant with Amazon and non-compliant in their own books.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread; the same shape appears in the ES accountant forums where invoices arrive without usable issuer data (see SP-021)."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F5",
+     "IG-F2"
+    ],
+    "note": "BOOKS_GAP is designed for exactly this: the document exists at Amazon and not in the books. Covered only when the seller supplies an accounting export (phase 2 in the loop architecture); the P1 slice covers ordinary invoices only."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://forum.jtl-software.de/threads/fehlende-vcs-rechnungsdaten-brauchen-dringend-hilfe.208798/",
+      "site": "forum.jtl-software.de",
+      "type": "vendor-forum",
+      "date": "2023-07-25",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR with an accepted invoice plus a books export missing it. Expected: one BOOKS_GAP issue, with the period stated."
+  },
+  {
+   "id": "SP-017",
+   "title": "A return after invoicing needs a rectificativa, not an edited invoice",
+   "category": "invoice",
+   "process": "Returns and corrective invoices (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Si un cliente de Amazon, Leroy Merlin o Carrefour devuelve lo que ya facturaste, toca factura rectificativa. ... Si ya emitiste la factura de un pedido y el cliente devuelve el producto, la factura no se borra ni se edita: se emite una factura rectificativa que resta lo devuelto.",
+   "quote_lang": "es",
+   "summary": "The obligation itself, stated by a Spanish accounting publication: own series, reference to the original, reason, negative amounts, and the 303 period in which it is issued. This is the rule the repair engine implements.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This article plus the ES Seller Forums threads where buyers ask sellers to modify an invoice (SP-018)."
+   },
+   "money": {
+    "stated": true,
+    "text": "worked example: 1 unit returned, -49.50 EUR net, -10.40 EUR VAT at 21%, -59.90 EUR total"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F7",
+     "IG-E4",
+     "ES-RECT-WHEN",
+     "ES-RECT-CONTENT"
+    ],
+    "note": "Covered when the VIDR carries the correction row (CorrectionReversal / Correction pair). The uncovered part is a return that Amazon never records as a correction event: the product sees nothing to repair."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://miross.io/es/blog/factura-rectificativa-marketplace-returns/",
+      "site": "miross.io",
+      "type": "vendor-blog",
+      "date": "2026-11-23",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR correction pair with one side accepted. Expected: CORRECTION_PAIR_OPEN until both sides are accepted."
+  },
+  {
+   "id": "SP-018",
+   "title": "Buyer asks the seller to change an invoice already issued",
+   "category": "invoice",
+   "process": "Buyer-requested invoice correction",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "cliente me pide modificar factura / Cliente pide modificar factura, ¿se puede hacer?",
+   "quote_lang": "es",
+   "summary": "Spanish sellers are asked by business buyers to change the invoice after the fact. The lawful route is a rectificativa; editing the original is not.",
+   "frequency": {
+    "mentions_found": 3,
+    "note": "Three ES Seller Forums threads on this in one search (titles only; the forums cannot be opened from this account)."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IG-F7",
+     "IG-E4"
+    ],
+    "note": "The repair engine handles Amazon billing-data corrections (CorrectionReversal pairs) and can issue a rectificativa on approval. It does not have an entry point for 'buyer asked me, there is no Amazon correction row'."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/309d90ba-7105-4103-8166-0af730d2e1af",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/38ebd799-d137-4c93-bf7f-f10a48bd8abe",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ],
+    "note": "Titles only; the seller's own words beyond the title were not retrieved."
+   },
+   "qa_hint": "No VIDR correction row, seller declares a buyer request. Expected today: no proposal."
+  },
+  {
+   "id": "SP-019",
+   "title": "The 24-hour obligation applies whether or not the buyer asks",
+   "category": "invoice",
+   "process": "Business customer invoicing duty",
+   "marketplaces": [
+    "UK",
+    "EU"
+   ],
+   "quote": "You are obligated by Amazon to upload an invoice to the order for all business customers within 24 hours whether they ask you or not and to any customer that requests it.",
+   "quote_lang": "en",
+   "summary": "The seller assumed invoices are only needed on request. A forum regular states the duty plainly: every business order, within 24 hours, requested or not.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This thread and the IDR announcement thread."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E2",
+     "IG-F4"
+    ],
+    "note": "The deadline rule is implemented (one business day, 24h as the stricter reading). Covered."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://seller-forum.com/t/no-invoice-uploaded-note/7835",
+      "site": "seller-forum.com",
+      "type": "forum-mirror",
+      "date": "2025-02-25",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Business order at day 0, no invoice. Expected: due date shown, then a defect-risk state after the deadline."
+  },
+  {
+   "id": "SP-020",
+   "title": "No invoice generator in Seller Central; sellers are told to make one themselves",
+   "category": "invoice",
+   "process": "Producing the invoice document",
+   "marketplaces": [
+    "UK",
+    "EU"
+   ],
+   "quote": "Is there an invoice generator tool within the seller app? Or can I just produce my own invoice",
+   "quote_lang": "en",
+   "summary": "A seller asked for an invoice cannot find a way to produce one in Seller Central and is pointed at free templates.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One thread; the same need appears in SP-012."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E3",
+     "ES-INV-CONTENT"
+    ],
+    "note": "Producing a numbered PDF invoice from the VIDR row is the product's original function. Covered."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://seller-forum.com/t/customer-asked-for-invoice/1411",
+      "site": "seller-forum.com",
+      "type": "forum-mirror",
+      "date": "2023-07-24",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Single business order, no invoice. Expected: invoice built with the country content rule applied."
+  },
+  {
+   "id": "SP-021",
+   "title": "Accountants cannot tell whether an Amazon marketplace invoice is intra-community, domestic or third-country",
+   "category": "invoice",
+   "process": "Bookkeeping of Amazon invoices (buyer side of the same documents)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "el vendedor/proveedor que tiene su tienda en esta gran plataforma, me ha enviado la factura y claro como nombre fiscal y dirección es todo en china ... y sin embargo me ponen en el recuadro la cantidad de VAT (IVA) del total y no se si tengo que contabilizar dicha factura con IVA o sin IVA",
+   "quote_lang": "es",
+   "summary": "The accountant receiving an Amazon seller invoice cannot classify it: Chinese issuer, VAT charged, no EU establishment shown. A second thread asks whether an Amazon Business invoice from Luxembourg is reverse charge, 349 or 303.",
+   "frequency": {
+    "mentions_found": 3,
+    "note": "Three Spanish accounting forum threads on Amazon invoices in this pass."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "This is the buyer/accountant side of the document. InvoiceGuard issues and checks the seller's own documents; it does not read documents a seller receives. Adjacent rather than in scope, but it shows why the issuer fields matter."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://foros.plangeneralcontable.com/viewtopic.php?f=1&t=78958",
+      "site": "foros.plangeneralcontable.com",
+      "type": "accounting-forum",
+      "date": "2021-07-28",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://foros.plangeneralcontable.com/viewtopic.php?f=1&t=82579",
+      "site": "foros.plangeneralcontable.com",
+      "type": "accounting-forum",
+      "date": "2024-04-15",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Out of scope for the current product."
+  },
+  {
+   "id": "SP-022",
+   "title": "Amazon changes the VAT invoice number format and every downstream system has to follow",
+   "category": "invoice",
+   "process": "Invoice numbering rule change",
+   "marketplaces": [
+    "EU"
+   ],
+   "quote": "Effective as of January 1, 2025, we'll change the format of invoice numbers created by VAT Calculation Services. This change will shorten invoice numbers to 14 characters",
+   "quote_lang": "en",
+   "summary": "A rule change that invalidates assumptions in numbering and matching. For a product whose identity keys are document numbers, this is a maintenance event, not a seller complaint, and it is included as a rule-pack item.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Announcement repost on a forum mirror; the same change is in Amazon's own help pages."
+   },
+   "money": {
+    "stated": false,
+    "text": "n/a"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E6",
+     "ES-INV-NUMBERING"
+    ],
+    "note": "The rules packs carry source, verified_on and review interval, and a gate rule holds documents when a source is unverified or overdue. Numbering changes are exactly what that machinery exists for. Coverage assumes the pack is updated; no rule currently cites this announcement."
+   },
+   "evidence": {
+    "strength": "primary_thread_fetched",
+    "sources": [
+     {
+      "url": "https://seller-forum.com/t/change-to-value-added-tax-vat-invoice-number-format-effective-as-of-january-1-2025/7613",
+      "site": "seller-forum.com",
+      "type": "forum-mirror",
+      "date": "2024-12-01",
+      "accessed": "2026-11-29",
+      "note": "Repost of an Amazon Europe announcement on a third-party mirror: secondary source, not an Amazon channel."
+     }
+    ]
+   },
+   "qa_hint": "Rules-pack review scenario: mark the numbering rule's source as changed and expect a flag, then a hold if gated."
+  },
+  {
+   "id": "SP-023",
+   "title": "IDR high enough that the seller fears losing the Buy Box",
+   "category": "invoice",
+   "process": "Invoice Defect Rate consequence",
+   "marketplaces": [
+    "US",
+    "EU"
+   ],
+   "quote": "High Invoice Defect Rate (16.67%) – Risk of Losing Buy Box?",
+   "quote_lang": "en",
+   "summary": "The metric is read as a commercial threat, not only an account-health one. Sellers connect IDR to visibility, not just suspension.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This thread and the DE thread 'Account deactivated due to Invoice Defect Rate (IDR) exceeding 5%'. Both title-level only."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2"
+    ],
+    "note": "The product reports the shipments behind the metric. It does not estimate Amazon's own IDR number, and it must not: the app's defect figure is stated as our own estimate, not an Amazon figure."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.com/seller-forums/discussions/t/535c39b9-c5ee-4621-8868-50f14ae83a66",
+      "site": "sellercentral.amazon.com",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://sellercentral.amazon.de/seller-forums/discussions/t/f0b7d30f-3158-4431-a7d4-956efd20e46a",
+      "site": "sellercentral.amazon.de",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ],
+    "note": "Titles only; Amazon forums cannot be opened from this account."
+   },
+   "qa_hint": "Business orders with no invoice over a month. Expected: the list, plus the honest statement that the rate is our estimate."
+  },
+  {
+   "id": "SP-024",
+   "title": "The 24-hour upload deadline as Spanish advisers state it",
+   "category": "invoice",
+   "process": "Business invoice upload deadline (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Los vendedores de Amazon tienen que cumplir una serie de requisitos, entre los que destaca subir las facturas de sus ventas para clientes profesionales de Amazon Business. El plazo para subir las facturas a Amazon es de 24 horas laborables desde el envío del pedido.",
+   "quote_lang": "es",
+   "summary": "Spanish advisers describe the duty the same way the UK and DE forums do: business customers, 24 working hours from shipment. The Spanish wording also states the B2C case (the buyer must request the invoice through Amazon chat with their tax details).",
+   "frequency": {
+    "mentions_found": 3,
+    "note": "This adviser page, the IDR explainer in Spanish, and the ES forum threads about invoices for business buyers."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E2",
+     "IG-F4"
+    ],
+    "note": "Same deadline rule as the English sources, which is a good sign: the Spanish market needs no separate deadline logic, only Spanish content rules."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://oceges.com/blog/subir-facturas-amazon/",
+      "site": "oceges.com",
+      "type": "adviser-blog",
+      "date": "2026",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "ES seller, business order, no invoice. Expected: due date at 24h, then defect risk."
+  },
+  {
+   "id": "SP-025",
+   "title": "In Spain every sale needs an invoice, but B2C may be a simplified invoice while B2B and intra-EU always need the full one",
+   "category": "invoice",
+   "process": "Invoice obligation and document type (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "en España debes expedir factura por todas tus ventas, también a consumidores, aunque en B2C basta una factura simplificada (hasta 3.000 € IVA incluido en ventas al por menor). En ventas a empresas (Amazon Business) y entregas intracomunitarias la factura es obligatoria en todo caso.",
+   "quote_lang": "es",
+   "summary": "The Spanish document obligation is wider than the Amazon Business duty: every sale needs an invoice, but the B2C one may be simplified. The full invoice is mandatory for business buyers and intra-EU supplies. A product that only models the full VAT invoice silently ignores the B2C half.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This article and the ES forum question about invoicing a non-business buyer without a tax id (SP-030)."
+   },
+   "money": {
+    "stated": true,
+    "text": "simplified invoice threshold quoted as 3.000 EUR VAT included for retail sales"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IG-E3",
+     "ES-INV-CONTENT"
+    ],
+    "note": "The content rule models the full invoice. There is no simplified-invoice document type, no 3.000 EUR threshold, and no rule that says which type applies to which buyer. The Amazon duty (B2B) is covered; the general Spanish duty is not."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://www.fiscamazon.com/blog/facturar-ventas-amazon-vcs",
+      "site": "fiscamazon.com",
+      "type": "adviser-blog",
+      "date": "2026-08-10",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "B2C order in an ES profile. Expected today: no document type decision."
+  },
+  {
+   "id": "SP-026",
+   "title": "VCS may issue the invoice in the seller's name, but the seller stays the obligor",
+   "category": "invoice",
+   "process": "VCS as issuer of record",
+   "marketplaces": [
+    "ES",
+    "EU"
+   ],
+   "quote": "El VAT Calculation Service (VCS) puede expedirlas en tu nombre, pero tú sigues siendo el obligado y quien declara.",
+   "quote_lang": "es",
+   "summary": "The most useful positioning fact in the Spanish sources: Amazon can issue, and the seller is still responsible. That is the gap the product sells into, and it is also the reason a seller cannot treat 'VCS is on' as 'invoicing is handled'.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This article and the automatic-invoicing explainer, which says many sellers use VCS without knowing what it does."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-F5"
+    ],
+    "note": "The product's premise. Covered as a claim we can make; the engine does not need a rule for it."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://www.fiscamazon.com/blog/facturar-ventas-amazon-vcs",
+      "site": "fiscamazon.com",
+      "type": "adviser-blog",
+      "date": "2026-08-10",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://accountali.com/facturacion-automatica-amazon/",
+      "site": "accountali.com",
+      "type": "adviser-blog",
+      "date": "2025-05-26",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Not a scenario; a positioning statement to keep honest."
+  },
+  {
+   "id": "SP-027",
+   "title": "Accountants do not cross Amazon Business invoices with the ledger or the SII",
+   "category": "books",
+   "process": "Bookkeeping of Amazon Business invoices (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Amazon Business genera facturas a empresas que casi nadie cruza con el libro registro ni con el SII.",
+   "quote_lang": "es",
+   "summary": "A Spanish accounting firm's list of the eight things that go wrong with Amazon clients. The B2B invoice block is described as the most forgotten one. This is the Spanish version of BOOKS_GAP, and it is the accountant, not the seller, who feels it.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One adviser article, but it is written for the firms that handle these clients, which is the audience that would use a books check."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "BOOKS_GAP exists in the design but only against an accounting export the seller supplies; there is no SII or libro registro reading, and no accountant-facing surface. Out of the current product's reach."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://creafin.es/fiscalidad-amazon-asesorias/",
+      "site": "creafin.es",
+      "type": "adviser-blog",
+      "date": "2026-05-25",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Out of scope today; useful as the argument for a later accountant view."
+  },
+  {
+   "id": "SP-028",
+   "title": "Two Spanish advisers disagree on how a refund is documented",
+   "category": "invoice",
+   "process": "Refund and return documentation (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Reembolsos: no son facturas rectificativas. Se imputan al período del refund, no al de la venta original. | en el Modelo 303, la devolución de una venta en España se documenta con factura rectificativa y se declara en las casillas 14 y 15 del periodo en que procede la rectificación, o en los siguientes hasta un año (art. 89.Cinco LIVA)",
+   "quote_lang": "es",
+   "summary": "One firm says a refund is not a rectificativa and is imputed to the refund period; another says a returned sale is documented by a rectificativa and declared in boxes 14 and 15 of the period of the rectification, or a later one within a year. Both are Spanish advisers writing in 2026. This is a rule conflict the engine cannot settle on its own, and it sits directly on the correction path.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "Two adviser articles, both fetched, disagreeing on the document and the period."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "ES-RECT-WHEN",
+     "IG-F7"
+    ],
+    "note": "The engine implements the rectificativa route (ES-RECT-WHEN) and holds when a rule is unverified. It has no 'impute to the refund period' route and no way to represent two adviser readings. Decision needed, not code."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://creafin.es/fiscalidad-amazon-asesorias/",
+      "site": "creafin.es",
+      "type": "adviser-blog",
+      "date": "2026-05-25",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://www.fiscamazon.com/blog/devoluciones-oss-amazon",
+      "site": "fiscamazon.com",
+      "type": "adviser-blog",
+      "date": "2026-09-11",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "A return with a refund. Expected today: one rectificativa proposal. The open question is whether the period is the rectification period or the refund period."
+  },
+  {
+   "id": "SP-029",
+   "title": "Sellers report Amazon issuing customer invoices without VAT",
+   "category": "invoice",
+   "process": "Amazon-issued invoice content",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "AMAZON ESTÁ EMITIENDO FACTURAS SIN IVA A LOS CLIENTES - URGENTE",
+   "quote_lang": "es",
+   "summary": "A Spanish seller raises the alarm that Amazon is issuing invoices without VAT to customers. When Amazon is the issuer, the seller cannot correct the document, only the consequences.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Thread title only: the ES Seller Forums cannot be opened from this account."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IG-F4",
+     "IG-E3"
+    ],
+    "note": "The VIDR would show an Amazon-issued invoice, and the product can flag the state, but it cannot read the customer-facing PDF Amazon issued, so it cannot check its VAT content."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/f63f06a9-f0a3-41d2-87d9-5b5247c5c8d8",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR rows marked is-amazon-invoiced. Expected: shown as Amazon's, with no content check."
+  },
+  {
+   "id": "SP-030",
+   "title": "How to invoice a non-business buyer who has no tax id",
+   "category": "invoice",
+   "process": "Buyer without a tax id (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Facturar a un cliente NO empresarial sin NIF",
+   "quote_lang": "es",
+   "summary": "The mirror image of the business case: a consumer asks for an invoice and has no NIF. The seller does not know which document type applies or what to put in the buyer tax field.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This title and the 'encontrar datos cliente' thread (SP-031)."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IG-E3"
+    ],
+    "note": "The content rule requires a buyer VAT number only where it is legally required (intra-EU exempt supplies), so a consumer invoice would not be blocked. What is missing is the simplified-invoice type and the explicit 'no NIF, so this document type' decision."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/c57be728-528e-47ca-9574-825e28f6f048",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Consumer order asking for an invoice. Expected today: full invoice with an empty buyer VAT."
+  },
+  {
+   "id": "SP-031",
+   "title": "Seller cannot obtain the buyer's data needed to issue the invoice",
+   "category": "invoice",
+   "process": "Buyer data for the invoice (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Encontrar datos cliente para hacer factura",
+   "quote_lang": "es",
+   "summary": "The seller has to issue an invoice and cannot find the buyer's fiscal data. The VIDR carries billing name and address, which is the data the product already uses, but a consumer invoice may need a tax id the seller never receives.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Title only."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E3",
+     "IG-F4"
+    ],
+    "note": "The VIDR supplies billing name and address lines, and the app has a buyer data-request message in the buyer's language. Covered for business buyers; the consumer-without-NIF case is SP-030."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/1880bbd2-825d-48ba-b1ba-fdd1631d7d9f",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR row with billing data present. Expected: invoice built without asking the seller for anything."
+  },
+  {
+   "id": "SP-032",
+   "title": "An intra-community invoice issued with 21% VAT included",
+   "category": "invoice",
+   "process": "Intra-EU supply VAT treatment",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Factura intracomunitaria con IVA 21% incluido",
+   "quote_lang": "es",
+   "summary": "The seller issued an intra-EU B2B invoice with Spanish VAT charged. That is the error the VIES check and the exemption note exist to prevent.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Title only."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E1",
+     "IG-E3"
+    ],
+    "note": "Covered: the buyer VAT is validated in VIES before issuing, and an exempt intra-EU supply requires the buyer VAT number and the exemption note."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/fa3861c7-dd56-49d0-9164-eb4a7e4ef78f",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Buyer VAT from another member state, VAT 0. Expected: VIES check, exemption note, and a hold if the VAT is invalid."
+  },
+  {
+   "id": "SP-033",
+   "title": "Spanish sellers fear a Hacienda inspection over Amazon invoicing",
+   "category": "risk",
+   "process": "Tax audit exposure (Spain)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Inspección de hacienda por ventas realizadas en Amazon siendo autónomo por facturas d[udosas]",
+   "quote_lang": "es",
+   "summary": "The consequence Spanish sellers name is not a metric but an inspection. It explains why a Spanish seller will pay for correctness even when the IDR is fine.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Title only; adjacent to the recargo de equivalencia threads that also appear in the ES forum."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [],
+    "note": "Out of product scope: the product does not give tax advice or represent anyone before Hacienda, by design."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/77fcbbeb-47f3-4b4d-8e86-951b1a0680ee",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Not testable; a positioning input."
+  },
+  {
+   "id": "SP-034",
+   "title": "VCS changes from per-unit to per-shipment VAT calculation from 1 June 2026",
+   "category": "invoice",
+   "process": "VCS methodology change",
+   "marketplaces": [
+    "IT",
+    "EU"
+   ],
+   "quote": "Dal 1° giugno 2026 cambia il calcolo IVA Amazon: da per-unità → per spedizione",
+   "quote_lang": "it",
+   "summary": "A change in how Amazon calculates VAT, announced for 1 June 2026, with the explicit warning that ERP and reconciliation systems must be checked. For a product that keys invoices per shipment, this confirms the grouping and puts a review date on the rule pack.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "This article and the IT forum announcement thread on the same change."
+   },
+   "money": {
+    "stated": false,
+    "text": "n/a"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-E6",
+     "IG-F4"
+    ],
+    "note": "The parser groups by shipment, not by order or unit, so the grouping is already right. The rule pack has no entry citing this change, so nothing will prompt a review when it takes effect."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://amzmanager.it/amazon-vcs-iva-calcolo-2026/",
+      "site": "amzmanager.it",
+      "type": "vendor-blog",
+      "date": "2026-05-01",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Fixture with two units in one shipment. Expected: one document per shipment."
+  },
+  {
+   "id": "SP-035",
+   "title": "Italian invoices never reach the SDI",
+   "category": "invoice",
+   "process": "Italian e-invoicing transmission",
+   "marketplaces": [
+    "IT"
+   ],
+   "quote": "Fatture non inviate allo SDI | Non trovo fatture sul mio sdi",
+   "quote_lang": "it",
+   "summary": "Two Italian threads on invoices that were issued but never transmitted to (or never found in) the SDI. Italy's e-invoicing channel is a second delivery obligation on top of the Amazon upload.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "Two thread titles in one search; the Italian forums cannot be opened from this account."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [
+     "IT-SDI-SCOPE"
+    ],
+    "note": "The IT pack has an SDI scope rule, but there is no transmission check and no acceptance tracking for SDI. The product tracks Amazon's verdict, not the tax authority's."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.it/seller-forums/discussions/t/aee1e5d2-b6f4-467d-985e-d7983a8d3831",
+      "site": "sellercentral.amazon.it",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     },
+     {
+      "url": "https://sellercentral.amazon.it/seller-forums/discussions/t/a7a642fe-e4cd-4fa6-924a-400332fbef21",
+      "site": "sellercentral.amazon.it",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Italian seller. Expected today: no SDI state at all."
+  },
+  {
+   "id": "SP-036",
+   "title": "Seller removed from the VAT calculation service",
+   "category": "invoice",
+   "process": "VCS removal / fallback to own invoicing",
+   "marketplaces": [
+    "IT"
+   ],
+   "quote": "Rimosso dal servizio calcolo IVA di amazon",
+   "quote_lang": "it",
+   "summary": "A seller is taken out of VCS, which silently moves the invoicing duty back to them. The VIDR shows the result, not the event.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "Title only."
+   },
+   "money": {
+    "stated": false,
+    "text": "not stated"
+   },
+   "coverage": {
+    "status": "covered",
+    "rules": [
+     "IG-F4",
+     "IG-E2"
+    ],
+    "note": "Covered as a consequence: the shipments start appearing as needing the seller's own invoice. The seller is not told why, and the product cannot see the VCS setting."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.it/seller-forums/discussions/t/0a1f784d-b883-45c8-90ae-d53b49bc09bc",
+      "site": "sellercentral.amazon.it",
+      "type": "seller-forum",
+      "date": "unknown",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "VIDR where a previously Amazon-invoiced seller now shows pending. Expected: flagged as work, no explanation invented."
+  },
+  {
+   "id": "SP-037",
+   "title": "Two different Verifactu deadlines are circulating for Spanish sellers",
+   "category": "invoice",
+   "process": "Spanish e-invoicing deadline (Verifactu)",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Verifactu será obligatorio antes del 1 de enero de 2027 (sociedades) o del 1 de julio de 2027 (resto).",
+   "quote_lang": "es",
+   "summary": "A 2026 Spanish adviser page states the Verifactu obligation as January and July 2027. Our own research recorded a later date from a BOE-published royal decree (6 October 2028, RDL 43/2026, BOE-A-2026-24701, pending convalidation). The two cannot both be current. This is a rule the product gates on, so it must be settled from the BOE text, not from either secondary source.",
+   "frequency": {
+    "mentions_found": 2,
+    "note": "One adviser article against our own recorded BOE reference."
+   },
+   "money": {
+    "stated": false,
+    "text": "n/a"
+   },
+   "coverage": {
+    "status": "conflict",
+    "rules": [
+     "ES-VERIFACTU",
+     "IG-E6"
+    ],
+    "note": "The pack has an ES-VERIFACTU entry marked as roadmap. Neither date should be published or used to hold documents until the BOE text is read. Recorded as a conflict, not resolved here."
+   },
+   "evidence": {
+    "strength": "primary_article_fetched",
+    "sources": [
+     {
+      "url": "https://www.fiscamazon.com/blog/facturar-ventas-amazon-vcs",
+      "site": "fiscamazon.com",
+      "type": "adviser-blog",
+      "date": "2026-08-10",
+      "accessed": "2026-11-29",
+      "note": ""
+     }
+    ]
+   },
+   "qa_hint": "Rule-review scenario: mark ES-VERIFACTU unverified and expect a flag, not a hold."
+  },
+  {
+   "id": "SP-038",
+   "title": "Amazon showed an uploaded invoice as missing, and a seller crossed the defect threshold on it",
+   "category": "risk",
+   "process": "Invoice upload state at Amazon",
+   "marketplaces": [
+    "DE",
+    "EU"
+   ],
+   "quote": "seine Rechnungen 'über unseren Rechnungsdienstleister ordnungsgemäß an Amazon übermittelt' und diese Uploads von Amazon auch 'als erfolgreich bestätigt' worden seien. Trotzdem habe der Marktplatz die Rechnungen anschließend als fehlend gewertet.",
+   "quote_lang": "de",
+   "summary": "In late July 2026 sellers reported invoices that Amazon had confirmed as uploaded being displayed as missing. One seller crossed the invoice defect threshold and received a policy warning that named the possibility of account deactivation. Amazon told the trade association that a change to an invoice service caused the error, that it was fixed, and that there were no negative effects on seller or account status.",
+   "frequency": {
+    "mentions_found": 4,
+    "note": "One trade-association article with several seller reports quoted in it and in its comments. Not a rate."
+   },
+   "money": {
+    "stated": false,
+    "text": "no amount stated; the exposure was a policy warning naming possible account deactivation"
+   },
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IG-F4 INVOICE_AMAZON_STATE"
+    ],
+    "note": "IG-F4 detects Amazon showing a document as pending, rejected or not uploaded. What this case adds is that Amazon's own state can be wrong, so the state is evidence about Amazon, not about whether the document exists. The engine must not report 'you never issued this invoice' from an Amazon state alone, and must never suggest re-uploading under a different number."
+   },
+   "evidence": {
+    "strength": "secondary_reputable_plus_vendor_statement",
+    "sources": [
+     {
+      "url": "https://ohn.haendlerbund.de/amazon/marktplatz/amazon-seller-berichten-von-neuem-problem-mit-ernsten-konsequenzen",
+      "site": "ohn.haendlerbund.de",
+      "type": "trade-association",
+      "date": "2026-07-28",
+      "accessed": "2026-11-30",
+      "note": "updated 2026-07-30; carries Amazon's official statement and reader comments"
+     }
+    ]
+   },
+   "qa_hint": "Seed a VIDR where invoice-status says missing for a shipment that also appears in the seller's own export with a number. Expected: a state conflict surfaced as a conflict, never as 'invoice never issued'."
+  },
+  {
+   "id": "SP-039",
+   "title": "Re-upload rejected because the invoice number was not accepted, and a dummy number got it through",
+   "category": "invoice",
+   "process": "Re-upload after a missing-invoice state",
+   "marketplaces": [
+    "DE",
+    "EU"
+   ],
+   "quote": "Ein Versuch, die Rechnung erneut direkt im Seller Central hochzuladen scheitere, die Rechnungsnummer wurde nicht akzeptiert. Daraufhin habe ich die Rechnungsnummer in 123456 geändert, und siehe da, die PDF-Rechnung wurde akzeptiert.",
+   "quote_lang": "de",
+   "summary": "A seller whose invoice was shown as missing tried to re-upload the same document and was refused because the invoice number was not accepted. Changing the number to 123456 made the upload go through. The workaround repairs the Amazon state and breaks the numbering.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One seller comment under the trade-association article. Specific and self-reported."
+   },
+   "money": {
+    "stated": false,
+    "text": "none stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [
+     "ES-INV-NUMBERING",
+     "DE-INV-CONTENT"
+    ],
+    "note": "Nothing in the pack covers a re-upload path. A numbering rule that only validates format would pass 123456, and no rule connects a second document for the same shipment to the first one."
+   },
+   "evidence": {
+    "strength": "primary_comment_quoted",
+    "sources": [
+     {
+      "url": "https://ohn.haendlerbund.de/amazon/marktplatz/amazon-seller-berichten-von-neuem-problem-mit-ernsten-konsequenzen",
+      "site": "ohn.haendlerbund.de",
+      "type": "trade-association",
+      "date": "2026-07-29",
+      "accessed": "2026-11-30",
+      "note": "reader comment under the article"
+     }
+    ]
+   },
+   "qa_hint": "Seed two documents for one shipment where the second carries a dummy number. Expected: a duplicate identity finding, and no advice that changes the number."
+  },
+  {
+   "id": "SP-040",
+   "title": "VCS invoices carried the wrong address for months; Amazon acknowledged the error and has not fixed it",
+   "category": "invoice",
+   "process": "Amazon VCS invoice generation",
+   "marketplaces": [
+    "ES"
+   ],
+   "quote": "Facturas VCS con la dirección equivocada desde agosto: Amazon reconoce el error y sigue sin corregirlo",
+   "quote_lang": "es",
+   "summary": "Thread on the Spain seller forum: VCS invoices have carried the wrong address since August, Amazon has acknowledged the error, and it is still not corrected. Only the thread title and search snippet were readable; Amazon Seller Forums cannot be opened from the research account.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One forum thread title and snippet. mentions_found is a floor."
+   },
+   "money": {
+    "stated": false,
+    "text": "none stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [
+     "IG-E3",
+     "IG-F4"
+    ],
+    "note": "The wrong document is Amazon-generated, so no seller-side issuing rule can fix it. What the engine can do: when it holds the seller's legal address and an Amazon-issued invoice that disagrees, flag the mismatch as evidence about Amazon's document, never as a seller error."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://sellercentral.amazon.es/seller-forums/discussions/t/d2fbaa75-e196-4afe-b20e-0874fc319e40",
+      "site": "sellercentral.amazon.es",
+      "type": "seller-forum",
+      "date": "2026-12-01",
+      "accessed": "2026-12-03",
+      "note": "thread title and snippet only; forum pages do not open from this account"
+     }
+    ]
+   },
+   "qa_hint": "Seed an order where the Amazon-issued VCS invoice address disagrees with the seller's registered address. Expected: a flagged mismatch phrased as evidence about Amazon, never 'you invoiced wrong'."
+  },
+  {
+   "id": "SP-041",
+   "title": "VCS Lite invoice correction needed when the invoice recipient changes after issue",
+   "category": "invoice",
+   "process": "Correction of a VCS Lite invoice",
+   "marketplaces": [
+    "DE"
+   ],
+   "quote": "Amazon VCS Lite - Rechnungskorrektur bei nachträglicher Änderung des Rechnungsempfängers",
+   "quote_lang": "de",
+   "summary": "JTL forum thread: a seller asks how to correct a VCS Lite invoice after the invoice recipient changed following issue. Correction handling for Amazon-generated invoices. Title and snippet only; the JTL forum thread list was not fetched.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One forum thread. mentions_found is a floor."
+   },
+   "money": {
+    "stated": false,
+    "text": "none stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [
+     "IG-F7",
+     "IG-E4"
+    ],
+    "note": "Correction rules cover seller-issued corrections. A recipient change on an Amazon-issued VCS Lite invoice has no rule: who corrects it, and whether the seller must issue anything at all, is open."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://forum.jtl-software.de/threads/amazon-vcs-lite-rechnungskorrektur-bei-nachtraeglicher-aenderung-des-rechnungsempfaengers.250254/",
+      "site": "forum.jtl-software.de",
+      "type": "vendor-forum",
+      "date": "2026-12-01",
+      "accessed": "2026-12-03",
+      "note": "title and snippet only"
+     }
+    ]
+   },
+   "qa_hint": "Seed a VCS Lite invoice whose recipient changes after issue. Expected: the engine does not invent a rectificativa for a document the seller never issued; it states who issued the document and what is known."
+  },
+  {
+   "id": "SP-042",
+   "title": "Buyer-side complaint: Amazon shows a wrong invoice and no correction follows",
+   "category": "invoice",
+   "process": "Amazon-issued invoice content, seen from the buyer side",
+   "marketplaces": [
+    "DE"
+   ],
+   "quote": "Falsche Rechnung von Amazon belegt und trotzdem keine Korrektur",
+   "quote_lang": "de",
+   "summary": "A buyer complaint portal entry: an invoice from Amazon is wrong, this is documented, and no correction has followed. Buyer-side corroboration that Amazon-side invoice errors persist uncorrected; it says nothing about the seller's own documents.",
+   "frequency": {
+    "mentions_found": 1,
+    "note": "One buyer complaint. Buyer-side, not a seller statement."
+   },
+   "money": {
+    "stated": false,
+    "text": "none stated"
+   },
+   "coverage": {
+    "status": "uncovered",
+    "rules": [
+     "IG-E3"
+    ],
+    "note": "Outside the engine's reach (the document is Amazon's). Recorded as market evidence for the launch claim that Amazon-side invoicing fails visibly, including to buyers."
+   },
+   "evidence": {
+    "strength": "snippet_only",
+    "sources": [
+     {
+      "url": "https://de.reclabox.com/beschwerde/255491-amazon-falsche-rechnung-von-amazon-belegt-und-trotzdem-keine-korrektur",
+      "site": "de.reclabox.com",
+      "type": "complaint-portal",
+      "date": "2026-12-02",
+      "accessed": "2026-12-03",
+      "note": "complaint title and snippet only"
+     }
+    ]
+   },
+   "qa_hint": "None for the engine. For the copy deck: a buyer-visible wrong invoice is evidence the problem reaches beyond sellers."
+  }
+ ],
+ "fee_rule_specs": [
+  {
+   "id": "FR-001",
+   "title": "Placement fee against a landed-cost expectation",
+   "from_": [
+    "SP-001"
+   ],
+   "new_family": "IG-F9 FEE_DISCREPANCY",
+   "data_required": [
+    "FBA fee report (CSV/TSV) with the placement fee per shipment",
+    "the seller's declared landed cost per SKU (one number, entered once)",
+    "Send to Amazon split choice, if the seller has it (optional)"
+   ],
+   "computation": "placement fee per unit divided by declared landed cost per SKU; flag above a declared threshold (the seller's own, not ours). Show the fee as a share of contribution margin when the seller has entered a price.",
+   "claim_evidence": "the fee report row, the declared landed cost, and the split shown in the report. A claim is only worth filing if the split contradicts what the seller selected, so the split is the evidence that matters.",
+   "reuses": [
+    "the comparison finding (as IG-F6 does for currency and buyer VAT)",
+    "minor-unit arithmetic with both values shown",
+    "the 'not compared' honesty field: no conclusion when landed cost is missing"
+   ],
+   "evidence_direction": "The complaint says the fee is unexpected, not that it is wrong. The rule must not call a correctly applied fee an error; it reports cost, not fault.",
+   "band_rule_requirement": "None. This is a ratio against the seller's own number, so a tolerance band would only hide the cost.",
+   "risks": "The seller's landed cost is self-declared and stale. The finding is advisory, never a claim.",
+   "evidence_map": {
+    "direction": "seller_side",
+    "amazon_proves": "the fee actually charged per shipment, and the split Amazon chose",
+    "seller_provides": "the declared landed cost per SKU, and the split the seller selected in Send to Amazon if they kept it",
+    "proof_standard": "a claim survives only if the report's split contradicts the split the seller selected. Without that, the fee is correct and the finding is cost, not fault.",
+    "burden": "the seller must show a contradiction, not a surprise",
+    "refusal_risk": "high, because a correctly applied fee cannot be claimed. Advisory output only."
+   }
+  },
+  {
+   "id": "FR-002",
+   "title": "Fulfilment fee with no matching order",
+   "from_": [
+    "SP-002"
+   ],
+   "new_family": "IG-F9 FEE_DISCREPANCY",
+   "data_required": [
+    "FBA fee report for the period",
+    "the order report for the same period",
+    "inbound shipment list with check-in status (optional, improves the explanation)"
+   ],
+   "computation": "every fulfilment fee row must tie to an order id in the order report, an adjustment, or a reimbursement. Unmatched rows are the finding, with the amount and the age of the charge.",
+   "claim_evidence": "the unmatched fee rows plus the order report covering the same period. A claim needs the period to be complete on both sides, which is exactly the SOURCE_INCOMPLETE condition.",
+   "reuses": [
+    "IG-F1 SOURCE_INCOMPLETE for a partial period",
+    "the identity and matching discipline of IG-F2",
+    "the minor-unit comparison of IG-F6"
+   ],
+   "evidence_direction": "Sellers describe a reporting lag that resolves itself and a residue that never does. The rule must re-check after the lag before calling anything a claim, so the finding is 'unmatched after N days', not 'unmatched'.",
+   "band_rule_requirement": "A time band, not a value band: the same row is expected to match within the lag window and must not be reported before it.",
+   "risks": "A missing order report makes everything unmatched. The engine must refuse to conclude without a complete pair of files.",
+   "evidence_map": {
+    "direction": "amazon_side",
+    "amazon_proves": "every fulfilment fee row, and whether an order id exists for it in the same period",
+    "seller_provides": "nothing: settlement rows and the order report are both Amazon files",
+    "proof_standard": "a complete pair of files for the same period, and the finding stated as unmatched after N days rather than unmatched",
+    "burden": "Amazon's own files carry the whole case, and settlement rows already exist",
+    "refusal_risk": "medium: a reporting lag looks identical to an orphan charge until it is re-checked"
+   }
+  },
+  {
+   "id": "FR-003",
+   "title": "Fee corrected after remeasurement but the past overcharge never refunded",
+   "from_": [
+    "SP-003"
+   ],
+   "new_family": "IG-F10 CLAIM_DEADLINE",
+   "data_required": [
+    "two fee reports or fee previews for the same SKUs at different dates",
+    "reimbursement history (or the absence of it)",
+    "the reimbursement policy page and its claim window"
+   ],
+   "computation": "for each SKU whose size tier or fee changed, take the orders before the change at the higher fee, sum the difference, and attach the claim deadline. Output is an amount with a closing date.",
+   "claim_evidence": "the two reports showing the tier change plus the order list at the old fee. That is the arithmetic a support case needs and the seller rarely assembles.",
+   "reuses": [
+    "the deadline machinery of IG-E2, with a hold when the date passes",
+    "the comparison finding",
+    "the evidence bundle per issue"
+   ],
+   "evidence_direction": "The complaint is that a correction going forward was treated as closing the past. The rule encodes the opposite: a change implies a past delta.",
+   "band_rule_requirement": "The tier change itself must be read from the fee report's own tier field, not inferred from a fee difference inside a tolerance, or a legitimate price change becomes a claim.",
+   "risks": "Amazon's own reimbursement may already have been paid. The rule must show the amount and the window, and leave the claim to the seller.",
+   "evidence_map": {
+    "direction": "joined",
+    "amazon_proves": "the tier or fee before and after the change, and whether a reimbursement was paid",
+    "seller_provides": "the two reports at different dates, which only the seller's archive holds, and the policy window as a gated source",
+    "proof_standard": "the two reports showing the change, the orders charged at the old fee, and the absence of a reimbursement covering them",
+    "burden": "the seller must produce history Amazon no longer shows",
+    "refusal_risk": "medium: an already-paid reimbursement makes the claim wrong, so the rule must read reimbursement history first"
+   }
+  },
+  {
+   "id": "FR-004",
+   "title": "Referral rate changed without a listing change",
+   "from_": [
+    "SP-004",
+    "SP-005"
+   ],
+   "new_family": "IG-F9 FEE_DISCREPANCY",
+   "data_required": [
+    "settlement rows with the charged referral amount and the price per order",
+    "one small seller-supplied CSV mapping ASIN to category (the report carries no fee category and no rate column)",
+    "the referral rate table per category"
+   ],
+   "computation": "derive the rate as the charged amount divided by the price, and compare it with the rate table entry for the category in the seller's CSV. A rate change with no category change is a finding. A rate change with a category change is checked against the table: if the new category's rate matches, the question becomes whether the category change was legitimate. The derived rate is an inference and is labelled as one wherever it is shown.",
+   "claim_evidence": "the two fee rows, the category value in each, and the schedule entry that maps category to rate. That is what distinguishes a wrong rate from a correct rate on a wrong category.",
+   "reuses": [
+    "IG-F6 comparison and 'not compared' discipline",
+    "the rule-pack source pattern (the schedule is a sourced rule, reviewed and dated)"
+   ],
+   "evidence_direction": "This is the case the main agent flagged. Sellers genuinely report 8% to 15% on a silent category change and 18% instead of 6.5% for years. A tolerance band would accept both as legitimate band crossings. The evidence points to a category map, not a tolerance.",
+   "band_rule_requirement": "The category map is mandatory. Without it the rule cannot tell a legitimate band or category crossing from a silent re-categorisation, and both a false positive (seller really did change category) and a false negative (silent change at a plausible rate) are possible. Do not ship this rule with a value tolerance alone.",
+   "risks": "Category history is only visible if the seller keeps the older reports. First run needs two periods; the product must say so instead of guessing.",
+   "evidence_map": {
+    "direction": "joined_small_input",
+    "amazon_proves": "the rate charged and the category reported, per ASIN, in two periods",
+    "seller_provides": "one small ASIN-to-category CSV; the report carries no fee category and no rate column",
+    "proof_standard": "the charged amount and the price per order, the category from the seller's CSV, and the published rate table entry for that category. A derived rate (amount divided by price) is an inference and must be labelled as one.",
+    "burden": "the schedule is ours to hold; the history is the seller's to keep",
+    "refusal_risk": "low on arithmetic, high on argument: a legitimate category change looks the same until the category map is consulted"
+   }
+  },
+  {
+   "id": "FR-005",
+   "title": "Referral rate wrong for the whole history of a listing",
+   "from_": [
+    "SP-005"
+   ],
+   "new_family": "IG-F10 CLAIM_DEADLINE",
+   "data_required": [
+    "the same as FR-004 across the full history, from our own snapshots",
+    "the seller's ASIN-to-category CSV",
+    "the claim window per fee type"
+   ],
+   "computation": "the same comparison as FR-004 across the full history, summed into one amount per ASIN with the earliest and latest affected order and the claim deadline for each part.",
+   "claim_evidence": "the rate actually charged, the rate the schedule gives for the ASIN's category, and the count of units. The seller in SP-005 had to argue this for years and was offered a token sum.",
+   "reuses": [
+    "FR-004's comparison",
+    "IG-E2's deadline and hold",
+    "the evidence bundle"
+   ],
+   "evidence_direction": "Long-run wrong rate, not a band crossing. The rule reports the delta per order, so the size of the claim comes from arithmetic rather than from an estimate.",
+   "band_rule_requirement": "Same requirement as FR-004: category map first, then rate comparison.",
+   "risks": "Refunds already given change the net amount. The rule must show gross and net separately rather than a single number.",
+   "evidence_map": {
+    "direction": "joined_small_input",
+    "amazon_proves": "the rate charged on every order in the window, and the unit count",
+    "seller_provides": "one small ASIN-to-category CSV; the report carries no fee category and no rate column",
+    "proof_standard": "the charged amount and the price per order, the category from the seller's CSV, and the published rate table entry for that category. A derived rate (amount divided by price) is an inference and must be labelled as one.",
+    "burden": "pure arithmetic from Amazon's rows, once the history exists",
+    "refusal_risk": "low on the number, medium on the window: the claim is only as good as the closing date attached to it"
+   }
+  },
+  {
+   "id": "FR-006",
+   "title": "Claim window closing on a recoverable amount",
+   "from_": [
+    "SP-006"
+   ],
+   "new_family": "IG-F10 CLAIM_DEADLINE",
+   "data_required": [
+    "the reimbursement policy page per fee type, with its window",
+    "the findings from FR-001 to FR-005 and their dates",
+    "the seller's claim history"
+   ],
+   "computation": "every finding carries the date the claim window closes, computed from the rule pack. The card sorts by closing date, not by amount.",
+   "claim_evidence": "the policy text with its source and review date, plus the order dates the window runs from.",
+   "reuses": [
+    "IG-E2's deadline and hold pattern exactly",
+    "the rule-pack source, verified_on and review interval machinery of IG-E6"
+   ],
+   "evidence_direction": "Sellers describe windows shrinking from 18 months to 60 days, some removal claims to 15 days. That makes the deadline the product, not the amount.",
+   "band_rule_requirement": "None; it is a date.",
+   "risks": "Policy windows change. A stale window is worse than none, so this rule must gate on an unverified source exactly as the invoice rules do.",
+   "evidence_map": {
+    "direction": "policy_side",
+    "amazon_proves": "the dates the window runs from, from the order and charge rows",
+    "seller_provides": "the claim history, so a closed claim is not re-reported",
+    "proof_standard": "the policy text with its source URL and review date, quoted, plus the dates it runs from",
+    "burden": "the policy page is the evidence, which makes source freshness the whole rule",
+    "refusal_risk": "high if the window is stale: a wrong deadline is worse than none"
+   }
+  },
+  {
+   "id": "FR-007",
+   "title": "Storage and aged-inventory cost against turnover",
+   "from_": [
+    "SP-007"
+   ],
+   "new_family": "IG-F11 INVENTORY_COST",
+   "data_required": [
+    "monthly inventory storage fee report",
+    "aged inventory surcharge rows",
+    "inventory age and sell-through per SKU (from the inventory report)"
+   ],
+   "computation": "cost per SKU per month against units sold, with the month the SKU crosses into the surcharge tier. Output is a per-SKU cost line, not a finding of error.",
+   "claim_evidence": "the storage and surcharge rows for the SKU. A claim only exists if a measurement or an age is wrong, which needs the inventory ledger.",
+   "reuses": [
+    "the fee report reader from FR-002",
+    "the deadline card for the removal decision"
+   ],
+   "evidence_direction": "A cost problem, not an error. Sellers are choosing between Prime and surcharges, so the useful output is a number and a date, not a defect.",
+   "band_rule_requirement": "None for cost. For the 'wrong measurement' variant, the same tier-field requirement as FR-003.",
+   "risks": "Easy to produce noise. Keep it behind the seller's own threshold.",
+   "evidence_map": {
+    "direction": "seller_side",
+    "amazon_proves": "the storage and surcharge amounts charged per SKU per month",
+    "seller_provides": "units sold and the seller's own threshold",
+    "proof_standard": "none. This is a cost line, not a claim. A claim exists only if a measurement or an age is wrong, which needs the inventory ledger, a different rule.",
+    "burden": "nobody: the output is a number and a date",
+    "refusal_risk": "not applicable to the cost view; the measurement view is FR-003 territory"
+   }
+  },
+  {
+   "id": "FR-008",
+   "title": "Reimbursement refused on a documentation technicality",
+   "from_": [
+    "SP-008"
+   ],
+   "new_family": "IG-F10 CLAIM_DEADLINE",
+   "data_required": [
+    "reimbursement case history (the seller's own log)",
+    "the shipment and POD records",
+    "the policy text for the claim type"
+   ],
+   "computation": "for each refused claim, check the refusal reason against the policy's own requirements and the seller's documents. Output: the missing document, or 'refusal not supported by the policy text'.",
+   "claim_evidence": "the policy clause and the document the seller holds. This is the only one of the fee rules that can argue a refusal is wrong.",
+   "reuses": [
+    "the rule-pack source pattern",
+    "the evidence bundle and the closure predicate: a claim closes only when a reimbursement row appears"
+   ],
+   "evidence_direction": "The seller's documents are adequate and the refusal is procedural. That needs the policy text as a rule, which is the same shape as the invoice rules.",
+   "band_rule_requirement": "None.",
+   "risks": "Weakest of the set: needs case data the product cannot read today. Keep as a design note, not a build.",
+   "evidence_map": {
+    "direction": "policy_side",
+    "amazon_proves": "nothing on its own: the refusal reason comes from the case, which the seller must export",
+    "seller_provides": "the case history, the shipment and POD records, and the documents the refusal says are missing",
+    "proof_standard": "the policy clause the refusal cites, read against the document the seller holds",
+    "burden": "the seller must show the refusal contradicts the policy's own requirement",
+    "refusal_risk": "high, and it needs case data the product cannot read today. Design note, not a build."
+   }
+  }
+ ],
+ "reference_artifacts": [
+  {
+   "id": "RA-001",
+   "name": "Public VIDR sample file",
+   "url": "https://m.media-amazon.com/images/G/01/B2B/DeveloperGuide/VIDR_FLAT_FILE_SAMPLE_uienckehfi429fj2iu8gfjldf.csv",
+   "what": "Amazon's own published sample of the VAT Invoice Data Report, 86 columns, hosted on an Amazon media domain.",
+   "finding": "The parser in src/vidr.js reads 34 of the 86 columns and all 34 are present in the sample. Three columns the parser reads are absent from the sample: is-invoice-corrected, original-vat-invoice-number and invoice-correction-details. The parser defaults those to null, so it degrades rather than breaks, but a QA fixture built from this sample cannot exercise correction or reversal logic. The sample also carries citation-it, citation-fr, citation-de and buyer-e-invoice-account-id, which the parser ignores and which matter for Italy.",
+   "use": "Use it as the base fixture, then add the correction columns from a current report. It is the only public artefact that shows the real column names."
+  },
+  {
+   "id": "RA-002",
+   "name": "VCS per-shipment change, 1 June 2026",
+   "url": "https://amzmanager.it/amazon-vcs-iva-calcolo-2026/",
+   "what": "Announcement summary of a change in how VCS calculates VAT, from per unit to per shipment, effective 1 June 2026.",
+   "finding": "InvoiceGuard already groups documents per shipment, so the change is in our favour. No rule pack entry cites it, so nothing will prompt a review when it takes effect.",
+   "use": "Add a dated rule-pack entry so the change is reviewed rather than assumed."
+  }
+ ],
+ "competitor_signals": [
+  {
+   "id": "CS-001",
+   "claim": "Amainvoice costs rose enough that sellers look for alternatives",
+   "source": {
+    "url": "https://www.sellerforum.de/forum/thread/65369-alternative-zu-amainvoice/",
+    "site": "sellerforum.de",
+    "type": "vendor-forum",
+    "date": "2025-04-17",
+    "accessed": "2026-11-29",
+    "note": ""
+   },
+   "quote": "wir sind auf der Suche nach einer Alternative zu Amainvoice, da die Kosten stark gestiegen sind",
+   "strength": "primary_thread_fetched",
+   "reading": "Price pressure is real, and the first reply recommends Account One. Relevant to our price point, not to the rule engine."
+  },
+  {
+   "id": "CS-002",
+   "claim": "A forum poster says Taxdoo will cease operations on 30 April 2026",
+   "source": {
+    "url": "https://www.sellerforum.de/forum/thread/66293-taxdoo-h%C3%B6rt-auf-alternative/",
+    "site": "sellerforum.de",
+    "type": "vendor-forum",
+    "date": "2025-12-02",
+    "accessed": "2026-11-29",
+    "note": ""
+   },
+   "quote": "Taxdoo wird zum 30.04.2026 seine Betriebstätigkeit einstellen.",
+   "strength": "contradicted_by_vendor",
+   "reading": "Still not confirmed, and now weaker. A competitor runs a public comparison page saying Taxdoo is refocusing and discontinuing VAT services and DATEV exports, while Taxdoo's own live page still sells OSS, VAT returns and EC sales list inside its bookkeeping and still posts to DATEV. Do not repeat the exit as fact, and do not build positioning on a Taxdoo exit. The one durable reading: a rival is willing to make specific public claims about a competitor's product that the competitor's own site contradicts, so competitor comparison pages are not evidence about the competitor.",
+   "second_source": {
+    "url": "https://www.amainvoice.de/en/taxdoo-alternative",
+    "site": "amainvoice.de",
+    "type": "competitor-comparison-page",
+    "accessed": "2026-11-29",
+    "quote": "Taxdoo is refocusing its business and discontinuing key services.",
+    "quote_2": "While Taxdoo is discontinuing VAT services and DATEV exports, these are precisely our core services."
+   },
+   "vendor_check": {
+    "url": "https://www.taxdoo.com/en/",
+    "accessed": "2026-11-29",
+    "finding": "Taxdoo's own homepage today presents bookkeeping and tax advice, and still lists OSS, UStVA (VAT returns) and ZM (EC sales list) inside its monthly bookkeeping package, and states that postings are booked GoBD-compliant in DATEV.",
+    "consequence": "The specific competitor claim that Taxdoo is discontinuing VAT services and DATEV exports is contradicted by the vendor's own current page. No shutdown notice and no date on the vendor site."
+   }
+  },
+  {
+   "id": "CS-003",
+   "claim": "Review mining found no complaint cluster at either competitor",
+   "source": {
+    "url": "https://www.trustpilot.com/review/www.easybill.de",
+    "site": "trustpilot.com",
+    "type": "review-site",
+    "date": "2026-11-29",
+    "accessed": "2026-11-29",
+    "note": ""
+   },
+   "quote": "",
+   "strength": "negative_result",
+   "reading": "easybill Trustpilot (154 reviews) returned mostly positive content and Amainvoice scores 4.6 from 26 on OMR. Neither yielded an invoice or correction complaint worth an entry. A proper pass needs review text across Capterra, OMR and Trustpilot for four tools, not two."
+  },
+  {
+   "id": "CS-004",
+   "claim": "A VAT compliance provider's filing errors are specific, repeated and caught by the seller, not by the provider",
+   "source": {
+    "url": "https://www.trustpilot.com/review/hellotax.com",
+    "site": "trustpilot.com",
+    "type": "review-platform",
+    "date": "2026-11-09",
+    "accessed": "2026-11-29",
+    "note": "Review titled 'Repeated filing errors on our German VAT and OSS returns since January 2026', marked unprompted"
+   },
+   "quote": "Sales allocated by billing country instead of ship-to country, which is the wrong basis for the place of supply.",
+   "detail": "The reviewer ran two e-commerce businesses on the provider and lists four error types from January 2026: returns filed with the tax office before the seller signed them off; sales allocated by billing country instead of ship-to country; successive returns filed without deducting customer refunds; input VAT calculated by treating net figures as gross. The seller found every one by checking the returns against their own sales data, and moved one business to another provider. Their closing advice to other sellers: check every figure before you let them file.",
+   "strength": "primary_review_fetched",
+   "reading": "This is the failure mode of a filing service stated concretely, and it is the same shape as our own problem: the document or return is accepted, and the error lives in the basis it was computed on. The billing-country versus ship-to-country error is the one to remember, because the VIDR carries both ship-country and bill-country as separate columns and the distinction decides place of supply. It supports selling detection over filing: the provider filed, the returns were accepted, and the numbers were still wrong."
+  },
+  {
+   "id": "CS-005",
+   "claim": "Support and peak-season filing quality are the recurring complaint about the same provider, in the platform's own review summary",
+   "source": {
+    "url": "https://www.trustpilot.com/review/hellotax.com",
+    "site": "trustpilot.com",
+    "type": "review-platform",
+    "date": "2026-10-16",
+    "accessed": "2026-11-29",
+    "note": "Page-level summary, not a single review"
+   },
+   "quote": "Some reviewers were not happy with customer support, specifically mentioning frustrating ticket systems, missing responses, and severely delayed communication.",
+   "detail": "The fetched page shows a four-out-of-five TrustScore badge and a summary that mixes praise for named staff with a support complaint cluster. A search snippet for the same page showed a 3.4 score from 262 reviews; the fetched page itself does not print those numbers, so the count and the decimal are recorded as snippet-only and not confirmed.",
+   "strength": "platform_summary",
+   "reading": "Pricing and positioning signal, not a rule signal. The pattern across CS-004 and CS-005 is a service that is good at registration and weak at the recurring filing, which is where an automated check has an opening. Do not quote the score or the review count until the numbers are read off the page."
+  },
+  {
+   "id": "CS-006",
+   "claim": "Amainvoice public pricing: flat monthly, or per document with a monthly cap",
+   "source": {
+    "url": "https://www.amainvoice.de/en/pricing",
+    "site": "amainvoice.de",
+    "type": "vendor-pricing-page",
+    "date": "2026-11-30",
+    "accessed": "2026-11-30",
+    "note": "read today"
+   },
+   "quote": "Flat rate 43 EUR per month; 0.24 EUR per document, max. cost per month 153 EUR; 0.16 EUR per document, max. cost per month 279 EUR.",
+   "strength": "primary_page_fetched",
+   "reading": "Concrete anchor for our price point: a seller at 200 documents a month pays about 43 to 48 EUR there. Our pilot is free, so the comparison that matters later is against a number in the forties, not against enterprise pricing."
+  },
+  {
+   "id": "CS-007",
+   "claim": "Amazon's own VAT Services program has closed; advisers are publishing 2026 option guides for affected sellers",
+   "source": {
+    "url": "https://avask.com/blog/amazon-vat-services/",
+    "site": "avask.com",
+    "type": "adviser-blog",
+    "date": "2026-11-30",
+    "accessed": "2026-12-03",
+    "note": "title and search excerpt only"
+   },
+   "quote": "Amazon VAT Services Has Closed: Your 2026 Options",
+   "strength": "snippet_only",
+   "reading": "Demand-side context: sellers who relied on Amazon's own VAT service are being moved to third parties. Not a product claim; do not quote as Amazon's words."
+  }
+ ],
+ "duty_maps": {
+  "note": "Duty maps answer a legal question per order, as distinct from the problem corpus, which records what sellers complain about. Each entry carries the basis, the coverage verdict and what the product would have to hold.",
+  "ES_B2C_DOCUMENT": {
+   "id": "ES_B2C_DOCUMENT",
+   "market": "ES",
+   "question": "Which B2C sales need a simplified invoice and which need a full one, and what would the product have to hold to answer that per order.",
+   "as_of": "2026-11-29",
+   "evidence_strength": "primary_law_read",
+   "basis": [
+    {
+     "title": "BOE consolidated text, Real Decreto 1619/2012, arts. 4, 5, 6 and 7",
+     "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696",
+     "note": "read today, articles fetched in full"
+    },
+    {
+     "title": "AEAT, Manual practico IVA 2026, Facturas simplificadas",
+     "url": "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-10-obligac-formales-suj-registro/obligaciones-materia-facturacion/facturas-simplificadas.html",
+     "note": "read today; confirms the 400 and 3.000 thresholds, the retail definition, the content list and the separate-series duty"
+    }
+   ],
+   "summary": "A Spanish seller may use a simplified invoice in two situations only: the amount does not exceed 400 EUR VAT included, or a rectificativa has to be issued (art. 4.1). For a listed set of operations, retail sales among them, the ceiling is 3.000 EUR VAT included (art. 4.2). A retail sale is one where the buyer is a final consumer, and the law refuses that label to goods that are mainly for business use by their objective characteristics, packaging, presentation or state of preservation (art. 4.2.a). Above the ceilings the full invoice of art. 6 is required. Four cases are barred from the simplified invoice whatever the amount: intra-EU supplies of goods, the art. 68.Tres.a) supplies named there, operations where the buyer invoices under the reverse charge, and the art. 2.3.b) b') cases (art. 4.4).",
+   "entries": [
+    {
+     "id": "ESD-01",
+     "case": "Any operation with a VAT-included amount of 400 EUR or less",
+     "document": "simplified invoice allowed",
+     "basis": "RD 1619/2012 art. 4.1.a",
+     "product_hold": "amount band on the VAT-included total"
+    },
+    {
+     "id": "ESD-02",
+     "case": "Retail sale to a final consumer, VAT-included amount above 400 and up to 3.000 EUR",
+     "document": "simplified invoice allowed",
+     "basis": "RD 1619/2012 art. 4.2.a",
+     "product_hold": "buyer status (consumer) plus amount band"
+    },
+    {
+     "id": "ESD-03",
+     "case": "Retail sale to a final consumer above 3.000 EUR VAT included",
+     "document": "full invoice, art. 6 content",
+     "basis": "art. 4.2 read with art. 6",
+     "product_hold": "amount band"
+    },
+    {
+     "id": "ESD-04",
+     "case": "Sale to a business, VAT-included amount above 400 EUR",
+     "document": "full invoice",
+     "basis": "art. 4.1.a, 4.2.a",
+     "product_hold": "buyer status (business) plus amount band"
+    },
+    {
+     "id": "ESD-05",
+     "case": "Goods that by objective characteristics, packaging, presentation or state of preservation are mainly for business or professional use",
+     "document": "not a retail sale, so full invoice above 400 EUR even to a consumer",
+     "basis": "art. 4.2.a second sentence",
+     "product_hold": "product attributes we do not hold today; honest output is cannot decide"
+    },
+    {
+     "id": "ESD-06",
+     "case": "Intra-EU supply of goods",
+     "document": "full invoice, simplified barred whatever the amount",
+     "basis": "art. 4.4.a with art. 25 LIVA",
+     "product_hold": "transaction gate"
+    },
+    {
+     "id": "ESD-07",
+     "case": "The art. 68.Tres.a) supplies listed there, operations where the buyer invoices under the reverse charge, art. 2.3.b) b') cases",
+     "document": "full invoice, simplified barred",
+     "basis": "art. 4.4.b, c, d",
+     "product_hold": "transaction gate"
+    },
+    {
+     "id": "ESD-08",
+     "case": "A rectificativa",
+     "document": "simplified invoice permitted, with no amount cap in the text",
+     "basis": "art. 4.1.b",
+     "product_hold": "document type on the correction pair"
+    },
+    {
+     "id": "ESD-09",
+     "case": "Any rectificativa, including a simplified one",
+     "document": "express and unambiguous reference to the rectified invoice and to the specifications changed",
+     "basis": "art. 7 and the AEAT 2026 manual list",
+     "product_hold": "correction content check that runs on both document types"
+    }
+   ],
+   "simplified_content": {
+    "must_show": [
+     "number and, where used, series, numbered consecutively",
+     "issue date",
+     "date of the operation or of the advance payment when different from the issue date",
+     "issuer tax id and issuer name or company name",
+     "identification of the goods delivered or services rendered",
+     "rate applied, and optionally the words IVA incluido",
+     "total consideration",
+     "on a rectificativa, the express and unambiguous reference to the rectified invoice and to the specifications changed",
+     "the mentions that special regimes, exempt operations or reverse charge require"
+    ],
+    "may_leave_out": [
+     "buyer name",
+     "buyer tax id",
+     "issuer and buyer addresses",
+     "unit price per line excluding tax"
+    ],
+    "note": "The left-out items are exactly what art. 6 requires on a full invoice. A simplified invoice is not a defective full invoice."
+   },
+   "series_rule": "When a seller issues both simplified and full invoices for operations in the same calendar year, separate series are mandatory for the two kinds, and rectificativas go in their own series. Source: art. 7 and the AEAT 2026 manual, same sentence.",
+   "what_it_changes_today": [
+    "ES-INV-CONTENT is written as 'a full invoice must show ...' and its machine list requires buyer.name and buyer.address unconditionally. Applied to a B2C sale where a simplified invoice is the correct document, it reports a content failure on a compliant invoice.",
+    "ES-INV-NUMBERING knows two series, invoice A and rectificativa R. It has no simplified series, so the separate-series duty is not checked at all.",
+    "Neither rule knows a document type, and the pipeline has no field to carry one."
+   ],
+   "product_requirements": [
+    {
+     "id": "ESD-REQ-1",
+     "requirement": "A document type on every document and every requirement set: full or simplified.",
+     "why": "without it, both content and numbering checks are applied to the wrong rule set"
+    },
+    {
+     "id": "ESD-REQ-2",
+     "requirement": "Buyer status per order, business or consumer.",
+     "why": "the retail ceiling of 3.000 EUR exists only for consumer sales",
+     "data": "the VIDR carries is-business-order"
+    },
+    {
+     "id": "ESD-REQ-3",
+     "requirement": "The VAT-included total per document, tested against 400 and 3.000 EUR.",
+     "why": "both ceilings are stated on the VAT-included amount, not the net"
+    },
+    {
+     "id": "ESD-REQ-4",
+     "requirement": "A transaction gate that bars the simplified invoice on intra-EU supplies, the art. 68.Tres.a) supplies, reverse-charge-by-buyer operations and the art. 2.3.b) b') cases.",
+     "why": "art. 4.4 forbids it whatever the amount"
+    },
+    {
+     "id": "ESD-REQ-5",
+     "requirement": "A 'mainly for business use' test, or an explicit cannot-decide.",
+     "why": "the law puts the test on the goods' objective characteristics, packaging, presentation and preservation, which is product data we do not hold; defaulting to consumer would be a guess"
+    },
+    {
+     "id": "ESD-REQ-6",
+     "requirement": "Series separated by document type per calendar year, rectificativas in their own series, gapless numbering inside each.",
+     "why": "art. 7 makes the separation mandatory once both kinds are issued in the same year"
+    },
+    {
+     "id": "ESD-REQ-7",
+     "requirement": "Per-type content validation, so the full set is not applied to a simplified invoice or the reverse.",
+     "why": "the two lists differ by four fields"
+    },
+    {
+     "id": "ESD-REQ-8",
+     "requirement": "A B2C compliance state that does not come from the IDR.",
+     "why": "the IDR covers business orders only, so a B2C document duty has no Amazon verdict to read"
+    }
+   ],
+   "open_questions": [
+    {
+     "question": "art. 4.1.b permits a simplified invoice whenever a rectificativa must be issued, with no amount limit. Read literally, a rectificativa of a full invoice could be simplified.",
+     "status": "open",
+     "note": "Practice normally mirrors the type of the corrected document. Recorded, not decided."
+    }
+   ],
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "ES-INV-CONTENT",
+     "ES-INV-NUMBERING"
+    ],
+    "note": "The duty is documented; the engine has no document type, so today it would flag compliant simplified invoices and would not check the series separation."
+   }
+  },
+  "IT_SDI_TRANSMISSION": {
+   "id": "IT_SDI_TRANSMISSION",
+   "market": "IT",
+   "question": "What the Italian SdI transmission state is, what a non-resident seller owes of it, and what the product can see.",
+   "as_of": "2026-11-29",
+   "evidence_strength": "primary_and_secondary_read",
+   "basis": [
+    {
+     "title": "Agenzia delle Entrate, Cosa fa il Sistema di Interscambio",
+     "url": "https://www.agenziaentrate.gov.it/portale/aree-tematiche/fatturazione-elettronica/guida-fatturazione-elettronica/come-predisporre-inviare-ricevere-fe/cosa-fa-sistema-interscambio-fe",
+     "note": "read today"
+    },
+    {
+     "title": "Agenzia delle Entrate, Circolare 14/E of 17 June 2019",
+     "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/1547896/Circolare+n.+14_17062019.pdf/5ca1cc20-cd57-c9d3-8c71-9747c430d6f6",
+     "note": "read today, para. 1.2"
+    },
+    {
+     "title": "Agenzia delle Entrate, Risposta a interpello 67/E of 2019",
+     "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/307179/Interpello+67+2019_Risposta+n.+67+del+2019.pdf/53eaf6b8-58e5-53db-1228-cde10351f0aa",
+     "note": "read today"
+    },
+    {
+     "title": "Agenzia delle Entrate, FAQ on transmission modes for businesses",
+     "url": "https://www.agenziaentrate.gov.it/portale/schede/comunicazioni/fatture-e-corrispettivi/faq-fe/risposte-alle-domande-piu-frequenti-categoria/modalita-di-trasmissione-delle-fatture-elettroniche-imprese",
+     "note": "read today"
+    },
+    {
+     "title": "Aruba, elenco stati restituiti dal SdI",
+     "url": "https://guide.aruba.it/soluzioni-fatturazione-elettronica/fe/fatture-inviate-ricevute-bozze/stati-fatture-elettroniche-inviate-sdi/elenco-stati-restituiti-sdi-dopo-invio-fatture",
+     "note": "read today; provider documentation for the panel states, secondary"
+    }
+   ],
+   "scope": "The pack already has the scope right. IT-SDI-SCOPE and IT-NONRESIDENT say the obligation covers taxable persons resident or established in Italy and does not reach a non-resident seller, even one VAT-identified in Italy. Primary confirmation: Circolare 14/E 2019 records that the reference to subjects identified directly or through a fiscal representative was removed from art. 1(3) d.lgs. 127/2015, so they are not required to e-invoice, and interpello 67/E 2019 adds that such a subject has no duty to accredit with the SdI and that the cross-border communication binds only residents and established subjects.",
+   "transmission_state": "The SdI checks the file and, if the checks pass, transmits it to the telematic address in the invoice. The Agenzia states the checks and delivery take from a few minutes up to a maximum of 5 days when the volume being processed is high. Whatever the outcome, the SdI sends a receipt to the transmitting subject, and the receipts are readable in the Fatture e Corrispettivi area of the portal. A rejection carries an error code and a short description of the reason; the file is discarded and has to be corrected and sent again.",
+   "entries": [
+    {
+     "id": "ITD-01",
+     "case": "Seller resident or established in Italy, supply to a recipient in Italy",
+     "document": "electronic invoice through the SdI, mandatory",
+     "basis": "art. 1 d.lgs. 127/2015 as amended; IT-SDI-SCOPE already in the pack",
+     "coverage": "covered"
+    },
+    {
+     "id": "ITD-02",
+     "case": "Non-resident seller merely identified in Italy, directly or through a fiscal representative",
+     "document": "no SdI transmission duty, no duty to accredit with the SdI, esterometro does not apply",
+     "basis": "Circolare 14/E 2019 para. 1.2; interpello 67/E 2019; IT-NONRESIDENT already in the pack",
+     "coverage": "covered"
+    },
+    {
+     "id": "ITD-03",
+     "case": "Any file sent to the SdI",
+     "document": "the SdI checks it, then delivers it to the telematic address in the invoice; checks and delivery take minutes up to a maximum of 5 days at high volume",
+     "basis": "Agenzia, Cosa fa il Sistema di Interscambio",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "ITD-04",
+     "case": "Outcome of a transmission",
+     "document": "the SdI always sends a receipt to the transmitting subject: delivery, failed delivery, or rejection with an error code and a short reason",
+     "basis": "Agenzia, Cosa fa il Sistema di Interscambio",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "ITD-05",
+     "case": "Receipt states as a seller sees them in a provider panel",
+     "document": "RC issued and delivered; MC issued and present on Fatture e Corrispettivi but not delivered through the chosen PEC or recipient code; rejected file shows the error code",
+     "basis": "Aruba guide, elenco stati restituiti dal SdI",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "ITD-06",
+     "case": "A document accepted by Amazon in Italy",
+     "document": "that says nothing about the SdI; the two states are different systems and can disagree in both directions",
+     "basis": "inference from the two systems, marked as inference",
+     "coverage": "uncovered"
+    }
+   ],
+   "what_we_see": "The engine reads Amazon's IDR verdict, which comes from a different system. A document can be accepted by Amazon and rejected by the SdI, and the reverse. Nothing in the pack models an SdI receipt, so no Italian document can honestly be labelled compliant today; the accurate label is accepted by Amazon.",
+   "product_requirements": [
+    {
+     "id": "ITD-REQ-1",
+     "requirement": "A per-seller transmission channel: accredited intermediary, the seller's own PEC or recipient code, or none.",
+     "why": "the receipt only exists for a channel we control"
+    },
+    {
+     "id": "ITD-REQ-2",
+     "requirement": "The receipt as a first-class state on the document: delivered (RC), failed delivery (MC), rejected with its error code, plus a retry path after a rejection.",
+     "why": "a rejected file never reached the buyer and was never issued"
+    },
+    {
+     "id": "ITD-REQ-3",
+     "requirement": "A separate axis from the Amazon state, so the two never overwrite each other.",
+     "why": "they are different systems with different failure modes"
+    },
+    {
+     "id": "ITD-REQ-4",
+     "requirement": "The buyer's telematic address where one exists.",
+     "why": "the SdI delivers to the address in the file",
+     "data": "the VIDR carries buyer-e-invoice-account-id, empty in the public sample"
+    },
+    {
+     "id": "ITD-REQ-5",
+     "requirement": "A rule that states a non-established seller has no SdI transmission duty.",
+     "why": "so a missing receipt is never presented as a defect"
+    }
+   ],
+   "open_questions": [
+    {
+     "question": "Whether Amazon, as deemed supplier for marketplace sales, transmits its own Italian invoices through the SdI.",
+     "status": "unverified",
+     "note": "No primary source in this pass. Not asserted anywhere in this file."
+    },
+    {
+     "question": "What an Italian business buyer can do with a document that never went through the SdI, for deduction purposes.",
+     "status": "inference",
+     "note": "The deduction friction is inference from the scope rules, not a provision read here."
+    }
+   ],
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "IT-SDI-SCOPE",
+     "IT-NONRESIDENT"
+    ],
+    "note": "Scope is covered and correct. Transmission state is entirely unmodelled."
+   }
+  },
+  "AMAZON_FORMAT_FIELD": {
+   "id": "AMAZON_FORMAT_FIELD",
+   "question": "Does Amazon tell us, per order, which document type it expects?",
+   "finding": "The VIDR has a column recommended-invoice-format, and a column buyer-e-invoice-account-id. In Amazon's public sample every row says PDF and the e-invoice account is empty; the sample rows are all consumer orders (is-business-order FALSE) with no buyer tax registration.",
+   "status": "field_exists_values_unverified",
+   "consequence": "If a real file shows values that name a document type, that column is the cleanest input for the Spanish map. Until a real file shows the value set, nothing may be built on it.",
+   "source": "https://m.media-amazon.com/images/G/01/B2B/DeveloperGuide/VIDR_FLAT_FILE_SAMPLE_uienckehfi429fj2iu8gfjldf.csv"
+  },
+  "DE_INVOICE_DUTY": {
+   "id": "DE_INVOICE_DUTY",
+   "market": "DE",
+   "question": "Which German sales need an invoice, what may a small invoice leave out, what does a seller registered outside Germany owe, and is there a separate-series duty.",
+   "as_of": "2026-11-29",
+   "evidence_strength": "primary_law_read",
+   "basis": [
+    {
+     "title": "UStG para. 14, Ausstellung von Rechnungen",
+     "url": "https://www.gesetze-im-internet.de/ustg_1980/__14.html",
+     "note": "read today in full"
+    },
+    {
+     "title": "UStG para. 14a, additional duties in special cases",
+     "url": "https://www.gesetze-im-internet.de/ustg_1980/__14a.html",
+     "note": "read today in full"
+    },
+    {
+     "title": "UStDV para. 33, Rechnungen ueber Kleinbetraege",
+     "url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html",
+     "note": "read today in full"
+    }
+   ],
+   "summary": "Germany puts the invoice duty on business recipients, not on consumers: an invoice is obligatory for a supply to another entrepreneur for their business and for a supply to a legal person that is not an entrepreneur, within six months, and a supply to a consumer carries no obligation at all, only an entitlement (para. 14(2) UStG). The simplification is amount-only: an invoice whose total does not exceed 250 EUR may be issued as a Kleinbetragsrechnung with four required particulars, and it may omit the recipient's name and address, the seller's tax number or VAT id, the invoice number, the time of supply, the split by rate and the separate tax amount (para. 33 UStDV). That simplification is unavailable for supplies under paras. 3c, 6a and 13b whatever the amount.",
+   "entries": [
+    {
+     "id": "DED-01",
+     "case": "Supply to another entrepreneur for their business",
+     "document": "invoice obligatory, within six months of the supply",
+     "basis": "para. 14(2) sentence 2 no. 1 UStG",
+     "coverage": "covered by DE-INV-DEADLINE"
+    },
+    {
+     "id": "DED-02",
+     "case": "Supply to a legal person that is not an entrepreneur",
+     "document": "invoice obligatory, within six months",
+     "basis": "para. 14(2) sentence 2 no. 2 UStG",
+     "coverage": "uncovered: DE-INV-DEADLINE only names supplies to a business"
+    },
+    {
+     "id": "DED-03",
+     "case": "Supply to a consumer",
+     "document": "no obligation to issue an invoice; the seller is entitled to",
+     "basis": "para. 14(2) sentence 1 UStG",
+     "coverage": "uncovered, and the opposite of Spain"
+    },
+    {
+     "id": "DED-04",
+     "case": "Any invoice whose total amount does not exceed 250 EUR",
+     "document": "a Kleinbetragsrechnung is allowed with a reduced content list",
+     "basis": "para. 33 UStDV",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "DED-05",
+     "case": "A Kleinbetragsrechnung",
+     "document": "may omit the recipient's name and address, the seller's tax number or VAT id, the invoice number, the time of supply, the split by tax rate, the separate tax amount, the retention note and the word Gutschrift",
+     "basis": "para. 33 UStDV read against para. 14(4) UStG",
+     "coverage": "uncovered, and DE-INV-CONTENT would report these omissions as defects"
+    },
+    {
+     "id": "DED-06",
+     "case": "Supplies under paras. 3c, 6a or 13b UStG",
+     "document": "the Kleinbetragsrechnung is not available whatever the amount",
+     "basis": "para. 33 sentence 3 UStDV",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "DED-07",
+     "case": "Reverse-charge supply in Germany where the recipient owes the tax and the seller has no seat, management or branch in Germany",
+     "document": "the invoicing rules of the Member State where the seller is established apply instead of paras. 14(1) to (6)",
+     "basis": "para. 14(7) sentence 1 UStG",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "DED-08",
+     "case": "A seller taking part in the OSS in another Member State",
+     "document": "for supplies declared in the OSS, the invoicing rules of the Member State where it participates apply",
+     "basis": "para. 14(7) sentence 3 UStG",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "DED-09",
+     "case": "Distance sale under para. 3c(1) into Germany",
+     "document": "invoice duty, unless the seller takes part in the OSS",
+     "basis": "para. 14a(2) UStG",
+     "coverage": "uncovered"
+    },
+    {
+     "id": "DED-10",
+     "case": "Any invoice that needs a number",
+     "document": "a sequential number with one or more numbering series, assigned once and unique per issuer",
+     "basis": "para. 14(4) no. 4 UStG",
+     "coverage": "partial: DE-INV-CONTENT requires a number, nothing models series"
+    },
+    {
+     "id": "DED-11",
+     "case": "Identifying the seller",
+     "document": "the tax number issued by the tax office or the VAT id issued by the Federal Central Tax Office; a seller not established in Germany holds the latter",
+     "basis": "para. 14(4) no. 2 UStG",
+     "coverage": "covered by seller.nif in DE-INV-CONTENT"
+    },
+    {
+     "id": "DED-12",
+     "case": "Domestic B2B, both parties established in Germany",
+     "document": "electronic invoice, no recipient consent needed",
+     "basis": "para. 14(2) sentence 2 no. 1 and para. 14(1) sentence 5 UStG",
+     "coverage": "covered by DE-EINV-DOMESTIC"
+    }
+   ],
+   "kleinbetrag": {
+    "threshold": "250 EUR, on the total amount of the invoice",
+    "must_show": [
+     "full name and address of the seller",
+     "issue date",
+     "quantity and commercial description of the goods or the scope and nature of the service",
+     "the consideration and the tax amount in one sum, plus the rate applied or an exemption note"
+    ],
+    "may_omit": [
+     "recipient name and address",
+     "seller tax number or VAT id",
+     "invoice number",
+     "time of supply",
+     "net amount split by tax rate",
+     "separate tax amount",
+     "retention note under para. 14b(1) sentence 5",
+     "the word Gutschrift"
+    ],
+    "not_available_for": "supplies under paras. 3c, 6a and 13b UStG (para. 33 sentence 3 UStDV)",
+    "form": "may always be sent as a non-structured invoice, regardless of the e-invoice duty in para. 14(2) sentence 2 no. 1 (para. 33 sentence 4 UStDV)"
+   },
+   "numbering": {
+    "rule": "para. 14(4) no. 4 UStG: a sequential number with one or more numbering series, assigned once by the issuer to identify the invoice.",
+    "separate_series_equivalent": "None. German law expressly allows one or more series and imposes no duty to separate them by document type, so there is no German counterpart to the Spanish separate-series rule. What it does require is uniqueness: a number is assigned once.",
+    "kleinbetrag_exception": "A Kleinbetragsrechnung needs no number at all, so gapless numbering cannot be asserted over a set that contains them."
+   },
+   "seller_outside_germany": {
+    "which_id": "para. 14(4) no. 2 UStG accepts either the tax number from the tax office or the VAT id from the Federal Central Tax Office; a seller not established in Germany holds the VAT id.",
+    "reverse_charge": "para. 14(7) sentence 1 UStG: where the recipient owes the tax under para. 13b and the seller has no seat, management or participating branch in Germany, the invoicing rules of the Member State where the seller is established apply instead of paras. 14(1) to (6).",
+    "oss": "para. 14(7) sentence 3 UStG: a seller taking part in the OSS in another Member State invoices the supplies declared there under that Member State's rules.",
+    "distance_sales": "para. 14a(2) UStG: a supply under para. 3c(1) in Germany carries an invoice duty, and the duty falls away when the seller takes part in the OSS.",
+    "consequence": "Which law governs the document is a per-document fact, not a per-marketplace default. A German-registered seller can be invoicing under another Member State's rules on a German sale."
+   },
+   "what_it_changes_today": [
+    "DE-INV-CONTENT requires number, operationDate, buyer.name, buyer.address and split totals unconditionally. A compliant Kleinbetragsrechnung omits four of those five, so the rule reports a defect on a correct document. This is the same defect class as ES-INV-CONTENT on a Spanish simplified invoice, in the second market.",
+    "DE-INV-DEADLINE covers only supplies to a business. The legal person that is not an entrepreneur, and the fact that a consumer sale carries no invoice duty at all, are not in the pack.",
+    "Nothing models the Kleinbetragsrechnung, the 250 EUR threshold, or the exclusion for paras. 3c, 6a and 13b.",
+    "Nothing models which Member State's invoicing rules govern a given document, which para. 14(7) makes necessary."
+   ],
+   "product_requirements": [
+    {
+     "id": "DED-REQ-1",
+     "requirement": "A document type that includes a reduced-content small invoice alongside full and simplified.",
+     "why": "the same dimension the Spanish map needs, with a third value"
+    },
+    {
+     "id": "DED-REQ-2",
+     "requirement": "An amount test on the invoice total against 250 EUR.",
+     "why": "the German threshold is on the total, not the net, and it is the only condition"
+    },
+    {
+     "id": "DED-REQ-3",
+     "requirement": "An exclusion gate for paras. 3c, 6a and 13b supplies.",
+     "why": "the small-invoice form is unavailable there whatever the amount"
+    },
+    {
+     "id": "DED-REQ-4",
+     "requirement": "Per-type content validation, so a small invoice is not asked for a number, a buyer name, a buyer address, an operation date or split totals.",
+     "why": "four of the five fields DE-INV-CONTENT requires unconditionally are optional on it"
+    },
+    {
+     "id": "DED-REQ-5",
+     "requirement": "A numbering check that tolerates a missing number on a small invoice and requires uniqueness rather than type separation.",
+     "why": "there is no German separate-series duty and no number on a Kleinbetragsrechnung"
+    },
+    {
+     "id": "DED-REQ-6",
+     "requirement": "A per-document field naming which Member State's invoicing rules govern it.",
+     "why": "para. 14(7) can move a German sale under another Member State's rules"
+    },
+    {
+     "id": "DED-REQ-7",
+     "requirement": "A per-country duty trigger, not a marketplace default.",
+     "why": "Germany imposes no invoice duty on a consumer sale; Spain does"
+    }
+   ],
+   "open_questions": [
+    {
+     "question": "para. 14(7) sentence 1 points to the Member State where the seller is established. What governs a seller established outside the EU entirely, which is our own seller profile?",
+     "status": "open",
+     "note": "The provision assumes EU establishment. Nothing read today answers it, and it is not to be guessed."
+    },
+    {
+     "question": "Whether a German FBA sale dispatched from Germany to a German consumer is outside para. 3c, and so eligible for the Kleinbetragsrechnung, while a pan-EU shipment into Germany is not.",
+     "status": "inference",
+     "note": "Follows from para. 3c being about transport between Member States, and the VIDR carries ship-from-country, so it is decidable per row once the rule exists."
+    }
+   ],
+   "coverage": {
+    "status": "partial",
+    "rules": [
+     "DE-INV-CONTENT",
+     "DE-INV-DEADLINE",
+     "DE-EINV-DOMESTIC",
+     "DE-CORR-14C",
+     "DE-CORR-31"
+    ],
+    "note": "Content and deadline exist but are written for the full invoice only. The small-invoice form, the consumer case, the which-law question and the numbering shape are all unmodelled."
+   }
+  }
+ },
+ "fee_evidence_summary": {
+  "note": "Evidence direction answers one question per fee rule: which side of the market holds the proof, and can the finding be stated without asking the seller anything.",
+  "counts": {
+   "amazon_side": [
+    "FR-002"
+   ],
+   "joined_small_input": [
+    "FR-004",
+    "FR-005"
+   ],
+   "joined": [
+    "FR-003"
+   ],
+   "seller_side": [
+    "FR-001",
+    "FR-007"
+   ],
+   "policy_side": [
+    "FR-006",
+    "FR-008"
+   ]
+  },
+  "reading": [
+   "One rule rests on Amazon's own files alone and can be built today: FR-002, the orphan fulfilment fee. Settlement rows already exist, so it needs no new reader.",
+   "Two rules need one small seller input: FR-004 and FR-005 need an ASIN-to-category CSV, because the fee report carries a fee amount and no category and no rate. A small CSV is a very different ask from handing over the books, and the product should say so in those words.",
+   "A derived rate, amount divided by price, is an inference and not a fact: the amount can carry components or a minimum fee. It must be labelled as an inference wherever it is shown.",
+   "One rule joins both sides: FR-003 needs a report Amazon no longer shows.",
+   "Two rules rest on the seller's own number and can never be a claim: FR-001 and FR-007.",
+   "Two rules rest on a policy page as the evidence: FR-006 and FR-008."
+  ]
+ },
+ "fee_report_availability": {
+  "note": "The parent asked for the fee specs' report names to be confirmed against the schemas, and for any spec naming a report we cannot read to wait. This is that check.",
+  "readers_today": {
+   "vidr": "GET_FLAT_FILE_VAT_INVOICE_DATA_REPORT, parsed by src/vidr.js",
+   "orders": "an order report parsed by parseOrderReport in src/manual.js, uploaded by the seller",
+   "accounting_export": "the seller's own export, parsed by src/loop/ledger.js"
+  },
+  "no_reader": [
+   "any FBA fee or payments report",
+   "any storage or aged-inventory report",
+   "any reimbursement report",
+   "any inventory ledger report",
+   "any case history"
+  ],
+  "enums_confirmed": {
+   "source": "https://developer-docs.amazon/sp-api/docs/report-type-values-fba, read today",
+   "estimated_fees": "GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA",
+   "storage_fees": "GET_FBA_STORAGE_FEE_CHARGES_DATA",
+   "long_term_storage": "GET_FBA_FULFILLMENT_LONGTERM_STORAGE_FEE_CHARGES_DATA",
+   "overage_fees": "GET_FBA_OVERAGE_FEE_CHARGES_DATA",
+   "reimbursements": "GET_FBA_REIMBURSEMENTS_DATA",
+   "inventory_ledger": "GET_LEDGER_DETAIL_VIEW_DATA and GET_LEDGER_SUMMARY_VIEW_DATA",
+   "returns": "GET_FBA_FULFILLMENT_CUSTOMER_RETURNS_DATA",
+   "orders": "GET_FLAT_FILE_ALL_ORDERS_DATA_BY_ORDER_DATE_GENERAL"
+  },
+  "by_spec": {
+   "FR-001": {
+    "needs": [
+     "the charged placement fee",
+     "the split Amazon chose"
+    ],
+    "enum": "none in the FBA report list read today; the charged amount sits in payments data, whose report type I have not read",
+    "readable_today": false,
+    "verdict": "waits"
+   },
+   "FR-002": {
+    "needs": [
+     "settlement rows carrying the charged fulfilment fee",
+     "order ids for the same period"
+    ],
+    "enum": "settlement rows already ingested, per the ingest workstream; the order report reader exists in src/manual.js",
+    "readable_today": "yes, per the ingest workstream",
+    "verdict": "buildable today; the first new fee rule"
+   },
+   "FR-003": {
+    "needs": [
+     "two fee reports at different dates",
+     "reimbursement history"
+    ],
+    "enum": "GET_FBA_REIMBURSEMENTS_DATA for the second half",
+    "readable_today": false,
+    "verdict": "waits on the reimbursement ingest in flight and on a fee reader"
+   },
+   "FR-004": {
+    "needs": [
+     "the charged referral amount and the price per order",
+     "the category per ASIN",
+     "the referral rate table"
+    ],
+    "enum": "no rate column and no fee category in the Fee Preview report",
+    "readable_today": "no",
+    "verdict": "waits on a seller-supplied ASIN-to-category CSV, or on a derived rate that is an inference"
+   },
+   "FR-005": {
+    "needs": [
+     "the same as FR-004 across the full history"
+    ],
+    "enum": "same as FR-004",
+    "readable_today": "no",
+    "verdict": "waits on the same seller CSV, plus our own snapshots for history"
+   },
+   "FR-006": {
+    "needs": [
+     "findings from FR-001 to FR-005",
+     "policy windows"
+    ],
+    "enum": "no new report; the policy gating machinery exists for invoices",
+    "readable_today": "not applicable",
+    "verdict": "waits on the other specs"
+   },
+   "FR-007": {
+    "needs": [
+     "storage, long-term storage and overage charges",
+     "inventory age and sell-through"
+    ],
+    "enum": "GET_FBA_STORAGE_FEE_CHARGES_DATA, GET_FBA_FULFILLMENT_LONGTERM_STORAGE_FEE_CHARGES_DATA, GET_FBA_OVERAGE_FEE_CHARGES_DATA, GET_LEDGER_DETAIL_VIEW_DATA",
+    "readable_today": false,
+    "verdict": "waits"
+   },
+   "FR-008": {
+    "needs": [
+     "case history",
+     "shipment and proof-of-delivery records"
+    ],
+    "enum": "no Amazon report; the seller's own log",
+    "readable_today": false,
+    "verdict": "waits indefinitely; keep as a design note"
+   }
+  },
+  "conclusion": "FR-002 is buildable today: settlement rows already exist and the order report reader is in the repo, so the first new fee rule needs no new reader. FR-004 and FR-005 are not zero-seller-input rules: they need a small seller-supplied ASIN-to-category CSV, or a derived rate that is an inference. The rest wait on readers. Six of the eight still need the estimated-fees schema read before anything is built against it.",
+  "category_question": {
+   "question": "Does any seller-available Amazon report carry the referral fee category or the referral rate per ASIN or SKU, which decides whether FR-004 and FR-005 can run with no seller input.",
+   "answer": "No. Corrected 2026-11-29 after the ingest workstream read the actual column list of the FBA Fee Preview report: it carries estimated-referral-fee-per-unit, which is an amount, next to your-price. It has no referral rate column and no referral fee category. product-group exists but is Amazon's catalog grouping, and nothing establishes that it equals the referral-fee category.",
+   "source": "FBA Fee Preview report column list, GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA, https://developer-docs.amazon/sp-api/docs/report-type-values-fba, plus the ingest workstream's reading of the same columns",
+   "what_this_means": "FR-004 and FR-005 do not have a zero-seller-input path. Either the seller supplies a small ASIN-to-category CSV, or the rate is derived as the fee amount divided by the price and compared against Amazon's published rate table. The second is an inference, not a fact: the amount may carry components or a minimum fee that make the division inexact.",
+   "seller_ask": "One small CSV mapping ASIN to category. That is a different ask from handing over the books and should be described that way in the product.",
+   "still_missing": "No reader for the fee report or for settlement data exists in this repo clone; the ingest workstream reports settlement rows are already available."
+  }
+ }
+}

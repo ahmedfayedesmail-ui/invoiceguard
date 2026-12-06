@@ -1,0 +1,33 @@
+Mutations of the six shell assertions. Each mutation is reverted before the next.
+=== SH-1 mutation: the word 'soon' in an attribute
+not ok 1 - SH-1 nothing in the rendered frame says "soon", at 1440 and at 390 with the sheet open
+  error: |-
+# pass 0
+# fail 1
+=== SH-2 mutation: a rail route with no screen
+not ok 1 - SH-2 every rail item’s route resolves to a screen named from the registry
+  error: |-
+# pass 0
+# fail 1
+=== SH-3 mutation: the sheet drops the setup destinations
+not ok 1 - SH-3 every destination reachable at 1440 is reachable at 390 through the bar or the sheet
+  error: 'a destination reachable at 1440 is not reachable at 390: /data'
+# pass 0
+# fail 1
+=== SH-4 mutation: two mode switches visible below 768
+not ok 1 - SH-4 exactly one mode control is visible at every width, and the top bar names the mode when the switch is in the sheet
+  error: |-
+# pass 0
+# fail 1
+=== SH-5 mutation: a route change resets the mode
+not ok 1 - SH-5 the mode survives a route change
+  error: 'Waiting failed: 30000ms exceeded'
+# pass 0
+# fail 1
+=== SH-6 mutation: a hidden capability is shipped
+# pass 1
+# fail 0
+not ok 1 - SH-6 a capability the registry marks hidden renders nothing anywhere
+  error: |-
+# pass 0
+# fail 1

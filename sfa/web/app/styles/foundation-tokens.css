@@ -1,0 +1,146 @@
+/* InvoiceGuard — design tokens
+   One source of truth. Every screen reads from these; no page defines its own colour,
+   size or spacing. Values are chosen for a dense analytical console: small radii,
+   hairline borders, almost no elevation, colour reserved for meaning. */
+
+:root{
+  /* ---- surfaces ---- */
+  --bg-app:#F5F6F8;
+  --bg-surface:#FFFFFF;
+  --bg-sunken:#EFF1F4;
+  --bg-hover:#EDF0F4;
+  --bg-selected:#E7EEFC;
+  --bg-inverse:#0F1319;
+
+  /* ---- ink ---- */
+  --ink-900:#0D1117;
+  --ink-700:#2A323D;
+  --ink-500:#586273;
+  --ink-400:#656E7C;
+  --ink-300:#98A2B0;
+  --ink-on-accent:#FFFFFF;
+
+  /* ---- lines ---- */
+  --line:#E3E7ED;
+  --line-strong:#C9D0DA;
+  --line-inverse:#242B35;
+
+  /* ---- accent (signal) ---- */
+  --accent:#1F4FD8;
+  --accent-ink:#1B3FA8;
+  --accent-weak:#EAF0FE;
+  --accent-line:#B9C9F5;
+
+  /* ---- semantic ---- */
+  --ok:#136B41;
+  --ok-weak:#E6F4EC;
+  --ok-line:#B7DEC9;
+  --warn:#96560A;
+  --warn-weak:#FBF0DF;
+  --warn-line:#EBD2A6;
+  --danger:#A92227;
+  --danger-weak:#FAE9EA;
+  --danger-line:#EFC3C5;
+  --info:#1A6398;
+  --info-weak:#E7F1F8;
+  --info-line:#BFD9EA;
+
+  /* ---- data visualisation ---- */
+  --dv-1:#1F4FD8;
+  --dv-2:#2E8BC0;
+  --dv-3:#0E8C7F;
+  --dv-4:#B4790F;
+  --dv-5:#9B4B86;
+  --dv-6:#63707F;
+  --dv-grid:#E9ECF1;
+  --heat-0:#F2F5FA;
+  --heat-1:#D8E2F7;
+  --heat-2:#B4C8F0;
+  --heat-3:#8AA8E6;
+  --heat-4:#5F82D8;
+  --heat-5:#3A5FC4;
+  --heat-6:#1F3E96;
+
+  /* ---- rail ---- */
+  --rail-bg:#0F1319;
+  --rail-item:#9AA4B2;
+  --rail-item-hover:#D5DBE4;
+  --rail-active-bg:#1B222C;
+  --rail-section:#6A7484;
+
+  /* ---- type ---- */
+  --font-ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  --fs-num:12px;      /* floor for anything carrying a number */
+  --fs-10:10px; --fs-11:11px; --fs-12:12px; --fs-13:13px;
+  --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-26:26px;
+  --fs-34:34px; --fs-44:44px;
+
+  --lh-tight:1.15; --lh-snug:1.35; --lh-body:1.5;
+
+  --tr-tight:-0.02em;   /* large figures and titles */
+  --tr-label:0.07em;    /* uppercase micro labels */
+
+  /* ---- space (4px base) ---- */
+  --s1:4px; --s2:6px; --s3:8px; --s4:10px; --s5:12px;
+  --s6:16px; --s7:20px; --s8:24px; --s9:32px; --s10:40px; --s11:56px;
+
+  /* ---- shape ---- */
+  --r-xs:2px; --r-sm:3px; --r-md:4px; --r-lg:6px; --r-pill:999px;
+
+  /* ---- elevation: only for things that float over the page ---- */
+  --elev-pop:0 1px 2px rgba(13,17,23,.06),0 8px 24px -8px rgba(13,17,23,.18);
+  --elev-drawer:-1px 0 0 var(--line),-16px 0 32px -24px rgba(13,17,23,.35);
+
+  /* ---- motion ---- */
+  --dur-1:110ms; --dur-2:170ms; --dur-3:240ms;
+  --ease:cubic-bezier(.2,.7,.3,1);
+
+  /* ---- density ---- */
+  --row-h:34px;
+  --cell-pad-y:8px;
+  --panel-pad:var(--s8);
+  --rail-w:236px;
+  --topbar-h:52px;
+  --inspector-w:372px;
+}
+[data-density="compact"]{
+  --row-h:28px;
+  --cell-pad-y:5px;
+  --panel-pad:var(--s6);
+}
+@media (prefers-reduced-motion: reduce){
+  :root{--dur-1:0ms;--dur-2:0ms;--dur-3:0ms;}
+}
+
+/* ---------- reset ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg-app);color:var(--ink-900);
+  font-family:var(--font-ui);font-size:var(--fs-13);line-height:var(--lh-body);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  font-feature-settings:'cv05' 1,'ss01' 1;
+}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--accent-ink);text-decoration:none}
+table{border-collapse:collapse;width:100%}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+::selection{background:var(--accent-weak);color:var(--ink-900)}
+
+/* numeric text is always tabular: columns must line up */
+.num{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
+.mono{font-family:var(--font-mono);font-size:var(--fs-11);letter-spacing:-0.01em}
+
+/* ---------- type roles ---------- */
+.t-figure{font-size:var(--fs-34);line-height:var(--lh-tight);font-weight:500;letter-spacing:var(--tr-tight);font-variant-numeric:tabular-nums}
+.t-title{font-size:var(--fs-26);line-height:var(--lh-tight);font-weight:600;letter-spacing:-0.015em}
+.t-section{font-size:var(--fs-14);line-height:var(--lh-snug);font-weight:600;letter-spacing:-0.005em}
+.t-body{font-size:var(--fs-13);line-height:var(--lh-body);font-weight:400;color:var(--ink-700)}
+.t-small{font-size:var(--fs-12);line-height:var(--lh-snug);color:var(--ink-500)}
+.t-caption{font-size:var(--fs-11);line-height:var(--lh-snug);color:var(--ink-400)}
+.t-label{font-size:var(--fs-10);line-height:1.2;font-weight:500;letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--ink-400)}
+.t-mono-id{font-family:var(--font-mono);font-size:var(--fs-11);color:var(--ink-500);letter-spacing:-0.01em}

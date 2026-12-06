@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office tools - InvoiceGuard</title>
+<style>
+ body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 60rem; line-height: 1.45; }
+ h1 { font-size: 1.3rem; } h2 { font-size: 1.05rem; margin-top: 2rem; border-top: 1px solid #ccc; padding-top: 1rem; }
+ label { display: block; margin: .4rem 0; }
+ input[type=text], input[type=date], input[type=datetime-local] { padding: .25rem; }
+ button { padding: .35rem .8rem; margin-top: .4rem; min-height: 44px; }
+ pre { background: #f6f6f6; padding: .8rem; overflow-x: auto; white-space: pre-wrap; }
+ ul { padding-left: 1.2rem; }
+ .note { color: #444; font-size: .9rem; }
+ .empty { color: #666; font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+<h1>Office tools</h1>
+<p class="note">Local only. Nothing is uploaded: this page opens no connection. Synthetic or your own files; results live in this tab and are gone when it closes. These outputs describe what a run checked and what it did not; they never say a figure is money Amazon owes.</p>
+
+<h2 id="h-files">1. Which files a client needs</h2>
+<label>Marketplace (for example Amazon.es) <input type="text" id="mk" size="24"></label>
+<label>Period from <input type="date" id="pfrom"> to <input type="date" id="pto"></label>
+<button id="go-files" type="button">Build checklist</button>
+<ul id="out-files" class="empty"><li>Nothing built yet.</li></ul>
+
+<h2 id="h-inputs">2. Files for the run</h2>
+<label>Settlement files <input type="file" id="f-settle" multiple></label>
+<label>Fee Preview file (optional) <input type="file" id="f-preview"></label>
+<label>Run timestamp supplied to the seal <input type="datetime-local" id="seal-at" step="1"></label>
+<button id="go-run" type="button">Run audit and build outputs</button>
+<p id="run-state" class="note"></p>
+
+<h2 id="h-ledger">3. What the run did not check</h2>
+<div id="out-ledger"><p class="empty">No run yet.</p></div>
+<button id="dl-ledger" type="button" hidden>Download the ledger as CSV</button>
+
+<h2 id="h-close">4. Month-close readiness</h2>
+<div id="out-close"><p class="empty">No settlement files yet.</p></div>
+
+<h2 id="h-seal">5. Audit seal</h2>
+<div id="out-seal"><p class="empty">No run yet.</p></div>
+<button id="dl-seal" type="button" hidden>Download the seal</button>
+<div id="reseal-wrap" hidden><p class="note">Build a second seal now from the same files and compare the two.</p><button id="go-reseal" type="button">Build and compare a second seal</button></div>
+<pre id="out-verify" hidden></pre>
+
+<script type="module" src="./office.js"></script>
+</main>
+</body>
+</html>

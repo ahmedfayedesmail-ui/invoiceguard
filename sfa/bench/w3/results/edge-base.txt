@@ -1,0 +1,8 @@
+fee off=10                   n=200 T3 94% T1(single file) 71%
+fee off=11                   n=200 T3 89% T1(single file) 47%
+fee off=12 (last 2 days)     n=200 T3 85% T1(single file) 24%
+fee off=13 (last 2 days)     n=200 T3 82% T1(single file) 8%
+ref off=10                   n=200 T3 94% T1(single file) 71%
+ref off=11                   n=200 T3 89% T1(single file) 47%
+ref off=12 (last 2 days)     n=200 T3 85% T1(single file) 24%
+ref off=13 (last 2 days)     n=200 T3 82% T1(single file) 8%

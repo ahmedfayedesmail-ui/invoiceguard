@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Office (prototype, synthetic demo data)</title>
+<style>
+:root{--ink:#17202a;--mut:#4a5866;--line:#c9d2dc;--bg:#f4f6f9;--card:#fff;--pri:#1d4ed8;--bad:#9f1c12;--warn:#7a4b00;--warn-bg:#fff3d6}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:76rem;margin:0 auto;padding:0 1rem 3rem}header{background:#fff;border-bottom:1px solid var(--line)}header div{max-width:76rem;margin:0 auto;padding:.75rem 1rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.25rem;margin:1.25rem 0 .5rem}h3{font-size:1.1rem;margin:1rem 0 .5rem}h4{margin:1rem 0 .25rem}.mut{color:var(--mut)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.q-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}.q-tab,.q-btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:.4rem .8rem;cursor:pointer;min-height:2.5rem}
+.q-tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}.q-btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}.q-btn[aria-disabled=true]{opacity:.6}
+.q-filters{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin:.5rem 0}.q-f{display:flex;flex-direction:column;font-size:.875rem}.q-f select,.q-f input,.q-f textarea{font:inherit;min-height:2.5rem}
+.q-note{background:var(--warn-bg);color:var(--warn);padding:.5rem .75rem;border-radius:8px}
+.q-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}.q-table th,.q-table td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+.q-table tr.on{background:#e8efff;outline:2px solid var(--pri);outline-offset:-2px}.q-val{font-variant-numeric:tabular-nums;white-space:nowrap}
+.q-stale{color:var(--bad);font-weight:600}.q-detail{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1rem;margin-top:1rem}.q-detail:empty{display:none}
+.q-form{border-top:1px solid var(--line);margin-top:1rem;padding-top:.5rem}.q-form label{display:block;margin-top:.5rem;font-weight:600}.q-form textarea,.q-form input{width:100%;font:inherit;padding:.4rem;border:1px solid var(--mut);border-radius:6px}
+.q-err{color:var(--bad);min-height:1.5rem}.q-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}.q-status{min-height:1.5rem;margin-top:.5rem}
+html{scroll-padding-bottom:3.5rem}footer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:.5rem 1rem;font-size:.875rem}
+@media (max-width:720px){.q-table{display:block;overflow-x:auto}}
+</style></head><body>
+<header><div><h1>InvoiceGuard: Office</h1><p class="mut">Synthetic demo data only. The claim-by window in this demo is a made-up test value, not an Amazon rule.</p></div></header>
+<main>
+<section aria-labelledby="ws-h" class="q-detail" style="display:block"><h2 id="ws-h">Workspace file</h2><p class="mut">The workspace file holds your clients' decisions, sign-offs and the log. It is client-confidential data: keep it where you keep client files. This page has no cloud or share control and keeps nothing between visits.</p><div class="q-actions"><button type="button" class="q-btn pri" id="ws-save">Save workspace file</button><label class="q-f">Open a workspace file <input type="file" id="ws-open" accept=".sfaws"></label></div><p id="ws-msg" role="status" aria-live="polite" class="q-status"></p></section>
+<div role="tablist" aria-label="Office screens" class="q-tabs"><button type="button" role="tab" id="t-queue" class="q-tab on" aria-selected="true" aria-controls="queue" tabindex="0">Queue</button><button type="button" role="tab" id="t-signoff" class="q-tab" aria-selected="false" aria-controls="signoff" tabindex="-1">Sign-off</button><button type="button" role="tab" id="t-compare" class="q-tab" aria-selected="false" aria-controls="compare" tabindex="-1">Compare</button><button type="button" role="tab" id="t-log" class="q-tab" aria-selected="false" aria-controls="log" tabindex="-1">Log</button></div>
+<div id="queue" role="tabpanel" aria-labelledby="t-queue"></div><div id="signoff" role="tabpanel" aria-labelledby="t-signoff" hidden></div><div id="compare" role="tabpanel" aria-labelledby="t-compare" hidden></div><div id="log" role="tabpanel" aria-labelledby="t-log" hidden></div></main>
+<footer><span id="saved">Saved: NOT SAVED. Decisions made here exist only in this page until a workspace file is saved.</span></footer>
+<script type="module" src="office-page.js"></script></body></html>

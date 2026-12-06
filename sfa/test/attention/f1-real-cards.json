@@ -1,0 +1,1489 @@
+{
+ "clean": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "e563dd8c6c7e:0:S-1",
+   "fileIndex": 0,
+   "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+   "settlementId": "S-1",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "nothing_found",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 7,
+    "checksTotal": 7,
+    "linesNeedingHuman": 0,
+    "text": "checks passed",
+    "detail": "7 of 7 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "yes",
+    "reason": null,
+    "statedMinor": 850,
+    "computedMinor": 850,
+    "diffMinor": 0,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+    "normSha256": "684f79902fa09f1d4d8debb325d8e5eb10847416d63bf567c7684a49f772ca06",
+    "engineVersion": "0.0.1",
+    "id": "010b5a8bf4991824"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  }
+ ],
+ "notTie": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "1c75452fd73a:0:S-2",
+   "fileIndex": 0,
+   "fileSha256": "1c75452fd73a627e576427860b962c7ea005c512f6a50a57013db0eda291f584",
+   "settlementId": "S-2",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "needs_review",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 5,
+    "checksTotal": 7,
+    "linesNeedingHuman": 2,
+    "text": "2 lines need a human",
+    "detail": "5 of 7 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "needs_human",
+     "lines": 0,
+     "text": "The lines do not add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "needs_human",
+     "lines": 1,
+     "text": "1 line has an amount type and description that are not in our list. They are counted in the totals and not judged."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [
+    {
+     "file": 0,
+     "line": 2,
+     "why": "The lines do not add up to the total this file states for the settlement"
+    },
+    {
+     "file": 0,
+     "line": 4,
+     "why": "amount type and description are not in our list"
+    }
+   ],
+   "needsHumanLinesTotal": 2,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "no",
+    "reason": null,
+    "statedMinor": 100,
+    "computedMinor": 1200,
+    "diffMinor": 1100,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    },
+    {
+     "key": "not_in_list",
+     "label": "Lines not in our list (a person needs to look)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 200
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "1c75452fd73a627e576427860b962c7ea005c512f6a50a57013db0eda291f584",
+    "normSha256": "00903e8f68097646055d89fc86e65b594dc91c9091ec136c7bde3cc80a6a7123",
+    "engineVersion": "0.0.1",
+    "id": "610b1f008ff24400"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  }
+ ],
+ "noTotal": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "28b15804b100:0:S-3",
+   "fileIndex": 0,
+   "fileSha256": "28b15804b100a31aa54e3b9115860241f75baaee59925e3c9a0078942fa5044c",
+   "settlementId": "S-3",
+   "currency": "EUR",
+   "period": null,
+   "status": "could_not_tie",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 5,
+    "checksTotal": 5,
+    "linesNeedingHuman": 0,
+    "text": "checks passed",
+    "detail": "5 of 5 checks passed, 1 check was not run"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "not_checked",
+     "lines": 0,
+     "text": "The file has no total for this settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "unknown",
+    "reason": "The file has no total for this settlement.",
+    "statedMinor": null,
+    "computedMinor": null,
+    "diffMinor": null,
+    "summaryLine": null
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 2
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NO_STATED_TOTAL",
+     "text": "The file holds no usable total for this settlement, so whether its lines add up to a stated figure is unknown. It was not guessed. (The file has no total for this settlement.)",
+     "standing": false
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "28b15804b100a31aa54e3b9115860241f75baaee59925e3c9a0078942fa5044c",
+    "normSha256": "7d233ebc0851886cec2b8dd2eba3875e5bfbe47d491a332649bb8fb4105904a5",
+    "engineVersion": "0.0.1",
+    "id": "4548e7975ee1a8d7"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  }
+ ],
+ "two": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "3e549021bb4e:0:S-4",
+   "fileIndex": 0,
+   "fileSha256": "3e549021bb4ec8017a29d1246bd26854d667479a7e730bcd4f987a1c0b75dc8a",
+   "settlementId": "S-4",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "nothing_found",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 7,
+    "checksTotal": 7,
+    "linesNeedingHuman": 0,
+    "text": "checks passed",
+    "detail": "7 of 7 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "yes",
+    "reason": null,
+    "statedMinor": 850,
+    "computedMinor": 850,
+    "diffMinor": 0,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "3e549021bb4ec8017a29d1246bd26854d667479a7e730bcd4f987a1c0b75dc8a",
+    "normSha256": "f9a592a59cd5f415b4850a9fdae04859bee53835dd5bd9e87df7d4a7ed7bab6e",
+    "engineVersion": "0.0.1",
+    "id": "88b940cfbadbfadb"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  },
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "3e549021bb4e:0:S-5",
+   "fileIndex": 0,
+   "fileSha256": "3e549021bb4ec8017a29d1246bd26854d667479a7e730bcd4f987a1c0b75dc8a",
+   "settlementId": "S-5",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "nothing_found",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 7,
+    "checksTotal": 7,
+    "linesNeedingHuman": 0,
+    "text": "checks passed",
+    "detail": "7 of 7 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "yes",
+    "reason": null,
+    "statedMinor": 850,
+    "computedMinor": 850,
+    "diffMinor": 0,
+    "summaryLine": 5
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 7
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 6
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "3e549021bb4ec8017a29d1246bd26854d667479a7e730bcd4f987a1c0b75dc8a",
+    "normSha256": "f9a592a59cd5f415b4850a9fdae04859bee53835dd5bd9e87df7d4a7ed7bab6e",
+    "engineVersion": "0.0.1",
+    "id": "88b940cfbadbfadb"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  }
+ ],
+ "noCur": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "b294b462e8b2:0:S-6",
+   "fileIndex": 0,
+   "fileSha256": "b294b462e8b2518d4b36d6e5c591a7102d22cefbdeb84c462090e774505ab9f9",
+   "settlementId": "S-6",
+   "currency": null,
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "needs_review",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 5,
+    "checksTotal": 6,
+    "linesNeedingHuman": 2,
+    "text": "2 lines need a human",
+    "detail": "5 of 6 checks passed, 1 check was not run"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "not_checked",
+     "lines": 0,
+     "text": "The sum is outside the range this page holds exactly, or the lines are not in one currency, so it was not compared."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "needs_human",
+     "lines": 2,
+     "text": "2 lines have no currency of their own (assumed from the settlement, or unreadable)."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [
+    {
+     "file": 0,
+     "line": 3,
+     "why": "no readable currency"
+    },
+    {
+     "file": 0,
+     "line": 4,
+     "why": "no readable currency"
+    }
+   ],
+   "needsHumanLinesTotal": 2,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "unknown",
+    "reason": "The sum is outside the range this page holds exactly, or the lines are not in one currency, so it was not compared.",
+    "statedMinor": null,
+    "computedMinor": null,
+    "diffMinor": null,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": null,
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": null,
+     "unsafe": true
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": null,
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": null,
+     "unsafe": true
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NO_STATED_TOTAL",
+     "text": "The file holds no usable total for this settlement, so whether its lines add up to a stated figure is unknown. It was not guessed. (The sum is outside the range this page holds exactly, or the lines are not in one currency, so it was not compared.)",
+     "standing": false
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "b294b462e8b2518d4b36d6e5c591a7102d22cefbdeb84c462090e774505ab9f9",
+    "normSha256": "69aa7ebd9b6fda3f7cb241c803a3ba194297d5bb4aa13ba0d35077d8d457aed5",
+    "engineVersion": "0.0.1",
+    "id": "3e7d9e6e97f0684c"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  }
+ ],
+ "garbage": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "38739ef0c68c:0:not-read",
+   "fileIndex": 0,
+   "fileSha256": "38739ef0c68cfc9717c981f496230149f122e8ff746f358fceac9188b08610a1",
+   "settlementId": null,
+   "currency": null,
+   "period": null,
+   "status": "not_read",
+   "headline": {
+    "checksPassed": 0,
+    "checksTotal": 0,
+    "linesNeedingHuman": 0,
+    "text": "File not read. Nothing in it was checked."
+   },
+   "checks": [
+    {
+     "id": "file_read",
+     "status": "needs_human",
+     "lines": 0,
+     "text": "This file was not read, so nothing in it was checked (REFUSED_NOT_TSV)."
+    }
+   ],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "unknown",
+    "reason": "The file was not read.",
+    "statedMinor": null,
+    "computedMinor": null,
+    "diffMinor": null,
+    "summaryLine": null
+   },
+   "categories": [],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "38739ef0c68cfc9717c981f496230149f122e8ff746f358fceac9188b08610a1",
+    "normSha256": "ad04c3c60522aefee89b109cbc092549e36da09d3019a45540462d7948d471d5",
+    "engineVersion": "0.0.1",
+    "id": "5de78c5c82d97a55"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  }
+ ],
+ "dupFile": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "e563dd8c6c7e:0:S-1",
+   "fileIndex": 0,
+   "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+   "settlementId": "S-1",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "nothing_found",
+   "countInTotals": true,
+   "headline": {
+    "checksPassed": 7,
+    "checksTotal": 7,
+    "linesNeedingHuman": 0,
+    "text": "checks passed",
+    "detail": "7 of 7 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    }
+   ],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "yes",
+    "reason": null,
+    "statedMinor": 850,
+    "computedMinor": 850,
+    "diffMinor": 0,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+    "normSha256": "684f79902fa09f1d4d8debb325d8e5eb10847416d63bf567c7684a49f772ca06",
+    "engineVersion": "0.0.1",
+    "id": "010b5a8bf4991824"
+   },
+   "intake": {
+    "duplicate": null
+   }
+  },
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "e563dd8c6c7e:1:duplicate",
+   "fileIndex": 1,
+   "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+   "settlementId": null,
+   "currency": null,
+   "period": null,
+   "status": "duplicate_file",
+   "countInTotals": false,
+   "headline": {
+    "checksPassed": 0,
+    "checksTotal": 0,
+    "linesNeedingHuman": 0,
+    "text": "Same contents as file 1. This copy is left out of the totals and counted once.",
+    "detail": "not checked again"
+   },
+   "checks": [],
+   "needsHumanLines": [],
+   "needsHumanLinesTotal": 0,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "unknown",
+    "reason": "This copy was not checked again.",
+    "statedMinor": null,
+    "computedMinor": null,
+    "diffMinor": null,
+    "summaryLine": null
+   },
+   "categories": [],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+    "normSha256": "684f79902fa09f1d4d8debb325d8e5eb10847416d63bf567c7684a49f772ca06",
+    "engineVersion": "0.0.1",
+    "id": "010b5a8bf4991824"
+   },
+   "intake": {
+    "duplicate": {
+     "kind": "same_file",
+     "ofFileIndex": 0
+    }
+   }
+  }
+ ],
+ "sameIdDiff": [
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "e563dd8c6c7e:0:S-1",
+   "fileIndex": 0,
+   "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+   "settlementId": "S-1",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "needs_review",
+   "countInTotals": false,
+   "headline": {
+    "checksPassed": 7,
+    "checksTotal": 8,
+    "linesNeedingHuman": 1,
+    "text": "1 line needs a human",
+    "detail": "7 of 8 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    },
+    {
+     "id": "duplicate_settlement_id",
+     "status": "needs_human",
+     "lines": 0,
+     "text": "Another file holds a settlement with the same id and different contents. This page does not pick one: neither is counted in the totals."
+    }
+   ],
+   "needsHumanLines": [
+    {
+     "file": 0,
+     "line": 2,
+     "why": "same settlement id as a different file"
+    }
+   ],
+   "needsHumanLinesTotal": 1,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "yes",
+    "reason": null,
+    "statedMinor": 850,
+    "computedMinor": 850,
+    "diffMinor": 0,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 0,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "e563dd8c6c7e4639094240893b224b94e22adf2e537d5a3c54f6131792cf5247",
+    "normSha256": "684f79902fa09f1d4d8debb325d8e5eb10847416d63bf567c7684a49f772ca06",
+    "engineVersion": "0.0.1",
+    "id": "010b5a8bf4991824"
+   },
+   "intake": {
+    "duplicate": {
+     "kind": "same_settlement_id"
+    }
+   }
+  },
+  {
+   "schema": "sfa-settlement-check.v1",
+   "id": "9d0afe56a068:1:S-1",
+   "fileIndex": 1,
+   "fileSha256": "9d0afe56a068f843696fd89b8ae875c368ce7f141713cabb41ff6a618400edba",
+   "settlementId": "S-1",
+   "currency": "EUR",
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-09-28"
+   },
+   "status": "needs_review",
+   "countInTotals": false,
+   "headline": {
+    "checksPassed": 7,
+    "checksTotal": 8,
+    "linesNeedingHuman": 1,
+    "text": "1 line needs a human",
+    "detail": "7 of 8 checks passed"
+   },
+   "checks": [
+    {
+     "id": "lines_read",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line of the file could be read."
+    },
+    {
+     "id": "ties_to_stated_total",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines add up to the total this file states for the settlement."
+    },
+    {
+     "id": "value_names_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line's amount type and description is in our list."
+    },
+    {
+     "id": "posted_in_period",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line is dated inside the period this settlement states."
+    },
+    {
+     "id": "dates_readable",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line has a readable date."
+    },
+    {
+     "id": "currency_known",
+     "status": "passed",
+     "lines": 0,
+     "text": "Every line states its currency."
+    },
+    {
+     "id": "single_currency",
+     "status": "passed",
+     "lines": 0,
+     "text": "The lines are in one currency."
+    },
+    {
+     "id": "duplicate_settlement_id",
+     "status": "needs_human",
+     "lines": 0,
+     "text": "Another file holds a settlement with the same id and different contents. This page does not pick one: neither is counted in the totals."
+    }
+   ],
+   "needsHumanLines": [
+    {
+     "file": 1,
+     "line": 2,
+     "why": "same settlement id as a different file"
+    }
+   ],
+   "needsHumanLinesTotal": 1,
+   "fileLevel": {
+    "linesNotRead": 0
+   },
+   "ties": {
+    "status": "yes",
+    "reason": null,
+    "statedMinor": 850,
+    "computedMinor": 850,
+    "diffMinor": 0,
+    "summaryLine": 2
+   },
+   "categories": [
+    {
+     "key": "item_fees",
+     "label": "Amazon fees (ItemFees)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 1,
+       "line": 4
+      }
+     ],
+     "linesTotal": 1,
+     "minor": -150
+    },
+    {
+     "key": "item_price",
+     "label": "Item prices (ItemPrice)",
+     "currency": "EUR",
+     "count": 1,
+     "lines": [
+      {
+       "file": 1,
+       "line": 3
+      }
+     ],
+     "linesTotal": 1,
+     "minor": 1000
+    }
+   ],
+   "findings": null,
+   "cannotTell": [
+    {
+     "code": "NOT_COMPARED_TO_BANK",
+     "text": "This page compares the file with the total the file itself states. It does not see your bank statement, so whether the money arrived is not checked.",
+     "standing": true
+    },
+    {
+     "code": "RATES_NOT_JUDGED",
+     "text": "These checks say nothing about whether Amazon's fee rates or charges were right. They check the file's own arithmetic and whether each line could be read.",
+     "standing": true
+    },
+    {
+     "code": "OTHER_SETTLEMENTS_NOT_SEEN",
+     "text": "Other settlements of the same period are not in this file, so whether every settlement for the period was uploaded is not checked.",
+     "standing": true
+    },
+    {
+     "code": "NAMES_LIST_INCOMPLETE",
+     "text": "Fee and amount names are matched against our own list, which is incomplete. A name outside it is listed as not in our list and is not judged.",
+     "standing": true
+    },
+    {
+     "code": "FILE_AS_GIVEN",
+     "text": "The file is read as given. Whether it was changed after download is not known; the hash only shows whether it changes later.",
+     "standing": true
+    }
+   ],
+   "fingerprint": {
+    "fileSha256": "9d0afe56a068f843696fd89b8ae875c368ce7f141713cabb41ff6a618400edba",
+    "normSha256": "2ff58bd1619291c8dd84e64ac57e7362b88ea828ce6be48e61785d93b301f00d",
+    "engineVersion": "0.0.1",
+    "id": "16d4af30df8297a1"
+   },
+   "intake": {
+    "duplicate": {
+     "kind": "same_settlement_id"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,219 @@
+{
+ "schemaVersion": 2,
+ "reviewedOn": "2026-11-29",
+ "publishedOn": "2026-10-14 (PDF creation date 2026-10-15; card title: effective as of 2 November 2026)",
+ "accessedOn": "2026-11-29",
+ "sourceUrls": [
+  "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ ],
+ "confidence": "high",
+ "units": {
+  "dim": "cm",
+  "weight": "kg"
+ },
+ "id": "it/fba-fulfilment-standard",
+ "label": "Amazon.it: FBA standard fulfilment fee",
+ "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026)",
+ "expiresOn": "2027-01-14",
+ "periodEndDate": "2027-01-14",
+ "periodEndSource": "ours",
+ "validFrom": "2026-11-02",
+ "validTo": "2027-01-14",
+ "currency": "EUR",
+ "marketplacePattern": "amazon\\.it",
+ "feeType": "fba-fulfilment-standard",
+ "tiers": [
+  {
+   "name": "Light envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 2.5,
+   "maxWeight": 0.1,
+   "feeBands": [
+    {
+     "overWeight": 0.0,
+     "upToWeight": 0.02,
+     "fee": 3.23
+    },
+    {
+     "overWeight": 0.02,
+     "upToWeight": 0.04,
+     "fee": 3.26
+    },
+    {
+     "overWeight": 0.04,
+     "upToWeight": 0.06,
+     "fee": 3.28
+    },
+    {
+     "overWeight": 0.06,
+     "upToWeight": 0.08,
+     "fee": 3.39
+    },
+    {
+     "overWeight": 0.08,
+     "upToWeight": 0.1,
+     "fee": 3.41
+    }
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+  },
+  {
+   "name": "Standard envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 2.5,
+   "maxWeight": 0.46,
+   "feeBands": [
+    {
+     "overWeight": 0.0,
+     "upToWeight": 0.21,
+     "fee": 3.45
+    },
+    {
+     "overWeight": 0.21,
+     "upToWeight": 0.46,
+     "fee": 3.64
+    }
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+  },
+  {
+   "name": "Large envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 4,
+   "maxWeight": 0.96,
+   "fee": 3.94,
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+  },
+  {
+   "name": "Extra-large envelope",
+   "maxLongest": 33,
+   "maxMedian": 23,
+   "maxShortest": 6,
+   "maxWeight": 0.96,
+   "fee": 4.17,
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+  },
+  {
+   "name": "Small parcel",
+   "maxLongest": 35,
+   "maxMedian": 25,
+   "maxShortest": 12,
+   "maxWeight": 3.9,
+   "feeBands": [
+    {
+     "overWeight": 0.0,
+     "upToWeight": 0.15,
+     "fee": 4.13
+    },
+    {
+     "overWeight": 0.15,
+     "upToWeight": 0.4,
+     "fee": 4.54
+    },
+    {
+     "overWeight": 0.4,
+     "upToWeight": 0.9,
+     "fee": 4.95
+    },
+    {
+     "overWeight": 0.9,
+     "upToWeight": 1.4,
+     "fee": 5.11
+    },
+    {
+     "overWeight": 1.4,
+     "upToWeight": 1.9,
+     "fee": 5.14
+    },
+    {
+     "overWeight": 1.9,
+     "upToWeight": 3.9,
+     "fee": 5.16
+    }
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+  },
+  {
+   "name": "Standard parcel",
+   "maxLongest": 45,
+   "maxMedian": 34,
+   "maxShortest": 26,
+   "maxWeight": 11.9,
+   "feeBands": [
+    {
+     "overWeight": 0.0,
+     "upToWeight": 0.15,
+     "fee": 4.29
+    },
+    {
+     "overWeight": 0.15,
+     "upToWeight": 0.4,
+     "fee": 4.7
+    },
+    {
+     "overWeight": 0.4,
+     "upToWeight": 0.9,
+     "fee": 5.15
+    },
+    {
+     "overWeight": 0.9,
+     "upToWeight": 1.4,
+     "fee": 5.26
+    },
+    {
+     "overWeight": 1.4,
+     "upToWeight": 1.9,
+     "fee": 5.29
+    },
+    {
+     "overWeight": 1.9,
+     "upToWeight": 2.9,
+     "fee": 5.3
+    },
+    {
+     "overWeight": 2.9,
+     "upToWeight": 3.9,
+     "fee": 5.35
+    },
+    {
+     "overWeight": 3.9,
+     "upToWeight": 5.9,
+     "fee": 5.38
+    },
+    {
+     "overWeight": 5.9,
+     "upToWeight": 8.9,
+     "fee": 5.41
+    },
+    {
+     "overWeight": 8.9,
+     "upToWeight": 11.9,
+     "fee": 6.25
+    }
+   ],
+   "sourceRef": "Rate Card Europe Fees effective 2 November 2026, page 6"
+  }
+ ],
+ "notes": [
+  "Fee excludes the fuel and logistics surcharge (2% of fulfilment fees from 2026-11-02 in UK, DE, FR, IT, ES per the same rate card). Amazon does not say in any document read whether a settlement shows the surcharge as its own line or inside the fulfilment fee line. Compare a settlement unit fee with the card fee both without and with the surcharge, and do not assume which one applies.",
+  "Weight passed to the lookup must be the shipping weight Amazon uses: unit weight for envelopes; the greater of unit weight and dimensional weight (L x W x H cm / 5000) for parcels, except the categories listed in the rate card footnote 4 (clothing, footwear, grocery, etc.), which use unit weight and have a different table (not shipped).",
+  "Oversize and special oversize tiers are NOT in this pack: their tier depends on unit weight while the fee band depends on shipping weight, which the v2 schema cannot hold. Raw verified numbers are in docs/research/data/.",
+  "Parcel tiers in the \"selected categories\" table (base + per 100 g) are not in this pack.",
+  "Add 0.10 (GBP/EUR) per unit for lithium battery and dangerous goods items (rate card footnote 1); not modelled.",
+  "This pack applies to products not eligible for Low-Price FBA rates. Low-price eligibility depends on item price and category and is not decided by this pack.",
+  "The rate card lists no festive-peak table for this store and says fulfilment fees revert to unchanged rates on 2027-01-15. expiresOn is set to 2027-01-14 only because a new card is likely; Amazon states no expiry.",
+  "Charges dated before a pack's validFrom cannot be audited against it. The engine must either refuse a claimable amount for older charges or state which table it used. This table is the Rate Card Europe effective 2026-11-02; parcel fees changed on 2025-12-15 and other fees on 2026-02-01 (card footnote 6), and which tiers moved on 2026-02-01 was not read.",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_single_document",
+  "readings": 2,
+  "independentSources": 1,
+  "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), page 6: every fee cell and weight limit (25 cells) re-read by word position (PyMuPDF) and compared with the pack; the first read used pdftotext layout. Zero differences.",
+  "caveat": "Both readings are of one Amazon document. No second Amazon source lists these per-cell fees."
+ }
+}

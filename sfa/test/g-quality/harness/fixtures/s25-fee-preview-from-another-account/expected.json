@@ -1,0 +1,21 @@
+{
+ "id": "s25-fee-preview-from-another-account",
+ "synthetic": true,
+ "complaint": "I uploaded the Fee Preview of my other store.",
+ "expect": {
+  "ok": true,
+  "dq": [
+   {
+    "re": "None of the \\d+ SKUs"
+   }
+  ],
+  "absent": [
+   {
+    "rule": "D4"
+   },
+   {
+    "rule": "D3"
+   }
+  ]
+ }
+}

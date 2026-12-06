@@ -1,0 +1,23 @@
+{
+ "id": "s10-referral-rate-step",
+ "synthetic": true,
+ "complaint": "The referral fee percentage on one product went up although the price did not change.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D5",
+    "sku": "SYN-SKU-001",
+    "claimable": false
+   }
+  ],
+  "absent": [
+   {
+    "rule": "D5",
+    "sku": "SYN-SKU-001",
+    "claimable": true
+   }
+  ],
+  "noClaimableMoney": true
+ }
+}

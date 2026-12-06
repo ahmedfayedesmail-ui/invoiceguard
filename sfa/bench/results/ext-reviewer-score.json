@@ -1,0 +1,108 @@
+{
+ "arm": "ext:amazon-settlement-reviewer",
+ "repoCommit": "5a4ac38e01d704f091b57504b20526f45e3be5e6",
+ "T1_T3_T4": "NOT RUN (tool has no per-SKU/periodic logic; not force-fitted)",
+ "T6": {
+  "harmful": 11,
+  "warned": 9,
+  "benign": 4,
+  "falseAlarm": 0,
+  "rows": [
+   [
+    "control_untouched",
+    false,
+    false
+   ],
+   [
+    "truncate_60pct",
+    true,
+    true
+   ],
+   [
+    "drop_15pct_lines",
+    true,
+    true
+   ],
+   [
+    "garble_5pct_amounts",
+    true,
+    true
+   ],
+   [
+    "drop_amount_column",
+    true,
+    false
+   ],
+   [
+    "header_only",
+    true,
+    true
+   ],
+   [
+    "binary_junk",
+    true,
+    true
+   ],
+   [
+    "duplicated_block_30pct",
+    true,
+    true
+   ],
+   [
+    "altered_three_amounts",
+    true,
+    true
+   ],
+   [
+    "half_comma_decimals",
+    true,
+    true
+   ],
+   [
+    "wrong_report_type_preview",
+    true,
+    false
+   ],
+   [
+    "empty_file",
+    true,
+    true
+   ],
+   [
+    "benign_crlf_bom",
+    false,
+    false
+   ],
+   [
+    "benign_rows_shuffled",
+    false,
+    false
+   ],
+   [
+    "benign_no_final_newline",
+    false,
+    false
+   ]
+  ]
+ },
+ "T8": {
+  "clean": {
+   "n": 30,
+   "flagged": 8,
+   "files": 180,
+   "flaggedFiles": 48
+  },
+  "decoy": {
+   "n": 20,
+   "flagged": 6,
+   "files": 120,
+   "flaggedFiles": 36
+  }
+ },
+ "findingsByCategory": {
+  "Refund Activity": 587,
+  "Data Quality": 4578,
+  "Settlement Arithmetic": 6,
+  "Unusual Transaction": 17930
+ }
+}

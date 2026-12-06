@@ -1,0 +1,94 @@
+{
+  "note": "The e-web suite is run in these groups because it does not finish inside one command window. The grouping is pinned here so the numbers cannot drift between reports. Every group is run with `node --test --no-warnings <files>` from sfa/, and the five numbers reported are: files run, files unrun, tests, passed, failed.",
+  "totalFiles": 38,
+  "groups": [
+    {
+      "id": 1,
+      "files": [
+        "test/e-web/blindspots-count.test.js",
+        "test/e-web/blindspots-page-dom.test.js",
+        "test/e-web/blindspots-page-path.test.js",
+        "test/e-web/claim-states.test.js"
+      ]
+    },
+    {
+      "id": 2,
+      "files": [
+        "test/e-web/clean-outcome.test.js",
+        "test/e-web/client-surface.test.js",
+        "test/e-web/coverage.test.js",
+        "test/e-web/d10-render.test.js"
+      ]
+    },
+    {
+      "id": 3,
+      "files": [
+        "test/e-web/disclosure-cue.test.js",
+        "test/e-web/empty-buckets.test.js",
+        "test/e-web/encoding-refusal.test.js",
+        "test/e-web/engine-demo-fixture.test.js"
+      ]
+    },
+    {
+      "id": 4,
+      "files": [
+        "test/e-web/file-wording-dom.test.js",
+        "test/e-web/filing.test.js",
+        "test/e-web/first-number-text.test.js",
+        "test/e-web/first-number.test.js"
+      ]
+    },
+    {
+      "id": 5,
+      "files": [
+        "test/e-web/fixture-sample-identity.test.js",
+        "test/e-web/held-card-dom.test.js",
+        "test/e-web/keyboard.test.js",
+        "test/e-web/next-step-agreement.test.js"
+      ]
+    },
+    {
+      "id": 6,
+      "files": [
+        "test/e-web/no-total-message.test.js",
+        "test/e-web/no-undefined-on-page.test.js",
+        "test/e-web/no-verdict-words.test.js",
+        "test/e-web/privacy-names.test.js"
+      ]
+    },
+    {
+      "id": 7,
+      "files": [
+        "test/e-web/product-entry.test.js",
+        "test/e-web/product-name.test.js",
+        "test/e-web/progress-text.test.js",
+        "test/e-web/prose-token.test.js"
+      ]
+    },
+    {
+      "id": 8,
+      "files": [
+        "test/e-web/run-codes.test.js",
+        "test/e-web/run-died-watchdog.test.js",
+        "test/e-web/s23-results-names.test.js",
+        "test/e-web/s71-chip-values.test.js"
+      ]
+    },
+    {
+      "id": 9,
+      "files": [
+        "test/e-web/settlement-columns-published-format.test.js",
+        "test/e-web/single-line-not-a-step.test.js",
+        "test/e-web/ui-states.test.js",
+        "test/e-web/ux-fixes.test.js"
+      ]
+    },
+    {
+      "id": 10,
+      "files": [
+        "test/e-web/w3-live-coverage.test.js",
+        "test/e-web/zip-input.ui.test.js"
+      ]
+    }
+  ]
+}

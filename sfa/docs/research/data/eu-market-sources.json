@@ -1,0 +1,248 @@
+{
+ "schemaKind": "eu_market_sources",
+ "accessedOn": "2026-12-02",
+ "note": "Public pages only, no login, no contact. status: official-read (Amazon-hosted page read on the accessed date), official-regional (Amazon-owned domain, other region or language), forum-amazon-labelled (authorship unverified), third-party, unverified. Only official-read may be stated as fact about a seller's store.",
+ "statuses": [
+  "official-read",
+  "official-regional",
+  "forum-amazon-labelled",
+  "third-party",
+  "unverified"
+ ],
+ "claims": [
+  {
+   "id": "certified-dims.UK-FR-IT-ES.effective",
+   "markets": [
+    "UK",
+    "FR",
+    "IT",
+    "ES"
+   ],
+   "scope": "fee dispute / certified dimensions",
+   "claim": "Certified item package dimensions are used for FBA fees from 5 May 2026 on amazon.co.uk, .fr, .it, .es. Sellers get at least 60 days to verify existing dimensions; unverified existing dimensions are assumed certified.",
+   "status": "official-read",
+   "source": "https://m.media-amazon.com/images/G/02/MP/phase-3policy.pdf",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "The PDF names no refund window and no evidence list. It says Amazon will notify sellers in advance when other European stores are added."
+  },
+  {
+   "id": "certified-dims.DE.effective",
+   "markets": [
+    "DE"
+   ],
+   "scope": "fee dispute / certified dimensions",
+   "claim": "Certified dimensions are used for FBA fees on amazon.de from 17 February 2026. Sellers registered outside Germany had until 30 April to verify; German-registered sellers were invited in September 2025.",
+   "status": "official-read",
+   "source": "https://m.media-amazon.com/images/G/02/rainier/help/Certification_policy.pdf?initialSessionID=261-9197062-2603249&ld=ASXXSCTDEDirect",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "The 30 April deadline and the September 2025 invitation come from the Amazon DE forum notice https://sellercentral.amazon.de/seller-forums/discussions/t/8ae20661-d863-463a-92af-a6e0ed1a2fc9 (account News_Amazon, authorship unverified), not from the PDF."
+  },
+  {
+   "id": "certified-dims.May-2026-claim",
+   "markets": [
+    "UK",
+    "FR",
+    "IT",
+    "ES",
+    "DE"
+   ],
+   "scope": "fee dispute / certified dimensions",
+   "claim": "The phrase 'certified dimensions from May 2026' holds only for UK, FR, IT, ES (5 May 2026). For DE the date in Amazon's own PDF is 17 February 2026. No Amazon date was found for NL, PL, SE, BE, IE.",
+   "status": "official-read",
+   "source": "https://m.media-amazon.com/images/G/02/MP/phase-3policy.pdf",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "Absence for other stores means not found by public search on 2026-12-02."
+  },
+  {
+   "id": "certified-dims.appeal-route",
+   "markets": [
+    "UK",
+    "FR",
+    "IT",
+    "ES",
+    "DE"
+   ],
+   "scope": "fee dispute / certified dimensions",
+   "claim": "Appeal of Amazon's certified measurement: the Remeasure FBA products and confirm fees widget, found by typing 'remeasure' into the search bar.",
+   "status": "official-read",
+   "source": "https://m.media-amazon.com/images/G/02/MP/phase-3policy.pdf",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "Route only. No refund statement in the PDF."
+  },
+  {
+   "id": "refund.past-90-days-after-certification",
+   "markets": [
+    "UK",
+    "FR",
+    "IT",
+    "ES",
+    "DE"
+   ],
+   "scope": "fee dispute / certified dimensions",
+   "claim": "Amazon Global Selling Taiwan says that when submitted certified dimensions lower the fee, the system automatically compensates the fee difference of the past 90 days (Europe expansion, deadline 17 July 2026).",
+   "status": "official-regional",
+   "source": "https://gs.amazon.com.tw/news/fba-fee-overcharge-claim-260630",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "Amazon-owned domain, Chinese language, for sellers registered through Taiwan. Not an EU Seller Central help page. Never show a refund window to an EU seller as Amazon's rule; a lead to check in the seller's own Seller Central."
+  },
+  {
+   "id": "refund.wrong-dims-90-days.EU",
+   "markets": [
+    "UK",
+    "FR",
+    "IT",
+    "ES",
+    "DE"
+   ],
+   "scope": "fee dispute / certified dimensions",
+   "claim": "Reimbursement of FBA fees charged on wrong weight or dimensions within 90 days of the charge.",
+   "status": "unverified",
+   "source": "https://sellercentral.amazon.com/help/hub/reference/external/GL7U4JFSDXUTQAJ?locale=en-US",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "The only Amazon help page with this text is marked 'applies to selling in: United States'. EU versions need a sign-in and could not be read. Never hard-code as an EU fact."
+  },
+  {
+   "id": "lost-damaged-windows.Europe",
+   "markets": [
+    "ES",
+    "DE",
+    "FR",
+    "IT",
+    "UK"
+   ],
+   "scope": "reimbursement window",
+   "claim": "Manual claim windows from 9 Jan 2025: fulfilment-centre lost or damaged, no later than 60 days after reported; customer returns 45 to 105 days after refund or replacement; removal lost in transit 15 to 75 days from shipment creation; other removals within 60 days of delivery back.",
+   "status": "forum-amazon-labelled",
+   "source": "https://sellercentral-europe.amazon.com/seller-forums/discussions/t/d0fc997e-de50-4100-9803-76b7993b66df",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "Europe-wide Seller Central forum notice by account News_Amazon dated 2024-10-10, re-read in full on 2026-12-02. Authorship unverified; it does not list which stores it covers; EU help page not readable. The product shows these only as candidates under the hold-on-conflict rule."
+  },
+  {
+   "id": "reimbursement-window.US",
+   "markets": [
+    "US"
+   ],
+   "scope": "reimbursement window",
+   "claim": "Amazon.com lost/damaged reimbursement window.",
+   "status": "unverified",
+   "source": "https://sellercentral.amazon.com/help/hub/reference/external/G200213130?locale=en-US",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "The official help page returned no body text to the fetcher on 2026-12-02. A seller-forum reply says 60 days, but that is third-party forum content and is not used. Not hard-coded from any secondary source; confirm by opening the page in a browser."
+  },
+  {
+   "id": "rate-card.europe.2026-11-02",
+   "markets": [
+    "UK",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "NL",
+    "SE",
+    "PL",
+    "BE"
+   ],
+   "scope": "rate card",
+   "claim": "Rate Card Europe effective 2 November 2026 lists per-unit fulfilment fees for UK, CEP (DE/PL/CZ), DE only, FR, IT, ES, NL, SE, PL, BE and raises the fuel and logistics surcharge from 1.5% to 2% of fulfilment fees from 2 November 2026 in UK, FR, DE, IT, ES, PL, SE, NL, IE, BE.",
+   "status": "official-read",
+   "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "A price list, not a dispute route. The festive peak table (15 October 2026 to 14 January 2027) is in the same PDF."
+  },
+  {
+   "id": "rate-card.supersedes-feb-2026",
+   "markets": [
+    "ES",
+    "DE",
+    "FR",
+    "IT",
+    "UK"
+   ],
+   "scope": "rate card",
+   "claim": "docs/research/eu-fba-fee-dispute-routes.md section 5 cites the 1 Feb 2026 card as the EU rate card. A 1 Jul 2026 card and the 2 Nov 2026 card exist; the Nov card is current on 2026-12-02. The rule packs already cite the Nov card.",
+   "status": "official-read",
+   "source": "https://m.media-amazon.com/images/G/02/sell/images/260630-FBA-Rate-Card-EN1.pdf",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "Doc-staleness finding only."
+  },
+  {
+   "id": "settlement-format.flat-file-removal",
+   "markets": [
+    "UK",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "NL",
+    "SE",
+    "PL",
+    "BE",
+    "US"
+   ],
+   "scope": "settlement format",
+   "claim": "On 11 November 2026 Amazon removed the XML settlement report and the old Flat File settlement report (GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE) for sellers in all marketplaces. Flat File V2 (GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2) replaces them with fewer columns: price/fee type name and value become amount-type and amount-description, amount fields become amount.",
+   "status": "official-read",
+   "source": "https://developer-docs.amazon/sp-api/changelog/update-removal-of-xml-settlement-report-and-flat-file-settlement-report-date-changed-to-november-11-2026",
+   "asOf": "2026-12-02",
+   "reviewedOn": "2026-12-02",
+   "limits": "Developer changelog dated 2026-03-09, announcing the date; the removal itself is after the accessed-on date (2026-12-02) but this run did not call SP-API or see a removal notice. https://developer-docs.amazon/sp-api/docs/report-type-values-settlement marks both old reports deprecated. Which file an accountant actually holds today can only be known from the accountant: product must accept V2 and say so for a legacy-format file."
+  }
+ ],
+ "markets": {
+  "ES": {
+   "productPacks": true,
+   "feeDisputeRoute": "none found for EU; remeasure appeal only",
+   "windowsOfficial": false
+  },
+  "DE": {
+   "productPacks": true,
+   "feeDisputeRoute": "none found for EU; remeasure appeal only",
+   "windowsOfficial": false
+  },
+  "FR": {
+   "productPacks": true,
+   "feeDisputeRoute": "none found for EU; remeasure appeal only",
+   "windowsOfficial": false
+  },
+  "IT": {
+   "productPacks": true,
+   "feeDisputeRoute": "none found for EU; remeasure appeal only",
+   "windowsOfficial": false
+  },
+  "UK": {
+   "productPacks": true,
+   "feeDisputeRoute": "none found for EU; remeasure appeal only",
+   "windowsOfficial": false
+  },
+  "NL": {
+   "productPacks": false,
+   "feeDisputeRoute": "no source found",
+   "windowsOfficial": false
+  },
+  "PL": {
+   "productPacks": false,
+   "feeDisputeRoute": "no source found",
+   "windowsOfficial": false
+  },
+  "SE": {
+   "productPacks": false,
+   "feeDisputeRoute": "no source found",
+   "windowsOfficial": false
+  },
+  "BE": {
+   "productPacks": false,
+   "feeDisputeRoute": "no source found",
+   "windowsOfficial": false
+  }
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "_note": "SYNTHETIC corpus. Expected values are computed by build.mjs from the intended rows, not from the parser. Sums are cents.",
+ "splitTotals": {
+  "uk": {
+   "settlementTotalCents": 6894,
+   "currency": "GBP"
+  }
+ },
+ "files": {
+  "es-eur-comma-dotted.tsv": {
+   "rows": 7,
+   "lineSumCents": 108417,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "unknownValueRows": 0
+  },
+  "de-eur-comma-dotted.tsv": {
+   "rows": 7,
+   "lineSumCents": 108417,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "unknownValueRows": 0
+  },
+  "cp1252-accents.tsv": {
+   "rows": 3,
+   "lineSumCents": 1449,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "encoding": "windows-1252",
+   "guessed": true,
+   "skus": [
+    "CAFÉ-ñandú",
+    "ÀÉÎÕÜ-5"
+   ],
+   "unknownValueRows": 0
+  },
+  "utf8-bom.tsv": {
+   "rows": 7,
+   "lineSumCents": 108417,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "encoding": "utf-8",
+   "guessed": false,
+   "unknownValueRows": 0
+  },
+  "crlf.tsv": {
+   "rows": 7,
+   "lineSumCents": 108417,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "unknownValueRows": 0
+  },
+  "quoted-tab-newline.tsv": {
+   "rows": 3,
+   "lineSumCents": 2075,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "skus": [
+    "TAB\tSKU",
+    "NEW\nLINE-SKU",
+    "PLAIN-1"
+   ],
+   "quotedMultiline": 1,
+   "physicalLines": [
+    3,
+    4,
+    6
+   ],
+   "unknownValueRows": 0
+  },
+  "trailing-totals.tsv": {
+   "rows": 7,
+   "lineSumCents": 108417,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "summaryRows": 2,
+   "unknownValueRows": 0
+  },
+  "duplicate-headers.tsv": {
+   "refused": "DUPLICATE_COLUMN",
+   "unknownValueRows": 0
+  },
+  "zero-quantity.tsv": {
+   "rows": 3,
+   "lineSumCents": 3125,
+   "currency": "EUR",
+   "reconcile": "ok",
+   "qtyNull": 2,
+   "unknownValueRows": 0
+  },
+  "summary-mismatch.tsv": {
+   "rows": 7,
+   "lineSumCents": 108417,
+   "currency": "EUR",
+   "reconcile": "mismatch",
+   "unknownValueRows": 0,
+   "summaryTotalCents": 99999
+  },
+  "uk-gbp-split-a.tsv": {
+   "rows": 3,
+   "lineSumCents": 3960,
+   "currency": "GBP",
+   "reconcile": "mismatch",
+   "splitGroup": "uk",
+   "unknownValueRows": 0,
+   "summaryTotalCents": 6894
+  },
+  "uk-gbp-split-b.tsv": {
+   "rows": 3,
+   "lineSumCents": 2934,
+   "currency": "GBP",
+   "reconcile": "no_summary",
+   "splitGroup": "uk",
+   "unknownValueRows": 1
+  }
+ }
+}

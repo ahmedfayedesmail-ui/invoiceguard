@@ -1,0 +1,18 @@
+00-invoice-approval.control               no step passes any candidate
+00-invoice-approval.faults-spread         Coded -> Manager approved n=240 max:34/240 sep 3.36  q95:34/240 sep 4.5  q90:34/240 sep 6.37  maxCleanBody:34/240 sep 6.82  q95CleanBody:34/240 sep 7.21
+00-invoice-approval.faults                Coded -> Manager approved n=240 max:34/240 sep 3.36  q95:34/240 sep 4.5  q90:34/240 sep 6.37  maxCleanBody:34/240 sep 6.82  q95CleanBody:34/240 sep 7.21
+01-order-fulfilment.variant-confounded    no step passes any candidate
+01-procure-to-pay.control                 no step passes any candidate
+01-procure-to-pay.faults                  no step passes any candidate
+02-invoice-approval.faults-10000          Coded -> Manager approved n=10000 q95:1429/10000 sep 4.05  q90:1429/10000 sep 5.53  maxCleanBody:1429/10000 sep 6.01  q95CleanBody:1429/10000 sep 6.23
+02-order-fulfilment.control               no step passes any candidate
+02-order-fulfilment.faults                Loaded -> Carrier collected n=240 max:48/240 sep 6.92  q95:48/240 sep 7.17  q90:48/240 sep 7.53  maxCleanBody:48/240 sep 6.92  q95CleanBody:48/240 sep 7.17
+03-accounts-payable.control               no step passes any candidate
+03-accounts-payable.faults                Coding reviewed -> Approved n=240 max:40/240 sep 9.2  q95:40/240 sep 9.46  q90:40/240 sep 9.74  maxCleanBody:40/240 sep 9.2  q95CleanBody:40/240 sep 9.46
+04-expense-management.control             no step passes any candidate
+04-expense-management.faults              no step passes any candidate
+sample:invoice-approval                   no step passes any candidate
+sample:procure-to-pay                     Three-way match -> Exception review n=380 q95:68/380 sep 3.27  q90:69/380 sep 3.07  q95CleanBody:67/380 sep 3.34
+sample:order-fulfilment                   Return received -> Refund approved n=900 max:57/900 sep 5.21  q95:57/900 sep 5.46  q90:57/900 sep 5.71 | In transit -> Out for delivery n=751 max:8/751 sep 6.39  q95:8/751 sep 6.62  q90:8/751 sep 7.04 | Return requested -> Refund approved n=900 q95:57/900 sep 3.12  q90:57/900 sep 3.29
+sample:accounts-payable                   no step passes any candidate
+sample:expense-management                 Coding verified -> Reimbursement approved n=300 q95:51/300 sep 3.02  q90:52/300 sep 3.03  q95CleanBody:51/300 sep 3.05 | Finance reviewed -> Coding verified n=300 q95:48/300 sep 3.05  q90:50/300 sep 3.01

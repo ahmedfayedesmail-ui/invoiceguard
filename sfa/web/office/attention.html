@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Attention inbox (prototype)</title>
+<style>
+html{scroll-padding-bottom:4rem}:root{--ink:#17202a;--mut:#4a5866;--line:#c9d2dc;--bg:#f4f6f9;--card:#fff;--pri:#1d4ed8;--bad:#9f1c12;--warn:#7a4b00;--warn-bg:#fff3d6}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:64rem;margin:0 auto;padding:0 1rem 4rem}header{background:#fff;border-bottom:1px solid var(--line)}header div{max-width:64rem;margin:0 auto;padding:.75rem 1rem}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.25rem;margin:1rem 0 .5rem}h3{font-size:1.05rem;margin:1.25rem 0 .5rem}.mut{color:var(--mut)}p{margin:.25rem 0}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}.a-hide{position:absolute;left:-9999px}
+#a-summary{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.5rem .75rem}#a-summary p{margin:.15rem 0}.a-head{font-size:1.2rem;font-weight:600}
+.a-cur{margin:.25rem 0;padding-left:1.1rem}.a-note{background:var(--warn-bg);color:var(--warn);padding:.5rem .75rem;border-radius:8px;margin:.75rem 0}
+.a-filters{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}.a-f{display:flex;flex-direction:column;font-size:.875rem}.a-f select{font:inherit;min-height:2.75rem;max-width:100%}
+.a-btn{display:inline-block;font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:.4rem .8rem;cursor:pointer;min-height:2.75rem}.a-btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.a-list,.a-plain{list-style:none;margin:0;padding:0}.a-plain li{padding:.25rem 0}
+.a-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.75rem 1rem;margin:.5rem 0;cursor:pointer}.a-card.on{border-color:var(--pri);box-shadow:0 0 0 2px #cfdcff}
+.a-top{display:flex;gap:.6rem;align-items:flex-start}.a-top input{margin-top:.2rem;width:2.75rem;height:2.75rem;min-width:2.75rem;min-height:2.75rem}.a-title{flex:1;font-weight:600;overflow-wrap:anywhere}.a-amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.a-meta{color:var(--mut);font-size:.9rem;overflow-wrap:anywhere}.a-tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 .6rem;font-size:.8rem;background:#eef2f7}
+.a-back{background:#eef2ff;border-radius:6px;padding:.25rem .5rem;margin:.25rem 0}.a-age{font-size:.85rem}.a-notes{margin:.25rem 0;padding-left:1.1rem;font-size:.9rem}
+.a-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}.a-form{scroll-margin-bottom:4rem;border-top:1px solid var(--line);margin-top:.6rem;padding-top:.5rem}.a-form label{display:block;margin-top:.5rem;font-weight:600}
+.a-form textarea,.a-form input{width:100%;font:inherit;padding:.4rem;border:1px solid var(--mut);border-radius:6px}.a-err{color:var(--bad);min-height:1.5rem}
+.a-bulk{margin:.5rem 0}.a-file{margin-top:1rem}.a-status{min-height:1.5rem;margin-top:.5rem}
+.a-sortwrap{margin:.5rem 0}.a-sortwrap summary{cursor:pointer;color:var(--pri)}.a-closed-wrap{margin-top:1rem}.a-closed-wrap summary{cursor:pointer;font-weight:600}
+footer{position:static;margin-top:1rem;background:#fff;border-top:1px solid var(--line);padding:.5rem 1rem;font-size:.875rem}
+#a-start{margin:.5rem 0}#a-start p{margin:.15rem 0}
+.p-stages{list-style:none;padding:0;margin:.5rem 0;display:flex;flex-wrap:wrap;gap:.5rem}.p-stages li{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;font-size:.9rem}.p-count{color:var(--mut)}.p-none{color:var(--mut)}.p-back li,.p-gaps li{font-size:.9rem}.p-limit{color:var(--warn);background:var(--warn-bg);padding:.4rem .6rem;border-radius:8px;font-size:.9rem}.p-source{font-size:.85rem}#process{margin-top:1rem}
+@media (max-width:720px){.a-top{display:block}.a-amount{margin:.25rem 0 .25rem 3.35rem;font-size:.9rem;font-weight:400}header div{padding:.4rem .75rem}header p{margin:0;font-size:.85rem}main{padding-top:.25rem}.a-top{flex-wrap:wrap}.a-amount{white-space:normal}.a-btn{width:100%;text-align:center}.a-file .a-btn{width:auto}}
+</style></head><body>
+<header><div><h1>Attention inbox</h1><p class="mut" id="a-source">For one person, in this browser session. Nothing is uploaded.</p></div></header>
+<main><div id="inbox"></div><section id="process" aria-labelledby="p-h"></section>
+<section id="a-start" aria-label="What to look at">
+<p><label class="a-btn pri" for="a-open-ws">Open a workspace file (.sfaws)</label><input type="file" id="a-open-ws" accept=".sfaws,application/zip" class="a-hide">
+<button type="button" class="a-btn" id="a-open-demo">Try with sample data (synthetic)</button></p>
+<p class="mut" id="a-start-note"></p>
+</section></main>
+<footer><span id="a-saved">Status: nothing unsaved.</span></footer>
+<script type="module" src="attention-page.js"></script></body></html>

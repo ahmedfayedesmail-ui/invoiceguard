@@ -1,0 +1,152 @@
+{
+ "cases": 10000,
+ "rows": 30574945,
+ "bytes": 5240494732,
+ "ms": {
+  "gen": 779263,
+  "engine": 3026224,
+  "bundle": 439105
+ },
+ "rules": {
+  "D1": {
+   "tp": 3909,
+   "fp": 0,
+   "fn": 99
+  },
+  "D4": {
+   "tp": 3617,
+   "fp": 0,
+   "fn": 391
+  },
+  "D6": {
+   "tp": 86285,
+   "fp": 35,
+   "fn": 35
+  },
+  "D5": {
+   "tp": 1577,
+   "fp": 0,
+   "fn": 36
+  },
+  "D7": {
+   "tp": 1598,
+   "fp": 0,
+   "fn": 0
+  },
+  "D8": {
+   "tp": 664,
+   "fp": 0,
+   "fn": 0
+  },
+  "D3": {
+   "tp": 979,
+   "fp": 0,
+   "fn": 0
+  },
+  "D2": {
+   "tp": 0,
+   "fp": 1,
+   "fn": 0
+  }
+ },
+ "viol": {
+  "dup_raised_in_unreliable_file (excluded from totals, informational)": 12
+ },
+ "exact": {
+  "d1": 3909,
+  "d1n": 3909
+ },
+ "claimableCases": 410,
+ "claimableMinor": 1338093,
+ "peakRssMB": 240,
+ "byOverlay": {
+  "none": {
+   "cases": 4631
+  },
+  "split": {
+   "cases": 636
+  },
+  "shuffle": {
+   "cases": 793
+  },
+  "badSummary": {
+   "cases": 392
+  },
+  "dupImport": {
+   "cases": 786
+  },
+  "previewOtherStore": {
+   "cases": 481
+  },
+  "truncatedTail": {
+   "cases": 378
+  },
+  "noPreview": {
+   "cases": 594
+  },
+  "skuCaseSplit": {
+   "cases": 318
+  },
+  "dupLinesInjected": {
+   "cases": 479
+  },
+  "previewAgrees": {
+   "cases": 512
+  }
+ },
+ "bySize": {
+  "micro": {
+   "cases": 3008,
+   "rows": 1662682
+  },
+  "medium": {
+   "cases": 2515,
+   "rows": 12957609
+  },
+  "small": {
+   "cases": 3821,
+   "rows": 5935194
+  },
+  "large": {
+   "cases": 563,
+   "rows": 7799540
+  },
+  "xl": {
+   "cases": 93,
+   "rows": 2219920
+  }
+ },
+ "errors": 1,
+ "missedFpDetail": {
+  "missed D5 referral_step": 36,
+  "missed D1 fee_step": 99,
+  "missed D4 fee_step": 391,
+  "missed D6 surcharge": 35,
+  "false_positive D6:SYN-SKU-147:2026-10-08 undefined": 1,
+  "false_positive D6:SYN-SKU-571:2026-09-27 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-10-01 undefined": 2,
+  "false_positive D6:SYN-SKU-147:2026-09-13 undefined": 4,
+  "false_positive D6:SYN-SKU-147:2026-09-28 undefined": 2,
+  "false_positive D6:SYN-SKU-571:2026-09-28 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-23 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-25 undefined": 1,
+  "false_positive D6:SYN-SKU-571:2026-10-15 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-29 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-20 undefined": 2,
+  "false_positive D6:SYN-SKU-147:2026-09-30 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-27 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-10-10 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-10 undefined": 3,
+  "false_positive D6:SYN-SKU-147:2026-10-06 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-17 undefined": 2,
+  "false_positive D6:SYN-SKU-147:2026-09-18 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-24 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-16 undefined": 2,
+  "false_positive D6:SYN-SKU-571:2026-10-08 undefined": 1,
+  "false_positive D2:*:2026-09-15:EUR|Amazon.de undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-10-05 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-26 undefined": 1,
+  "false_positive D6:SYN-SKU-571:2026-10-02 undefined": 1,
+  "false_positive D6:SYN-SKU-147:2026-09-11 undefined": 1
+ }
+}

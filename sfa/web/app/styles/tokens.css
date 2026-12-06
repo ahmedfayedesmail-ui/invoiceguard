@@ -1,0 +1,160 @@
+:root {
+  --c-bg: #0f1115;
+  --c-surface: #161a21;
+  --c-surface-2: #1d232c;
+  --c-line: #2a323d;
+  --c-text: #e7ecf3;
+  --c-text-dim: #9aa7b8;
+  --c-accent: #4f9cf9;
+  --c-accent-ink: #08111d;
+  --c-good: #3fbf7f;
+  --c-warn: #e0a63c;
+  --c-bad: #e4675f;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-1: 6px;
+  --radius-2: 10px;
+  --radius-3: 14px;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-1: 12px;
+  --text-2: 14px;
+  --text-3: 16px;
+  --text-4: 20px;
+  --text-5: 26px;
+  --text-6: 34px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, .35);
+  --maxw: 1120px;
+}
+
+
+/* InvoiceGuard design tokens, v2. One source of truth: no screen defines its own colour,
+   size or spacing. Every colour below carries the measured ratio that admitted it.
+   Surfaces: white #FFFFFF, workspace #F5F7FA, sunken #EFF1F4, rail #111827.
+   Thresholds: 4.5 body text, 3.0 large text and meaningful marks. */
+:root{
+  /* ---- surfaces ---- */
+  --bg-app:#F5F7FA;          /* workspace, owner token 2 */
+  --bg-surface:#FFFFFF;      /* panels and cards, owner token 3 */
+  --bg-sunken:#EFF1F4;       /* wells, table zebra, code */
+  --bg-hover:#EDF0F4;
+  --bg-selected:#E7EEFC;     /* primary on this: 5.03 */
+  --bg-inverse:#111827;      /* navy, owner token 1 */
+
+  /* ---- ink ---- */
+  --ink-strong:#0D1117;      /* 18.92 white */
+  --ink:#2A323D;             /* 12.19 white */
+  --ink-secondary:#475467;   /* 7.69 / 7.16 workspace / 6.79 sunken: all dense text */
+  --ink-caption:#667085;     /* 4.97 / 4.64: captions 14px+, surface and workspace only, never sunken */
+  --ink-muted:#586273;       /* 6.16: labels inside dense components */
+  --ink-on-dark:#FFFFFF;
+  --ink-on-dark-secondary:#9AA4B2; /* 7.03 on navy */
+
+  /* ---- lines ---- */
+  --line:#E4E7EC;            /* 1.24: separators only, never a control's only boundary */
+  --line-control:#7C8798;    /* 3.64 / 3.39 / 3.21: input, select and unlabelled control boundaries */
+  --line-strong:#C9D0DA;     /* 1.55: table rules inside a panel */
+  --line-inverse:#242B35;
+
+  /* ---- primary: the brand blue, one hue, two tones ---- */
+  --primary:#3659D9;         /* 5.85 white, 5.45 workspace, 5.03 on --bg-selected; white on it 5.85 */
+  --primary-ink:#2A46B8;     /* 7.88: text on tinted badges (6.49 on its own 12% tint), pressed */
+  --primary-tint:#E5E9F6;
+  --primary-line:#B9C9F5;
+
+  /* ---- semantic: a mark tone, a text tone, a tint. Never one value for both jobs. ---- */
+  --ok-mark:#0F9D8A;         /* 3.38 / 3.15: marks only, white on it 3.38 so never a text fill */
+  --ok-text:#067568;         /* 5.60 / 5.21 / 4.95 / 4.71 on tint */
+  --ok-tint:#E1EEED;
+  --ok-line:#B7DEC9;
+
+  --warn-mark:#D97706;       /* 3.19 white only. On the workspace it is 2.97 and must not be used as a mark. */
+  --warn-text:#9C5100;       /* 5.85 / 5.45 / 5.17 / 4.92 on tint */
+  --warn-tint:#F3EAE0;
+  --warn-line:#EBD2A6;
+
+  --danger-mark:#DC4C4C;     /* 4.05 white: passes 3.0 for marks, fails 4.5 for words */
+  --danger-text:#B42318;     /* 6.57 / 6.13 / 5.81 / 5.40 on tint */
+  --danger-tint:#F6E5E3;
+  --danger-line:#EFC3C5;
+
+  --analytic:#7657D5;        /* 5.13 / 4.78 / 4.53: analytic and machine-proposed, never a status */
+  --analytic-ink:#5B3FB0;    /* 7.55 / 7.03 / 6.25 on tint */
+  --analytic-tint:#EBE8F6;
+
+  /* ---- data visualisation: fixed meaning, never decorative ---- */
+  --dv-1:#3659D9; --dv-2:#2E8BC0; --dv-3:#0F9D8A; --dv-4:#B4790F; --dv-5:#7657D5; --dv-6:#63707F;
+  --dv-grid:#E9ECF1;
+  --heat-0:#F2F5FA; --heat-1:#D8E2F7; --heat-2:#B4C8F0; --heat-3:#8AA8E6;
+  --heat-4:#5F82D8; --heat-5:#3A5FC4; --heat-6:#1F3E96;
+
+  /* ---- graph: the three comparison tones and their second carrier ---- */
+  --edge-faster:#067568;     /* 5.60 white; solid stroke */
+  --edge-slower-1:#9C5100;   /* 5.85 white; long dash 6 3 */
+  --edge-slower-2:#B42318;   /* 6.57 white; short dash 2 3 */
+  --edge-rework:#63707F;     /* 4.92 white; dot-dash 7 2 2 2 */
+  --edge-idle:#C9D0DA;       /* 1.55: unselected, non-informational strokes only */
+
+  /* ---- rail ---- */
+  --rail-bg:#111827;
+  --rail-item:#9AA4B2;       /* 7.03 */
+  --rail-item-hover:#D5DBE4;
+  --rail-active-bg:#1B222C;
+  --rail-active-ink:#FFFFFF;
+  --rail-section:#98A2B3;    /* 6.89: was #6A7484 at 3.75 and failed for a 10px label */
+  --rail-w:236px;
+
+  /* ---- type ---- */
+  --font-ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fs-11:11px; --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px;
+  --fs-20:20px; --fs-26:26px; --fs-34:34px; --fs-44:44px;
+  --fs-num:12px;             /* floor for anything carrying a number */
+  --fs-prose:14px;           /* floor for a sentence */
+  --lh-tight:1.15; --lh-snug:1.35; --lh-body:1.5;
+  --tr-tight:-0.02em; --tr-label:0.07em;
+  --measure-prose:68ch; --measure-finding:44ch;
+
+  /* ---- space: one 4px base ---- */
+  --s1:4px; --s2:6px; --s3:8px; --s4:10px; --s5:12px; --s6:16px;
+  --s7:20px; --s8:24px; --s9:32px; --s10:40px; --s11:56px;
+
+  /* ---- shape ---- */
+  --r-xs:2px; --r-sm:3px; --r-md:4px; --r-lg:6px; --r-pill:999px;
+
+  /* ---- elevation: only what floats above the page ---- */
+  --elev-pop:0 1px 2px rgba(13,17,23,.06),0 8px 24px -8px rgba(13,17,23,.18);
+  --elev-drawer:-1px 0 0 var(--line),-16px 0 32px -24px rgba(13,17,23,.35);
+
+  /* ---- motion ---- */
+  --dur-1:110ms; --dur-2:170ms; --dur-3:240ms;
+  --ease:cubic-bezier(.2,.7,.3,1);
+
+  /* ---- density ---- */
+  --row-h:34px; --cell-pad-y:8px; --panel-pad:var(--s8);
+  --topbar-h:52px; --inspector-w:372px; --grid-gutter:24px; --page-max:1392px;
+}
+[data-density="compact"]{ --row-h:28px; --cell-pad-y:5px; --panel-pad:var(--s6); }
+@media (prefers-reduced-motion: reduce){ :root{--dur-1:0ms;--dur-2:0ms;--dur-3:0ms;} }
+
+/* tabular figures wherever a number can appear */
+.fig,td.num,th.num,.kv dd,.metric,.money{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1; }
+
+/* the semantic state: icon + word + colour, in that order, one vocabulary everywhere */
+.state{ display:inline-flex; align-items:center; gap:var(--s2); font-size:var(--fs-12); font-weight:600; }
+.state svg{ width:13px; height:13px; flex:0 0 auto; }
+.state[data-state="fine"]{ color:var(--ok-text); }
+.state[data-state="watch"]{ color:var(--warn-text); }
+.state[data-state="attention"]{ color:var(--danger-text); }
+.state[data-state="analytic"]{ color:var(--analytic-ink); }

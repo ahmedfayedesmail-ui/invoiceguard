@@ -1,0 +1,68 @@
+[
+ {
+  "run": "bench/out/ai/run1.json",
+  "T1": {
+   "expected": 13,
+   "surfaced": 13,
+   "moneyCorrect": 13,
+   "hardFp": 0,
+   "tolerated": 0
+  },
+  "T8": {
+   "cleanFiles": 8,
+   "cleanClientsAccused": 0,
+   "damagedFlagOnCleanFile": 0
+  },
+  "T6": {
+   "harmful": 3,
+   "warned": 3,
+   "silentBad": 0,
+   "benign": 1,
+   "falseAlarm": 0
+  }
+ },
+ {
+  "run": "bench/out/ai/run2.json",
+  "T1": {
+   "expected": 13,
+   "surfaced": 13,
+   "moneyCorrect": 13,
+   "hardFp": 1,
+   "tolerated": 0
+  },
+  "T8": {
+   "cleanFiles": 8,
+   "cleanClientsAccused": 0,
+   "damagedFlagOnCleanFile": 1
+  },
+  "T6": {
+   "harmful": 3,
+   "warned": 3,
+   "silentBad": 0,
+   "benign": 1,
+   "falseAlarm": 0
+  }
+ },
+ {
+  "run": "bench/out/ai/run3.json",
+  "T1": {
+   "expected": 13,
+   "surfaced": 13,
+   "moneyCorrect": 13,
+   "hardFp": 0,
+   "tolerated": 0
+  },
+  "T8": {
+   "cleanFiles": 8,
+   "cleanClientsAccused": 0,
+   "damagedFlagOnCleanFile": 1
+  },
+  "T6": {
+   "harmful": 3,
+   "warned": 3,
+   "silentBad": 0,
+   "benign": 1,
+   "falseAlarm": 0
+  }
+ }
+]

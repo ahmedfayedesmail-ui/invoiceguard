@@ -1,0 +1,6 @@
+{
+  "_note": "Tests that exist but prove less than they claim. They live in frozen legacy files this workstream may not edit. policy.mjs fails on any NEW pattern of this kind and lists these every run. Remove an entry only when the test is fixed.",
+  "entries": [
+    { "file": "test/eval.test.js", "pattern": "|| true", "why": "assert.ok(res.summary.every((r) => r.recallDen > 0 || r.rule === 'D2' || true)) can never fail" }
+  ]
+}

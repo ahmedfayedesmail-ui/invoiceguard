@@ -1,0 +1,7 @@
+settlement-id,transaction-type,order-id,marketplace-name,amount-type,amount-description,amount,posted-date,order-item-code,sku,quantity-purchased,currency,total-amount
+"S3","Order","C1","Amazon.com","ItemFees","FBAPerUnitFulfillmentFee","-5,00","2026-02-01","CI1","V","1","USD",
+"S3","Order","C2","Amazon.com","ItemFees","FBAPerUnitFulfillmentFee","-5,00","2026-02-02","CI2","V","1","USD",
+"S3","Order","C3","Amazon.com","ItemFees","FBAPerUnitFulfillmentFee","-5,00","2026-02-03","CI3","V","1","USD",
+"S3","Order","C4","Amazon.com","ItemFees","FBAPerUnitFulfillmentFee","-4,00","2026-02-04","CI4","V","1","USD",
+"S3","Order","C5","Amazon.com","ItemFees","FBAPerUnitFulfillmentFee","-4,00","2026-02-05","CI5","V","1","USD",
+"S3","Order","C6","Amazon.com","ItemFees","FBAPerUnitFulfillmentFee","-4,00","2026-02-06","CI6","V","1","USD",

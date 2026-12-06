@@ -1,0 +1,193 @@
+{
+ "mustPass": [
+  "integrity",
+  "money-smoke",
+  "golden-repro"
+ ],
+ "tests": {
+  "test/a-engine": {
+   "maxTodo": 0,
+   "minPass": 286
+  },
+  "test/attention": {
+   "maxTodo": 0,
+   "minPass": 70
+  },
+  "test/b-ingest": {
+   "maxTodo": 0,
+   "minPass": 123
+  },
+  "test/b1-chunked": {
+   "maxTodo": 0,
+   "minPass": 55
+  },
+  "test/b2-workspace": {
+   "maxTodo": 0,
+   "minPass": 53
+  },
+  "test/b7-office": {
+   "maxTodo": 0,
+   "minPass": 61
+  },
+  "test/b8-portfolio": {
+   "maxTodo": 0,
+   "minPass": 61
+  },
+  "test/c-runtime": {
+   "maxTodo": 0,
+   "minPass": 55
+  },
+  "test/c1-reader-red-team": {
+   "maxTodo": 0,
+   "minPass": 239
+  },
+  "test/c2-workspace": {
+   "maxTodo": 0,
+   "minPass": 37
+  },
+  "test/contracts": {
+   "maxTodo": 0,
+   "minPass": 60
+  },
+  "test/cr-report": {
+   "maxTodo": 0,
+   "minPass": 17
+  },
+  "test/d-report": {
+   "maxTodo": 0,
+   "minPass": 349
+  },
+  "test/e-web": {
+   "maxTodo": 0,
+   "minPass": 101
+  },
+  "test/einvoice": {
+   "maxTodo": 0,
+   "minPass": 9
+  },
+  "test/f-safety": {
+   "maxTodo": 0,
+   "minPass": 278
+  },
+  "test/f2-verify": {
+   "maxTodo": 0,
+   "minPass": 12
+  },
+  "test/final-review": {
+   "maxTodo": 0,
+   "minPass": 85
+  },
+  "test/g-quality": {
+   "maxTodo": 0,
+   "minPass": 83
+  },
+  "test/h-contract-scc": {
+   "maxTodo": 0,
+   "minPass": 26
+  },
+  "test/h-deadlines": {
+   "maxTodo": 0,
+   "minPass": 61
+  },
+  "test/h-oversize": {
+   "maxTodo": 0,
+   "minPass": 44
+  },
+  "test/h-redteam": {
+   "maxTodo": 0,
+   "minPass": 12
+  },
+  "test/i-package": {
+   "maxTodo": 0,
+   "minPass": 29
+  },
+  "test/integration": {
+   "maxTodo": 0,
+   "minPass": 36
+  },
+  "test/journey": {
+   "maxTodo": 0,
+   "minPass": 3
+  },
+  "test/n1-timeline": {
+   "maxTodo": 0,
+   "minPass": 28
+  },
+  "test/n2-packet": {
+   "maxTodo": 0,
+   "minPass": 90
+  },
+  "test/n3-client-report": {
+   "maxTodo": 0,
+   "minPass": 43
+  },
+  "test/ns-safety": {
+   "maxTodo": 0,
+   "minPass": 55
+  },
+  "test/office": {
+   "maxTodo": 0,
+   "minPass": 250
+  },
+  "test/oracle": {
+   "maxTodo": 0,
+   "minPass": 20
+  },
+  "test/p-verify": {
+   "maxTodo": 0,
+   "minPass": 36
+  },
+  "test/pickb-audit": {
+   "maxTodo": 0,
+   "minPass": 26
+  },
+  "test/pickb-audit-review": {
+   "maxTodo": 0,
+   "minPass": 24
+  },
+  "test/process": {
+   "maxTodo": 0,
+   "minPass": 78
+  },
+  "test/rn1-timeline": {
+   "maxTodo": 0,
+   "minPass": 63
+  },
+  "test/rv-inbox-contract": {
+   "maxTodo": 0,
+   "minPass": 55
+  },
+  "test/server": {
+   "maxTodo": 0,
+   "minPass": 127
+  },
+  "test/support": {
+   "maxTodo": 0,
+   "minPass": 0
+  },
+  "test/w1-real": {
+   "maxTodo": 0,
+   "minPass": 21
+  },
+  "test/w2-unread": {
+   "maxTodo": 0,
+   "minPass": 12
+  },
+  "test/w3-review": {
+   "maxTodo": 0,
+   "minPass": 4
+  },
+  "test/w3-source": {
+   "maxTodo": 0,
+   "minPass": 18
+  },
+  "v1-root": {
+   "maxTodo": 0,
+   "minPass": 80
+  },
+  "test/connectors": {
+   "minPass": 9,
+   "maxTodo": 0
+  }
+ }
+}

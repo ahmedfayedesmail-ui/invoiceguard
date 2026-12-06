@@ -1,0 +1,356 @@
+{
+ "ok": true,
+ "reliable": true,
+ "completenessChecked": true,
+ "dataQuality": [],
+ "findings": [
+  {
+   "id": "D5:HLD-1:2026-10-08",
+   "rule": "D5",
+   "kind": "referral_rate_step",
+   "sku": "HLD-1",
+   "firstDay": "2026-10-08",
+   "lastDay": "2026-10-13",
+   "currency": "EUR",
+   "units": 6,
+   "orders": 6,
+   "baselineRatePct": 8,
+   "newRatePct": 25,
+   "deltaPerUnit": null,
+   "money": 20.4,
+   "title": "HLD-1: referral rate went from 8% to 25% on 2026-10-08 at a similar price",
+   "formula": "sum over 6 order line(s) of (commission charged - item price x 8%) = 20.40 EUR. Rate = commission / item price from the same order line (derived by this tool).",
+   "confidence": "consistent",
+   "refs": [
+    {
+     "file": 0,
+     "line": 63
+    },
+    {
+     "file": 0,
+     "line": 64
+    },
+    {
+     "file": 0,
+     "line": 65
+    },
+    {
+     "file": 0,
+     "line": 66
+    },
+    {
+     "file": 0,
+     "line": 67
+    },
+    {
+     "file": 0,
+     "line": 68
+    },
+    {
+     "file": 0,
+     "line": 69
+    },
+    {
+     "file": 0,
+     "line": 70
+    },
+    {
+     "file": 0,
+     "line": 71
+    },
+    {
+     "file": 0,
+     "line": 72
+    },
+    {
+     "file": 0,
+     "line": 73
+    },
+    {
+     "file": 0,
+     "line": 74
+    }
+   ],
+   "refsTotal": 12,
+   "refsTruncated": false,
+   "refsFiles": [
+    0
+   ],
+   "doesNotProve": "This does not show why the rate changed. Referral rates depend on category and price band, and this check only sees the price and commission in your file. It does not show a refund is due.",
+   "assumptions": [
+    "Item price = Principal line; promotions and taxes are not separated.",
+    "Item price in the two periods is within 10% (median unit price)."
+   ],
+   "claimState": "needs_review",
+   "claimable": false,
+   "reasons": [
+    {
+     "code": "HELD_REFERRAL_CATEGORY",
+     "text": "A referral rate cannot be judged without the fee category. Add a seller category map (sku, marketplace, category) to check it. Listed for review, not a claim."
+    }
+   ],
+   "submitState": "blocked",
+   "submitBlockers": [
+    {
+     "code": "NOT_CLAIMABLE",
+     "text": "This finding is not claimable, so there is nothing to submit."
+    }
+   ]
+  },
+  {
+   "id": "D1:RDY-1:FBAPerUnitFulfillmentFee:EUR:Amazon.es:2026-10-07",
+   "rule": "D1",
+   "kind": "sku_fee_step",
+   "sku": "RDY-1",
+   "firstDay": "2026-10-07",
+   "lastDay": "2026-10-12",
+   "currency": "EUR",
+   "feeLine": "FBAPerUnitFulfillmentFee",
+   "units": 6,
+   "orders": 6,
+   "baselinePerUnit": 3,
+   "newPerUnit": 3.5,
+   "deltaPerUnit": 0.5,
+   "money": 3,
+   "title": "RDY-1: FBAPerUnitFulfillmentFee per unit went from 3.00 to 3.50 on 2026-10-07",
+   "formula": "sum over 6 fee line(s) of units x (per-unit fee charged - earlier per-unit fee 3.00) = 3.00 EUR over 6 unit(s)",
+   "confidence": "consistent",
+   "status": "still at the new level in the last row of the file",
+   "refs": [
+    {
+     "file": 0,
+     "line": 16
+    },
+    {
+     "file": 0,
+     "line": 18
+    },
+    {
+     "file": 0,
+     "line": 20
+    },
+    {
+     "file": 0,
+     "line": 22
+    },
+    {
+     "file": 0,
+     "line": 24
+    },
+    {
+     "file": 0,
+     "line": 26
+    }
+   ],
+   "refsTotal": 6,
+   "refsTruncated": false,
+   "refsFiles": [
+    0
+   ],
+   "doesNotProve": "This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. Only your own measurement and Amazon's answer can settle that. It shows what the rows in your file say.",
+   "assumptions": [
+    "Per-unit fee = fee amount / quantity from the line or its item line.",
+    "The earlier level is taken from at least 3 earlier lines.",
+    "Dates are the UTC calendar day of the posted time when the file gives a time with an offset, otherwise the posted-date column. A line posted late in the evening in your local time zone can show one day later here."
+   ],
+   "claimState": "claimable",
+   "claimable": true,
+   "reasons": [],
+   "submitState": "ready",
+   "submitBlockers": []
+  },
+  {
+   "id": "D1:BLK-1:FBAPerUnitFulfillmentFee:EUR:Amazon.es:2026-10-07",
+   "rule": "D1",
+   "kind": "sku_fee_step",
+   "sku": "BLK-1",
+   "firstDay": "2026-10-07",
+   "lastDay": "2026-10-12",
+   "currency": "EUR",
+   "feeLine": "FBAPerUnitFulfillmentFee",
+   "units": 6,
+   "orders": 6,
+   "baselinePerUnit": 4,
+   "newPerUnit": 4.4,
+   "deltaPerUnit": 0.4,
+   "money": 2.4,
+   "title": "BLK-1: FBAPerUnitFulfillmentFee per unit went from 4.00 to 4.40 on 2026-10-07",
+   "formula": "sum over 6 fee line(s) of units x (per-unit fee charged - earlier per-unit fee 4.00) = 2.40 EUR over 6 unit(s)",
+   "confidence": "consistent",
+   "status": "still at the new level in the last row of the file",
+   "refs": [
+    {
+     "file": 0,
+     "line": 40
+    },
+    {
+     "file": 0,
+     "line": 42
+    },
+    {
+     "file": 0,
+     "line": 44
+    },
+    {
+     "file": 0,
+     "line": 46
+    },
+    {
+     "file": 0,
+     "line": 48
+    },
+    {
+     "file": 0,
+     "line": 50
+    }
+   ],
+   "refsTotal": 6,
+   "refsTruncated": false,
+   "refsFiles": [
+    0
+   ],
+   "doesNotProve": "This does not show that Amazon measured or classified the item wrongly, why the fee changed, or that any refund is due. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. Only your own measurement and Amazon's answer can settle that. It shows what the rows in your file say.",
+   "assumptions": [
+    "Per-unit fee = fee amount / quantity from the line or its item line.",
+    "The earlier level is taken from at least 3 earlier lines.",
+    "Dates are the UTC calendar day of the posted time when the file gives a time with an offset, otherwise the posted-date column. A line posted late in the evening in your local time zone can show one day later here."
+   ],
+   "claimState": "claimable",
+   "claimable": true,
+   "reasons": [],
+   "submitState": "blocked",
+   "submitBlockers": [
+    {
+     "code": "HELD_CLAIM_ID_MISSING",
+     "text": "This case cannot be submitted until you have the Transaction Item ID, which a settlement file does not contain. The case says where to get it."
+    },
+    {
+     "code": "HELD_CLAIM_ATTACH",
+     "text": "This case cannot be submitted until you attach something you must supply yourself, listed under what to attach."
+    }
+   ]
+  }
+ ],
+ "explained": [],
+ "unchecked": [],
+ "health": {
+  "files": [
+   {
+    "file": 0,
+    "rows": 72,
+    "summaryRows": 1,
+    "skipped": {
+     "badAmount": 0,
+     "badDate": 0,
+     "ambiguousDate": 0,
+     "shortLine": 0
+    },
+    "convention": "dot",
+    "truncated": false,
+    "settlementIds": [
+     "9001"
+    ],
+    "reconcile": [
+     {
+      "settlementId": "9001",
+      "status": "ok",
+      "expected": 591,
+      "actual": 591,
+      "line": 2
+     }
+    ],
+    "collapsedDuplicates": 0
+   }
+  ],
+  "rejected": [],
+  "rulesRun": [
+   "D1",
+   "D2",
+   "D5",
+   "D7",
+   "D8"
+  ],
+  "rulesNotRun": [
+   {
+    "rules": [
+     "D3",
+     "D4"
+    ],
+    "reason": "No Fee Preview file was provided."
+   },
+   {
+    "rules": [
+     "D9"
+    ],
+    "reason": "No dated, sourced size-tier table was loaded. No tier table is built in because none has been verified, so a tier change is not checked."
+   },
+   {
+    "rules": [
+     "D6"
+    ],
+    "reason": "No surcharge rate, start date and source were entered."
+   }
+  ],
+  "notes": [],
+  "dictionary": "unofficial: third-party guides, see docs/SCHEMA-VERIFIED.md, checked 2026-11-28",
+  "blindSpots": [],
+  "dataQuality": [],
+  "coverage": {
+   "rowsUsed": 72,
+   "feeLinesUsed": 24,
+   "skusWithEnoughData": 2,
+   "marketplaces": [
+    "Amazon.es"
+   ],
+   "currencies": [
+    "EUR"
+   ]
+  }
+ },
+ "params": {
+  "minBase": 3,
+  "minRun": 3,
+  "stepPct": 5,
+  "stepAbs": 0.1,
+  "levelTolPct": 1,
+  "levelTolAbs": 0.02,
+  "refStepPts": 1,
+  "priceBandPct": 10,
+  "dimTolPct": 5,
+  "previewTolPct": 5,
+  "previewTolAbs": 0.1,
+  "globalMinSkus": 3,
+  "globalSharePct": 50,
+  "globalSpreadPts": 5,
+  "maxRefs": 2000,
+  "baselineMinRatioPct": 10,
+  "renameMaxGapDays": 100,
+  "surchargeTolAbs": 0.011
+ },
+ "totalsByCurrency": {
+  "EUR": 5.4
+ },
+ "totals": {
+  "byCurrency": {
+   "EUR": {
+    "claimable": {
+     "money": 5.4,
+     "minor": 540,
+     "count": 2
+    },
+    "needsReview": {
+     "money": 20.4,
+     "minor": 2040,
+     "count": 1
+    },
+    "estimate": {
+     "money": 0,
+     "minor": 0,
+     "count": 0
+    }
+   }
+  },
+  "note": "fixture totals"
+ },
+ "totalsNote": "Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case."
+}

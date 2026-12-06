@@ -1,0 +1,2 @@
+@tanstack/table-core 8.21.3, MIT. Copied unmodified from build/lib/index.mjs of the npm package. sha256 of index.mjs: 2adc319e3a077f6a3d0df8583155626770c713413aaacd09ce77d7d161e9eb95
+Licence text is in LICENSE beside this file. It is a single file with no imports.

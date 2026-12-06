@@ -1,0 +1,17 @@
+{
+ "id": "s21-comma-decimals-and-dotted-dates",
+ "synthetic": true,
+ "complaint": "My German account exports 12,50 and 31.10.2026.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true,
+    "money": "ledger"
+   }
+  ]
+ }
+}

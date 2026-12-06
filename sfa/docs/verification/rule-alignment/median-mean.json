@@ -1,0 +1,166 @@
+{
+ "invoice-approval": [
+  {
+   "key": "5201107e",
+   "rule": "median",
+   "cases": 420,
+   "of": 420,
+   "from": "Finance review",
+   "to": "Payment scheduled",
+   "sep": null,
+   "below": null,
+   "stmt": "All 420 cases that pass between Finance review and Payment scheduled wait 1.5 days, about 4.7 times as long as a step usually takes in this process."
+  },
+  {
+   "key": "e1d44112",
+   "rule": "repeat",
+   "cases": 75,
+   "of": 420,
+   "from": "Manager approval",
+   "to": "Coded to a cost centre",
+   "sep": null,
+   "below": null,
+   "stmt": "Cases come back to a step they had already passed: 75 cases went back from Manager approval to Coded to a cost centre."
+  }
+ ],
+ "procure-to-pay": [
+  {
+   "key": "c34e0be9",
+   "rule": "median",
+   "cases": 202,
+   "of": 380,
+   "from": "Exception review",
+   "to": "Second approval",
+   "sep": null,
+   "below": null,
+   "stmt": "Of the 380 cases, 202 pass between Exception review and Second approval and wait 2.8 days, about 7.2 times as long as a step usually takes in this process."
+  },
+  {
+   "key": "93eb782d",
+   "rule": "median",
+   "cases": 94,
+   "of": 380,
+   "from": "Exception review",
+   "to": "Payment run",
+   "sep": null,
+   "below": null,
+   "stmt": "Of the 380 cases, 94 pass between Exception review and Payment run and wait 2.7 days, about 7 times as long as a step usually takes in this process."
+  },
+  {
+   "key": "bb6c6cc2",
+   "rule": "repeat",
+   "cases": 84,
+   "of": 380,
+   "from": "Exception review",
+   "to": "Invoice received",
+   "sep": null,
+   "below": null,
+   "stmt": "Cases come back to a step they had already passed: 84 cases went back from Exception review to Invoice received."
+  }
+ ],
+ "order-fulfilment": [
+  {
+   "key": "73ecfe04",
+   "rule": "median",
+   "cases": 900,
+   "of": 900,
+   "from": "Handed to carrier",
+   "to": "In transit",
+   "sep": null,
+   "below": null,
+   "stmt": "All 900 cases that pass between Handed to carrier and In transit wait 1 day, about 6.2 times as long as a step usually takes in this process."
+  },
+  {
+   "key": "6d86f441",
+   "rule": "separation",
+   "cases": 57,
+   "of": 900,
+   "from": "Return received",
+   "to": "Refund approved",
+   "sep": 5.21,
+   "below": 843,
+   "stmt": "57 cases at Return received → Refund approved waited 1.5 days or longer, while the other 843 waited 6h 47m or less."
+  },
+  {
+   "key": "da9b9628",
+   "rule": "separation",
+   "cases": 8,
+   "of": 751,
+   "from": "In transit",
+   "to": "Out for delivery",
+   "sep": 6.39,
+   "below": 743,
+   "stmt": "8 cases at In transit → Out for delivery waited 1.8 days or longer, while the other 743 waited 6h 48m or less."
+  },
+  {
+   "key": "51149df5",
+   "rule": "repeat",
+   "cases": 57,
+   "of": 900,
+   "from": "Return received",
+   "to": "Pick list created",
+   "sep": null,
+   "below": null,
+   "stmt": "Cases come back to a step they had already passed: 57 cases went back from Return received to Pick list created."
+  }
+ ],
+ "accounts-payable": [
+  {
+   "key": "11e250ef",
+   "rule": "median",
+   "cases": 260,
+   "of": 260,
+   "from": "Approver opened",
+   "to": "Approver approved",
+   "sep": null,
+   "below": null,
+   "stmt": "All 260 cases that pass between Approver opened and Approver approved wait 2 days, about 8.3 times as long as a step usually takes in this process."
+  }
+ ],
+ "expense-management": [
+  {
+   "key": "afa5b189",
+   "rule": "median",
+   "cases": 300,
+   "of": 300,
+   "from": "Manager approved",
+   "to": "Finance reviewed",
+   "sep": null,
+   "below": null,
+   "stmt": "All 300 cases that pass between Manager approved and Finance reviewed wait 1.2 days, about 5.9 times as long as a step usually takes in this process."
+  },
+  {
+   "key": "130eb354",
+   "rule": "median",
+   "cases": 50,
+   "of": 300,
+   "from": "Manager approved",
+   "to": "Coding verified",
+   "sep": null,
+   "below": null,
+   "stmt": "Of the 300 cases, 50 pass between Manager approved and Coding verified and wait 1.2 days, about 5.5 times as long as a step usually takes in this process."
+  },
+  {
+   "key": "6220a594",
+   "rule": "repeat",
+   "cases": 29,
+   "of": 300,
+   "from": "Finance reviewed",
+   "to": "Policy checked",
+   "sep": null,
+   "below": null,
+   "stmt": "Cases come back to a step they had already passed: 29 cases went back from Finance reviewed to Policy checked."
+  },
+  {
+   "key": "b2f31e8d",
+   "rule": "repeat",
+   "cases": 21,
+   "of": 300,
+   "from": "Finance reviewed",
+   "to": "Receipt uploaded",
+   "sep": null,
+   "below": null,
+   "stmt": "Cases come back to a step they had already passed: 21 cases went back from Finance reviewed to Receipt uploaded."
+  }
+ ]
+}

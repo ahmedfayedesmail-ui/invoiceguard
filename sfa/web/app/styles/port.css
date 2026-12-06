@@ -1,0 +1,364 @@
+/* The port layer: layout for the shell, and the mapping that puts the pages built before the foundation onto the
+   foundation's tokens instead of the old dark palette. Nothing here invents a look; every value comes from
+   foundation-tokens.css. When a page is rebuilt on the foundation components this file loses that page's rules. */
+
+.shell { display: grid; grid-template-columns: var(--rail-w, 232px) minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.shell.is-collapsed { grid-template-columns: 56px minmax(0, 1fr); }
+.shell-body { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-app); }
+
+.topbar { display: flex; align-items: center; gap: 16px; height: var(--topbar-h); padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--bg-surface); flex: 0 0 auto; }
+.topbar .crumb { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: var(--fs-12); color: var(--ink-500); }
+.topbar .crumb b { color: var(--ink-900); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .crumb .crumb-group { white-space: nowrap; }
+.top-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.search-wrap { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-sunken); color: var(--ink-500); }
+.search-input { border: 0; background: transparent; color: var(--ink-700); font: inherit; font-size: var(--fs-12); width: 210px; }
+.search-input:disabled { color: var(--ink-400); }
+.search-wrap kbd { font-family: var(--font-mono); font-size: 10px; color: var(--ink-400); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+.synth { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 999px; background: var(--warn-bg, #FDF3DC); color: var(--warn-ink, #6B4E12); font-size: var(--fs-11); white-space: nowrap; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--r-sm); color: var(--ink-500); }
+.icon-btn:hover { background: var(--bg-hover); color: var(--ink-900); }
+.nav-count { margin-left: auto; min-width: 18px; text-align: center; font-size: 9.5px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--rail-item); background: rgba(255, 255, 255, .09); border-radius: 999px; padding: 0 5px; }
+.shell-notice { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--bg-inverse); color: #fff; font-size: var(--fs-12); padding: 8px 14px; border-radius: var(--r-sm); z-index: 60; }
+
+.main { flex: 1 1 auto; overflow: auto; padding: 22px 26px 40px; outline: none; }
+
+/* Pages built before the foundation: same structure, foundation surfaces. */
+.main .card { background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-md, 8px); color: var(--ink-900); box-shadow: none; }
+.main .card h1, .main .card h2, .main .card h3 { color: var(--ink-900); }
+.main h1, .main h2, .main h3 { color: var(--ink-900); }
+.main > p, .main p { color: var(--ink-700); }
+.main .muted { color: var(--ink-500); }
+.main .small { font-size: var(--fs-11); }
+.main .stat { background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-md, 8px); }
+.main .stat .n, .main .stat strong { color: var(--ink-900); }
+.main .kv-line { color: var(--ink-700); }
+.main table th { color: var(--ink-500); border-bottom: 1px solid var(--line); }
+.main table td { border-bottom: 1px solid var(--line-soft, #E9ECF1); color: var(--ink-800); }
+.main code { font-family: var(--font-mono); font-size: var(--fs-11); background: var(--bg-sunken); color: var(--ink-700); border-radius: 3px; padding: 1px 5px; }
+.main button, .main .btn { border: 1px solid var(--line); background: var(--bg-surface); color: var(--ink-900); border-radius: var(--r-sm); }
+.main a { color: var(--accent, #2B5BD7); }
+
+@media (max-width: 980px) {
+  .shell { grid-template-columns: 56px minmax(0, 1fr); }
+  .rail-word, .nav-item span, .rail-toggle span { display: none; }
+  .search-input { width: 130px; }
+  .main { padding: 16px 14px 32px; }
+}
+@media (max-width: 560px) {
+  .topbar .crumb .crumb-group { display: none; }
+  .topbar .crumb svg { display: none; }
+  .search-wrap { display: none; }
+  .synth { font-size: 10px; padding: 0 7px; }
+}
+
+/* The two foundation screens that are working surfaces rather than documents: the explorer owns a full-height canvas with
+   its own scroll, so it takes the page's padding back and fills the viewport under the topbar. */
+.process-host { display: flex; flex-direction: column; height: calc(100vh - 96px); min-height: 520px; margin: -22px -26px 0; }
+.process-host .screen-inner { height: 100%; min-height: 0; }
+@media (max-width: 560px) { .process-host { margin: -18px -16px 0; height: calc(100vh - 88px); } }
+
+/* The foundation screens set their own ink. The legacy sheet still paints the page body in the old dark palette, so a
+   surface built on foundation tokens states its text colour here instead of inheriting a colour from the wrong theme. */
+.screen-inner, .process-host { color: var(--ink-900); }
+
+/* The explorer's canvas is narrower inside the product rail than it is in the foundation preview, so its legend wraps
+   rather than running past the canvas edge into the inspector. */
+.canvas-foot .edge-legend { flex-wrap: wrap; row-gap: 4px; white-space: normal; margin-left: 0; }
+
+/* The inspector is narrower than the canvas, so its copy of the legend wraps instead of running past the panel edge. */
+.insp .edge-legend { flex-wrap: wrap; white-space: normal; margin-left: 0; row-gap: 4px; }
+
+/* Below the width where the foundation stacks the inspector, the graph keeps its own proportions and the canvas pans:
+   a flow diagram squeezed into 340px is a picture of a graph rather than a graph a person can read. */
+@media (max-width: 860px) {
+  .canvas-wrap { overflow-x: auto; }
+  .canvas { min-width: 860px; }
+  .filterbar, .filterbar .views { flex-wrap: wrap; row-gap: 6px; }
+}
+
+/* The home surface at a narrow width: the header's actions drop under the title instead of crowding it, a section's note
+   sits under its title instead of beside it, and a table that cannot fit pans sideways rather than losing a column. */
+@media (max-width: 720px) {
+  .screen-head { flex-wrap: wrap; gap: 10px; }
+  .head-actions { margin-left: 0; padding-top: 0; }
+  .section-head { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .home .table-wrap { overflow-x: auto; }
+  .home .dt { min-width: 520px; }
+}
+@media (max-width: 720px) {
+  .head-actions { flex-wrap: wrap; }
+  .head-actions .synth { flex: 0 0 auto; white-space: nowrap; }
+  .home .dt { min-width: 0; }
+  .home .dt th:nth-child(1) { width: auto !important; }
+  .home .dt th:nth-child(2) { width: 62px !important; }
+  .home .dt th:nth-child(3), .home .dt th:nth-child(4) { width: 46px !important; }
+}
+@media (max-width: 720px) {
+  .home .dt th, .home .dt td { padding-left: 6px; padding-right: 6px; }
+}
+
+/* The zoom control sits in the empty band under the graph, not over its right edge: two things a person can act on must
+   not overlap. The inspector's copy of the legend wraps in full rather than clipping. */
+.canvas-tools { right: 12px; bottom: 12px; }
+.insp .edge-legend, .canvas-foot .edge-legend, .insp-block { overflow: visible; }
+
+/* The narrow-window state of the explorer: a statement and the same figures as a list. */
+.narrow-note { margin: 4px 20px 14px; padding: 12px 14px; border: 1px solid var(--warn-line); background: var(--warn-weak); border-radius: var(--r-sm); }
+.narrow-title { font-weight: 600; color: #6E430A; font-size: 12.5px; }
+.narrow-note p { margin: 4px 0 0; font-size: 12px; color: var(--ink-700); }
+.narrow-fact { margin: 0 20px 14px; font-size: 13px; }
+@media (max-width: 860px) { .screen-inner .table-wrap { padding: 0 20px; } }
+
+/* Imports at a narrow width: the same rows, stacked, with every value on its own line. */
+.import-list { border-top: 1px solid var(--line); }
+.import-row { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ir-name { font-family: var(--font-mono, monospace); font-size: 12px; color: var(--ink-700); }
+.ir-meta, .ir-state { font-size: 11.5px; color: var(--ink-500); }
+.import-foot { padding: 9px 0; font-size: 12px; font-weight: 600; }
+
+/* The inspector's copy of the legend is the same component as the canvas foot; it is laid out to show every entry in the
+   panel's width, so the two copies can be compared entry for entry without scrolling. */
+.insp .edge-legend { display: grid; grid-template-columns: 1fr; gap: 3px 0; }
+
+/* The home's state region: the action inside the Where-to-look card sits under its sentence, in both states. */
+.entry-actions { margin-top: 10px; }
+
+/* The checklist's label is the thing being read, so it keeps a floor and the reason wraps instead of squeezing it. */
+.insp-block .req { grid-template-columns: 16px minmax(150px, 1fr) auto; align-items: start; }
+.insp-block .req-s { max-width: 132px; text-align: right; line-height: 1.35; }
+
+/* ---------- Process explorer: a process discovered from the log, drawn from tokens ---------- */
+.pg { padding: 0 20px 24px; }
+.pg-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pg-ctl { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--ink-500); }
+.pg-ctl .select { border: 1px solid var(--line-control); border-radius: var(--r-md); height: 28px; background: var(--bg-surface); color: var(--ink-700); font: inherit; padding: 0 6px; }
+.pg-ctl-note { font-size: var(--fs-12); color: var(--ink-500); }
+.pg-zoombtns { margin-left: auto; display: flex; gap: 2px; }
+.pg-zoombtns button { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-control); background: var(--bg-surface); border-radius: var(--r-md); color: var(--ink-700); cursor: pointer; }
+.pg-zoombtns button:hover { background: var(--bg-hover); }
+
+.pg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+.pg-kpi { background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
+.pg-kpi .k-lab { font-size: var(--fs-11); letter-spacing: var(--tr-label); text-transform: uppercase; color: var(--ink-caption); }
+.pg-kpi .k-val { font-size: var(--fs-26); font-weight: 600; color: var(--ink-strong); margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+.pg-kpi .k-def summary { font-size: var(--fs-12); color: var(--primary); cursor: pointer; }
+.pg-kpi .k-row { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; font-size: var(--fs-12); color: var(--ink-secondary); padding: 2px 0; }
+.pg-kpi .k-row span:first-child { color: var(--ink-muted); font-weight: 600; }
+
+.pg-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--inspector-w); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-surface); min-height: 420px; }
+.pg-canvas { overflow: auto; background: var(--bg-app); border-radius: var(--r-lg) 0 0 var(--r-lg); }
+.pg-zoombox { transform-origin: 0 0; display: inline-block; }
+.pg-svg { display: block; }
+
+.gnode { cursor: pointer; }
+.gnode .nb { fill: var(--heat-1); stroke: var(--line-strong); stroke-width: 1; }
+.gnode[data-heat="2"] .nb { fill: var(--heat-2); }
+.gnode[data-heat="3"] .nb { fill: var(--heat-3); }
+.gnode[data-heat="4"] .nb { fill: var(--heat-4); }
+.gnode[data-heat="5"] .nb { fill: var(--heat-5); }
+.gnode[data-heat="6"] .nb { fill: var(--heat-6); }
+.gnode .nl { font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; fill: var(--ink-strong); }
+.gnode .nc { font-family: var(--font-ui); font-size: var(--fs-num); font-weight: 600; fill: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.gnode[data-heat="5"] .nl, .gnode[data-heat="5"] .nc, .gnode[data-heat="6"] .nl, .gnode[data-heat="6"] .nc { fill: #FFFFFF; }
+.gnode.sel .nb { stroke: var(--primary); stroke-width: 2; }
+.gnode.merge .nb { stroke-dasharray: 4 3; }
+.gnode.dim { opacity: 0.25; }
+
+.gedge { fill: none; stroke: var(--edge-idle); stroke-linecap: round; }
+.gedge[data-state="faster"] { stroke: var(--edge-faster); }
+.gedge[data-state="slower-1"] { stroke: var(--edge-slower-1); }
+.gedge[data-state="slower-2"] { stroke: var(--edge-slower-2); }
+.gedge[data-state="rework"] { stroke: var(--edge-rework); }
+.gedge[data-state="unknown"] { stroke: var(--edge-idle); }
+.gedge.sel { filter: drop-shadow(0 0 1px var(--primary)); }
+.gedge.dim { opacity: 0.15; }
+.arw { fill: var(--edge-rework); }
+.ghit { fill: none; stroke: transparent; cursor: pointer; }
+.elab rect { fill: var(--bg-surface); stroke: var(--line); }
+.elab text { font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; fill: var(--ink-secondary); }
+
+.pg-insp { border-left: 1px solid var(--line); padding: 14px 16px; overflow: auto; min-width: 0; }
+.pg-insp .insp-title { font-size: var(--fs-16); font-weight: 600; color: var(--ink-strong); }
+.pg-insp .insp-fig { font-size: var(--fs-20); font-weight: 600; color: var(--ink-strong); margin-top: 2px; }
+.pg-insp .insp-sub { font-size: var(--fs-12); color: var(--ink-caption); margin-bottom: 8px; }
+.pg-insp .insp-note { font-size: var(--fs-13); color: var(--ink-secondary); }
+.pg-insp .insp-warn { font-size: var(--fs-12); color: var(--warn-text); background: var(--warn-tint); border-radius: var(--r-md); padding: 7px 9px; margin: 8px 0; }
+.pg-insp .insp-open { margin-top: 12px; }
+.pg-rows { display: grid; gap: 4px; margin: 8px 0; }
+.pg-rows > div { display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-12); color: var(--ink-secondary); }
+.pg-link { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: var(--fs-12); color: var(--ink-700); cursor: pointer; }
+.pg-link:hover { background: var(--bg-hover); }
+.pg-var { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 0; text-align: left; font-size: var(--fs-12); color: var(--ink-700); cursor: pointer; }
+.pg-var .v-bar { height: 6px; background: var(--bg-sunken); border-radius: var(--r-pill); overflow: hidden; display: block; }
+.pg-var .v-bar i { display: block; height: 100%; background: var(--primary); }
+.pg-var .v-lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pg-legend { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; font-size: 11.5px; color: var(--ink-secondary); }
+.lg-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lg-lab { font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; font-size: 10.5px; letter-spacing: var(--tr-label); }
+.lg { display: inline-flex; align-items: center; gap: 5px; }
+.lg-src { color: var(--ink-caption); }
+.sw { width: 12px; height: 12px; border-radius: var(--r-xs); display: inline-block; border: 1px solid var(--line); }
+.sw.h1 { background: var(--heat-1); } .sw.h2 { background: var(--heat-2); } .sw.h3 { background: var(--heat-3); }
+.sw.h4 { background: var(--heat-4); } .sw.h5 { background: var(--heat-5); } .sw.h6 { background: var(--heat-6); }
+.lg-line[data-state="faster"] { stroke: var(--edge-faster); }
+.lg-line[data-state="slower-1"] { stroke: var(--edge-slower-1); }
+.lg-line[data-state="slower-2"] { stroke: var(--edge-slower-2); }
+.lg-line[data-state="rework"] { stroke: var(--edge-rework); }
+.lg-line[data-state="unknown"] { stroke: var(--edge-idle); }
+.pg-state[data-state="faster"] { color: var(--ok-text); font-weight: 600; }
+.pg-state[data-state="slower-1"] { color: var(--warn-text); font-weight: 600; }
+.pg-state[data-state="slower-2"] { color: var(--danger-text); font-weight: 600; }
+.pg-state[data-state="rework"] { color: var(--ink-secondary); font-weight: 600; }
+.pg-state[data-state="unknown"] { color: var(--ink-caption); }
+
+.pg-bn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; text-align: left; background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font: inherit; color: var(--ink-700); }
+.pg-bn:hover { background: var(--bg-hover); }
+.pg-bn .bn-main { font-size: var(--fs-13); font-weight: 600; }
+.pg-bn .bn-fig { font-size: var(--fs-13); font-weight: 600; color: var(--warn-text); font-variant-numeric: tabular-nums; }
+.pg-bn .bn-sub { grid-column: 1 / -1; font-size: var(--fs-12); color: var(--ink-caption); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+/* One fact per line at a narrow width: each with its own label, so the card reads as figures rather than as a paragraph. */
+.bn-fact { display: inline-flex; gap: 5px; align-items: baseline; white-space: nowrap; }
+.bn-fact b { font-weight: 600; color: var(--ink-700, #374151); }
+@media (max-width: 720px) { .pg-bn .bn-sub { flex-direction: column; gap: 3px; } .bn-fact { white-space: normal; } }
+.pg-note { font-size: var(--fs-13); color: var(--ink-secondary); margin: 4px 0 10px; }
+
+.pg-drill { position: fixed; left: 0; right: 0; bottom: 0; max-height: 54vh; background: var(--bg-surface); border-top: 1px solid var(--line); box-shadow: var(--elev-pop); z-index: 60; display: flex; flex-direction: column; }
+.pg-drill .dh { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.pg-drill .dh-title { font-size: var(--fs-14); font-weight: 600; color: var(--ink-strong); }
+.pg-drill .dh-sub { font-size: var(--fs-12); color: var(--ink-caption); }
+.pg-drill .dh .btn { margin-left: auto; }
+.pg-drill .table-wrap { overflow: auto; }
+
+.pg-table tr { cursor: pointer; }
+.pg-table tr:hover { background: var(--bg-hover); }
+.pg .table-wrap table { width: 100%; }
+
+@media (max-width: 1180px) { .pg-body { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 860px) {
+  .pg { padding: 0 12px 24px; }
+  .pg-kpis { grid-template-columns: 1fr 1fr; }
+  .pg-body { grid-template-columns: minmax(0, 1fr); }
+  .pg-insp { border-left: 0; border-top: 1px solid var(--line); }
+  .process-host { margin-left: 0; margin-right: 0; }
+  .pg .table-wrap { overflow-x: auto; }
+}
+
+/* The figure block: label above, number under it, both left-aligned. */
+.pg-kpi { display: block; text-align: left; }
+.pg-kpi .k-val { display: block; text-align: left; }
+/* Node fills: white when every case passed, paler as fewer did. The count carries the number; colour never alone. */
+.gnode[data-heat="3"] .nb { fill: var(--bg-surface); }
+.gnode[data-heat="2"] .nb { fill: var(--heat-1); }
+.gnode[data-heat="1"] .nb { fill: var(--heat-2); }
+.gnode[data-heat="0"] .nb { fill: var(--heat-3); }
+.gnode .nl, .gnode .nc { fill: var(--ink-strong); }
+.sw.h3 { background: var(--bg-surface); } .sw.h2 { background: var(--heat-1); }
+.sw.h1 { background: var(--heat-2); } .sw.h0 { background: var(--heat-3); }
+/* A dense table on a narrow screen wraps inside its own box instead of pushing the page sideways. */
+.pg .table-wrap { max-width: 100%; overflow-x: auto; }
+.pg .table-wrap table { width: 100%; table-layout: fixed; }
+.pg .table-wrap th, .pg .table-wrap td { white-space: normal; overflow-wrap: break-word; padding-right: 6px; }
+/* A narrow screen never breaks a word inside a cell: a table keeps room for a step name and the box scrolls when it
+   cannot fit. The note column goes at narrow (it is empty for most rows and its text is on the step card), every numeric
+   column gets a width it fits in, and the two minimum-width rules below are what stop a name column collapsing. */
+.pg-narrow .table-wrap table { min-width: 0; }
+.pg-narrow .pg-table th:last-child, .pg-narrow .pg-table td:last-child { display: none; }
+.pg-narrow .pg-table th:nth-child(3), .pg-narrow .pg-table td:nth-child(3) { width: 48px; }
+.pg-narrow .pg-table th:nth-child(4), .pg-narrow .pg-table td:nth-child(4) { width: 62px; }
+.pg-narrow .pg-table th:nth-child(5), .pg-narrow .pg-table td:nth-child(5) { width: 48px; }
+.pg-narrow .pg-table th:nth-child(6), .pg-narrow .pg-table td:nth-child(6) { width: 58px; }
+.pg-narrow .table-wrap th:first-child, .pg-narrow .table-wrap td:first-child { width: 24%; }
+/* The step list is three columns and fits when its first column gets the room. The 24% above is for the connection
+   table's two name columns, not for a table whose first column is a step name: at 390 it left 72px, which broke
+   "approved" into "approve" and "d". */
+.pg-narrow .table-wrap table.pg-steps th:first-child, .pg-narrow .table-wrap table.pg-steps td:first-child { width: auto; }
+.pg-narrow .table-wrap table.pg-steps th:nth-child(2), .pg-narrow .table-wrap table.pg-steps td:nth-child(2),
+.pg-narrow .table-wrap table.pg-steps th:nth-child(3), .pg-narrow .table-wrap table.pg-steps td:nth-child(3) { width: 64px; }
+/* Six columns cannot share 338px at 390: the connection table keeps a minimum width and the box scrolls, so a step name
+   wraps between its words and never inside one. */
+.pg-narrow .table-wrap table.pg-table { min-width: 470px; }
+.pg-table th:nth-child(3), .pg-table td:nth-child(3) { width: 64px; }
+.pg-table th:nth-child(4), .pg-table td:nth-child(4) { width: 78px; }
+.pg-table th:nth-child(5), .pg-table td:nth-child(5) { width: 64px; }
+.pg-table th:nth-child(6), .pg-table td:nth-child(6) { width: 78px; }
+.pg-canvas { align-self: start; }
+.pg .table-wrap td.num, .pg .table-wrap th.r { white-space: nowrap; }
+/* The panel floats over the graph so the graph gets the whole content width: a process map squeezed into a column beside
+   a panel is a picture of a process, not a readable one. */
+.pg-body { position: relative; display: block; }
+.pg-insp { position: absolute; right: 0; top: 0; bottom: 0; width: 372px; background: var(--bg-surface); border-left: 1px solid var(--line); box-shadow: var(--elev-drawer); z-index: 5; }
+.pg-drawer-close { position: absolute; right: 8px; top: 8px; z-index: 6; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-control); background: var(--bg-surface); border-radius: var(--r-md); cursor: pointer; }
+@media (max-width: 860px) { .pg-insp { position: static; width: auto; box-shadow: none; } }
+.pg-bn .bn-rule { display:block; margin-top:4px; font-size:11px; line-height:1.35; color:var(--ink-3,#6b7280); }
+.insp-fact { margin:8px 0 0; padding:8px 10px; border-radius:8px; background:var(--surface-2,#f6f7f9); font-size:12px; line-height:1.45; color:var(--ink-2,#374151); }
+/* The workspace chip: always visible, always names the workspace, warn tint when the data is synthetic. */
+.ws-chip { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 10px; border-radius:999px; border:1px solid var(--line,#e5e7eb); background:var(--surface,#fff); font-size:12px; color:var(--ink-2,#374151); cursor:pointer; }
+.ws-chip b { font-weight:600; }
+.ws-chip[data-workspace-kind="sample"] { border-color:#E9C46A; background:#FDF6E3; color:#7A5B12; }
+/* The shell below 768: the rail is not rendered at all, and the tab bar is the only navigation. */
+.tabbar { display: none; }
+.more-sheet { display: none; }
+.fd-open-row { margin: 6px 0 0; }
+.fd-open { font-size: var(--fs-12); color: var(--ink-700, #374151); text-decoration: none; border-bottom: 1px solid var(--line, #e5e7eb); }
+.fd-open:hover { border-bottom-color: var(--ink-900, #111827); }
+.fd-scope { margin: 0 0 4px; font-size: 11.5px; letter-spacing: 0.02em; text-transform: none; color: var(--ink-500, #6b7280); font-weight: 600; }
+.mode-switch { display: inline-flex; border: 1px solid var(--line, #e5e7eb); border-radius: 999px; overflow: hidden; }
+.mode-btn { border: 0; background: none; font-size: 11.5px; padding: 5px 10px; color: var(--ink-500, #6b7280); }
+.mode-btn[aria-pressed="true"] { background: var(--ink-900, #111827); color: #fff; }
+.mode-word { display: none; font-size: 11.5px; color: var(--ink-500, #6b7280); }
+/* One mode control is visible at every width, never two. From 860 up it is the switch in the top bar. Between 768 and 859
+   the sheet does not exist (the tab bar is below 768), so the switch stays in the top bar. Below 768 the switch lives in
+   the More sheet and the top bar carries the mode as a word, so a reader always knows the mode and there is only one control. */
+@media (max-width: 859px) { .topbar .mode-switch { display: inline-flex; } .topbar .mode-word { display: none; } .topbar .bell { display: none; } }
+@media (min-width: 860px) { .topbar .mode-switch { display: inline-flex; } .topbar .mode-word { display: none; } }
+@media (max-width: 767px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  /* The top bar fits its own contents at 390: the workspace chip gives way first, so the mode word is never cut off. */
+  .topbar { gap: 8px; padding: 0 12px; }
+  .topbar .top-right { min-width: 0; gap: 8px; }
+  .topbar .ws-chip { min-width: 0; overflow: hidden; }
+  .topbar .ws-chip b { display: block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .mode-word { flex: 0 0 auto; display: inline; }
+  .topbar .mode-switch { display: none; }
+  .rail { display: none !important; }
+  .topbar .crumb { display: none; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 56px; padding-bottom: env(safe-area-inset-bottom, 0); background: var(--bg-surface, #fff); border-top: 1px solid var(--line, #e5e7eb); z-index: 40; }
+  .tab-slot { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: none; font-size: 11px; color: var(--ink-500, #6b7280); }
+  .tab-slot svg { width: 18px; height: 18px; }
+  .tab-slot[aria-current="page"] { color: var(--ink-900, #111827); font-weight: 600; }
+  .tab-label { white-space: nowrap; }
+  .main { padding-bottom: 64px; }
+  .more-sheet { display: block; position: fixed; left: 8px; right: 8px; bottom: 64px; background: var(--bg-surface, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 14px; box-shadow: 0 12px 40px rgba(15, 19, 25, .18); z-index: 41; padding: 10px; }
+  .more-sheet[hidden] { display: none; }
+  .sheet-block { padding: 6px 4px; border-bottom: 1px solid var(--line, #f1f2f4); }
+  .sheet-block:last-child { border-bottom: 0; }
+  .sheet-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-500, #6b7280); padding: 4px 6px; }
+  .sheet-item { display: block; width: 100%; text-align: left; padding: 9px 6px; border: 0; background: none; font-size: 13px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .rail { width: 64px; } }
+/* The graph body sizes to its drawing: a fixed minimum left a wide band of empty panel under a one-row flow. */
+.pg-body { min-height: 0; }
+.pg-canvas { align-self: stretch; }
+/* The findings list: one row per finding, the money on the right, the rule and its limit on the row. */
+.fd-screen { max-width: 1080px; }
+.fd-head h1 { margin: 0 0 6px; }
+.fd-sub { color: var(--ink-500, #6b7280); font-size: 13px; margin: 0 0 18px; }
+.fd-list { display: flex; flex-direction: column; gap: 10px; }
+.fd-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 14px; padding: 14px 16px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; background: var(--bg-surface, #fff); }
+.fd-sentence { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+.fd-facts { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-500, #6b7280); }
+.fd-fact b { color: var(--ink-900, #111827); font-weight: 600; }
+.fd-limit { margin-top: 10px; font-size: 12px; }
+.fd-limit summary { cursor: pointer; color: var(--ink-500, #6b7280); }
+.fd-limit p { margin: 6px 0 0; color: var(--ink-700, #374151); line-height: 1.5; }
+.fd-side { text-align: right; display: flex; flex-direction: column; gap: 4px; }
+.fd-money { font-size: 16px; font-weight: 600; }
+.fd-cases { font-size: 11.5px; color: var(--ink-500, #6b7280); }
+.fd-foot { margin-top: 18px; font-size: 12px; color: var(--ink-500, #6b7280); }
+.fd-empty { border: 1px dashed var(--line, #e5e7eb); border-radius: 12px; padding: 22px; }
+@media (max-width: 767px) { .fd-row { grid-template-columns: minmax(0, 1fr); } .fd-side { text-align: left; flex-direction: row; gap: 10px; align-items: baseline; } }
+.fd-section { margin-bottom: 26px; }
+.fd-section h2 { font-size: 15px; margin: 0 0 4px; }
+.fd-note { margin: 0 0 12px; font-size: 12px; color: var(--ink-500, #6b7280); }

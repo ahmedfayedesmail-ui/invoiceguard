@@ -1,0 +1,146 @@
+{
+ "product": {
+  "arm": "product",
+  "title": "Settlement Fee Auditor (this repo, pinned SHA)",
+  "set": "heldout2-seed4242017",
+  "pin": {
+   "productCommit": "HEAD",
+   "productTreeMatches": true,
+   "benchHead": "e084ca0630bc2416d2dced6f0b8215b1887649dd",
+   "srcTree": "8c30d11a1c5201340765f1e3d1cba21a2bba2f1d",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 8771,
+   "T3": 6584
+  },
+  "T1": {
+   "units": 1296,
+   "expected": 84,
+   "tp": 63,
+   "moneyCorrect": 24,
+   "hardFp": 0,
+   "softFp": 173,
+   "decoyAccusations": 0,
+   "tolerated": 45,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 38,
+     "tp": 27
+    },
+    "unexplained_charge": {
+     "expected": 16,
+     "tp": 16
+    },
+    "referral_rate": {
+     "expected": 15,
+     "tp": 5
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    }
+   }
+  },
+  "T2": {
+   "issues": 84,
+   "found": 79,
+   "sufficient": 76,
+   "meanPrecision": 1,
+   "withFormula": 79,
+   "withLimit": 79
+  },
+  "T3": {
+   "units": 216,
+   "expected": 84,
+   "detected": 79,
+   "onsetExact": 77,
+   "moneyCorrect": 42,
+   "hardFp": 0,
+   "softFp": 35,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C076",
+    "C079",
+    "C065",
+    "C011",
+    "C074",
+    "C066",
+    "C018",
+    "C048",
+    "C080",
+    "C071"
+   ],
+   "armTop": [
+    "C076",
+    "C079",
+    "C074",
+    "C066",
+    "C065",
+    "C048",
+    "C018",
+    "C071",
+    "C057",
+    "C085"
+   ],
+   "overlap": 8,
+   "moneyCapturedPct": 90.3
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C076",
+    "C079",
+    "C011",
+    "C074",
+    "C066",
+    "C065",
+    "C048",
+    "C018",
+    "C071",
+    "C009"
+   ],
+   "armTop": [
+    "C076",
+    "C079",
+    "C074",
+    "C066",
+    "C065",
+    "C048",
+    "C018",
+    "C071",
+    "C057",
+    "C085"
+   ],
+   "overlap": 8,
+   "moneyCapturedPct": 91.1
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 104
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 21
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 125
+  }
+ }
+}

@@ -1,0 +1,279 @@
+[
+ {
+  "fixture": "00-invoice-approval.control",
+  "cases": 240,
+  "ms": 23,
+  "rows": [],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "00-invoice-approval.faults-spread",
+  "cases": 240,
+  "ms": 22,
+  "rows": [
+   {
+    "kind": "slow group",
+    "result": "found",
+    "step": "Coded -> Manager approved",
+    "cases": 34,
+    "planted": 34,
+    "share": 14.2,
+    "sep": 3.4,
+    "margin": 1.12
+   },
+   {
+    "kind": "rework",
+    "result": "found",
+    "step": "Returned to coding -> Coded",
+    "cases": 27,
+    "planted": 27
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 1,
+   "median": 0,
+   "repeat": 1
+  }
+ },
+ {
+  "fixture": "00-invoice-approval.faults",
+  "cases": 240,
+  "ms": 29,
+  "rows": [
+   {
+    "kind": "slow group",
+    "result": "found",
+    "step": "Coded -> Manager approved",
+    "cases": 34,
+    "planted": 34,
+    "share": 14.2,
+    "sep": 3.4,
+    "margin": 1.12
+   },
+   {
+    "kind": "concentration",
+    "result": "not built",
+    "detail": "approver-06"
+   },
+   {
+    "kind": "rework",
+    "result": "found",
+    "step": "Returned to coding -> Coded",
+    "cases": 27,
+    "planted": 27
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 1,
+   "median": 0,
+   "repeat": 1
+  }
+ },
+ {
+  "fixture": "01-order-fulfilment.variant-confounded",
+  "cases": 1000,
+  "ms": 476,
+  "rows": [
+   {
+    "kind": "variant difference",
+    "result": "not built",
+    "detail": "warehouse-04"
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "01-procure-to-pay.control",
+  "cases": 240,
+  "ms": 28,
+  "rows": [],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "01-procure-to-pay.faults",
+  "cases": 240,
+  "ms": 29,
+  "rows": [
+   {
+    "kind": "rework",
+    "result": "found",
+    "step": "Match failed -> Three-way match",
+    "cases": 40,
+    "planted": 40
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 1
+  }
+ },
+ {
+  "fixture": "02-invoice-approval.faults-10000",
+  "cases": 10000,
+  "ms": 9258,
+  "rows": [
+   {
+    "kind": "slow group",
+    "result": "missed",
+    "expectedStep": "Coded to Manager approved",
+    "expectedCases": 1429
+   },
+   {
+    "kind": "concentration",
+    "result": "not built",
+    "detail": "approver-06"
+   },
+   {
+    "kind": "rework",
+    "result": "found",
+    "step": "Returned to coding -> Coded",
+    "cases": 1111,
+    "planted": 1111
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 1
+  }
+ },
+ {
+  "fixture": "02-order-fulfilment.control",
+  "cases": 240,
+  "ms": 91,
+  "rows": [],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "02-order-fulfilment.faults",
+  "cases": 240,
+  "ms": 48,
+  "rows": [
+   {
+    "kind": "slow group",
+    "result": "found",
+    "step": "Loaded -> Carrier collected",
+    "cases": 48,
+    "planted": 48,
+    "share": 20,
+    "sep": 6.9,
+    "margin": 2.31
+   },
+   {
+    "kind": "concentration",
+    "result": "not built",
+    "detail": "carrier-06"
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 1,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "03-accounts-payable.control",
+  "cases": 240,
+  "ms": 13,
+  "rows": [],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "03-accounts-payable.faults",
+  "cases": 240,
+  "ms": 18,
+  "rows": [
+   {
+    "kind": "rework",
+    "result": "found",
+    "step": "Duplicate flagged -> Duplicate check",
+    "cases": 22,
+    "planted": 22
+   },
+   {
+    "kind": "slow group",
+    "result": "found",
+    "step": "Coding reviewed -> Approved",
+    "cases": 40,
+    "planted": 40,
+    "share": 16.7,
+    "sep": 9.2,
+    "margin": 3.07
+   },
+   {
+    "kind": "concentration",
+    "result": "not built",
+    "detail": "supplier-13"
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 1,
+   "median": 0,
+   "repeat": 1
+  }
+ },
+ {
+  "fixture": "04-expense-management.control",
+  "cases": 240,
+  "ms": 13,
+  "rows": [],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 0
+  }
+ },
+ {
+  "fixture": "04-expense-management.faults",
+  "cases": 240,
+  "ms": 11,
+  "rows": [
+   {
+    "kind": "rework",
+    "result": "found",
+    "step": "Receipt requested -> Receipts checked",
+    "cases": 60,
+    "planted": 60
+   }
+  ],
+  "extras": [],
+  "counts": {
+   "separation": 0,
+   "median": 0,
+   "repeat": 1
+  }
+ }
+]

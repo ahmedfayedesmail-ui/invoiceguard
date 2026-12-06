@@ -1,0 +1,19 @@
+settlement-id	transaction-type	order-id	marketplace-name	amount-type	amount-description	amount	posted-date	order-item-code	sku	quantity-purchased	currency	total-amount
+S2	Order	E1	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,00	02.02.2026	EI1	Y	1	EUR	
+S2	Order	E2	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,00	03.02.2026	EI2	Y	1	EUR	
+S2	Order	E3	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,00	04.02.2026	EI3	Y	1	EUR	
+S2	Order	E4	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,10	05.02.2026	EI4	Y	1	EUR	
+S2	Order	E5	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,10	06.02.2026	EI5	Y	1	EUR	
+S2	Order	E6	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,10	07.02.2026	EI6	Y	1	EUR	
+S2	Order	E7	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,00	08.02.2026	EI7	Z	1	EUR	
+S2	Order	E8	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,00	09.02.2026	EI8	Z	1	EUR	
+S2	Order	E9	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,00	10.02.2026	EI9	Z	1	EUR	
+S2	Order	E10	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,14	11.02.2026	EI10	Z	1	EUR	
+S2	Order	E11	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,14	12.02.2026	EI11	Z	1	EUR	
+S2	Order	E12	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,14	13.02.2026	EI12	Z	1	EUR	
+S2	Order	E13	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,00	14.02.2026	EI13	W	1	EUR	
+S2	Order	E14	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,00	15.02.2026	EI14	W	1	EUR	
+S2	Order	E15	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-2,00	16.02.2026	EI15	W	1	EUR	
+S2	Order	E16	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-4,00	17.02.2026	EI16	W	1	EUR	
+S2	Order	E17	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-4,00	18.02.2026	EI17	W	1	EUR	
+S2	Order	E18	Amazon.es	ItemPrice	Principal	1.234,56	01.03.2026	EI18	Y	1	EUR	

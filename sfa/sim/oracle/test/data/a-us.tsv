@@ -1,0 +1,13 @@
+settlement-id	transaction-type	order-id	marketplace-name	amount-type	amount-description	amount	posted-date	order-item-code	sku	quantity-purchased	currency	total-amount
+S1			Amazon.com								USD	100.00
+S1	Order	O1	Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.00	2026-01-01	I1	X	1	USD	
+S1	Order	O2	Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.00	2026-01-02	I2	X	1	USD	
+S1	Order	O3	Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.00	2026-01-03	I3	X	1	USD	
+S1	Order	O4	Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-7.20	2026-01-04	I4	X	2	USD	
+S1	Order	O5	Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.60	2026-01-05	I5	X	1	USD	
+S1	Order	O6	Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-3.60	2026-01-06	I6	X		USD	
+S1	Order	O6	Amazon.com	ItemPrice	Principal	20.00	2026-01-06	I6	X	1	USD	
+S1	Order	O7	Amazon.com	ItemPrice	Principal	10.00	2026-01-05	I7	X	1	USD	
+S1	Order	O7	Amazon.com	ItemPrice	Principal	10.00	2026-01-05	I7	X	1	USD	
+S1	Order	O1	Amazon.com	ItemFees	Commission	-1.50	2026-01-01	I1	X	1	USD	
+S1	Refund	O1	Amazon.com	ItemFees	Commission	1.50	2026-01-07	I1	X		USD	

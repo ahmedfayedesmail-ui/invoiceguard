@@ -1,0 +1,21 @@
+{
+ "id": "s05-global-fee-schedule-change",
+ "synthetic": true,
+ "complaint": "Every one of my fees rose on the same day. Is that a mistake or Amazon changing its rates?",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D2",
+    "claimable": false,
+    "money": null
+   }
+  ],
+  "absent": [
+   {
+    "rule": "D1"
+   }
+  ],
+  "noClaimable": true
+ }
+}

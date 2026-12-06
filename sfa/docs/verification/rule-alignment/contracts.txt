@@ -1,0 +1,757 @@
+SFA test plan: 14 file(s)
+  test/contracts: 14
+TAP version 13
+# Subtest: DT-1 the settled rule, value by value
+ok 1 - DT-1 the settled rule, value by value
+  ---
+  duration_ms: 0.893688
+  type: 'test'
+  ...
+# Subtest: DT-2 one formatter: no surface and no sentence formats a duration itself
+ok 2 - DT-2 one formatter: no surface and no sentence formats a duration itself
+  ---
+  duration_ms: 2.821374
+  type: 'test'
+  ...
+# Subtest: DT-3 a sentence that quotes a wait and a screen that prints the same wait print the same text
+ok 3 - DT-3 a sentence that quotes a wait and a screen that prints the same wait print the same text
+  ---
+  duration_ms: 963.476573
+  type: 'test'
+  ...
+# Subtest: a finding that describes itself renders in the shared skeleton
+ok 4 - a finding that describes itself renders in the shared skeleton
+  ---
+  duration_ms: 2.673986
+  type: 'test'
+  ...
+# Subtest: the money finding is one implementation of that interface, not a second document
+ok 5 - the money finding is one implementation of that interface, not a second document
+  ---
+  duration_ms: 1.092101
+  type: 'test'
+  ...
+# Subtest: a figure made only of exactly read rows is verified
+ok 6 - a figure made only of exactly read rows is verified
+  ---
+  duration_ms: 0.951541
+  type: 'test'
+  ...
+# Subtest: a figure is unverified when a row in its currency was refused, and says so
+ok 7 - a figure is unverified when a row in its currency was refused, and says so
+  ---
+  duration_ms: 0.195683
+  type: 'test'
+  ...
+# Subtest: a figure is unverified when a row was read with no amount
+ok 8 - a figure is unverified when a row was read with no amount
+  ---
+  duration_ms: 0.143014
+  type: 'test'
+  ...
+# Subtest: an unassigned currency makes the figure unverified, never verified by default
+ok 9 - an unassigned currency makes the figure unverified, never verified by default
+  ---
+  duration_ms: 0.132823
+  type: 'test'
+  ...
+# Subtest: nothing contributed means no figure, and the state says refused rather than zero
+ok 10 - nothing contributed means no figure, and the state says refused rather than zero
+  ---
+  duration_ms: 1.281872
+  type: 'test'
+  ...
+# Subtest: FD-1 every finding carries every required field, and none of them is absent
+ok 11 - FD-1 every finding carries every required field, and none of them is absent
+  ---
+  duration_ms: 941.047322
+  type: 'test'
+  ...
+# Subtest: FD-2 the same log twice produces the same keys, the same ids and the same order
+ok 12 - FD-2 the same log twice produces the same keys, the same ids and the same order
+  ---
+  duration_ms: 1643.80336
+  type: 'test'
+  ...
+# Subtest: FD-3 the key survives a period and the id does not: follow-up tracks the key
+ok 13 - FD-3 the key survives a period and the id does not: follow-up tracks the key
+  ---
+  duration_ms: 96.352956
+  type: 'test'
+  ...
+# Subtest: FD-4 a Simple surface can only render what the object carries, and the statement is built from the fields
+ok 14 - FD-4 a Simple surface can only render what the object carries, and the statement is built from the fields
+  ---
+  duration_ms: 28.262939
+  type: 'test'
+  ...
+# Subtest: FD-5 the environment is required, and a live surface cannot read a sample source
+ok 15 - FD-5 the environment is required, and a live surface cannot read a sample source
+  ---
+  duration_ms: 50.747444
+  type: 'test'
+  ...
+# Subtest: FD-6 money is never a zero that means unknown, and the waiting total is a sum of measured waits
+ok 16 - FD-6 money is never a zero that means unknown, and the waiting total is a sum of measured waits
+  ---
+  duration_ms: 77.78
+  type: 'test'
+  ...
+# Subtest: FD-7 confidence is a level with its reason, and it is low when the cases are few
+ok 17 - FD-7 confidence is a level with its reason, and it is low when the cases are few
+  ---
+  duration_ms: 28.823377
+  type: 'test'
+  ...
+# Subtest: FD-8 the digest is stable and short, and different content gives a different digest
+ok 18 - FD-8 the digest is stable and short, and different content gives a different digest
+  ---
+  duration_ms: 0.355147
+  type: 'test'
+  ...
+# Subtest: FD-9 no display control changes the set of findings: the cut decides what is drawn, never what is known
+ok 19 - FD-9 no display control changes the set of findings: the cut decides what is drawn, never what is known
+  ---
+  duration_ms: 4076.281747
+  type: 'test'
+  ...
+# Subtest: FG-1 the separation rule finds an extreme planted group and names both groups; on the fixtures it is measured, not assumed
+ok 20 - FG-1 the separation rule finds an extreme planted group and names both groups; on the fixtures it is measured, not assumed
+  ---
+  duration_ms: 886.622681
+  type: 'test'
+  ...
+# Subtest: FG-2 a tight unimodal control with nothing planted produces no separation finding
+ok 21 - FG-2 a tight unimodal control with nothing planted produces no separation finding
+  ---
+  duration_ms: 85.191352
+  type: 'test'
+  ...
+# Subtest: FG-9 a heavy-tailed step with nothing planted produces no separation finding, and still shows its distribution
+ok 22 - FG-9 a heavy-tailed step with nothing planted produces no separation finding, and still shows its distribution
+  ---
+  duration_ms: 54.921881
+  type: 'test'
+  ...
+# Subtest: FG-10 the multiple-only tail is an observation, never a finding, and its money is counted
+ok 23 - FG-10 the multiple-only tail is an observation, never a finding, and its money is counted
+  ---
+  duration_ms: 619.810488
+  type: 'test'
+  ...
+# Subtest: FG-11 the finding is one sentence naming two groups and the boundary, built from its own numbers
+ok 24 - FG-11 the finding is one sentence naming two groups and the boundary, built from its own numbers
+  ---
+  duration_ms: 604.339803
+  type: 'test'
+  ...
+# Subtest: FG-12 G and k are parameters, and the reference is the body: a group that grows never moves its own reference
+ok 25 - FG-12 G and k are parameters, and the reference is the body: a group that grows never moves its own reference
+  ---
+  duration_ms: 5.591167
+  type: 'test'
+  ...
+# Subtest: FG-4 one slow case is detected by the split test as no finding, and the step says why rather than staying silent
+ok 26 - FG-4 one slow case is detected by the split test as no finding, and the step says why rather than staying silent
+  ---
+  duration_ms: 1.281803
+  type: 'test'
+  ...
+# Subtest: FG-5 the money behind a group finding counts every case above the boundary
+ok 27 - FG-5 the money behind a group finding counts every case above the boundary
+  ---
+  duration_ms: 0.902804
+  type: 'test'
+  ...
+# Subtest: FG-6 when more than one boundary passes, the largest separation is taken and the others are counted
+ok 28 - FG-6 when more than one boundary passes, the largest separation is taken and the others are counted
+  ---
+  duration_ms: 2.007056
+  type: 'test'
+  ...
+# Subtest: FG-7 confidence is graded by the margin, not only the count: a group over the threshold by a hair is low however many cases it has
+ok 29 - FG-7 confidence is graded by the margin, not only the count: a group over the threshold by a hair is low however many cases it has
+  ---
+  duration_ms: 12.050347
+  type: 'test'
+  ...
+# Subtest: FG-8 rework: one repeated case is a case fact, two are a finding
+ok 30 - FG-8 rework: one repeated case is a case fact, two are a finding
+  ---
+  duration_ms: 2.386577
+  type: 'test'
+  ...
+# Subtest: FG-3 every finding says which rule produced it, and two rules on one step are one finding
+ok 31 - FG-3 every finding says which rule produced it, and two rules on one step are one finding
+  ---
+  duration_ms: 832.544778
+  type: 'test'
+  ...
+# Subtest: FG-13 a case with no from-activity, no following to-activity, or no usable timestamp is counted as not measurable, never as zero
+ok 32 - FG-13 a case with no from-activity, no following to-activity, or no usable timestamp is counted as not measurable, never as zero
+  ---
+  duration_ms: 0.99371
+  type: 'test'
+  ...
+# Subtest: FG-14 a step where most cases are not measurable says so and computes no boundary from the remainder
+ok 33 - FG-14 a step where most cases are not measurable says so and computes no boundary from the remainder
+  ---
+  duration_ms: 2.283377
+  type: 'test'
+  ...
+# Subtest: FG-15 the circularity guard: a group large enough to move the population median is still found, because the reference is the body
+ok 34 - FG-15 the circularity guard: a group large enough to move the population median is still found, because the reference is the body
+  ---
+  duration_ms: 2.112344
+  type: 'test'
+  ...
+# Subtest: FG-16 one case over one connection twice is one case and two crossings, and the rework rule calls it a case fact
+ok 35 - FG-16 one case over one connection twice is one case and two crossings, and the rework rule calls it a case fact
+  ---
+  duration_ms: 1.086093
+  type: 'test'
+  ...
+# Subtest: FD-10 casesForFinding is the complete set, and the five in the evidence are a preview of it, not a different set
+ok 36 - FD-10 casesForFinding is the complete set, and the five in the evidence are a preview of it, not a different set
+  ---
+  duration_ms: 436.638213
+  type: 'test'
+  ...
+# Subtest: FD-11 a case that could not be measured is named with its reason, and is never shown as a wait of zero
+ok 37 - FD-11 a case that could not be measured is named with its reason, and is never shown as a wait of zero
+  ---
+  duration_ms: 898.214903
+  type: 'test'
+  ...
+# Subtest: FD-12 the finding carries its denominator and the cases left out of it, and a share is of the population the rule compared
+ok 38 - FD-12 the finding carries its denominator and the cases left out of it, and a share is of the population the rule compared
+  ---
+  duration_ms: 616.250366
+  type: 'test'
+  ...
+# Subtest: FG-16 an even set of four connection medians uses the mean of both middle values
+ok 39 - FG-16 an even set of four connection medians uses the mean of both middle values
+  ---
+  duration_ms: 5.255108
+  type: 'test'
+  ...
+# Subtest: floor: a result exactly at the floor passes, and every test directory has a floor
+ok 40 - floor: a result exactly at the floor passes, and every test directory has a floor
+  ---
+  duration_ms: 1.766341
+  type: 'test'
+  ...
+# Subtest: floor: fewer passing tests than the floor fails
+ok 41 - floor: fewer passing tests than the floor fails
+  ---
+  duration_ms: 0.409962
+  type: 'test'
+  ...
+# Subtest: floor: more deferred tests than allowed fails
+ok 42 - floor: more deferred tests than allowed fails
+  ---
+  duration_ms: 0.19783
+  type: 'test'
+  ...
+# Subtest: floor: a failing test, a failed stage, a missing stage, a dirty tree and a NaN count each fail
+ok 43 - floor: a failing test, a failed stage, a missing stage, a dirty tree and a NaN count each fail
+  ---
+  duration_ms: 0.546436
+  type: 'test'
+  ...
+# Subtest: floor: a new test directory with no floor fails
+ok 44 - floor: a new test directory with no floor fails
+  ---
+  duration_ms: 1.469623
+  type: 'test'
+  ...
+# Subtest: floor CLI: exit 0 on a result at the floor, 1 on a weaker one, nonzero with no file
+ok 45 - floor CLI: exit 0 on a result at the floor, 1 on a weaker one, nonzero with no file
+  ---
+  duration_ms: 98.38715
+  type: 'test'
+  ...
+# Subtest: floor CLI: invoked through a symlink it still checks (it must not silently exit 0)
+ok 46 - floor CLI: invoked through a symlink it still checks (it must not silently exit 0)
+  ---
+  duration_ms: 33.33812
+  type: 'test'
+  ...
+# Subtest: floor guard: when realpath throws it still runs the check for this file and never fails open
+ok 47 - floor guard: when realpath throws it still runs the check for this file and never fails open
+  ---
+  duration_ms: 0.359236
+  type: 'test'
+  ...
+# Subtest: the id is stable for the same line and different for a different one
+ok 48 - the id is stable for the same line and different for a different one
+  ---
+  duration_ms: 4.007373
+  type: 'test'
+  ...
+# Subtest: formatting that a re-export changes does not change the id
+ok 49 - formatting that a re-export changes does not change the id
+  ---
+  duration_ms: 0.470203
+  type: 'test'
+  ...
+# Subtest: a line with no amount still has an id, and it is not the id of a line with a zero amount
+ok 50 - a line with no amount still has an id, and it is not the id of a line with a zero amount
+  ---
+  duration_ms: 0.306911
+  type: 'test'
+  ...
+# Subtest: the same line in two documents has the same id, which is what makes a duplicate visible
+ok 51 - the same line in two documents has the same id, which is what makes a duplicate visible
+  ---
+  duration_ms: 0.285766
+  type: 'test'
+  ...
+# Subtest: FM-1 no toFixed outside the listed non-money places
+ok 52 - FM-1 no toFixed outside the listed non-money places
+  ---
+  duration_ms: 18.305052
+  type: 'test'
+  ...
+# Subtest: FM-2 the formatter uses the currency exponent and prints exact digits
+ok 53 - FM-2 the formatter uses the currency exponent and prints exact digits
+  ---
+  duration_ms: 0.4702
+  type: 'test'
+  ...
+# Subtest: FM-3 an amount that is not a number is never shown as a figure
+ok 54 - FM-3 an amount that is not a number is never shown as a figure
+  ---
+  duration_ms: 0.213955
+  type: 'test'
+  ...
+# Subtest: PM-1 a computed figure formats: sumText rounds float noise and prints exact digits
+ok 55 - PM-1 a computed figure formats: sumText rounds float noise and prints exact digits
+  ---
+  duration_ms: 1.308699
+  type: 'test'
+  ...
+# Subtest: PM-2 the exact formatter refuses float noise, which is why a computed figure never uses it
+ok 56 - PM-2 the exact formatter refuses float noise, which is why a computed figure never uses it
+  ---
+  duration_ms: 0.231386
+  type: 'test'
+  ...
+# Subtest: PM-3 no money formatter returns a failure string for a finite number
+ok 57 - PM-3 no money formatter returns a failure string for a finite number
+  ---
+  duration_ms: 0.453028
+  type: 'test'
+  ...
+# Subtest: PM-4 no ported screen builds a euro figure by pasting a number beside the symbol
+ok 58 - PM-4 no ported screen builds a euro figure by pasting a number beside the symbol
+  ---
+  duration_ms: 0.841074
+  type: 'test'
+  ...
+# Subtest: PM-5 every file that prints a euro figure imports a money formatter
+ok 59 - PM-5 every file that prints a euro figure imports a money formatter
+  ---
+  duration_ms: 1.442314
+  type: 'test'
+  ...
+# Subtest: PM-6 a formatter that cannot read a value says so, and no screen prints that sentence as a figure
+ok 60 - PM-6 a formatter that cannot read a value says so, and no screen prints that sentence as a figure
+  ---
+  duration_ms: 0.437181
+  type: 'test'
+  ...
+# Subtest: PG-1 every sample process is discovered, and every connection ends on a step that exists
+ok 61 - PG-1 every sample process is discovered, and every connection ends on a step that exists
+  ---
+  duration_ms: 227.04335
+  type: 'test'
+  ...
+# Subtest: PG-2 every count on a step is the number of cases that recorded it, counted independently here
+ok 62 - PG-2 every count on a step is the number of cases that recorded it, counted independently here
+  ---
+  duration_ms: 57.769398
+  type: 'test'
+  ...
+# Subtest: PG-3 the shape is not written into the product: no stage name, market or fixed transition list
+ok 63 - PG-3 the shape is not written into the product: no stage name, market or fixed transition list
+  ---
+  duration_ms: 2.804607
+  type: 'test'
+  ...
+# Subtest: PG-4 the layout never overlaps two steps, at every activity cut
+ok 64 - PG-4 the layout never overlaps two steps, at every activity cut
+  ---
+  duration_ms: 134.041167
+  type: 'test'
+  ...
+# Subtest: PG-5 a merged step carries a count and no wait, and expanding the cut restores the waits
+ok 65 - PG-5 a merged step carries a count and no wait, and expanding the cut restores the waits
+  ---
+  duration_ms: 55.360901
+  type: 'test'
+  ...
+# Subtest: PG-6 rework is found from the cases and drawn as a back edge
+ok 66 - PG-6 rework is found from the cases and drawn as a back edge
+  ---
+  duration_ms: 36.511302
+  type: 'test'
+  ...
+# Subtest: PG-7 a parallel split is two activities at one moment, and its connection waits nothing
+ok 67 - PG-7 a parallel split is two activities at one moment, and its connection waits nothing
+  ---
+  duration_ms: 27.166802
+  type: 'test'
+  ...
+# Subtest: PG-8 the entry point is where most cases start, not the alphabetically first activity
+ok 68 - PG-8 the entry point is where most cases start, not the alphabetically first activity
+  ---
+  duration_ms: 25.807827
+  type: 'test'
+  ...
+# Subtest: PG-9 one width scale for every process: wider means more crossings, and it never depends on the process
+ok 69 - PG-9 one width scale for every process: wider means more crossings, and it never depends on the process
+  ---
+  duration_ms: 23.46898
+  type: 'test'
+  ...
+# Subtest: PG-10 the variants are exactly the distinct paths the cases took
+ok 70 - PG-10 the variants are exactly the distinct paths the cases took
+  ---
+  duration_ms: 41.318016
+  type: 'test'
+  ...
+# Subtest: PG-11 a case that stopped at a step has no completed wait: it is counted at the step and in no wait total
+ok 71 - PG-11 a case that stopped at a step has no completed wait: it is counted at the step and in no wait total
+  ---
+  duration_ms: 4.737877
+  type: 'test'
+  ...
+# Subtest: PG-12 a case that sat at a step and later moved on is counted once, from its own arrival, never from the file load
+ok 72 - PG-12 a case that sat at a step and later moved on is counted once, from its own arrival, never from the file load
+  ---
+  duration_ms: 0.405367
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1001 report is valid
+ok 73 - contract: corpus-1001 report is valid
+  ---
+  duration_ms: 111.665965
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1002 report is valid
+ok 74 - contract: corpus-1002 report is valid
+  ---
+  duration_ms: 35.589228
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1003 report is valid
+ok 75 - contract: corpus-1003 report is valid
+  ---
+  duration_ms: 61.873603
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1004 report is valid
+ok 76 - contract: corpus-1004 report is valid
+  ---
+  duration_ms: 57.019661
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1005 report is valid
+ok 77 - contract: corpus-1005 report is valid
+  ---
+  duration_ms: 78.955734
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1006 report is valid
+ok 78 - contract: corpus-1006 report is valid
+  ---
+  duration_ms: 28.536828
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1007 report is valid
+ok 79 - contract: corpus-1007 report is valid
+  ---
+  duration_ms: 16.248908
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1008 report is valid
+ok 80 - contract: corpus-1008 report is valid
+  ---
+  duration_ms: 21.819913
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1009 report is valid
+ok 81 - contract: corpus-1009 report is valid
+  ---
+  duration_ms: 41.498898
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1010 report is valid
+ok 82 - contract: corpus-1010 report is valid
+  ---
+  duration_ms: 19.022401
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1011 report is valid
+ok 83 - contract: corpus-1011 report is valid
+  ---
+  duration_ms: 57.156748
+  type: 'test'
+  ...
+# Subtest: contract: corpus-1012 report is valid
+ok 84 - contract: corpus-1012 report is valid
+  ---
+  duration_ms: 28.356116
+  type: 'test'
+  ...
+# Subtest: contract: gen-0-3 report is valid
+ok 85 - contract: gen-0-3 report is valid
+  ---
+  duration_ms: 48.539301
+  type: 'test'
+  ...
+# Subtest: contract: gen-0-11 report is valid
+ok 86 - contract: gen-0-11 report is valid
+  ---
+  duration_ms: 36.1459
+  type: 'test'
+  ...
+# Subtest: contract: gen-1-3 report is valid
+ok 87 - contract: gen-1-3 report is valid
+  ---
+  duration_ms: 59.028674
+  type: 'test'
+  ...
+# Subtest: contract: gen-1-11 report is valid
+ok 88 - contract: gen-1-11 report is valid
+  ---
+  duration_ms: 76.057003
+  type: 'test'
+  ...
+# Subtest: contract: gen-2-3 report is valid
+ok 89 - contract: gen-2-3 report is valid
+  ---
+  duration_ms: 70.3523
+  type: 'test'
+  ...
+# Subtest: contract: gen-2-11 report is valid
+ok 90 - contract: gen-2-11 report is valid
+  ---
+  duration_ms: 74.66989
+  type: 'test'
+  ...
+# Subtest: contract: gen-3-3 report is valid
+ok 91 - contract: gen-3-3 report is valid
+  ---
+  duration_ms: 104.138701
+  type: 'test'
+  ...
+# Subtest: contract: gen-3-11 report is valid
+ok 92 - contract: gen-3-11 report is valid
+  ---
+  duration_ms: 90.067374
+  type: 'test'
+  ...
+# Subtest: contract: gen-4-3 report is valid
+ok 93 - contract: gen-4-3 report is valid
+  ---
+  duration_ms: 135.559328
+  type: 'test'
+  ...
+# Subtest: contract: gen-4-11 report is valid
+ok 94 - contract: gen-4-11 report is valid
+  ---
+  duration_ms: 45.77984
+  type: 'test'
+  ...
+# Subtest: contract: gen-5-3 report is valid
+ok 95 - contract: gen-5-3 report is valid
+  ---
+  duration_ms: 32.603359
+  type: 'test'
+  ...
+# Subtest: contract: gen-5-11 report is valid
+ok 96 - contract: gen-5-11 report is valid
+  ---
+  duration_ms: 34.371843
+  type: 'test'
+  ...
+# Subtest: contract: held-d1-us-no-fee-preview report is valid
+ok 97 - contract: held-d1-us-no-fee-preview report is valid
+  ---
+  duration_ms: 23.82434
+  type: 'test'
+  ...
+# Subtest: contract: released-d1-us-fee-preview report is valid
+ok 98 - contract: released-d1-us-fee-preview report is valid
+  ---
+  duration_ms: 37.734197
+  type: 'test'
+  ...
+# Subtest: validator rejects: claimable estimate, wrong total, missing does-not-prove, claimState mismatch
+ok 99 - validator rejects: claimable estimate, wrong total, missing does-not-prove, claimState mismatch
+  ---
+  duration_ms: 318.688918
+  type: 'test'
+  ...
+# Subtest: currency: integer minor units, no mixing
+ok 100 - currency: integer minor units, no mixing
+  ---
+  duration_ms: 0.514397
+  type: 'test'
+  ...
+# Subtest: RT-1 a route key is the path without its query, and the query becomes the page’s parameters
+ok 101 - RT-1 a route key is the path without its query, and the query becomes the page’s parameters
+  ---
+  duration_ms: 1.44114
+  type: 'test'
+  ...
+# Subtest: RT-2 the case page is a route, the findings row links to it, and the page reads its key from ctx.params
+ok 102 - RT-2 the case page is a route, the findings row links to it, and the page reads its key from ctx.params
+  ---
+  duration_ms: 0.75138
+  type: 'test'
+  ...
+# Subtest: RU-1 every rule carries the seven fields the method section renders
+ok 103 - RU-1 every rule carries the seven fields the method section renders
+  ---
+  duration_ms: 1.1288
+  type: 'test'
+  ...
+# Subtest: RU-2 every shipped rule’s threshold is the engine constant it runs on, and a new rule cannot slip in a typed number
+ok 104 - RU-2 every shipped rule’s threshold is the engine constant it runs on, and a new rule cannot slip in a typed number
+  ---
+  duration_ms: 0.848782
+  type: 'test'
+  ...
+# Subtest: RU-3 a rule that is not running is not shipped, and nothing in the shipped set claims to be the minority detector
+ok 105 - RU-3 a rule that is not running is not shipped, and nothing in the shipped set claims to be the minority detector
+  ---
+  duration_ms: 0.351397
+  type: 'test'
+  ...
+# Subtest: RU-4 the Simple sentence stands on its own, and it cannot grow a typed number
+ok 106 - RU-4 the Simple sentence stands on its own, and it cannot grow a typed number
+  ---
+  duration_ms: 0.506046
+  type: 'test'
+  ...
+# Subtest: RU-5 the sentence a finding prints is the registry’s, with the step named, and no page composes one
+ok 107 - RU-5 the sentence a finding prints is the registry’s, with the step named, and no page composes one
+  ---
+  duration_ms: 0.90922
+  type: 'test'
+  ...
+# Subtest: RU-6 a rule sentence names what it compares, so it cannot lean on a pronoun with nothing behind it
+ok 108 - RU-6 a rule sentence names what it compares, so it cannot lean on a pronoun with nothing behind it
+  ---
+  duration_ms: 0.273019
+  type: 'test'
+  ...
+# Subtest: RU-7 one sentence per finding: the record’s statement is the registry’s sentence, and no file composes a second
+ok 109 - RU-7 one sentence per finding: the record’s statement is the registry’s sentence, and no file composes a second
+  ---
+  duration_ms: 968.614861
+  type: 'test'
+  ...
+# Subtest: RU-9 the median sentence states its claim: the multiple, the step, this step’s wait and the population, and one meaning for "usual"
+ok 110 - RU-9 the median sentence states its claim: the multiple, the step, this step’s wait and the population, and one meaning for "usual"
+  ---
+  duration_ms: 815.262428
+  type: 'test'
+  ...
+# Subtest: RU-10 a rule that is not built says so in every line the method page renders
+ok 111 - RU-10 a rule that is not built says so in every line the method page renders
+  ---
+  duration_ms: 0.546901
+  type: 'test'
+  ...
+# Subtest: RU-12 the rules document describes the code and cites it: every constant row points at the line that defines it
+ok 112 - RU-12 the rules document describes the code and cites it: every constant row points at the line that defines it
+  ---
+  duration_ms: 1.476023
+  type: 'test'
+  ...
+# Subtest: RU-13 the unbuilt design stays out of the rules document and out of the registry’s shipped set
+ok 113 - RU-13 the unbuilt design stays out of the rules document and out of the registry’s shipped set
+  ---
+  duration_ms: 3.508268
+  type: 'test'
+  ...
+# Subtest: RU-11 every population and limit is asserted per rule and the matching engine behaviour is exercised
+ok 114 - RU-11 every population and limit is asserted per rule and the matching engine behaviour is exercised
+  ---
+  duration_ms: 756.188981
+  type: 'test'
+  ...
+# Subtest: TM-1 sub-minor digits are refused, not rounded
+ok 115 - TM-1 sub-minor digits are refused, not rounded
+  ---
+  duration_ms: 2.361778
+  type: 'test'
+  ...
+# Subtest: TM-2 exact figures, float noise from sums, and zero-padded strings are accepted
+ok 116 - TM-2 exact figures, float noise from sums, and zero-padded strings are accepted
+  ---
+  duration_ms: 0.280588
+  type: 'test'
+  ...
+# Subtest: TM-2b a float artefact needing 17 significant digits is not a money amount (ruling)
+ok 117 - TM-2b a float artefact needing 17 significant digits is not a money amount (ruling)
+  ---
+  duration_ms: 0.135123
+  type: 'test'
+  ...
+# Subtest: TM-3 not-an-amount inputs are refused
+ok 118 - TM-3 not-an-amount inputs are refused
+  ---
+  duration_ms: 0.140489
+  type: 'test'
+  ...
+# Subtest: TM-4 the report module and the contract module are the same function
+ok 119 - TM-4 the report module and the contract module are the same function
+  ---
+  duration_ms: 0.110474
+  type: 'test'
+  ...
+# Subtest: TM-5 a sum with a refused figure has no figure, not a rounded one
+ok 120 - TM-5 a sum with a refused figure has no figure, not a rounded one
+  ---
+  duration_ms: 0.190865
+  type: 'test'
+  ...
+# Subtest: TM-6 one exponent table
+ok 121 - TM-6 one exponent table
+  ---
+  duration_ms: 0.117213
+  type: 'test'
+  ...
+# Subtest: VR-1 a claimable 1.005 EUR is named as not exact, never summed as 0
+ok 122 - VR-1 a claimable 1.005 EUR is named as not exact, never summed as 0
+  ---
+  duration_ms: 1.184734
+  type: 'test'
+  ...
+# Subtest: VR-2 a refused figure does not hide a total that differs from the exact ones
+ok 123 - VR-2 a refused figure does not hide a total that differs from the exact ones
+  ---
+  duration_ms: 1.371495
+  type: 'test'
+  ...
+# Subtest: VR-3 control: exact figures that tie raise nothing about exactness
+ok 124 - VR-3 control: exact figures that tie raise nothing about exactness
+  ---
+  duration_ms: 0.345572
+  type: 'test'
+  ...
+1..124
+# tests 124
+# suites 0
+# pass 124
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19490.519955
+SFA SUMMARY: 124 tests, 124 passed, 0 skipped, 14 files

@@ -1,0 +1,274 @@
+{
+  "commit": "1a077530bb144a48dcab246e038f56d1203e82c0",
+  "validation": "Synthetic Technical",
+  "cases": [
+    {
+      "id": "G006-C009",
+      "sku": "H2-C009-UK-03",
+      "class": "unit_fee_step",
+      "offset": 12,
+      "firstDay": "2026-01-31",
+      "onsetPeriod": 1,
+      "T1": [],
+      "T3": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-01-31",
+          "money": 85,
+          "state": "needs_review"
+        }
+      ],
+      "notes": [
+        {
+          "rule": "D1",
+          "sku": "H2-C009-UK-03",
+          "whatWouldUnlockIt": "Upload settlement files that cover more of the period, so the new level has at least 3 lines.",
+          "reason": "A change in FBAPerUnitFulfillmentFee may begin on 2026-01-31 in the last 2 lines of the file. That is too few lines to confirm a step. No amount is calculated for this possible change."
+        }
+      ]
+    },
+    {
+      "id": "G008-C010",
+      "sku": "H2-C010-DE-01",
+      "class": "unit_fee_step",
+      "offset": 13,
+      "firstDay": "2026-03-01",
+      "onsetPeriod": 3,
+      "T1": [],
+      "T3": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-03-01",
+          "money": 10,
+          "state": "needs_review"
+        }
+      ],
+      "notes": [
+        {
+          "rule": "D1",
+          "sku": "H2-C010-DE-01",
+          "whatWouldUnlockIt": "Upload settlement files that cover more of the period, so the new level has at least 3 lines.",
+          "reason": "A change in FBAPerUnitFulfillmentFee may begin on 2026-03-01 in the last 1 line of the file. That is too few lines to confirm a step. No amount is calculated for this possible change."
+        }
+      ]
+    },
+    {
+      "id": "G012-C012",
+      "sku": "H2-C012-ES-01",
+      "class": "unit_fee_step",
+      "offset": 13,
+      "firstDay": "2026-03-15",
+      "onsetPeriod": 4,
+      "T1": [],
+      "T3": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-03-15",
+          "money": 4.83,
+          "state": "needs_review"
+        },
+        {
+          "rule": "D4",
+          "firstDay": "2026-03-15",
+          "money": null,
+          "state": "estimate_only"
+        }
+      ],
+      "notes": [
+        {
+          "rule": "D1",
+          "sku": "H2-C012-ES-01",
+          "whatWouldUnlockIt": "Upload settlement files that cover more of the period, so the new level has at least 3 lines.",
+          "reason": "A change in FBAPerUnitFulfillmentFee may begin on 2026-03-15 in the last 2 lines of the file. That is too few lines to confirm a step. No amount is calculated for this possible change."
+        }
+      ]
+    },
+    {
+      "id": "G018-C014",
+      "sku": "H2-C014-DE-01",
+      "class": "referral_rate",
+      "offset": 12,
+      "firstDay": "2026-02-14",
+      "onsetPeriod": 2,
+      "T1": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-02-14",
+          "money": 3.57,
+          "state": "needs_review"
+        }
+      ],
+      "T3": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-02-14",
+          "money": 27.79,
+          "state": "needs_review"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "G041-C051",
+      "sku": "H2-C051-ES-02",
+      "class": "unit_fee_step",
+      "offset": 12,
+      "firstDay": "2026-02-28",
+      "onsetPeriod": 3,
+      "T1": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-02-28",
+          "money": 3.28,
+          "state": "needs_review"
+        }
+      ],
+      "T3": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-02-28",
+          "money": 39.36,
+          "state": "needs_review"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "G044-C057",
+      "sku": "H2-C057-DE-01",
+      "class": "unit_fee_step",
+      "offset": 13,
+      "firstDay": "2026-02-01",
+      "onsetPeriod": 1,
+      "T1": [],
+      "T3": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-02-01",
+          "money": 73.73,
+          "state": "needs_review"
+        },
+        {
+          "rule": "D4",
+          "firstDay": "2026-02-01",
+          "money": null,
+          "state": "estimate_only"
+        }
+      ],
+      "notes": [
+        {
+          "rule": "D1",
+          "sku": "H2-C057-DE-01",
+          "whatWouldUnlockIt": "Upload settlement files that cover more of the period.",
+          "reason": "Only 3 usable lines of FBAPerUnitFulfillmentFee. At least 6 are needed to see a step."
+        },
+        {
+          "rule": "D4",
+          "sku": "H2-C057-DE-01",
+          "whatWouldUnlockIt": "Upload settlement files that cover more of the period.",
+          "reason": "Only 3 usable lines of this fee type. At least 6 are needed to see a step."
+        }
+      ]
+    },
+    {
+      "id": "G055-C063",
+      "sku": "H2-C063-ES-01",
+      "class": "unit_fee_step",
+      "offset": 11,
+      "firstDay": "2026-02-27",
+      "onsetPeriod": 3,
+      "T1": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-02-27",
+          "money": 13.3,
+          "state": "needs_review"
+        }
+      ],
+      "T3": [
+        {
+          "rule": "D1",
+          "firstDay": "2026-02-27",
+          "money": 51.87,
+          "state": "needs_review"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "G071-C076",
+      "sku": "H2-C076-ES-01",
+      "class": "referral_rate",
+      "offset": 12,
+      "firstDay": "2026-01-31",
+      "onsetPeriod": 1,
+      "T1": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-01-31",
+          "money": 36.57,
+          "state": "needs_review"
+        }
+      ],
+      "T3": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-01-31",
+          "money": 592.34,
+          "state": "needs_review"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "G074-C078",
+      "sku": "H2-C078-ES-01",
+      "class": "referral_rate",
+      "offset": 13,
+      "firstDay": "2026-03-01",
+      "onsetPeriod": 3,
+      "T1": [],
+      "T3": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-03-01",
+          "money": 23.16,
+          "state": "needs_review"
+        }
+      ],
+      "notes": [
+        {
+          "rule": "D5",
+          "sku": "H2-C078-ES-01",
+          "whatWouldUnlockIt": "Upload settlement files that cover more of the period, so the new rate has at least 3 lines.",
+          "reason": "The referral rate changed on the last 1 priced order line of the file. That is too few lines to confirm a change, so it is listed as an unconfirmed change and not flagged."
+        }
+      ]
+    },
+    {
+      "id": "G076-C079",
+      "sku": "H2-C079-ES-02",
+      "class": "referral_rate",
+      "offset": 11,
+      "firstDay": "2026-02-27",
+      "onsetPeriod": 3,
+      "T1": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-02-27",
+          "money": 87.85,
+          "state": "needs_review"
+        }
+      ],
+      "T3": [
+        {
+          "rule": "D5",
+          "firstDay": "2026-02-27",
+          "money": 432.51,
+          "state": "needs_review"
+        }
+      ],
+      "notes": []
+    }
+  ]
+}

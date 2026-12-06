@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>InvoiceGuard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1319'/%3E%3Cpath d='M9 21l5-6 4 4 5-8' stroke='%237FD1B0' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/foundation-tokens.css">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/foundation.css">
+  <link rel="stylesheet" href="./styles/app.css">
+  <link rel="stylesheet" href="./styles/port.css">
+</head>
+<body>
+  <div class="shell" id="shell">
+    <nav class="rail" id="rail" aria-label="Primary"></nav>
+    <div class="shell-body">
+      <header class="topbar" id="topbar"></header>
+      <main class="main" id="view" tabindex="-1"></main>
+      <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
+    </div>
+  </div>
+  <script src="./env.js"></script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

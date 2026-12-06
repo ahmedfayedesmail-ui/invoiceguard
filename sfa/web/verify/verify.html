@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Evidence file check (prototype, synthetic data)</title>
+<style>
+:root{--ink:#17202a;--mut:#4a5866;--line:#c9d2dc;--bg:#f4f6f9;--card:#fff;--pri:#1d4ed8;--ok:#14532d;--ok-bg:#e6f4ea;--bad:#7f1d1d;--bad-bg:#fdecea;--warn:#7a4b00;--warn-bg:#fff3d6}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line)}header div,main{max-width:56rem;margin:0 auto;padding:.75rem 1rem}main{padding-bottom:3rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.2rem;margin:1.25rem 0 .5rem}h3{font-size:1rem;margin:1rem 0 .25rem}.mut{color:var(--mut)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin-top:1rem}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;text-align:center;border:2px dashed var(--mut);border-radius:12px;background:#fff;padding:2rem 1rem;min-height:9rem}
+#drop.over{border-color:var(--pri);background:#e8efff}
+.btn{font:inherit;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;padding:.5rem 1rem;min-height:2.75rem;cursor:pointer}.btn.sec{background:#fff;color:var(--pri)}
+#file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#file:focus-visible+label.btn{outline:3px solid var(--pri);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.status{margin-top:1rem;border-radius:10px;padding:.75rem 1rem;border:1px solid}.status h2{margin:0 0 .25rem}.status.match{background:var(--ok-bg);color:var(--ok);border-color:#86c79a}.status.mismatch{background:var(--bad-bg);color:var(--bad);border-color:#e0a09a}.status.refused{background:var(--warn-bg);color:var(--warn);border-color:#e3c27a}
+.status ul{margin:.25rem 0 0;padding-left:1.25rem;overflow-wrap:anywhere}
+.np{background:var(--warn-bg);color:#3d2700;border:1px solid #e3c27a;border-radius:10px;padding:.75rem 1rem;margin-top:1rem}.np h2{margin-top:0}.np li{margin:.25rem 0}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:top;overflow-wrap:anywhere}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem;margin:0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+pre{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.75rem;max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.85rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
+footer{padding:.75rem 1rem;max-width:56rem;margin:0 auto;font-size:.875rem;color:var(--mut)}
+@media (max-width:560px){dl{grid-template-columns:1fr}dt{margin-top:.5rem}}
+.crs{max-height:30rem;overflow:auto}.crs h2{font-size:1.1rem;margin:.9rem 0 .3rem}.crs h3{font-size:1rem;margin:.6rem 0 .2rem}.crs p{margin:.35rem 0}.lane{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.15rem .75rem;border-bottom:1px solid var(--line);padding:.4rem 0;overflow-wrap:anywhere}.lane [data-h]::before{content:attr(data-h) ": ";font-weight:600}@media (max-width:560px){.lane{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>Evidence file check</h1><p class="mut">Prototype, synthetic demo data only. Everything runs inside this page: the file is read here and is not sent anywhere.</p></div></header>
+<main>
+<section class="card" aria-labelledby="in-h">
+<h2 id="in-h" style="margin-top:0">Check a review packet or fee dossier</h2>
+<p>Choose the ZIP you received. The page compares every file in it with the manifest inside the same ZIP and re-adds the packet's figures from its findings file. It does not open anything else.</p>
+<div id="drop"><span id="drop-text">Drop the ZIP here</span><span class="mut">or</span>
+<input id="file" type="file" accept=".zip,application/zip"><label class="btn" for="file">Choose a ZIP file</label></div>
+</section>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<div id="result"></div>
+<section class="np" aria-labelledby="np-h"><h2 id="np-h">What this check does not prove</h2><ul id="np-list"></ul></section>
+</main>
+<footer>Nothing is stored between visits. Reading a file here makes no request and leaves no copy.</footer>
+<script type="module" src="verify-page.js"></script></body></html>

@@ -1,0 +1,577 @@
+{
+  "commit": "caeaab0967b5a062090f069fc302330410815d0a",
+  "changes": [
+    {
+      "name": "corpus-1001",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "6c50137ff9109c1799d9b33237d25bdffc9d45975f1e57115100d45cca635d6b",
+        "csv": "ab3fd04c2bb67d5e5070199b178c16daa70dc2a84795aae0bc580b8c68cdd0c3",
+        "md": "cdadb45b082e151acb5affe2fe6f6ebe2402141bf3cea1a06c872797ca2064ef",
+        "evidence": "15d65e8f1bfc8c5d64d44112ce10cf3f44cde02d8012bd362200642e8987f0cf",
+        "findings": 2
+      },
+      "after": {
+        "report": "dd8ae813b5c73ffd3441ab88ba82df6a525605748d5b0de2cb631b26d43c5866",
+        "csv": "ab3fd04c2bb67d5e5070199b178c16daa70dc2a84795aae0bc580b8c68cdd0c3",
+        "md": "54902ba108e5cfe4bda5f588f56115176da8f3eff1923672ad096a8f79a79957",
+        "evidence": "15d65e8f1bfc8c5d64d44112ce10cf3f44cde02d8012bd362200642e8987f0cf",
+        "findings": 2
+      }
+    },
+    {
+      "name": "corpus-1002",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "7848903b2b865354fc258d4f6a0de694cb23438f7d19021b0133e0f81784b615",
+        "csv": "d3189f7b2e9b5341bbe7cea0199f9b881ac5344d93f21e18e0c2ed218953627d",
+        "md": "c02ad11e11bc063b9711d9f46dca06efe68102171433253067cf5264b785a461",
+        "evidence": "a675dac0fa2bd8576d888fb69a516fbfd10d115b1b7072a7f69c0b705a73636c",
+        "findings": 3
+      },
+      "after": {
+        "report": "2b443079c4900c6d353bda15d658ed3f02cdd6fbbc65a767bed6cefd5200c0a0",
+        "csv": "d3189f7b2e9b5341bbe7cea0199f9b881ac5344d93f21e18e0c2ed218953627d",
+        "md": "c7a0d06c0ec2be10ac877887ad5de772e2553ab210e69b3d36698883155bb5e7",
+        "evidence": "a675dac0fa2bd8576d888fb69a516fbfd10d115b1b7072a7f69c0b705a73636c",
+        "findings": 3
+      }
+    },
+    {
+      "name": "corpus-1003",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "dd45b4407c355c69282a247ab1ec81a90aa4329deb370324a01e648de32eb9f8",
+        "csv": "7c75f1b084406422ca4fb0d1bc4fc99d26228c76dac8c98589abfcf37e30150f",
+        "md": "5d77e126f583d15df9d4a74675be86c19d538ebe701ac4480ffe2d355403c58b",
+        "evidence": "e4d6cee2ac9304ed59f9e58e828a29d00702951c0281152ff44756c1dbbe30c7",
+        "findings": 1
+      },
+      "after": {
+        "report": "901191faf7fb15e3284bc634194b16462a5ff15994e6b315b83f7b889710d6ee",
+        "csv": "7c75f1b084406422ca4fb0d1bc4fc99d26228c76dac8c98589abfcf37e30150f",
+        "md": "16776e0987cf784139cb6da41375f0934560757af42326b2787a447e2d95c884",
+        "evidence": "e4d6cee2ac9304ed59f9e58e828a29d00702951c0281152ff44756c1dbbe30c7",
+        "findings": 1
+      }
+    },
+    {
+      "name": "corpus-1004",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "0f5305372bd5acfd762e03e14f9b25e4bf2cb06b595d8dc5c10c48f70e72f546",
+        "csv": "37b3cb8555ba74bd867ba0b509cc3d05dd2c9189383008c5d455743306fa25b1",
+        "md": "0b2d5437a046d7423f34088a815e41f835429368fcbbbab6fed68e588310b4d5",
+        "evidence": "80a185cd400ee30bc5dae5f57d4c1a9d1166ff54b33843145a5b399f15b93767",
+        "findings": 9
+      },
+      "after": {
+        "report": "d194f3ea088c020010da6c89086f8e609b6f4ca6b31d3b9eaa6a7ef0ee1452ae",
+        "csv": "37b3cb8555ba74bd867ba0b509cc3d05dd2c9189383008c5d455743306fa25b1",
+        "md": "1409a581941e684154288881362ffcf7e54042ea145d698b6e01fff5954837b0",
+        "evidence": "80a185cd400ee30bc5dae5f57d4c1a9d1166ff54b33843145a5b399f15b93767",
+        "findings": 9
+      }
+    },
+    {
+      "name": "corpus-1005",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "8905bfb2453ce4c5eff3882a97a8e394f1230cbd9f6d660e42cf5b4ac78a402d",
+        "csv": "dc51768dfcaaf733a671382fba66f341438295005d004a7fd04fd03ee19ecac0",
+        "md": "9dc3dee0076968d0642639154598eed7f2d55fd11ab2e9f54454cc21c762cef5",
+        "evidence": "73babf49d9f9397e79c090a43dc4d5b239b15d75c2e10e6997a159a794458ed7",
+        "findings": 7
+      },
+      "after": {
+        "report": "0d96668044dd859bee5d2f061d2df13c5cc7ffaa16bc941f66104a0b9248e86d",
+        "csv": "dc51768dfcaaf733a671382fba66f341438295005d004a7fd04fd03ee19ecac0",
+        "md": "edf544d1689bcf612b54c26a706d51e56cf5df483c295920ed88d84bc499369d",
+        "evidence": "73babf49d9f9397e79c090a43dc4d5b239b15d75c2e10e6997a159a794458ed7",
+        "findings": 7
+      }
+    },
+    {
+      "name": "corpus-1006",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "f97a2267eee41816e46fdad4c425c41f842ffe27ea83e245e86c57abab107316",
+        "csv": "d64a5a162d067ad67897cdd375e7ae9dad7f929c0305a3f291340c17163fec9a",
+        "md": "3389bc9418a9bfdef366985665dbebec450537b71c5944f1389962f8a8750cea",
+        "evidence": "542190d2bf158da642d5de85cc57bf0194201db3e14fc53cca5e8e3a86d9a991",
+        "findings": 5
+      },
+      "after": {
+        "report": "a87c702071ebb2ecee5391bb55518bb151bde9fb68fd349fe11e1108e4768a3b",
+        "csv": "d64a5a162d067ad67897cdd375e7ae9dad7f929c0305a3f291340c17163fec9a",
+        "md": "cc8a95151d02c017ab94bf79dae086756f5f29e581cd3cd58d6c8c257eea8721",
+        "evidence": "542190d2bf158da642d5de85cc57bf0194201db3e14fc53cca5e8e3a86d9a991",
+        "findings": 5
+      }
+    },
+    {
+      "name": "corpus-1007",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "10f20f197c514d6cc305adb047234a75a5a78e3a1edaf10bd4e26a1b5a0084c0",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "64e5394650c9236bb563761a15dd17a0135accde9af6aff62cc3fd29c7472105",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      },
+      "after": {
+        "report": "ce77d818e4c908808d7e787bf8bf409f7722e457cf61627c3dd180fe673e53a7",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "ac1c11b4fb07620ce0675a52e7cb03f7aa5f5dfff44b332a4d29d5e016deba91",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      }
+    },
+    {
+      "name": "corpus-1008",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "b44e8e1a7636bda6a1ab84292c3f1069d949595195e0a707ef2d4173002b74b2",
+        "csv": "593a2d489ec47e579c0f2e950592e91608e3f63d94e41273f3104a73a2a17089",
+        "md": "9529619e54e8681817eca63692fb0766f19bb41d65538da97d16ae8b3d2cd24e",
+        "evidence": "0297517c78f5704a9380c8a7836db4da32f6a1f094690e047910bb5cfbe9133d",
+        "findings": 5
+      },
+      "after": {
+        "report": "c17ce62e5941dc01c22343ce2b74e41ece40a388214b0ad7f877ab4bff59bfe3",
+        "csv": "593a2d489ec47e579c0f2e950592e91608e3f63d94e41273f3104a73a2a17089",
+        "md": "e838baafb6f3fad15011e4d9ebf98874f9dbc0cc3a1a24126f40e5b15eba3cb1",
+        "evidence": "0297517c78f5704a9380c8a7836db4da32f6a1f094690e047910bb5cfbe9133d",
+        "findings": 5
+      }
+    },
+    {
+      "name": "corpus-1009",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "ebb43a3bdfe3b8c9a13971262e7747a0fdfdb118f0f7ab575d8876f64f286d27",
+        "csv": "ff084c689c9a688bf9c312652c90b9fe9d168c4be87d6ccd7b2d59dd62925ea0",
+        "md": "3cac2d35b2729532980a38e674f61711fe7129939bf37a4c49ec18b527962522",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      },
+      "after": {
+        "report": "54520dbb2029f5a29e972401e5b4029523b5c080635f41e84bcc430e92c9a9e1",
+        "csv": "ff084c689c9a688bf9c312652c90b9fe9d168c4be87d6ccd7b2d59dd62925ea0",
+        "md": "8f1131cc2c50589b4868ed8889b7e7297adfce9b87ca86402d77637a8671075f",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      }
+    },
+    {
+      "name": "corpus-1010",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "79e3f43373569d5a4a29b6ee63b660a7d1853eaf47364bbf275110d962b0aeb8",
+        "csv": "68e06eba7ef350528944896201f3b48807494d59c287d2325a2a61ff781a9344",
+        "md": "0055def2fc263408baea3c03999955ca8bdb7bbc438e319f63c21ebf8b031431",
+        "evidence": "4c914a5c288b13743b1c43bfe35c1768b0b617797ee7c891b80d6ce361d95480",
+        "findings": 1
+      },
+      "after": {
+        "report": "bb86bdb71c7730b601dbc8f062be8aec4996f988a44b8d60d37f193d391a7110",
+        "csv": "68e06eba7ef350528944896201f3b48807494d59c287d2325a2a61ff781a9344",
+        "md": "4e20870761ddfe5208950f07f3bf232da7d4f5508e62fa743d7a6f211ca00aff",
+        "evidence": "4c914a5c288b13743b1c43bfe35c1768b0b617797ee7c891b80d6ce361d95480",
+        "findings": 1
+      }
+    },
+    {
+      "name": "corpus-1011",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "ab9886a050f3a1d899f7490f43aaaddc5aca83a471686b8ecf33591f30526db3",
+        "csv": "508351a8af3742aaf02ca98c66aea615c654850584c68b6d2d161a001b72f9e6",
+        "md": "316091390e9e01afac81d7b3f041d7d8a1a5a220464da20509099dcc84d16449",
+        "evidence": "1fbf63e599ccd89afc381a940a7e617dd19d270828b5d189271d447c8627b524",
+        "findings": 2
+      },
+      "after": {
+        "report": "3770f871ed75f2c3e124ba71799d2d63166ce2adf7cc08e19637a2e5eb37d820",
+        "csv": "508351a8af3742aaf02ca98c66aea615c654850584c68b6d2d161a001b72f9e6",
+        "md": "21ae92bab90787b66b94271ba6df25837c4931ae333ebad3ee1d7d01cecb8780",
+        "evidence": "1fbf63e599ccd89afc381a940a7e617dd19d270828b5d189271d447c8627b524",
+        "findings": 2
+      }
+    },
+    {
+      "name": "corpus-1012",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "b382b20a0794e0524ef8e661bef3431daef1ab8a8394caba29a1b936f9bc68ae",
+        "csv": "c6ed806722e863d827da5ef7aef666e2d99e290a86243fec5dd890d6ce87eabe",
+        "md": "6888da9f5d9ecf03ef22986cca634b6faf2a2426cb6090f796672a925ce9460b",
+        "evidence": "29e469c6c3119ae3e78e9e10db235ed34353a6379522a6de82c12886801f312a",
+        "findings": 3
+      },
+      "after": {
+        "report": "23d2097ca031bc7ad2e95625ec49d121a745d4a34f7a9646b30546ce1e42917f",
+        "csv": "c6ed806722e863d827da5ef7aef666e2d99e290a86243fec5dd890d6ce87eabe",
+        "md": "9da5bfabbee2b670bcdd7e905e0103b1d5709ed692ab09e538edda3e37ab677d",
+        "evidence": "29e469c6c3119ae3e78e9e10db235ed34353a6379522a6de82c12886801f312a",
+        "findings": 3
+      }
+    },
+    {
+      "name": "gen-0-3",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "f9c325ff136f512e5c0741908ae954ae167405322b35180ee590d09fdf64fe56",
+        "csv": "024ffd78e9d7d296e09de5b0b66f9d8ee6078c206b5bb67861a9f92fc1642b25",
+        "md": "377c55cdf67a69d17538625a9bc0c497792873c562b39e1b297e4b88719e5067",
+        "evidence": "07b26c749201cf4e6d41cbb265a4fc42528949ca2bd9ed258a51560db7cd1a8b",
+        "findings": 5
+      },
+      "after": {
+        "report": "1d6c205905c9b9fc61648843f1c27e357239544b2e387349538fd9f0cba12d92",
+        "csv": "024ffd78e9d7d296e09de5b0b66f9d8ee6078c206b5bb67861a9f92fc1642b25",
+        "md": "ca99a441bc894d9d924de95c627058dad9b756d556bdd2d78809bced9e48e9f3",
+        "evidence": "07b26c749201cf4e6d41cbb265a4fc42528949ca2bd9ed258a51560db7cd1a8b",
+        "findings": 5
+      }
+    },
+    {
+      "name": "gen-0-11",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "fdf54150eec410e4dd26473174cb23c4a08b51414ec4760b7188f8090c323397",
+        "csv": "7420cb57ba8e0c6b052f8c9760692cbc4a79fd0e144c5104d367b0dc5eaad1f4",
+        "md": "e99e8782b68225b20fd0942abf30fda9540e7582b53413e22248c5b8364da69e",
+        "evidence": "ee7d0fb193f2c1232dd3481ac4719beb56c4a2879a82ca3e711a2437ca311e79",
+        "findings": 5
+      },
+      "after": {
+        "report": "bfc4c118301a618f0c4d144429827e632c98f7cc61be68187165693bff42bf02",
+        "csv": "7420cb57ba8e0c6b052f8c9760692cbc4a79fd0e144c5104d367b0dc5eaad1f4",
+        "md": "120eccb12fd8c424b5053a3769e9807e7ed800cbeace46663ff2a5260333d3b5",
+        "evidence": "ee7d0fb193f2c1232dd3481ac4719beb56c4a2879a82ca3e711a2437ca311e79",
+        "findings": 5
+      }
+    },
+    {
+      "name": "gen-1-3",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "fb23e1492b8400fcdf164be3213a33f5e9555ddd9d22544becc7784637215a98",
+        "csv": "d83f8b58b2f9bc1c1848307ead36d9463c0e8e15f77ded7a2c29d52129f850ce",
+        "md": "e5c4e0057766f704ec194b1db3645a45a9dda680f825c685e392bf1bc1bdc43c",
+        "evidence": "ea95f7d924eb9355af17a409934bafb45271280b5057c268b7c4e2209a929235",
+        "findings": 1
+      },
+      "after": {
+        "report": "b175c2c164a21650d1570a2a6035f93e00fc1b7ef0e3c0aa3730be0c71d0bc54",
+        "csv": "d83f8b58b2f9bc1c1848307ead36d9463c0e8e15f77ded7a2c29d52129f850ce",
+        "md": "3a5f519bd6ad268664eec42080168123d0a97b5cb4e135f2cfc8e30d2736a3dd",
+        "evidence": "ea95f7d924eb9355af17a409934bafb45271280b5057c268b7c4e2209a929235",
+        "findings": 1
+      }
+    },
+    {
+      "name": "gen-1-11",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "0a0c66d2862fb333e961bc3176b27eb7001f7424d603301b0f77343e88505b01",
+        "csv": "d387f138ce680e901024e58f0e6f9347232a26b96b76d05e8e468e7795abe521",
+        "md": "a3166ff9e38cfb60451f102c4c181e7f9e1266d25783a23e5eed14b8b98ae917",
+        "evidence": "699d3376bdae9a67f019da1cf9f2b502879152a927b925ac7bf453a04460e7af",
+        "findings": 1
+      },
+      "after": {
+        "report": "96918711f9fdbe5ebb1cdd78695fcc2dfff9442913d8a6fa7480366a4aff0be7",
+        "csv": "d387f138ce680e901024e58f0e6f9347232a26b96b76d05e8e468e7795abe521",
+        "md": "4dc52ba6a946a6e6c25e741237a75a05f1f3accb8e354c5d8e5bf1581f02de4a",
+        "evidence": "699d3376bdae9a67f019da1cf9f2b502879152a927b925ac7bf453a04460e7af",
+        "findings": 1
+      }
+    },
+    {
+      "name": "gen-2-3",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "0020688835afb3dc2ee51ef132b981aa715123f3210ae4e590d0045463a4ec95",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "633154959b87f7c4d92b548fa80356ba5092d4d618c06150e396b18a39373de7",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      },
+      "after": {
+        "report": "3a33777e233ccd5b133524021406638c7f25910a5e159428d2d864ce6c538c5b",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "4c26311419468dc57c021d54f48e5f11dcf782482178c7d2cdf25eba76031ecb",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      }
+    },
+    {
+      "name": "gen-2-11",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "4c119abb2cd31261fc529aff17ccf90ab0d7ef6f413f7b13e5d74ba1d3e7401b",
+        "csv": "c623a21bda24cd950501662a35843ce1adafbebb30c00ff3880c5da5a6d4c593",
+        "md": "d39ce75569191d82935771e91dd2e317618fc730fc2c193bead811eaf03e70e0",
+        "evidence": "548d7488e53951e9c5e45fc7e0f9aaa3a1c3c93a1676dfc3a5059ecc5fb186bc",
+        "findings": 1
+      },
+      "after": {
+        "report": "ecd41f792d22aa2bc83d178bbfabbcdac3c3089fc6d883daa9b69ec174dfc71d",
+        "csv": "c623a21bda24cd950501662a35843ce1adafbebb30c00ff3880c5da5a6d4c593",
+        "md": "76cf7f3eea293f737d374c6644c69b4f178d4913102baf3fb5bb8dee2e3d0b49",
+        "evidence": "548d7488e53951e9c5e45fc7e0f9aaa3a1c3c93a1676dfc3a5059ecc5fb186bc",
+        "findings": 1
+      }
+    },
+    {
+      "name": "gen-3-3",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "d9e55915ca4b236243e89b64338a8a0b655538f9ff32b0cedd92eb9320f10f47",
+        "csv": "f30ebaebd808b37f5d229e1dc557ce28b2e51eb4cf63fb743cd1a64304071d47",
+        "md": "62384b02ae9ce9508cffc627956744264de9e6411267da449a561f3525e74ea3",
+        "evidence": "d06f32900920cc8bf739094a2356fe85f86e6ba56382c9172f0388b3ed87f80c",
+        "findings": 7
+      },
+      "after": {
+        "report": "4a00b3c970af1900fa7d210882edb986bf7e1d80ebe9721cffead74641cc3c1c",
+        "csv": "f30ebaebd808b37f5d229e1dc557ce28b2e51eb4cf63fb743cd1a64304071d47",
+        "md": "d1c3bc04467924822aec651f7dbd3fff6842cd1dde9882fc82dca0268c89b7cd",
+        "evidence": "d06f32900920cc8bf739094a2356fe85f86e6ba56382c9172f0388b3ed87f80c",
+        "findings": 7
+      }
+    },
+    {
+      "name": "gen-3-11",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "b6c9e695371f647b6df369ef815af4375e7d54c9b0d8dc8ffab271b1d08a8c99",
+        "csv": "e36809b278fe717ca0283117349563db063ee18bf1dd6dfe25f00ef1f7ad8b6f",
+        "md": "336df8ac631553960db1928a172cc4f295106801ca452f2f74bf7291d95ae3d5",
+        "evidence": "13ea23285fad69da82ac9ddeec7474c3008df0c859d87b806e38fad27b33b25a",
+        "findings": 7
+      },
+      "after": {
+        "report": "10254d98f3290f2dafa7c5a0f3a5e02abf498689efd10ca008a51faef27b2cb2",
+        "csv": "e36809b278fe717ca0283117349563db063ee18bf1dd6dfe25f00ef1f7ad8b6f",
+        "md": "eb1b1c342374820c586dcc93fb5325c78f8cc4cd0ad1a993f2d0460599f66d26",
+        "evidence": "13ea23285fad69da82ac9ddeec7474c3008df0c859d87b806e38fad27b33b25a",
+        "findings": 7
+      }
+    },
+    {
+      "name": "gen-4-3",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "08ae9d9d4d1b432efc43fd5fc42757bbfba5fb5e7396da8b2c9e42d306aa439d",
+        "csv": "21bd1bb4a1bfc8abda22d6d2a06b6e0e5b66fafa4b1673f1a5255e70f7f560a2",
+        "md": "8f93e2d3c515d1144cc39e32be00502bde97051df4403420af21b7530e9738b7",
+        "evidence": "beb47860145a3d7082ef0548045aa6853b26ab61265ec638710cbcebf8e30b8c",
+        "findings": 2
+      },
+      "after": {
+        "report": "3ca1e78ad9efa3f0ee62c50af5b10e0644151d760f08776a4f7b77003b257991",
+        "csv": "21bd1bb4a1bfc8abda22d6d2a06b6e0e5b66fafa4b1673f1a5255e70f7f560a2",
+        "md": "db5cbb762a2a92d550c71102aa5586c29b36ed1105fe04373b4fc567ce069279",
+        "evidence": "beb47860145a3d7082ef0548045aa6853b26ab61265ec638710cbcebf8e30b8c",
+        "findings": 2
+      }
+    },
+    {
+      "name": "gen-4-11",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "2a68f8ad60300bcb31f5ac877b0f23f4f4d8deebcc06a272b779fff5d5357dd5",
+        "csv": "0b0a46a0efec0bae085bc7b62e15c126301694702528a29f822c54344c076790",
+        "md": "103b35acc02131378df06d1192fe79275c093bf0a2bb949e2707da65d18f571e",
+        "evidence": "65a4be290c176765680ea48d8a1388b66b90c89a7cdc8660ea62a544f22b965b",
+        "findings": 2
+      },
+      "after": {
+        "report": "92dbb51713596c404c8bcc3b462f6bd3aa5fadb3f9d4bbabc76408251efd81c0",
+        "csv": "0b0a46a0efec0bae085bc7b62e15c126301694702528a29f822c54344c076790",
+        "md": "79d11fb94746f2f1030fd07a1b7c04f75425c195f2d24d1089d5d28c30eec312",
+        "evidence": "65a4be290c176765680ea48d8a1388b66b90c89a7cdc8660ea62a544f22b965b",
+        "findings": 2
+      }
+    },
+    {
+      "name": "gen-5-3",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "efddad436b26e97f2dfb10cd3dd5451177ae3e2086cfbe70bb31077b09531c50",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "94bffc39830822128c7f63fb6cae44da345560142e5a57bf8b76582c4c3a708a",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      },
+      "after": {
+        "report": "235666bd5f284174bacfa8c84e3ee053af95ce580524d8381b41752dec7f48d8",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "2091d965f65312bba87025c383b9101de9dd4f80648f77ff1a2913e4e861f78d",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      }
+    },
+    {
+      "name": "gen-5-11",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "e8d7b8f33681bd3bdf8c718888fbfe5682dd8b01887bb49c2414c3b8522e224e",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "6434f64ccc15eabc5a415964ff716ca45ab3899efe1277f4df27dea9e9e01003",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      },
+      "after": {
+        "report": "3cc11910f39797e4a8afe9a220ddebde6d6d2be83fd7039e8bb223aefafe6b84",
+        "csv": "90d02d69a5d1d804345eeb8222a771f87aed86a950363e400d0e8a834f1af0bd",
+        "md": "c9c4ecad120526ce98156321c91fcb57748300baa2f302e1b111b3ad92c27cda",
+        "evidence": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "findings": 0
+      }
+    },
+    {
+      "name": "held-d1-us-no-fee-preview",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "c9db6932b24e4ce81cb2d11d74a5721ad890606f93b262e8d7f55f5c7beb6aa9",
+        "csv": "1e78ec2e907c43cead9adb389e4563409b0df0db2bbe2e6f481203c62da5d405",
+        "md": "d26304c5edc4b8304c62c09a69c92a188b23d28f70874007e6a87fe8fc36d427",
+        "evidence": "8915d44d7da0820d72b32ac176a3077f0f696f7cc3d4da8dd096460c4dedbb5d",
+        "findings": 1
+      },
+      "after": {
+        "report": "358a5792fdb118d610244e51284647ce1110698c9b452d0eeaccb311ad0d50ff",
+        "csv": "1e78ec2e907c43cead9adb389e4563409b0df0db2bbe2e6f481203c62da5d405",
+        "md": "c1ec0124f717fda597884c7de3d80ae02c1be5cd4f0bfa6826ad320a1c351774",
+        "evidence": "8915d44d7da0820d72b32ac176a3077f0f696f7cc3d4da8dd096460c4dedbb5d",
+        "findings": 1
+      }
+    },
+    {
+      "name": "released-d1-us-fee-preview",
+      "reason": "W3 coverage limit wording and conditional dated trailing-change note; no detector or threshold change",
+      "fields": [
+        "report",
+        "md"
+      ],
+      "before": {
+        "report": "effdfea636107c5d715b52fa9a6738bf8a91d090c10821a1a65339b21543afb5",
+        "csv": "91f473f3999ea87b8e8f2a243e0d63f38b9370ff53566d1467687fd5194802b0",
+        "md": "f91f04607dd3741b8d4bb4f912488fcf62f632c7aaa7636779a9826bcf2e6964",
+        "evidence": "b8338ef3cf0399ac3b531c90264636286d414ffce064c8da9db6773edbcedf3f",
+        "findings": 2
+      },
+      "after": {
+        "report": "9d6f7b0bbbaa7c65c505c691e38b256bfca57c6ea085b854e1291eff89829516",
+        "csv": "91f473f3999ea87b8e8f2a243e0d63f38b9370ff53566d1467687fd5194802b0",
+        "md": "757e51f05cea22e6f191bdc31669b51cf17b312954d2c2c494a1b0ccb12c4b5c",
+        "evidence": "b8338ef3cf0399ac3b531c90264636286d414ffce064c8da9db6773edbcedf3f",
+        "findings": 2
+      }
+    }
+  ]
+}

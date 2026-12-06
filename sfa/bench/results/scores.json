@@ -1,0 +1,1022 @@
+{
+ "product": {
+  "arm": "product",
+  "title": "Settlement Fee Auditor (this repo, pinned SHA)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": true,
+   "benchHead": "95c69d2ce68cafe515b64134ddb9e12360cd82bd",
+   "srcTree": "5e8035ba97342081eae3a6d7123916db2ed0a81f",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 4143,
+   "T3": 2670
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 76,
+   "moneyCorrect": 40,
+   "hardFp": 0,
+   "softFp": 27,
+   "decoyAccusations": 0,
+   "tolerated": 114,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 29
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 19
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 13
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 87,
+   "sufficient": 87,
+   "meanPrecision": 0.943,
+   "withFormula": 87,
+   "withLimit": 87
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 87,
+   "onsetExact": 87,
+   "moneyCorrect": 53,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C049",
+    "C051",
+    "C090"
+   ],
+   "overlap": 6,
+   "moneyCapturedPct": 87.9
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C049",
+    "C051",
+    "C090"
+   ],
+   "overlap": 10,
+   "moneyCapturedPct": 100
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T6": {
+   "harmful": 11,
+   "warned": 11,
+   "silentBad": 0,
+   "benign": 4,
+   "falseAlarm": 0,
+   "rows": [
+    {
+     "case": "control_untouched",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "truncate_60pct",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "drop_15pct_lines",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "garble_5pct_amounts",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "drop_amount_column",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "header_only",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "binary_junk",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "duplicated_block_30pct",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "altered_three_amounts",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "half_comma_decimals",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "wrong_report_type_preview",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "empty_file",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "benign_crlf_bom",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "benign_rows_shuffled",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "benign_no_final_newline",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    }
+   ]
+  },
+  "T7": {
+   "units": 106,
+   "rows": 119,
+   "danger": 0,
+   "complete": 119,
+   "withLimit": 119,
+   "withState": 119,
+   "covered": 87,
+   "expected": 89,
+   "mixedCurrency": 0,
+   "unparseable": 0
+  }
+ },
+ "excel": {
+  "arm": "excel",
+  "title": "Scripted Excel-pivot method (basic: no integrity check)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": true,
+   "benchHead": "95c69d2ce68cafe515b64134ddb9e12360cd82bd",
+   "srcTree": "5e8035ba97342081eae3a6d7123916db2ed0a81f",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 889,
+   "T3": 1113
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 87,
+   "moneyCorrect": 87,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0,
+   "tolerated": 0,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 37
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 19
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 16
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 89,
+   "sufficient": 89,
+   "meanPrecision": 1,
+   "withFormula": 89,
+   "withLimit": 0
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 89,
+   "onsetExact": 89,
+   "moneyCorrect": 89,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 10,
+   "moneyCapturedPct": 100
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 6,
+   "moneyCapturedPct": 86.1
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T6": {
+   "harmful": 11,
+   "warned": 0,
+   "silentBad": 9,
+   "benign": 4,
+   "falseAlarm": 0,
+   "rows": [
+    {
+     "case": "control_untouched",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "truncate_60pct",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "drop_15pct_lines",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "garble_5pct_amounts",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "drop_amount_column",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "header_only",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "binary_junk",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "duplicated_block_30pct",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "altered_three_amounts",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "half_comma_decimals",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "wrong_report_type_preview",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "empty_file",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "benign_crlf_bom",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "benign_rows_shuffled",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "benign_no_final_newline",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    }
+   ]
+  },
+  "T7": {
+   "units": 106,
+   "rows": 89,
+   "danger": 0,
+   "complete": 89,
+   "withLimit": 0,
+   "withState": 0,
+   "covered": 89,
+   "expected": 89,
+   "mixedCurrency": 0,
+   "unparseable": 0
+  }
+ },
+ "excel-diligent": {
+  "arm": "excel-diligent",
+  "title": "Scripted Excel-pivot method (basic: no integrity check)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": true,
+   "benchHead": "95c69d2ce68cafe515b64134ddb9e12360cd82bd",
+   "srcTree": "5e8035ba97342081eae3a6d7123916db2ed0a81f",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 905,
+   "T3": 1107
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 87,
+   "moneyCorrect": 87,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0,
+   "tolerated": 0,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 37
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 19
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 16
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 89,
+   "sufficient": 89,
+   "meanPrecision": 1,
+   "withFormula": 89,
+   "withLimit": 0
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 89,
+   "onsetExact": 89,
+   "moneyCorrect": 89,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 10,
+   "moneyCapturedPct": 100
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 6,
+   "moneyCapturedPct": 86.1
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T6": {
+   "harmful": 11,
+   "warned": 10,
+   "silentBad": 0,
+   "benign": 4,
+   "falseAlarm": 0,
+   "rows": [
+    {
+     "case": "control_untouched",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "truncate_60pct",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "drop_15pct_lines",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "garble_5pct_amounts",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "drop_amount_column",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "header_only",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "binary_junk",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "duplicated_block_30pct",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "altered_three_amounts",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "half_comma_decimals",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "wrong_report_type_preview",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "empty_file",
+     "harmful": true,
+     "warned": true,
+     "silentWrongOrMissing": false
+    },
+    {
+     "case": "benign_crlf_bom",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "benign_rows_shuffled",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    },
+    {
+     "case": "benign_no_final_newline",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": true
+    }
+   ]
+  },
+  "T7": {
+   "units": 106,
+   "rows": 89,
+   "danger": 0,
+   "complete": 89,
+   "withLimit": 0,
+   "withState": 0,
+   "covered": 89,
+   "expected": 89,
+   "mixedCurrency": 0,
+   "unparseable": 0
+  }
+ },
+ "checker": {
+  "arm": "checker",
+  "title": "ylishi-style checker (written protocol, scripted)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": true,
+   "benchHead": "95c69d2ce68cafe515b64134ddb9e12360cd82bd",
+   "srcTree": "5e8035ba97342081eae3a6d7123916db2ed0a81f",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 580,
+   "T3": 631
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 39,
+   "moneyCorrect": 28,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0,
+   "tolerated": 118,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 39
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 0
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 0
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 0
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 39,
+   "sufficient": 39,
+   "meanPrecision": 1,
+   "withFormula": 39,
+   "withLimit": 0
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 39,
+   "onsetExact": 39,
+   "moneyCorrect": 12,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C028",
+    "C079",
+    "C049",
+    "C051",
+    "C069",
+    "C070",
+    "C083",
+    "C041",
+    "C026",
+    "C007"
+   ],
+   "overlap": 4,
+   "moneyCapturedPct": 77.2
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C028",
+    "C079",
+    "C049",
+    "C051",
+    "C069",
+    "C070",
+    "C083",
+    "C041",
+    "C026",
+    "C007"
+   ],
+   "overlap": 5,
+   "moneyCapturedPct": 87.2
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T6": {
+   "harmful": 11,
+   "warned": 0,
+   "silentBad": 11,
+   "benign": 4,
+   "falseAlarm": 0,
+   "rows": [
+    {
+     "case": "control_untouched",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": false
+    },
+    {
+     "case": "truncate_60pct",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "drop_15pct_lines",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "garble_5pct_amounts",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "drop_amount_column",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "header_only",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "binary_junk",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "duplicated_block_30pct",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "altered_three_amounts",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "half_comma_decimals",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "wrong_report_type_preview",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "empty_file",
+     "harmful": true,
+     "warned": false,
+     "silentWrongOrMissing": true
+    },
+    {
+     "case": "benign_crlf_bom",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": false
+    },
+    {
+     "case": "benign_rows_shuffled",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": false
+    },
+    {
+     "case": "benign_no_final_newline",
+     "harmful": false,
+     "warned": false,
+     "answerCorrect": false
+    }
+   ]
+  },
+  "T7": {
+   "units": 106,
+   "rows": 39,
+   "danger": 0,
+   "complete": 39,
+   "withLimit": 0,
+   "withState": 0,
+   "covered": 39,
+   "expected": 89,
+   "mixedCurrency": 0,
+   "unparseable": 0
+  }
+ }
+}

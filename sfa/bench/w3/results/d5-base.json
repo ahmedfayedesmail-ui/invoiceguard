@@ -1,0 +1,1261 @@
+{
+  "commit": "1a077530bb144a48dcab246e038f56d1203e82c0",
+  "srcDirty": false,
+  "validation": "Synthetic Technical",
+  "cells": [
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 0,
+      "n": 320,
+      "flagged": 32,
+      "listed": 8,
+      "examples": [
+        0,
+        2,
+        5
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 274,
+      "listed": 13,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 305,
+      "listed": 10,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 306,
+      "listed": 12,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 308,
+      "listed": 12,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 312,
+      "listed": 5,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 8,
+      "drift": 1,
+      "n": 320,
+      "flagged": 303,
+      "listed": 3,
+      "examples": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 0,
+      "n": 320,
+      "flagged": 27,
+      "listed": 7,
+      "examples": [
+        11,
+        17,
+        59
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 264,
+      "listed": 12,
+      "examples": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 300,
+      "listed": 10,
+      "examples": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 306,
+      "listed": 9,
+      "examples": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 316,
+      "listed": 5,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 313,
+      "listed": 3,
+      "examples": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "band": [
+        1,
+        3
+      ],
+      "rate": 15,
+      "drift": 1,
+      "n": 320,
+      "flagged": 302,
+      "listed": 1,
+      "examples": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 203,
+      "listed": 0,
+      "examples": [
+        0,
+        2,
+        5
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 8,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 164,
+      "listed": 0,
+      "examples": [
+        1,
+        3,
+        5
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 318,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        3,
+        5
+      ],
+      "rate": 15,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 5,
+      "listed": 0,
+      "examples": [
+        147,
+        158,
+        227
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 278,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 8,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 3,
+      "listed": 0,
+      "examples": [
+        79,
+        145,
+        225
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 258,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        5,
+        10
+      ],
+      "rate": 15,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 7,
+      "listed": 0,
+      "examples": [
+        142,
+        144,
+        147
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 279,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 8,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 7,
+      "listed": 0,
+      "examples": [
+        58,
+        63,
+        68
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 266,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        10,
+        20
+      ],
+      "rate": 15,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 6,
+      "listed": 0,
+      "examples": [
+        73,
+        225,
+        228
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 8,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 1,
+      "listed": 0,
+      "examples": [
+        63
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        20,
+        50
+      ],
+      "rate": 15,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 8,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 0,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 0.3,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 0.4,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 0.45,
+      "n": 320,
+      "flagged": 0,
+      "listed": 0,
+      "examples": []
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 0.5,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 0.75,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "band": [
+        50,
+        100
+      ],
+      "rate": 15,
+      "drift": 1,
+      "n": 320,
+      "flagged": 320,
+      "listed": 0,
+      "examples": [
+        0,
+        1,
+        2
+      ]
+    }
+  ]
+}

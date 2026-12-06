@@ -1,0 +1,3 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+96000000001	2025-10-01 00:00:00 UTC	2025-10-15 00:00:00 UTC	2025-10-17 00:00:00 UTC	10,00	EUR																		
+96000000001					EUR	Order	028-0000003-0000003				Amazon.fr	ItemPrice	Principal	10,00	AFN	2025-10-03	2025-10-03 14:02:11 UTC	72000000000001			CAFÉ-1	1	

@@ -1,0 +1,578 @@
+{
+ "product": {
+  "arm": "product",
+  "title": "Settlement Fee Auditor (this repo, pinned SHA)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": null,
+   "benchHead": "2ec970330d397e602b7ead947919bf626fdf4f65",
+   "srcTree": "30a17e04c31980b5247f1a34c096511140327cb6",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 4911,
+   "T3": 3270
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 76,
+   "moneyCorrect": 40,
+   "hardFp": 0,
+   "softFp": 27,
+   "decoyAccusations": 0,
+   "tolerated": 114,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 29
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 19
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 13
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 87,
+   "sufficient": 87,
+   "meanPrecision": 0.943,
+   "withFormula": 87,
+   "withLimit": 87
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 87,
+   "onsetExact": 87,
+   "moneyCorrect": 53,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C049",
+    "C051",
+    "C090"
+   ],
+   "overlap": 6,
+   "moneyCapturedPct": 87.9
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C049",
+    "C051",
+    "C090"
+   ],
+   "overlap": 10,
+   "moneyCapturedPct": 100
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  }
+ },
+ "excel": {
+  "arm": "excel",
+  "title": "Scripted Excel-pivot method (basic: no integrity check)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": null,
+   "benchHead": "2ec970330d397e602b7ead947919bf626fdf4f65",
+   "srcTree": "30a17e04c31980b5247f1a34c096511140327cb6",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 844,
+   "T3": 1095
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 87,
+   "moneyCorrect": 87,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0,
+   "tolerated": 0,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 37
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 19
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 16
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 89,
+   "sufficient": 89,
+   "meanPrecision": 1,
+   "withFormula": 89,
+   "withLimit": 0
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 89,
+   "onsetExact": 89,
+   "moneyCorrect": 89,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 10,
+   "moneyCapturedPct": 100
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 6,
+   "moneyCapturedPct": 86.1
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  }
+ },
+ "excel-diligent": {
+  "arm": "excel-diligent",
+  "title": "Scripted Excel-pivot method (basic: no integrity check)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": null,
+   "benchHead": "2ec970330d397e602b7ead947919bf626fdf4f65",
+   "srcTree": "30a17e04c31980b5247f1a34c096511140327cb6",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 881,
+   "T3": 1112
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 87,
+   "moneyCorrect": 87,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0,
+   "tolerated": 0,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 37
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 15
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 19
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 16
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 89,
+   "sufficient": 89,
+   "meanPrecision": 1,
+   "withFormula": 89,
+   "withLimit": 0
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 89,
+   "onsetExact": 89,
+   "moneyCorrect": 89,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 10,
+   "moneyCapturedPct": 100
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "overlap": 6,
+   "moneyCapturedPct": 86.1
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  }
+ },
+ "checker": {
+  "arm": "checker",
+  "title": "ylishi-style checker (written protocol, scripted)",
+  "set": "shared-20261202",
+  "pin": {
+   "productCommit": "36e7c5b",
+   "productTreeMatches": null,
+   "benchHead": "2ec970330d397e602b7ead947919bf626fdf4f65",
+   "srcTree": "30a17e04c31980b5247f1a34c096511140327cb6",
+   "srcDirty": false
+  },
+  "ms": {
+   "T1": 570,
+   "T3": 537
+  },
+  "T1": {
+   "units": 636,
+   "expected": 89,
+   "tp": 39,
+   "moneyCorrect": 28,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0,
+   "tolerated": 118,
+   "byClass": {
+    "unit_fee_step": {
+     "expected": 39,
+     "tp": 39
+    },
+    "duplicate": {
+     "expected": 15,
+     "tp": 0
+    },
+    "unexplained_charge": {
+     "expected": 19,
+     "tp": 0
+    },
+    "referral_rate": {
+     "expected": 16,
+     "tp": 0
+    }
+   }
+  },
+  "T2": {
+   "issues": 89,
+   "found": 39,
+   "sufficient": 39,
+   "meanPrecision": 1,
+   "withFormula": 39,
+   "withLimit": 0
+  },
+  "T3": {
+   "units": 106,
+   "expected": 89,
+   "detected": 39,
+   "onsetExact": 39,
+   "moneyCorrect": 12,
+   "hardFp": 0,
+   "softFp": 0,
+   "decoyAccusations": 0
+  },
+  "T4": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C078",
+    "C070",
+    "C074",
+    "C007",
+    "C017",
+    "C085",
+    "C093",
+    "C022"
+   ],
+   "armTop": [
+    "C028",
+    "C079",
+    "C049",
+    "C051",
+    "C069",
+    "C070",
+    "C083",
+    "C041",
+    "C026",
+    "C007"
+   ],
+   "overlap": 4,
+   "moneyCapturedPct": 77.2
+  },
+  "T4_noLumpTruth": {
+   "k": 10,
+   "trueTop": [
+    "C079",
+    "C028",
+    "C070",
+    "C078",
+    "C093",
+    "C022",
+    "C063",
+    "C090",
+    "C049",
+    "C051"
+   ],
+   "armTop": [
+    "C028",
+    "C079",
+    "C049",
+    "C051",
+    "C069",
+    "C070",
+    "C083",
+    "C041",
+    "C026",
+    "C007"
+   ],
+   "overlap": 5,
+   "moneyCapturedPct": 87.2
+  },
+  "T8_T1files": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_T3": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  },
+  "T8_any": {
+   "cleanClients": 30,
+   "cleanAccused": 0,
+   "decoyClients": 20,
+   "decoyAccused": 0,
+   "softFlagsClean": 0,
+   "softFlagsDecoy": 0
+  }
+ }
+}

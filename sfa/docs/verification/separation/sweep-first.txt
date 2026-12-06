@@ -1,0 +1,48 @@
+separation sweep: multiple 10, planted share 0.143, sizes 240/1000/10000, spreads 0.3/0.5/0.8, seeds 1
+size    spread  planted  engine      current     quantile    gapspread   countscaled 
+240     0.3     false    -           -           -           -           -           
+240     0.3     true     group       group       group       group       group       
+240     0.5     false    -           -           -           -           -           
+240     0.5     true     -           -           group       group       group       
+240     0.8     false    -           -           -           -           -           
+240     0.8     true     -           -           -           -           -           
+1000    0.3     false    -           -           -           -           -           
+1000    0.3     true     -           -           group       group       group       
+1000    0.5     false    -           -           -           -           -           
+1000    0.5     true     -           -           group       group       group       
+1000    0.8     false    -           -           -           -           -           
+1000    0.8     true     -           -           -           -           -           
+10000   0.3     false    -           -           -           -           -           
+10000   0.3     true     -           -           group       group       group       
+10000   0.5     false    -           -           -           -           -           
+10000   0.5     true     -           -           group       -           -           
+10000   0.8     false    -           -           group       -           -           
+10000   0.8     true     -           -           -           -           -           
+{
+ "engine": {
+  "recall": "1/9",
+  "falseGroups": "0/9"
+ },
+ "candidates": {
+  "current": {
+   "recall": "1/9",
+   "falseGroups": "0/9",
+   "stableInN": "1/3 0/3 0/3"
+  },
+  "quantile": {
+   "recall": "6/9",
+   "falseGroups": "1/9",
+   "stableInN": "2/3 2/3 2/3"
+  },
+  "gapspread": {
+   "recall": "5/9",
+   "falseGroups": "0/9",
+   "stableInN": "2/3 2/3 1/3"
+  },
+  "countscaled": {
+   "recall": "5/9",
+   "falseGroups": "0/9",
+   "stableInN": "2/3 2/3 1/3"
+  }
+ }
+}
