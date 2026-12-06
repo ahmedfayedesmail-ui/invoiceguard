@@ -228,3 +228,11 @@ test('rejects record counts above the hard safe limit before constructing row ev
     records
   }), /hard 20,000-record safe limit/);
 });
+
+ 
+test('verifier rejects envelopes above the hard record ceiling', () => {
+  const envelope = createSourceEnvelope(base());
+  envelope.records = Array.from({ length: SOURCE_ENVELOPE_MAX_RECORDS + 1 }, () => envelope.records[0]);
+  assert.equal(verifySourceEnvelope(envelope).ok, false);
+  assert.equal(verifySourceEnvelope(envelope).errors[0].code, 'TOO_MANY_SOURCE_RECORDS');
+});
