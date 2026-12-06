@@ -139,3 +139,28 @@ test('does not persist or expose source artifact bytes in the envelope', () => {
   assert.equal(JSON.stringify(envelope).includes('2026-12-06,10.00,EUR'), false);
   assert.equal(envelope.artifact.byteLength, raw.byteLength);
 });
+
+
+test('rejects object accessors, symbol keys and custom array properties from canonical data', () => {
+  const withGetter = {};
+  Object.defineProperty(withGetter, 'amount', { enumerable: true, get() { return '10'; } });
+  assert.throws(() => canonicalJson(withGetter), /data properties/);
+  const withSymbol = { amount: '10' };
+  withSymbol[Symbol('hidden')] = 'secret';
+  assert.throws(() => canonicalJson(withSymbol), /Symbol properties/);
+  const withArrayProperty = [1, 2];
+  withArrayProperty.extra = 'not serialized';
+  assert.throws(() => canonicalJson(withArrayProperty), /only indexed items/);
+});
+
+test('source record identity is stable across parser mapping changes but envelope identity changes', () => {
+  const a = createSourceEnvelope(base());
+  const changed = base();
+  changed.id = 'import-test-3';
+  changed.parser.mappingProfileVersion = 'profile-99';
+  changed.records[0].normalized.amountMinor = '1234';
+  const b = createSourceEnvelope(changed);
+  assert.equal(a.records[0].recordId, b.records[0].recordId);
+  assert.notEqual(a.records[0].recordHash, b.records[0].recordHash);
+  assert.notEqual(a.integrity.envelopeHash, b.integrity.envelopeHash);
+});
