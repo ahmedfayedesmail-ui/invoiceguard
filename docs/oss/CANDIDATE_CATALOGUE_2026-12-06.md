@@ -10,9 +10,9 @@ This human-readable index is transcribed from the source report. The research ag
 
 | # | Candidate | Workstream | Source disposition | Reported license | Current gate |
 |---:|---|---|---|---|---|
-| 1 | [Reconify](https://github.com/ReconifyHQ/reconify) | Finance / reconciliation | PILOT | MIT | UNASSESSED |
-| 2 | [tiedout](https://github.com/GillMacedo/tiedout) | Finance / reconciliation | PILOT | MIT | UNASSESSED |
-| 3 | [OpenRecon](https://github.com/Naresh-Paturi-Community/openrecon) | Finance / reconciliation | STUDY | MIT (project-site declaration) | UNASSESSED |
+| 1 | [Reconify](https://github.com/ReconifyHQ/reconify) | Finance / reconciliation | PILOT | MIT | TECHNICAL-REVIEW |
+| 2 | [tiedout](https://github.com/GillMacedo/tiedout) | Finance / reconciliation | PILOT | MIT | TECHNICAL-REVIEW |
+| 3 | [OpenRecon](https://github.com/Naresh-Paturi-Community/openrecon) | Finance / reconciliation | STUDY | MIT (project-site declaration) | TECHNICAL-REVIEW |
 | 4 | [python-accounting](https://github.com/ekmungai/python-accounting) | Finance / reconciliation | STUDY | MIT | UNASSESSED |
 | 5 | [NeoCore ledger](https://github.com/markinkus/neocore-ledger) | Finance / reconciliation | STUDY | MIT | UNASSESSED |
 | 6 | [Beancount](https://github.com/beancount/beancount) | Finance / reconciliation | HOLD | GPL-2.0-only | UNASSESSED |
@@ -104,3 +104,11 @@ The source research report describes 59 researched candidates plus 9 additional 
 ## Source-report consistency notes
 
 The executive summary also mentions OCA Connector (AGPL) as high-risk and RapidFuzz as string similarity rather than reconciliation, but neither appears as a numbered entry in the 76-candidate catalogue. They are unnumbered mentions only and are not silently counted as entries 77 or 78. Agents may create supplemental records only after independently identifying the exact repository, version and applicable license.
+
+## Preliminary source reviews completed on 6 December 2026
+
+- [#01 Reconify](reviews/preliminary/01-reconify.md) — P0 reconciliation-engine bake-off candidate; source has grouped passes and bounded subset-sum. Go 1.25 and dependency closure still need review.
+- [#02 tiedout](reviews/preliminary/02-tiedout.md) — Node/TypeScript CSV reconciliation baseline; explicit limitations around FX, partials and MCP data transmission.
+- [#03 OpenRecon](reviews/preliminary/03-openrecon.md) — Python baseline; source inspection flagged currency, duplicate-key, missing-date and locale-parsing risks.
+
+These are preliminary read-only source inspections. No upstream tests, builds, dependency/license scans, SBOM, security scans or benchmarks were run. The three entries remain NOT APPROVED for copying/integration.
