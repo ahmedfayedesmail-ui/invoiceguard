@@ -33,7 +33,7 @@ export function canonicalJson(value) {
     if (Array.isArray(item)) {
       const ownKeys = Reflect.ownKeys(item).filter(key => key !== 'length');
       for (const key of ownKeys) {
-        if (typeof key !== 'string' || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= item.length) {
+        if (typeof key !== 'string' || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= item.length) {
           fail('NON_CANONICAL_ARRAY_PROPERTY', 'Arrays may contain only indexed items at ' + path + '.');
         }
       }
