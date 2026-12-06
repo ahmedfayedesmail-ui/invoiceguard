@@ -11,6 +11,7 @@ This folder holds InvoiceGuard's controlled intake process for external source c
 5. **[Component review template](COMPONENT_REVIEW_TEMPLATE.md)** — one review record per candidate.
 6. **[Integration boundaries](INTEGRATION_BOUNDARIES.md)** — adapters, cross-language services, financial authority and data locality.
 7. **[Decision log](DECISION_LOG.md)** — separates source-report dispositions from owner decisions.
+8. **[Agent execution handoff](AGENT_EXECUTION_HANDOFF.md)** — balanced two-agent ownership, review protocol and completion criteria.
 
 ## Current programme state
 
