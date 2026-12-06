@@ -157,3 +157,13 @@ Notices for what the app actually ships are in `sfa/THIRD-PARTY-NOTICES.md`. A c
 A table signed off twice still had nine defects that a third reader found in one pass (rows 31, 33, 40, 42, 43, 44, 45, 51, 72, corrected at 39d6845). Read every row as a claim to re-check against its source, not as settled.
 
 The table was closed on 2026-12-06 at 12b5c6b (supersedes b525324; the only change is the provenance of five rows, from owner decision to tech-lead decision): 71 of 76 rows decided, 5 open (rows 1, 2, 11, 15 and 44, each a live proposal waiting on product work, not on an audit). Closed means no further edits without a new issue, not that the work is finished.
+
+## Update after the provenance and peer-merge commit (supersedes the counts above)
+
+AUDIT76-merged.md now holds 70 decided, 6 open (rows 1, 2, 11, 15, 33, 44), 0 needs owner. The peer lane's rows 1-16 and 31-52 come from its file at commit a66171ad (sha256 37120ec4b7490414dab61a7605256f405eb5ecfab4941694eaa4ce88696345d0). Row 2 stays open on our side for the new matching lane. Row 33 is open: (b) specific parts, with two conditions (1e3 accepted as a number; a failed parse becomes None, a silent hole on the money path). Row 50 is a tech-lead decision, reference or benchmark only; PyOD was not read or run.
+
+Open items, named so they are not lost:
+- Row 31 DuckDB, contradiction, open: the peer's re-run under the full lockdown refused read_csv of a local file, so the row's "works" wording contradicts the evidence. No DuckDB binary is installed here. The row's decision is not changed.
+- A trailing unnamed column that carries data is still dropped silently by the ingest readers (the blank-header rule is by position: a trailing run of empty labels reads normally).
+- Mutations 4004, 4205 and 4206 and the other re-anchored ones are not counted as covered until the kill table shows them killed.
+- The numbers in the lines above that say decided 71 / open 5 are history; the numbers in this section are current.
