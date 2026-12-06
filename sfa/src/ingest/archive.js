@@ -88,7 +88,7 @@ export async function readZip(input, opts = {}) {
     if (x.csize === 0xFFFFFFFF || x.usize === 0xFFFFFFFF) return refuse('ARCHIVE_UNSUPPORTED', `This zip file uses the extra-large zip format, which we do not read.${NOTHING} Unzip it yourself and add the report file.`);
     if (entries.length >= L.maxFiles) return refuse('ARCHIVE_TOO_MANY_FILES', `This zip file holds more than ${L.maxFiles} report files.${NOTHING} Add them in smaller groups.`);
     // size checks use what the archive CLAIMS, before any inflating, and again on the real bytes afterwards
-    if (x.usize > L.maxEntryBytes) return refuse('ARCHIVE_ENTRY_TOO_LARGE', `A file inside this zip would unpack to ${MB(x.usize)} MB. The limit is ${MB(L.maxEntryBytes)} MB per file.${NOTHING} Split the report into smaller date ranges.`);
+    if (x.usize > L.maxEntryBytes) return refuse('ARCHIVE_ENTRY_TOO_LARGE', `A file inside this zip would unpack to ${MB(x.usize)} MB. The limit is ${MB(L.maxEntryBytes)} MB per file.${NOTHING} A single report over that limit cannot be read here, and a one-month report has no smaller date range to split into: split it by marketplace, or add the other report files on their own.`);
     if (total + x.usize > L.maxTotalBytes) return refuse('ARCHIVE_TOO_LARGE_UNPACKED', `This zip file would unpack to more than ${MB(L.maxTotalBytes)} MB in total, which is more than we read.${NOTHING} Add the report files in smaller groups.`);
     // local header must agree with the directory entry
     if (x.off + 30 > e || dv.getUint32(x.off, true) !== 0x04034B50) return damaged;

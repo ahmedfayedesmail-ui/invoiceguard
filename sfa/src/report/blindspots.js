@@ -47,8 +47,12 @@ function unlockForError(code, e) {
   if (code === 'BLANK_HEADER') return 'Download the report again from Seller Central. If you edited the header row, put a name on every column before uploading it.';
   if (code === 'NO_INPUT' || code === 'EMPTY' || code === 'NO_ROWS') return 'Upload at least one settlement report that has rows.';
   if (code === 'ENCODING' || code === 'NOT_TSV') return 'Upload the settlement report as downloaded from Seller Central, without re-saving it in a spreadsheet.';
-  if (code === 'TOO_LARGE' || code === 'TOO_MANY_ROWS' || code === 'MEMORY_ESTIMATE_TOO_HIGH') return 'Split the period into smaller settlement reports.';
-  if (code === 'MEMORY_EXHAUSTED') return 'Add a smaller date range, or close other tabs and try again. The file ran out of memory while it was being read, so nothing was checked.';
+  if (code === 'TOO_LARGE' || code === 'TOO_MANY_ROWS' || code === 'MEMORY_ESTIMATE_TOO_HIGH') return 'Split the period into smaller settlement reports: by month, or by marketplace when a single month is still too big.';
+  if (code === 'MEMORY_EXHAUSTED') return 'Add a smaller date range, or add fewer files in one run. The file ran out of memory while it was being read, so nothing was checked.';
+  // A re-download gives the same refusal for these, so each family gets the action that can actually change the outcome.
+  if (String(code).startsWith('ARCHIVE_')) return 'Unzip the file yourself and add the report files on their own. Downloading the same zip again gives the same refusal.';
+  if (code === 'RECORD_TOO_LARGE') return 'One line in the report is longer than this check can hold. Open the report, find the longest line, and download it again; if it is still refused, split the period.';
+  if (code === 'ENCODING_JAPANESE') return 'Open the report as downloaded, save it as UTF-8 text without changing anything else, and add it again.';
   return 'Download the report again from Seller Central and upload it unchanged.';
 }
 

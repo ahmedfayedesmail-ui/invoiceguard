@@ -57,6 +57,8 @@ test('INTEGRATION: a zipped generator settlement gives exactly the rows of the u
 test('BOMB 1: an entry that CLAIMS a huge size is refused before anything is inflated', async () => {
   const r = await refused(zip([{ name: 'a.txt', data: 'x', lieUsize: 4_000_000_000 }]), 'ARCHIVE_ENTRY_TOO_LARGE'); // one file over the per-file cap, not the archive's total
   assert.match(r.message, /^A file inside this zip would unpack to 4000 MB\. The limit is 60 MB per file\. Nothing was opened\./);
+  // A one-month report has nothing to split by date, so the sentence names the case and the marketplace split (C1 D2).
+  assert.match(r.message, /A single report over that limit cannot be read here, and a one-month report has no smaller date range to split into: split it by marketplace/);
 });
 test('BOMB 2: an entry that LIES about a small size but really unpacks to 60 MB is stopped at the claimed size (small allocation, not a 60 MB one)', async () => {
   const big = Buffer.alloc(60_000_000); const comp = zlib.deflateRawSync(big);
