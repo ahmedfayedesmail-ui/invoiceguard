@@ -88,3 +88,32 @@ test('rejects totals that would exceed JavaScript safe integer precision', () =>
   ].join('\n');
   assert.throws(() => parseBankStatement(input, profile), /safe integer precision/);
 });
+
+
+test('parses quoted multiline descriptions and escaped quote characters without shifting row provenance', () => {
+  const input = [
+    'Booking Date,Amount,Currency,Reference,Description',
+    '2026-12-06,12.50,EUR,INV-1,"Service fee',
+    'including ""manual"" adjustment"'
+  ].join('\\n');
+  const out = parseBankStatement(input, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Booking Date', amount: 'Amount', currency: 'Currency', reference: 'Reference', description: 'Description' }
+  });
+  assert.equal(out.acceptedCount, 1);
+  assert.equal(out.rows[0].row, 2);
+  assert.equal(out.rows[0].description, 'Service fee\\nincluding "manual" adjustment');
+});
+
+test('rejects malformed or unterminated quoted fields rather than guessing', () => {
+  const input = [
+    'Date,Amount,Currency,Reference',
+    '2026-12-06,12.50,EUR,INV-1,"unfinished'
+  ].join('\\n');
+  assert.throws(() => parseBankStatement(input, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  }), /unterminated quoted field/);
+});
