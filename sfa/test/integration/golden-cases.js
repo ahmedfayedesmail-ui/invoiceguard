@@ -43,6 +43,24 @@ export function digest(c) {
   const evidence = report.ok ? report.findings.map((f) => { const p = evidencePack(report, f, c.texts); return p.csv + '\u0001' + p.text; }).join('\u0002') : '';
   return { report: sha(JSON.stringify(report)), csv: sha(report.ok ? findingsCsv(report) : ''), md: sha(report.ok ? reportMarkdown(report) : ''), evidence: sha(evidence), findings: report.ok ? report.findings.length : -1 };
 }
+/** Structural facts for the v2 baseline: money and claim state per finding WITHOUT ids, the totals, and what the report text
+ * contains (line count, the money strings, the CSV row count). Wording is free to change; money and the presence of every
+ * figure are not. Ids are deliberately absent: the D7 id form changed on purpose and an id is not a money fact. */
+export function baselineFacts(c) {
+  const r = runAudit(c.input);
+  if (!r.ok) return { ok: false };
+  const md = reportMarkdown(r), csv = findingsCsv(r);
+  const money = [...new Set((md.match(/[-\u2212]?\d[\d.,\u00a0 ]*\s?(?:EUR|USD|GBP)/g) || []).map((x) => x.replace(/\u00a0/g, ' ').trim()))].sort();
+  const key = (f) => JSON.stringify([f.rule, f.state, f.money, f.extra, f.cur]);
+  return {
+    ok: true,
+    n: r.findings.length,
+    figures: r.findings.map((f) => ({ rule: f.rule, state: f.claimState ?? null, claimable: f.claimable ?? null, money: f.money ?? null, extra: f.extraMoney ?? null, cur: f.currency ?? null })).sort((a, b) => (key(a) < key(b) ? -1 : 1)),
+    totalsByCurrency: r.totalsByCurrency ?? null,
+    md: { lines: md.split('\n').length, money },
+    csv: { rows: csv.split('\n').filter((l) => l.trim() !== '').length },
+  };
+}
 /** Figures only: every finding's state and money (money, extraMoney, currency) and the totals. No wording. Recorded from the original a01f98d4 tarball, so a wording regeneration of golden.json cannot hide a money change. */
 export function figures(c) {
   const r = runAudit(c.input);

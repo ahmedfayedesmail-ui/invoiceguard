@@ -1,0 +1,1077 @@
+{
+ "provenance": {
+  "note": "v2 baseline: money, claim state and report structure per golden case, with no ids and no wording digests. golden.json is the v1 byte baseline and is left untouched.",
+  "generatedAt": "2026-12-06T23:28:32.212Z",
+  "commit": "44f1785f573153fae4498b6521f89ccda60a6249",
+  "branch": "agent1/combined",
+  "dirty": true,
+  "node": "v22.23.5",
+  "command": "node tools/golden-baseline.mjs"
+ },
+ "cases": {
+  "corpus-1001": {
+   "ok": true,
+   "n": 2,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 1.26,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 15,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 130,
+    "money": [
+     "-15.00 EUR",
+     "0.28 EUR",
+     "1.26 EUR",
+     "1.54 EUR",
+     "15.00 EUR",
+     "6.48 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 7
+   }
+  },
+  "corpus-1002": {
+   "ok": true,
+   "n": 3,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 216.66,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D5",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 2.55,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 42.5,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 151,
+    "money": [
+     "-42.50 EUR",
+     "2.55 EUR",
+     "216.66 EUR",
+     "219.21 EUR",
+     "244.92 EUR",
+     "28.26 EUR",
+     "41.10 EUR",
+     "42.50 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 8
+   }
+  },
+  "corpus-1003": {
+   "ok": true,
+   "n": 1,
+   "figures": [
+    {
+     "rule": "D5",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 7.57,
+     "extra": null,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 105,
+    "money": [
+     "7.57 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 5
+   }
+  },
+  "corpus-1004": {
+   "ok": true,
+   "n": 9,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 103,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 103,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 2.15,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 4.95,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 7.51,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 3.54,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 15,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 60.54,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D8",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 3.95,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 282,
+    "money": [
+     "-15.00 EUR",
+     "-3.95 EUR",
+     "-60.54 EUR",
+     "103.00 EUR",
+     "106.54 EUR",
+     "117.61 EUR",
+     "14.61 EUR",
+     "15.00 EUR",
+     "2.15 EUR",
+     "3.54 EUR",
+     "3.95 EUR",
+     "4.95 EUR",
+     "60.54 EUR",
+     "7.51 EUR",
+     "75.54 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 17
+   }
+  },
+  "corpus-1005": {
+   "ok": true,
+   "n": 7,
+   "figures": [
+    {
+     "rule": "D5",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 21.07,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 3.32,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 4.24,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 6.48,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 6.62,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 15,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 68.76,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 232,
+    "money": [
+     "-15.00 EUR",
+     "-68.76 EUR",
+     "15.00 EUR",
+     "20.66 EUR",
+     "21.07 EUR",
+     "3.32 EUR",
+     "4.24 EUR",
+     "6.48 EUR",
+     "6.62 EUR",
+     "68.76 EUR",
+     "83.76 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 14
+   }
+  },
+  "corpus-1006": {
+   "ok": true,
+   "n": 5,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 91.64,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 91.64,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 30.7,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 42.5,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D8",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 9.3,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 195,
+    "money": [
+     "-30.70 EUR",
+     "-42.50 EUR",
+     "-9.30 EUR",
+     "30.70 EUR",
+     "42.50 EUR",
+     "73.20 EUR",
+     "9.30 EUR",
+     "91.64 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 13
+   }
+  },
+  "corpus-1007": {
+   "ok": true,
+   "n": 0,
+   "figures": [],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 66,
+    "money": []
+   },
+   "csv": {
+    "rows": 2
+   }
+  },
+  "corpus-1008": {
+   "ok": true,
+   "n": 5,
+   "figures": [
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 0.75,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 0.79,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 0.98,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1.62,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 28.73,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 192,
+    "money": [
+     "-28.73 EUR",
+     "0.75 EUR",
+     "0.79 EUR",
+     "0.98 EUR",
+     "1.62 EUR",
+     "28.73 EUR",
+     "4.14 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 10
+   }
+  },
+  "corpus-1009": {
+   "ok": true,
+   "n": 0,
+   "figures": [],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 71,
+    "money": []
+   },
+   "csv": {
+    "rows": 2
+   }
+  },
+  "corpus-1010": {
+   "ok": true,
+   "n": 1,
+   "figures": [
+    {
+     "rule": "D5",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 86.18,
+     "extra": null,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 105,
+    "money": [
+     "86.18 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 5
+   }
+  },
+  "corpus-1011": {
+   "ok": true,
+   "n": 2,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 22.4,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 22.4,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 125,
+    "money": [
+     "1.28 EUR",
+     "22.40 EUR",
+     "23.68 EUR",
+     "9.84 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 7
+   }
+  },
+  "corpus-1012": {
+   "ok": true,
+   "n": 3,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 24.6,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 24.6,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D8",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 9.3,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 150,
+    "money": [
+     "-9.30 EUR",
+     "24.60 EUR",
+     "9.30 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 9
+   }
+  },
+  "gen-0-3": {
+   "ok": true,
+   "n": 5,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 352.5,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D3",
+     "state": "needs_review",
+     "claimable": false,
+     "money": null,
+     "extra": null,
+     "cur": null
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 352.5,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D5",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 187.53,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 42.5,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 200,
+    "money": [
+     "-42.50 EUR",
+     "187.53 EUR",
+     "352.50 EUR",
+     "42.50 EUR",
+     "540.03 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 11
+   }
+  },
+  "gen-0-11": {
+   "ok": true,
+   "n": 5,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 620.4,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D3",
+     "state": "needs_review",
+     "claimable": false,
+     "money": null,
+     "extra": null,
+     "cur": null
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 620.4,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D5",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 203.49,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 42.5,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 200,
+    "money": [
+     "-42.50 EUR",
+     "203.49 EUR",
+     "42.50 EUR",
+     "620.40 EUR",
+     "823.89 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 11
+   }
+  },
+  "gen-1-3": {
+   "ok": true,
+   "n": 1,
+   "figures": [
+    {
+     "rule": "D2",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 239.16,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 95,
+    "money": [
+     "239.16 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 4
+   }
+  },
+  "gen-1-11": {
+   "ok": true,
+   "n": 1,
+   "figures": [
+    {
+     "rule": "D2",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 220.63,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 95,
+    "money": [
+     "220.63 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 4
+   }
+  },
+  "gen-2-3": {
+   "ok": true,
+   "n": 0,
+   "figures": [],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 70,
+    "money": []
+   },
+   "csv": {
+    "rows": 2
+   }
+  },
+  "gen-2-11": {
+   "ok": true,
+   "n": 1,
+   "figures": [
+    {
+     "rule": "D8",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 6.2,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 97,
+    "money": [
+     "-6.20 EUR",
+     "6.20 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 4
+   }
+  },
+  "gen-3-3": {
+   "ok": true,
+   "n": 7,
+   "figures": [
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1.58,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 2.04,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 2.52,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 3.3,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 3.56,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 96.86,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 238,
+    "money": [
+     "-96.86 EUR",
+     "1.00 EUR",
+     "1.58 EUR",
+     "14.00 EUR",
+     "2.04 EUR",
+     "2.52 EUR",
+     "3.30 EUR",
+     "3.56 EUR",
+     "96.86 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 12
+   }
+  },
+  "gen-3-11": {
+   "ok": true,
+   "n": 7,
+   "figures": [
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1.09,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1.44,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1.59,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 1.69,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 2.68,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D6",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 3.7,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D7",
+     "state": "listing_only",
+     "claimable": false,
+     "money": null,
+     "extra": 84.92,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 238,
+    "money": [
+     "-84.92 EUR",
+     "1.09 EUR",
+     "1.44 EUR",
+     "1.59 EUR",
+     "1.69 EUR",
+     "12.19 EUR",
+     "2.68 EUR",
+     "3.70 EUR",
+     "84.92 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 12
+   }
+  },
+  "gen-4-3": {
+   "ok": true,
+   "n": 2,
+   "figures": [
+    {
+     "rule": "D3",
+     "state": "needs_review",
+     "claimable": false,
+     "money": null,
+     "extra": null,
+     "cur": null
+    },
+    {
+     "rule": "D9",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 125,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 126,
+    "money": [
+     "125.00 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 6
+   }
+  },
+  "gen-4-11": {
+   "ok": true,
+   "n": 2,
+   "figures": [
+    {
+     "rule": "D3",
+     "state": "needs_review",
+     "claimable": false,
+     "money": null,
+     "extra": null,
+     "cur": null
+    },
+    {
+     "rule": "D9",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 129,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 126,
+    "money": [
+     "129.00 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 6
+   }
+  },
+  "gen-5-3": {
+   "ok": true,
+   "n": 0,
+   "figures": [],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 66,
+    "money": []
+   },
+   "csv": {
+    "rows": 2
+   }
+  },
+  "gen-5-11": {
+   "ok": true,
+   "n": 0,
+   "figures": [],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 66,
+    "money": []
+   },
+   "csv": {
+    "rows": 2
+   }
+  },
+  "held-d1-us-no-fee-preview": {
+   "ok": true,
+   "n": 1,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "needs_review",
+     "claimable": false,
+     "money": 415.95,
+     "extra": null,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {},
+   "md": {
+    "lines": 103,
+    "money": [
+     "415.95 EUR",
+     "465.30 EUR",
+     "49.35 EUR",
+     "77.00 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 5
+   }
+  },
+  "released-d1-us-fee-preview": {
+   "ok": true,
+   "n": 2,
+   "figures": [
+    {
+     "rule": "D1",
+     "state": "claimable",
+     "claimable": true,
+     "money": 415.95,
+     "extra": null,
+     "cur": "EUR"
+    },
+    {
+     "rule": "D4",
+     "state": "estimate_only",
+     "claimable": false,
+     "money": null,
+     "extra": 415.95,
+     "cur": "EUR"
+    }
+   ],
+   "totalsByCurrency": {
+    "EUR": 415.95
+   },
+   "md": {
+    "lines": 136,
+    "money": [
+     "415.95 EUR",
+     "465.30 EUR",
+     "49.35 EUR",
+     "77.00 EUR"
+    ]
+   },
+   "csv": {
+    "rows": 7
+   }
+  }
+ }
+}
