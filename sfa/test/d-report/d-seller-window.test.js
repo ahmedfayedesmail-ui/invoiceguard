@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { buildBundle, readZip, nextStep } from '../../src/report/index.js';
-import { NOTE_LABEL } from '../../src/report/text.js';
+import { NOTE_LABEL, keyOf } from '../../src/report/text.js';
 
 const MARK = 'zqxsellerwin77';
 const build = async () => {
@@ -17,7 +17,7 @@ const build = async () => {
   assert.ok(notResearched.length >= 1, 'vacuous: no not_researched window from the engine');
   const ents = readZip((await buildBundle({ ...base.report, findings: all.findings }, { generatedAt: GEN_AT, sources: base.sources })).zip);
   const dec = (n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
-  const json = JSON.parse(dec('report.json')); const texts = entered.map((f) => json.findings.find((x) => x.id === f.id)?.nextStep.deadlineText ?? '');
+  const json = JSON.parse(dec('report.json')); const texts = entered.map((f) => json.findings.find((x) => x.finding_key === keyOf(f.id))?.nextStep.deadlineText ?? '');
   assert.ok(texts.some((t) => /you entered passed/.test(t)) && texts.some((t) => /you entered ends/.test(t)), 'vacuous: need one passed and one open date in the rendered report');
   return { all, entered, ents, dec, json, md: dec('report.md') };
 };
@@ -25,7 +25,7 @@ const build = async () => {
 test('every seller-entered date, open or passed, prints with the engine basis sentence in report.json and report.md', async () => {
   const { entered, json, md } = await build();
   for (const f of entered) {
-    const jf = json.findings.find((x) => x.id === f.id); assert.ok(jf, `${f.rule}: in report.json`);
+    const jf = json.findings.find((x) => x.finding_key === keyOf(f.id)); assert.ok(jf, `${f.rule}: in report.json`);
     assert.ok(jf.nextStep.deadlineText.includes(f.deadline.basis), `${f.rule}: deadlineText lacks the basis sentence`);
     assert.match(jf.nextStep.deadlineText, new RegExp(`window you entered (passed|ends) on ${f.deadline.date}`), `${f.rule}: wording`);
     assert.equal(jf.deadline?.sellerEntered ?? jf.nextStep.deadline?.sellerEntered, true, `${f.rule}: sellerEntered travels`);
@@ -46,7 +46,7 @@ test('a dated line in report.md that says "you entered" always has the basis sen
 test('not_researched findings: no renderer states a researched window or a settled one', async () => {
   const { all, json } = await build();
   for (const f of all.findings.filter((x) => x.window?.status === 'not_researched')) {
-    const jf = json.findings.find((x) => x.id === f.id);
+    const jf = json.findings.find((x) => x.finding_key === keyOf(f.id));
     assert.ok(jf, `${f.rule}: present`);
     assert.ok(!/Amazon pages we hold state this window as settled/.test(jf.nextStep.deadlineText), `${f.rule}: says settled`);
     assert.ok(!/read from the cited source/.test(jf.nextStep.deadlineText), `${f.rule}: says a source window`);

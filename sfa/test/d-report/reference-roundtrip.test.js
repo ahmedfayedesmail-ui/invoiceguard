@@ -156,7 +156,10 @@ test('P7 the same reference names the same finding in report.md, findings.csv, n
   assert.deepEqual(nsRows.map((r) => r.finding_id), rows.map((r) => r.finding_id), 'next-steps.csv numbers a different list from findings.csv');
   assert.deepEqual(json.findings.map((f) => f.reference), rows.map((r) => r.finding_id), 'report.json numbers a different list from findings.csv');
   for (const f of json.findings) {
-    assert.ok(typeof f.id === 'string' && f.id.length > 0, 'report.json lost the internal id, which the office keys on');
+    // CHANGED (F1, 6 December): report.json carries finding_key, not the engine's id. The office keys on the key, which is a
+    // deterministic function of the id (text.js keyOf), so traceability survives and the client artifact holds no raw id.
+    assert.ok(typeof f.finding_key === 'string' && f.finding_key.startsWith('fk1-'), 'report.json lost the key the office joins on');
+    assert.equal(f.id, undefined, 'report.json carries the engine id again');
     assert.match(f.reference, REF, 'report.json lost the reference');
   }
   for (const r of rows) assert.ok(sections.has(positionOf(r.finding_id)), `report.md has no section for ${r.finding_id}`);

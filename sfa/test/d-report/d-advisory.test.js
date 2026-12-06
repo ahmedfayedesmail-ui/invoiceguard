@@ -1,6 +1,7 @@
 // The seventh claim state, "advisory": a cost observation. It appears in every output with its reason, as a cost,
 // and in none of the totals. A state the gate can produce and the report does not know would render as nothing.
 import test from 'node:test';
+import { keyOf } from '../../src/report/text.js';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { nextStep } from '../../src/report/next-step.js';
@@ -20,7 +21,8 @@ test('an advisory finding is shown as a cost in every output and is in no total'
   for (const b of ['needsReview', 'estimate']) assert.deepEqual(after.byCurrency.EUR[b], before.byCurrency.EUR[b], `advisory leaked into ${b}`);
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources: base.sources })).zip);
   const json = JSON.parse(dec(ents, 'report.json'));
-  const f = json.findings.find((x) => x.id === adv.id);
+  // CHANGED (F1, 6 December): report.json names a finding by finding_key, not by the engine id (src/report/report-json.js).
+  const f = json.findings.find((x) => x.finding_key === keyOf(adv.id));
   assert.ok(f, 'the advisory finding is missing from report.json');
   assert.equal(f.claimState, 'advisory');
   const csv = parseCsv(dec(ents, 'findings.csv')); const h = csv[0];

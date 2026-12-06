@@ -2,6 +2,7 @@
 // The report renders them as their own thing and never merges them into refs. A baseline from a bad file keeps the
 // finding unreliable_file with nothing claimable.
 import test from 'node:test';
+import { keyOf } from '../../src/report/text.js';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { buildBundle, readZip, deriveTotals } from '../../src/report/index.js';
@@ -23,7 +24,8 @@ test('baselineRefs render apart from refs, with their own count, and refs stay a
   const ct = dec(ents, `case-text-${i + 1}.txt`);
   assert.match(ct, /Earlier level .{1,2}baseline.{1,2} read from: 5 lines, first 2 listed/);
   const json = JSON.parse(dec(ents, 'report.json'));
-  const jf = json.findings.find((f) => f.id === d1.id);
+  // CHANGED (F1, 6 December): report.json names a finding by finding_key (src/report/report-json.js).
+  const jf = json.findings.find((f) => f.finding_key === keyOf(d1.id));
   assert.equal(jf.refs.length, d1.refs.length, 'baseline rows were merged into refs');
   assert.equal(jf.baselineRefs.length, 2);
   // the "Rows" line still counts only the rows carrying the difference
@@ -38,6 +40,8 @@ test('a baseline from a bad file leaves the finding unreliable_file and nothing 
   const d1 = findings.find((f) => f.rule === 'D1');
   const claimableBefore = deriveTotals(base.report).byCurrency.EUR.claimable.minor;
   assert.ok(d.byCurrency.EUR.claimable.minor < claimableBefore, 'the unreliable D1 is still in claimable');
+  // Unchanged on purpose: d is deriveTotals() on the in-memory report, where a finding still carries its raw id. The key appears
+  // only in the client artifact (src/report/report-json.js), so this assertion stays in the id space.
   assert.ok(d.excluded.some((x) => x.id === d1.id && x.state === 'unreliable_file'), 'the unreliable finding is not shown as kept out');
   const ents = readZip((await buildBundle(report, { generatedAt: GEN_AT, sources: base.sources })).zip);
   assert.match(dec(ents, 'report.md'), /Earlier level .{1,2}baseline.{1,2} read from: 1 line/);

@@ -13,6 +13,8 @@ const SHAPE = [
   ["findings-csv.js", "===:ok", "compares the status figure.js returned; it reads no wording and no seller text"],
   ["findings-csv.js", "===:money", "compares which field figure.js used for the figure; it reads no wording and no seller text"],
   ["reproduce.js", "===:ok", "compares the status figure.js returned; it reads no wording and no seller text"],
+  ["report-json.js", "/^[A-Z]{1,3}\\d{1,3}:/", "checks the shape of the engine's id grammar (a rule code, then a colon) so a value in that shape becomes finding_key and never reaches a client; it reads no wording and no seller text (F1)"],
+  ["report-json.js", "===:id", "compares a field name, not a value: it decides whether the field being copied is called id or findingId, so an engine id in that field becomes finding_key (F1)"],
   ["reference.js", "/^finding ([1-9]\\d*)$/", "checks the shape of a reference: a whole position written as 'finding N'. It reads no wording and no data value."],
   ["fee-types.js", "!==:claimable", "compares a machine state or status enum key (a claim kind, a filing state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],
   ["fee-types.js", "!==:held", "compares a machine state or status enum key (a claim kind, a filing state or a figure status), or checks the shape of a three-letter currency code (a value, not wording)"],
