@@ -1,39 +1,50 @@
 # Open-Source Intake Decision Log
 
-**Purpose:** Keep candidate decisions explicit and auditable. This log is not a substitute for the complete 76-candidate register.
+**Purpose:** Preserve owner/context decisions separately from the 76-candidate research disposition labels.  
+**Source register:** `CANDIDATE_CATALOGUE_2026-12-06.json`.  
+**Rule:** A research label (PILOT / REUSE / STUDY / HOLD) is not owner approval or legal clearance.
 
-## Confirmed decisions available in the 2026-12-06 handoff
+## Known decisions and questions from prior project handoffs
 
-| Candidate | Decision | Scope / conditions | Rationale / evidence still required |
+| Candidate / topic | Current handling | Owner decision status | Notes |
 |---|---|---|---|
-| Keycloak | RETAIN AS FUTURE OPTION | No current user-account requirement; do not introduce runtime auth now. Preserve as a future multi-tenant identity option. | Avoid premature infrastructure. Reassess when account, tenant, SSO or enterprise identity requirements are approved. |
-| Loki | REJECT FOR PRODUCT INTEGRATION | Local synthetic-data development/evaluation only. | Current project policy excludes AGPL product dependencies. Recheck exact version and license if policy changes. |
-| Tempo | REJECT FOR PRODUCT INTEGRATION | Local synthetic-data development/evaluation only. | Current project policy excludes AGPL product dependencies. Recheck exact version and license if policy changes. |
-| UBL | REFERENCE ONLY / RIGHTS REVIEW PENDING | Use as a standards/reference source; do not redistribute schemas or copied artifacts until exact source and redistribution rights are verified. | Standards content, schemas and repository code can have different terms. |
-| KoSIT | LOCAL EVALUATION ONLY | Evaluation against synthetic/local data; no production dependency or customer-data processing. | Keep separate until exact license, maintenance, deployment and country-pack fit are assessed. |
-| Germany / Peppol | OPTIONAL COUNTRY / NETWORK PACKS | Roadmap extension; not part of the global core. | Country/network-specific compliance should be modular and versioned, not hardwired into the core domain. |
+| Keycloak (#58) | **DEFERRED / NOT IN CURRENT RUNTIME** | **OWNER DECISION PENDING** | Prior conversation questioned adopting it because the product does not currently require user accounts. Do not introduce Keycloak now. Reassess only if account, tenant, SSO or enterprise-identity requirements are approved. The PDF's reported REUSE label is a research disposition, not an adoption decision. |
+| Grafana Loki (#63) | **HOLD / NO PRODUCT INTEGRATION** | **OWNER CONFIRMATION NOT RECORDED HERE** | The report identifies AGPL-3.0 as the default with some Apache-2.0 directories. Current policy does not permit blanket repository reuse. Do not copy until exact paths and license are reviewed; a separate service boundary is not an automatic workaround. |
+| Grafana Tempo (#64) | **HOLD / NO PRODUCT INTEGRATION** | **OWNER CONFIRMATION NOT RECORDED HERE** | Same posture as Loki: default AGPL-3.0 with some Apache-2.0 directories. No copying or product integration pending exact review and a separate recorded owner/legal decision. |
+| OASIS UBL (#27) | **STUDY / STANDARDS REFERENCE ONLY** | **OWNER DECISION NOT RECORDED HERE** | The source report explicitly says OASIS policy terms apply and this is not a blanket permissive code license. Verify specific schema/example redistribution terms before copying artifacts. |
+| KoSIT | **NOT IN THE 76-ENTRY PDF CATALOGUE** | **SEPARATE CANDIDATE / DECISION PENDING** | This name appeared in an earlier project discussion, but it is not one of the 76 entries in the attached research report. Do not silently add it to the 76 count. Create a separately numbered supplemental record only after the agents verify the exact repository, scope, version, license and use case. |
+| Germany / Peppol country-network packs | **ROADMAP / MODULAR RESEARCH ONLY** | **NO PRODUCT COMMITMENT RECORDED** | Not a standalone entry in the 76 list. Treat country/network support as optional versioned packs, not as global-core assumptions. |
 
-## Historical inventory status
+## Source report disposition labels
 
-The latest owner handoff reported **58/76 decisions recorded, 13 open, and 5 requiring owner decisions**. This count is preserved as a historical checkpoint only. It is not reconciled to the current canonical candidate inventory in this repository snapshot.
+The catalogue preserves each report label exactly as researched:
+- **PILOT** means run a bounded proof-of-integration and benchmark; it does not authorize merge.
+- **REUSE** means a potentially useful focused building block; pin exact version and finish dependency/SBOM review.
+- **STUDY** means architecture/reference candidate needing deeper review.
+- **HOLD** means current licensing policy or known constraints make direct integration unsuitable.
 
-Do not:
-- invent the missing 76 candidate names;
-- treat a repository-level license label as file-level clearance;
-- mark the five owner decisions as resolved unless the owner has actually made each decision;
-- silently change a prior reject/defer ruling.
+All catalogue entries start with:
+- `currentGate=UNASSESSED`
+- `approval=NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION`
+
+These current gates intentionally override any risk of misreading the source report's PILOT/REUSE labels as approval.
+
+## Historical inventory checkpoint
+
+A prior owner handoff reported **58/76 decisions recorded, 13 open, and 5 requiring owner decisions**. That count is retained as historical context only. It is not reconciled against the 76-entry PDF, and does not mean 58 source paths have passed file-level license/security review.
 
 ## Owner-decision protocol
 
-A question goes to the owner only when it changes:
+Escalate only when an answer changes:
 - commercial rights or license acceptance;
 - customer-data processing or external transmission;
 - production or infrastructure spending;
-- financial authority / customer-visible behavior;
+- financial authority or customer-visible behavior;
 - a product boundary or roadmap commitment.
 
-Engineering choices, implementation details, test design and routine candidate rejection remain with the engineering reviewers under the policy.
+Routine technical implementation, test design and evidence-backed candidate rejection remain with engineering reviewers.
 
 ## Change record
 
-- 2026-12-06: initial decision log created from the latest handoff. The complete source candidate list and supporting evidence still need to be attached to this repository branch.
+- 2026-12-06: initial policy branch created.
+- 2026-12-06: catalogue transcribed from the 76-entry research report; owner decisions explicitly separated from report dispositions; Keycloak remains deferred pending the owner decision raised in prior discussion.
