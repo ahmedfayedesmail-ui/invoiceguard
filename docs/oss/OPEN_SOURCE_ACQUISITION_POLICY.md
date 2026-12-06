@@ -42,18 +42,20 @@ This is an engineering intake policy, not a legal opinion.
 - Apache-2.0 additionally requires attention to NOTICE files, modification notices, patent terms and trademark exclusions.
 - Confirm the license actually covers the selected files and all bundled assets/dependencies.
 
-### Yellow — hold for legal review
+### Yellow — hold; no copying until the policy is explicitly reopened
 - LGPL, MPL, EPL, CDDL and other file-level or weak-copyleft licenses.
+- EUPL and other licenses with reciprocal/source-availability obligations.
+- BUSL, ELv2, source-available or commercial-use-restricted terms.
 - Dual/multi-licensed repositories where the selected option is unclear.
 - Repositories with mixed-license directories, embedded third-party code, generated artifacts or unclear contributor provenance.
 - Any license with unusual patent, attribution, network-use, source-availability or redistribution clauses.
 
-Do not automatically reject every weak-copyleft license, and do not automatically approve it. Analyze the exact combination, modification, linking, distribution and hosted-service model with counsel.
+The 6 December 2026 InvoiceGuard research report states that the current product policy excludes GPL, AGPL, LGPL, MPL, EUPL, BUSL and ELv2 unless the product owner explicitly reopens the decision after legal review. Accordingly, candidates under these terms remain HOLD: do not copy, link, vendor or enable them as product dependencies while this policy stands. A future exception requires a recorded owner decision and qualified legal review of the exact intended use.
 
-### Red — excluded from product integration under current policy
-- GPL and AGPL components are not to be copied into or linked as product dependencies under the current InvoiceGuard policy unless the owner records a separate written exception after legal review.
-- Source-available or proprietary licenses that do not grant the intended commercial/hosted use, including restrictive field-of-use, non-compete, no-SaaS or additional-use clauses.
-- Unlicensed code, unclear provenance, or files whose applicable license cannot be established.
+### Red — no permission / no product reuse
+- Unlicensed code or any file whose applicable license/provenance cannot be established.
+- Source-available or proprietary terms that do not grant the intended commercial/hosted use, including restrictive field-of-use, non-compete, no-SaaS or additional-use clauses.
+- Any component whose required permissions are absent or whose terms prohibit the intended use.
 
 A separate service boundary does not magically eliminate license obligations. Network-use terms, distribution and derivative-work analysis still matter.
 
