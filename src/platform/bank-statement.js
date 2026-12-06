@@ -95,7 +95,7 @@ function detectHeaderDelimiter(text) {
 
 /** RFC-4180-style delimited reader that preserves record-start physical line numbers. */
 function readBankDelimited(text, delimiter, maxRows) {
-  const input = String(text).replace(/^\\uFEFF/, '');
+  const input = String(text).replace(/^\uFEFF/, '');
   const records = [];
   const blankLines = [];
   let leadingBlankLineCount = 0;
@@ -115,15 +115,15 @@ function readBankDelimited(text, delimiter, maxRows) {
       if (ch === '"') {
         if (input[i + 1] === '"') { field += '"'; i++; }
         else { quoted = false; afterQuote = true; }
-      } else if (ch === '\\r' || ch === '\\n') {
-        field += '\\n';
-        if (ch === '\\r' && input[i + 1] === '\\n') i++;
+      } else if (ch === '\r' || ch === '\n') {
+        field += '\n';
+        if (ch === '\r' && input[i + 1] === '\n') i++;
         line++;
       } else field += ch;
       touched = true;
       continue;
     }
-    if (afterQuote && ch !== delimiter && ch !== '\\r' && ch !== '\\n' && !/[ \\t]/.test(ch)) {
+    if (afterQuote && ch !== delimiter && ch !== '\r' && ch !== '\n' && !/[ \t]/.test(ch)) {
       return { ok: false, error: 'Unexpected character after a closing quote in the bank statement.' };
     }
     if (ch === '"') {
@@ -131,16 +131,16 @@ function readBankDelimited(text, delimiter, maxRows) {
       quoted = true; touched = true;
     } else if (ch === delimiter) {
       cells.push(field); field = ''; afterQuote = false; touched = true;
-    } else if (ch === '\\r' || ch === '\\n') {
-      if (ch === '\\r' && input[i + 1] === '\\n') i++;
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && input[i + 1] === '\n') i++;
       pushRecord();
       line++;
       recordLine = line;
       if (overLimit()) { truncated = true; break; }
-    } else if (afterQuote && /[ \\t]/.test(ch)) {
+    } else if (afterQuote && /[ \t]/.test(ch)) {
       // Ignore insignificant whitespace between a closing quote and the next delimiter.
     } else {
-      field += ch; if (ch !== ' ' && ch !== '\\t') touched = true;
+      field += ch; if (ch !== ' ' && ch !== '\t') touched = true;
     }
   }
   if (quoted) return { ok: false, error: 'The bank statement contains an unterminated quoted field.' };
