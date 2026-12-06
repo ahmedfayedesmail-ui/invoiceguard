@@ -16,6 +16,18 @@ const profile = {
   }
 };
 
+test('auto-detects semicolon headers in CR-only bank exports', () => {
+  const input = [
+    'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
+    '06/12/2026;10,25;EUR;INV-1;tx-1;CREDIT',
+    '06/12/2026;1,00;EUR;INV-2;tx-2;CREDIT'
+  ].join('\\r');
+  const out = parseBankStatement(input, { ...profile, delimiter: 'auto' });
+  assert.equal(out.source.delimiter, ';');
+  assert.equal(out.acceptedCount, 2);
+  assert.equal(out.totalsByCurrency.EUR.creditMinor, 1125);
+});
+
 test('parses an explicitly mapped EUR statement using decimal comma and thousands dot', () => {
   const input = [
     'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
