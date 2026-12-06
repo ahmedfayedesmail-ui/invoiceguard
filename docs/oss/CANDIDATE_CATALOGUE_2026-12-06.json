@@ -2,7 +2,7 @@
   "schemaVersion": "invoiceguard.oss-candidate-catalogue.v1",
   "createdAt": "2026-12-06",
   "sourceReport": "InvoiceGuard Open-Source Codebase Discovery & Reuse Map",
-  "sourceReportClaim": "59 researched candidates plus 9 additional candidates/standards; catalogue contains 76 entries.",
+  "sourceReportClaim": "The research agent returned 59 deduplicated candidates; follow-up primary-source checks and targeted searches expanded the curated catalogue to 76 distinct repository/project records after deduplication.",
   "importantNotice": "Reported dispositions and repository-level license labels are reproduced from the research report. They are not legal clearance, a current license verification, or integration approval. Current gate is UNASSESSED until exact commit/path/dependency/security review is complete.",
   "policyReference": "docs/oss/OPEN_SOURCE_ACQUISITION_POLICY.md",
   "reviewTemplate": "docs/oss/COMPONENT_REVIEW_TEMPLATE.md",
@@ -1223,5 +1223,10 @@
       "currentGate": "UNASSESSED",
       "approval": "NOT_APPROVED_FOR_COPYING_OR_PRODUCT_INTEGRATION"
     }
+  ],
+  "methodologyNote": "The report states that its research used GitHub and Codeberg repository pages, README/license files, package manifests, release pages, official documentation and selected Codeberg repositories. It reports 60 Exa search queries, 59 initial de-duplicated candidates, then follow-up primary-source checks and targeted searches expanding the catalogue to 76.",
+  "reportConsistencyNotes": [
+    "The executive-summary high-risk list mentions OCA Connector (AGPL), but OCA Connector does not appear as a numbered entry in the 76-entry catalogue. It is recorded here as an unnumbered mention only and is not counted among the 76.",
+    "The executive-summary equivalence warning mentions RapidFuzz as string similarity, not reconciliation, but RapidFuzz does not appear as a numbered entry in the 76-entry catalogue. It is recorded here as an unnumbered mention only and is not counted among the 76."
   ]
 }
