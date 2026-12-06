@@ -267,6 +267,9 @@ export function verifySourceEnvelope(envelope) {
     if (!Array.isArray(envelope.records) || !plainObject(envelope.artifact) || !HASH_RE.test(envelope.artifact.sha256 ?? '')) {
       fail('INVALID_ENVELOPE', 'Envelope record or artifact structure is invalid.');
     }
+    if (envelope.records.length > SOURCE_ENVELOPE_MAX_RECORDS) {
+      fail('TOO_MANY_SOURCE_RECORDS', 'Envelope exceeds the hard 20,000-record safe limit.');
+    }
     if (!Number.isSafeInteger(envelope.artifact.byteLength) || envelope.artifact.byteLength <= 0) {
       fail('INVALID_ARTIFACT_LENGTH', 'Artifact byteLength must be a positive safe integer.');
     }
