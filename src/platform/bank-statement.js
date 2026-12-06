@@ -1,4 +1,4 @@
-import { readDelimited, readDate } from '../loop/ledger.js';
+import { readDate } from '../loop/ledger.js';
 
 export const BANK_STATEMENT_PARSER_VERSION = 'bank-statement-preview-1';
 const ZERO_MINOR_UNITS = new Set(['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF','UGX','UYI','VND','VUV','XAF','XOF','XPF']);
