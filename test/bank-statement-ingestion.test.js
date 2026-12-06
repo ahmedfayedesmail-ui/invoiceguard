@@ -95,7 +95,7 @@ test('parses quoted multiline descriptions and escaped quote characters without 
     'Booking Date,Amount,Currency,Reference,Description',
     '2026-12-06,12.50,EUR,INV-1,"Service fee',
     'including ""manual"" adjustment"'
-  ].join('\\n');
+  ].join('\n');
   const out = parseBankStatement(input, {
     confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
     amountMode: 'signed', positiveDirection: 'CREDIT',
@@ -103,14 +103,14 @@ test('parses quoted multiline descriptions and escaped quote characters without 
   });
   assert.equal(out.acceptedCount, 1);
   assert.equal(out.rows[0].row, 2);
-  assert.equal(out.rows[0].description, 'Service fee\\nincluding "manual" adjustment');
+  assert.equal(out.rows[0].description, 'Service fee\nincluding "manual" adjustment');
 });
 
 test('rejects malformed or unterminated quoted fields rather than guessing', () => {
   const input = [
     'Date,Amount,Currency,Reference',
     '2026-12-06,12.50,EUR,INV-1,"unfinished'
-  ].join('\\n');
+  ].join('\n');
   assert.throws(() => parseBankStatement(input, {
     confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
     amountMode: 'signed', positiveDirection: 'CREDIT',
