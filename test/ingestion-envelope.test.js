@@ -179,3 +179,14 @@ test('rejects impossible calendar dates, times and timezone offsets', () => {
     }), /real calendar timestamp/);
   }
 });
+
+
+test('copies normalized records and source-period metadata so later adapter mutation cannot alter the envelope', () => {
+  const input = base();
+  const envelope = createSourceEnvelope(input);
+  input.records[0].normalized.amountMinor = '999999';
+  input.source.period.from = '1900-01-01';
+  assert.equal(envelope.records[0].normalized.amountMinor, '1000');
+  assert.equal(envelope.source.period.from, '2026-12-01');
+  assert.equal(verifySourceEnvelope(envelope).ok, true);
+});
