@@ -12,6 +12,7 @@ The envelope is the boundary between a source-specific adapter and InvoiceGuard-
 
 An envelope binds:
 
+- An opaque, stable tenant-scope reference. It must not be a seller email, bank account number or other direct personal identifier. Record IDs are scoped with this reference so identical files from different workspaces do not produce correlatable record IDs.
 - The exact source artifact SHA-256 and byte length.
 - Source channel, source system, capture timestamp and optional account/import/period references.
 - Parser ID, parser version, output-schema ID and mapping-profile version.
@@ -21,7 +22,7 @@ An envelope binds:
 
 The expectedRecordCount field is mandatory and must come from the adapter's structural scan of the source, not be copied from the normalized records array. The adapter must emit one disposition for every source record. A row is never silently dropped. Duplicate source locators are refused.
 
-Record identity is derived from the artifact digest, source locator and raw-record digest. It is deliberately separate from normalized-record identity: a new mapping/parser version can produce a different normalized result while still referring to the same source occurrence.
+Record identity is derived from the tenant-scope reference, artifact digest, source locator and raw-record digest. It is deliberately separate from normalized-record identity: a new mapping/parser version can produce a different normalized result while still referring to the same source occurrence.
 
 ## Financial data rules
 
