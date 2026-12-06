@@ -163,3 +163,37 @@ test('uses explicit currency precision overrides for provider-specific amount co
   assert.equal(out.rows[0].amountMinor, 500);
   assert.equal(out.rows[0].currencyPrecisionSource, 'SELLER_CONFIRMED_PROVIDER_OVERRIDE');
 });
+
+
+test('blank physical records are accounted as ignored and never silently dropped', () => {
+  const input = [
+    '',
+    'Date,Amount,Currency,Reference',
+    '',
+    '2026-12-06,10.00,EUR,INV-1',
+    '   ',
+    '2026-12-06,20.00,EUR,INV-2'
+  ].join('\\n');
+  const out = parseBankStatement(input, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  });
+  assert.equal(out.acceptedCount, 2);
+  assert.equal(out.sourceRecordCount, 4);
+  assert.equal(out.ignoredCount, 2);
+  assert.deepEqual(out.ignoredRows.map(x => x.row), [3, 5]);
+  assert.equal(out.leadingBlankLineCount, 1);
+  assert.equal(out.status, 'PARTIAL_REVIEW');
+});
+
+test('blank physical records count toward the safe row limit', () => {
+  const lines = ['Date,Amount,Currency,Reference'];
+  for (let i = 0; i < 20001; i++) lines.push('');
+  const input = lines.join('\\n');
+  assert.throws(() => parseBankStatement(input, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  }), /20,000-row safe preview limit/);
+});
