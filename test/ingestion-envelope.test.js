@@ -9,6 +9,7 @@ const raw = Buffer.from('date,amount,currency\n2026-12-06,10.00,EUR\n');
 const recordHash = sha256Hex(Buffer.from('2026-12-06,10.00,EUR'));
 const base = () => ({
   id: 'import-test-1',
+  tenantScopeRef: 'workspace-ref-opaque-01',
   createdAt: '2026-12-06T10:00:00.000Z',
   artifactBytes: raw,
   fileName: 'bank.csv',
@@ -189,4 +190,21 @@ test('copies normalized records and source-period metadata so later adapter muta
   assert.equal(envelope.records[0].normalized.amountMinor, '1000');
   assert.equal(envelope.source.period.from, '2026-12-01');
   assert.equal(verifySourceEnvelope(envelope).ok, true);
+});
+
+
+test('same artifact rows receive different identities in different tenant scopes', () => {
+  const a = createSourceEnvelope(base());
+  const otherTenant = base();
+  otherTenant.tenantScopeRef = 'workspace-ref-opaque-02';
+  const b = createSourceEnvelope(otherTenant);
+  assert.equal(a.artifact.sha256, b.artifact.sha256);
+  assert.notEqual(a.records[0].recordId, b.records[0].recordId);
+  assert.notEqual(a.integrity.envelopeHash, b.integrity.envelopeHash);
+});
+
+test('requires an opaque tenant scope reference before producing source identities', () => {
+  const input = base();
+  delete input.tenantScopeRef;
+  assert.throws(() => createSourceEnvelope(input), /tenant scope reference/);
 });
