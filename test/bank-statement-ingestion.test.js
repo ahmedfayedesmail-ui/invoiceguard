@@ -173,7 +173,7 @@ test('blank physical records are accounted as ignored and never silently dropped
     '2026-12-06,10.00,EUR,INV-1',
     '   ',
     '2026-12-06,20.00,EUR,INV-2'
-  ].join('\\n');
+  ].join('\n');
   const out = parseBankStatement(input, {
     confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
     amountMode: 'signed', positiveDirection: 'CREDIT',
@@ -190,7 +190,7 @@ test('blank physical records are accounted as ignored and never silently dropped
 test('blank physical records count toward the safe row limit', () => {
   const lines = ['Date,Amount,Currency,Reference'];
   for (let i = 0; i < 20001; i++) lines.push('');
-  const input = lines.join('\\n');
+  const input = lines.join('\n');
   assert.throws(() => parseBankStatement(input, {
     confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
     amountMode: 'signed', positiveDirection: 'CREDIT',
