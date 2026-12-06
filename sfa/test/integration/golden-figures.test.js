@@ -21,7 +21,8 @@ const moneyProjection = (r) => JSON.stringify(Object.fromEntries(Object.entries(
 }])));
 test('GF-P the fixture carries provenance, and its money-only hash still matches the fixture', async () => {
   const { createHash } = await import('node:crypto');
-  assert.match(String(prov.commit), /^[0-9a-f]{40}$/, 'no commit recorded for the regeneration');
+  assert.match(String(prov.generatedOnTopOf), /^[0-9a-f]{40}$/, 'no parent commit recorded for the regeneration');
+  assert.ok(String(prov.carryingCommit).includes('Regenerate golden-figures.json'), 'the provenance does not say how to find the commit that carries the fixture');
   assert.equal(prov.command, 'node tools/regen-golden-figures.mjs', 'the generating command is not recorded');
   assert.ok(String(prov.reason).includes('only id strings differ'), 'the regeneration does not state what it proved');
   assert.equal(prov.moneyHashBefore, prov.moneyHashAfter, 'money moved during the recorded regeneration: that is not an id change and must be explained before the fixture is trusted');

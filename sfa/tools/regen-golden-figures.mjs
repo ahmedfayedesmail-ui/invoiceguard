@@ -19,7 +19,8 @@ const git = (a) => { try { return execSync('git ' + a, { encoding: 'utf8' }).tri
 const prov = {
   note: 'golden-figures.json regenerated 2026-12-07 for the D7 id form change only. Provenance and the money-only hash are recorded so a later regeneration cannot move money quietly: the hash covers every finding field except the id, plus the totals.',
   regeneratedAt: new Date().toISOString(),
-  commit: git('rev-parse HEAD'),
+  generatedOnTopOf: git('rev-parse HEAD'),
+  carryingCommit: 'the commit whose subject is: Regenerate golden-figures.json: D7 id form only, money proven unchanged (resolve with: git log --format=%H --grep="Regenerate golden-figures.json" -1)',
   branch: git('rev-parse --abbrev-ref HEAD'),
   command: 'node tools/regen-golden-figures.mjs',
   reason: 'D7 finding ids gained an "other-transaction:EUR:" segment in the id form. Field-by-field comparison before regenerating: for corpus-1001, 1002, 1004, 1005, 1006, 1008, gen-0-3, gen-0-11, gen-3-3 and gen-3-11 the finding count, money, extra money, currency, claimable, state, totalsByCurrency and byCurrency are identical to the recorded values; only id strings differ.',
