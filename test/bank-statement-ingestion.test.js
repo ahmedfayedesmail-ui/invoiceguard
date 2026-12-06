@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseBankStatement } from '../src/platform/bank-statement.js';
+
+const profile = {
+  confirmed: true,
+  delimiter: 'semicolon',
+  dateOrder: 'DMY',
+  decimal: ',',
+  thousands: '.',
+  amountMode: 'absolute-with-direction',
+  directionValues: { CREDIT: ['CREDIT', 'HABER'], DEBIT: ['DEBIT', 'DEBE'] },
+  columns: {
+    date: 'Booking Date', amount: 'Amount', currency: 'Currency',
+    reference: 'Reference', transactionId: 'Transaction ID', direction: 'Direction'
+  }
+};
+
+test('parses an explicitly mapped EUR statement using decimal comma and thousands dot', () => {
+  const input = [
+    'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
+    '06/12/2026;1.234,50;EUR;INV-100;tx-1;CREDIT'
+  ].join('\n');
+  const out = parseBankStatement(input, profile);
+  assert.equal(out.acceptedCount, 1);
+  assert.equal(out.rejectedCount, 0);
+  assert.equal(out.rows[0].amountMinor, 123450);
+  assert.equal(out.rows[0].currency, 'EUR');
+  assert.equal(out.totalsByCurrency.EUR.creditMinor, 123450);
+});
+
+test('sums multiple credits and debits as exact integer minor units', () => {
+  const input = [
+    'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
+    '06/12/2026;10,25;EUR;INV-1;tx-1;CREDIT',
+    '06/12/2026;2,10;EUR;INV-2;tx-2;CREDIT',
+    '06/12/2026;1,05;EUR;FEE;tx-3;DEBIT'
+  ].join('\n');
+  const out = parseBankStatement(input, profile);
+  assert.equal(out.acceptedCount, 3);
+  assert.equal(out.totalsByCurrency.EUR.creditMinor, 1235);
+  assert.equal(out.totalsByCurrency.EUR.debitMinor, 105);
+});
+
+test('respects three-decimal currency precision and rejects excess fractional digits', () => {
+  const input = [
+    'Date,Amount,Currency,Reference',
+    '2026-12-01,12.345,KWD,INV-1',
+    '2026-12-02,1.2345,KWD,INV-2'
+  ].join('\n');
+  const out = parseBankStatement(input, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  });
+  assert.equal(out.acceptedCount, 1);
+  assert.equal(out.rejectedCount, 1);
+  assert.equal(out.rows[0].amountMinor, 12345);
+});
+
+test('withholds every occurrence of a duplicate stable transaction ID', () => {
+  const input = [
+    'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
+    '06/12/2026;10,00;EUR;INV-1;duplicate-id;CREDIT',
+    '06/12/2026;10,00;EUR;INV-1;duplicate-id;CREDIT'
+  ].join('\n');
+  const out = parseBankStatement(input, profile);
+  assert.equal(out.acceptedCount, 0);
+  assert.equal(out.rejectedCount, 2);
+  assert.ok(out.rejected.every(row => row.reasons.some(reason => reason.includes('Duplicate transaction ID'))));
+});
+
+test('does not invent currency or accept an unconfirmed mapping', () => {
+  const input = 'Booking Date;Amount;Currency;Reference;Transaction ID;Direction\n06/12/2026;10,00;EUR;INV-1;tx-1;CREDIT';
+  assert.throws(() => parseBankStatement(input, { ...profile, confirmed: false }), /confirmed/);
+  const noCurrency = input.replace(';EUR;', ';;');
+  const out = parseBankStatement(noCurrency, profile);
+  assert.equal(out.acceptedCount, 0);
+  assert.equal(out.rejectedCount, 1);
+  assert.ok(out.rejected[0].reasons.some(reason => reason.includes('Currency')));
+});
+
+test('rejects totals that would exceed JavaScript safe integer precision', () => {
+  const input = [
+    'Booking Date;Amount;Currency;Reference;Transaction ID;Direction',
+    '06/12/2026;90071992547409,90;EUR;INV-1;tx-1;CREDIT',
+    '06/12/2026;90071992547409,90;EUR;INV-2;tx-2;CREDIT'
+  ].join('\n');
+  assert.throws(() => parseBankStatement(input, profile), /safe integer precision/);
+});
