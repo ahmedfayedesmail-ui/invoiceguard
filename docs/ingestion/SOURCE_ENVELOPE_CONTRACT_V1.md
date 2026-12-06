@@ -19,7 +19,7 @@ An envelope binds:
 - Each record's source locator, raw-record digest, normalized payload digest, disposition and structured issues.
 - Coverage totals and a SHA-256 envelope digest.
 
-The expectedRecordCount field is mandatory. The adapter must emit one disposition for every source record. A row is never silently dropped. Duplicate source locators are refused.
+The expectedRecordCount field is mandatory and must come from the adapter's structural scan of the source, not be copied from the normalized records array. The adapter must emit one disposition for every source record. A row is never silently dropped. Duplicate source locators are refused.
 
 Record identity is derived from the artifact digest, source locator and raw-record digest. It is deliberately separate from normalized-record identity: a new mapping/parser version can produce a different normalized result while still referring to the same source occurrence.
 
