@@ -165,3 +165,17 @@ test('source record identity is stable across parser mapping changes but envelop
   assert.notEqual(a.records[0].recordHash, b.records[0].recordHash);
   assert.notEqual(a.integrity.envelopeHash, b.integrity.envelopeHash);
 });
+
+
+test('rejects impossible calendar dates, times and timezone offsets', () => {
+  for (const capturedAt of [
+    '2026-02-31T09:00:00Z',
+    '2026-12-06T25:00:00Z',
+    '2026-12-06T09:00:00+24:00',
+    '2026-12-06T09:00:00+02:99'
+  ]) {
+    assert.throws(() => createSourceEnvelope({
+      ...base(), source: { ...base().source, capturedAt }
+    }), /real calendar timestamp/);
+  }
+});
