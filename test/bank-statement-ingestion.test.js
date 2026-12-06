@@ -117,3 +117,48 @@ test('rejects malformed or unterminated quoted fields rather than guessing', () 
     columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
   }), /unterminated quoted field/);
 });
+
+
+test('uses the pinned ISO minor-unit exponent for zero-, three- and four-decimal codes', () => {
+  const make = (currency, amount, ref) => [
+    'Date,Amount,Currency,Reference',
+    '2026-12-06,' + amount + ',' + currency + ',' + ref
+  ].join('\n');
+  const parse = (currency, amount) => parseBankStatement(make(currency, amount, 'INV-1'), {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  });
+  assert.equal(parse('JPY', '1234').rows[0].amountMinor, 1234);
+  assert.equal(parse('CLF', '1.2345').rows[0].amountMinor, 12345);
+  assert.equal(parse('KWD', '1.234').rows[0].amountMinor, 1234);
+  assert.equal(parse('EUR', '1.23').rows[0].amountMinor, 123);
+});
+
+test('does not assume two decimals for unknown or N.A. currency codes; only an explicit profile override permits parsing', () => {
+  const make = (currency, amount) => [
+    'Date,Amount,Currency,Reference',
+    '2026-12-06,' + amount + ',' + currency + ',INV-1'
+  ].join('\n');
+  const parse = (currency, amount, overrides) => parseBankStatement(make(currency, amount), {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    currencyPrecisionOverrides: overrides,
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  });
+  assert.equal(parse('XXX', '1.00').acceptedCount, 0);
+  assert.equal(parse('ZZZ', '1.00').acceptedCount, 0);
+  assert.equal(parse('XXX', '1.00', { XXX: 2 }).rows[0].amountMinor, 100);
+});
+
+test('uses explicit currency precision overrides for provider-specific amount conventions', () => {
+  const input = 'Date,Amount,Currency,Reference\n2026-12-06,5.00,ISK,TX-1';
+  const out = parseBankStatement(input, {
+    confirmed: true, delimiter: 'comma', dateOrder: 'ISO', decimal: '.', thousands: '',
+    amountMode: 'signed', positiveDirection: 'CREDIT',
+    currencyPrecisionOverrides: { ISK: 2 },
+    columns: { date: 'Date', amount: 'Amount', currency: 'Currency', reference: 'Reference' }
+  });
+  assert.equal(out.rows[0].amountMinor, 500);
+  assert.equal(out.rows[0].currencyPrecisionSource, 'SELLER_CONFIRMED_PROVIDER_OVERRIDE');
+});
