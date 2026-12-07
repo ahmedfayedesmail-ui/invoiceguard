@@ -5,14 +5,14 @@ import { generateSyntheticDataset, analyzeDataset } from '../src/platform/datase
 
 const validate = async (v) => ({ status: 'valid', vat: v });
 async function boot() {
-  const { server } = createApp({ validate, secret: 'test' }); await new Promise((r) => server.listen(0, r));
+  const { server, db } = createApp({ validate, secret: 'test' }); await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`; let sid = '';
   const call = async (path, body) => {
     const r = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', cookie: sid }, body: body === undefined ? undefined : JSON.stringify(body) });
     const c = r.headers.get('set-cookie'); if (c) sid = c.split(';')[0];
     return { status: r.status, body: await r.json() };
   };
-  return { server, call, anon: async (path, body) => (await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).status };
+  return { server, call, db, anon: async (path, body) => (await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).status };
 }
 const stop = (server) => { server.closeAllConnections(); server.close(); };
 
@@ -121,4 +121,33 @@ test('HTTP: /platform serves only plain asset names from public/platform, never 
     const r = await fetch(base + path); assert.notEqual(r.status, 200, path); await r.arrayBuffer();
   }
   stop(server);
+});
+
+
+test('a dataset with reconciliation differences returns the finance findings AND the fee-audit findings, ids distinct', async () => {
+  const r = await analyzeDataset(generateSyntheticDataset({ seed: 1 }));
+  const finance = new Set(['invoice_not_in_settlement', 'settlement_line_without_invoice', 'invoice_underpaid', 'payment_not_fully_applied', 'fee_differs', 'dangling_reference', 'duplicate_movement', 'duplicate_event_id']);
+  const fromFinance = r.findings.filter((f) => finance.has(f.kind));
+  assert.ok(fromFinance.length > 0, 'the reconciliation findings must survive to the response');
+  assert.ok(r.findings.some((f) => f.kind === 'unclassified_lines'), 'the fee-audit findings must survive too');
+  assert.equal(new Set(r.findings.map((f) => f.id)).size, r.findings.length, 'finding ids are distinct');
+});
+
+test('HTTP: a seller upload is matched against the invoices their account already holds', async () => {
+  const { server, call, db } = await boot();
+  await call('/api/signup', { email: 'a@b.es', password: 'Long-Enough-Pw-42!' });
+  await call('/api/seller', { name: 'Demo SL', nif: 'b11111111', address: 'Calle Falsa 1', marketplaces: ['ES'], country: 'ES' });
+  const seller = db.prepare('SELECT * FROM sellers').get();
+  db.prepare('INSERT INTO shipments (seller_id,key,order_id) VALUES (?,?,?)').run(seller.id, 'SHIP-1', 'ORD-9999');
+  db.prepare('INSERT INTO invoices (seller_id,number,shipment_key,kind,issued_at,total,vat,json) VALUES (?,?,?,?,?,?,?,?)').run(seller.id, 'INV-2026-0001', 'SHIP-1', 'invoice', '2026-11-05T00:00:00Z', 121, 21, '{}');
+  const d = generateSyntheticDataset({ seed: 1 });
+  try {
+  const r = await call('/api/platform/dataset/analyze', { files: d.files, synthetic: false });
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300));
+  assert.match(r.body.sources.invoices, /your account: 1 stored invoice/);
+  assert.match(r.body.sources.payments, /no payment records/);
+  assert.ok(r.body.reconciliation, 'reconciliation ran against the account invoices');
+  assert.ok(r.body.settlementAudit.notRun.some((n) => n.rules.includes('FIN-ALLOC')), 'the missing payments are said plainly');
+  assert.ok(r.body.findings.every((f) => f.status !== 'claimable'));
+  } finally { stop(server); }
 });

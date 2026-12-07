@@ -409,7 +409,12 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
           }
           if (p === '/api/platform/dataset/analyze' && req.method === 'POST') {
             if (!requirePermission('dataset:analyze')) return denied('dataset:analyze');
-            return json(res, 200, await analyzeDataset(body));
+            // A seller's own upload is matched against the invoices their account already holds, so the matching is reachable
+            // without the generator. Payments are not stored in this product yet; the envelope says so.
+            const sellerInvoices = body.financeDataset ? [] : db.prepare(
+              'SELECT i.number, i.total, s.order_id FROM invoices i LEFT JOIN shipments s ON s.seller_id=i.seller_id AND s.key=i.shipment_key WHERE i.seller_id=? ORDER BY i.issued_at DESC LIMIT 5000'
+            ).all(seller.id).map((r) => ({ id: String(r.number), orderId: r.order_id ?? null, totalMinor: Math.round(Number(r.total) * 100), refundedMinor: 0 }));
+            return json(res, 200, await analyzeDataset({ ...body, sellerInvoices }));
           }
           if (p === '/api/platform/dataset/analyze-synthetic' && req.method === 'POST') {
             if (!requirePermission('dataset:analyze')) return denied('dataset:analyze');

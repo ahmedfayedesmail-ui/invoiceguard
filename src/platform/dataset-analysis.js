@@ -122,7 +122,25 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
   // Financial-document checks (allocation, reconciliation, duplicates, dangling) when the caller supplies the documents.
   // They run on a seller's own data too: the result carries the "not yet validated on real-world files" label, and no
   // finding from a real dataset can come back claimable.
-  const fin = input.financeDataset;
+  const financeNotRun = [];
+  const sellerInvoices = Array.isArray(input.sellerInvoices) ? input.sellerInvoices : [];
+  const fin = input.financeDataset ?? (sellerInvoices.length
+    ? {
+        invoices: sellerInvoices.map((v) => ({ ...v, currency: v.currency ?? (currencies.length === 1 ? currencies[0] : null) })),
+        payments: [], bankTransactions: [], events: [],
+        settlements: settlementTotals(rows).map((t) => ({ id: t.settlementId, currency: t.currency, periodStart: t.periodStart, periodEnd: t.periodEnd })),
+        settlementLines: rows.map((r) => ({
+          line: r.line, file: r.file, kind: lineKind(r), orderId: r.orderId || null, invoiceId: null,
+          amountMinor: toMinor(Number(r.amount) || 0, r.currency ?? 'EUR'), feeType: r.amountType || null,
+          description: r.desc || '', excerpt: [r.orderId, r.amountType, r.desc, r.amount].filter((x) => x !== undefined && x !== '').join(' | ')
+        }))
+      }
+    : null);
+  result.sources = {
+    settlementFiles: files.length ? `uploaded: ${files.length} file(s)` : 'none',
+    invoices: sellerInvoices.length ? `your account: ${sellerInvoices.length} stored invoice(s)` : (input.financeDataset ? 'included in the dataset' : 'none on file'),
+    payments: input.financeDataset?.payments?.length ? 'included in the dataset' : 'none: this account stores no payment records yet'
+  };
   if (fin) {
     const fa = auditFinances(
       { ...fin, meta: { ...(fin.meta ?? {}), synthetic: true, label: synthetic ? 'SYNTHETIC generated data' : 'SELLER SUPPLIED' } },
@@ -133,14 +151,17 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     if (fblock) { result.refused = { code: fblock.code }; return refuse(result, `refused: ${fblock.code}`); }
     Object.assign(result, { totals: fa.totals, allocation: fa.allocation, reconciliation: fa.reconciliation });
     result.findings.push(...fa.findings.map((f) => (synthetic ? f : { ...f, status: f.status === 'claimable' ? 'needs_review' : f.status })));
+    if (!fin.payments?.length) {
+      financeNotRun.push({ rules: ['FIN-ALLOC'], reason: 'No payment records were available for this account, so nothing was matched against payments.', whatWouldUnlockIt: 'Payments are not stored in this account yet; until they are, matching runs against your issued invoices only.' });
+    }
   }
   const audit = runAudit({ settlements: files.map((f, i) => ({ name: f.name ?? `file-${i}.txt`, text: f.text })), feePreview: input.feePreview, declared: input.declared });
   const settlements = settlementTotals(rows);
   if (!audit.ok) {
     result.settlementAudit = { ran: false, settlements, notRun: [{ rules: ['all'], reason: String(audit.message ?? 'The fee audit could not run on this file.'), whatWouldUnlockIt: 'Submit a Flat V2 settlement report as a tab-separated text file.' }] };
   } else {
-    result.settlementAudit = { ran: true, settlements, notRun: audit.health?.rulesNotRun ?? [] };
-    result.findings = (audit.findings ?? []).map((f) => toFinding(f, rows));
+    result.settlementAudit = { ran: true, settlements, notRun: [...(audit.health?.rulesNotRun ?? []), ...financeNotRun] };
+    result.findings = [...result.findings, ...(audit.findings ?? []).map((f) => toFinding(f, rows))];
   }
   const nr = computeNetRevenue(parsed);
   const multi = nr.total?.amount === null || nr.total?.amount === undefined;
@@ -219,6 +240,8 @@ const ACTION_BY_KIND = {
 };
 const actionFor = (kind) => ACTION_BY_KIND[kind] ?? 'Open the rows listed as evidence, check them against your own records, and ask Amazon to review if they do not match.';
 
+// The settlement row's own kind, as the reconciliation check names them.
+const lineKind = (r) => (r.type === 'Refund' ? 'refund' : r.type === 'Adjustment' ? 'adjustment' : r.amountType === 'ItemFees' ? 'fee' : 'order');
 const fmt = (n, cur) => (toMinor(n, cur) / 10 ** exponentOf(cur)).toFixed(exponentOf(cur));
 const CONF = { consistent: 'medium', strong: 'high', weak: 'low' };
 function toFinding(f, rows) {
