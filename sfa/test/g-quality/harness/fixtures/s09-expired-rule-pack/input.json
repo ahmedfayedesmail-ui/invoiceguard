@@ -1,0 +1,94 @@
+{
+ "declared": [
+  {
+   "sku": "SYN-SKU-001",
+   "longest": 24,
+   "median": 16,
+   "shortest": 6,
+   "dimUnit": "cm",
+   "weight": 0.4,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-002",
+   "longest": 25,
+   "median": 17,
+   "shortest": 7,
+   "dimUnit": "cm",
+   "weight": 0.5,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-003",
+   "longest": 26,
+   "median": 18,
+   "shortest": 8,
+   "dimUnit": "cm",
+   "weight": 0.6000000000000001,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-004",
+   "longest": 27,
+   "median": 19,
+   "shortest": 6,
+   "dimUnit": "cm",
+   "weight": 0.7000000000000001,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-005",
+   "longest": 28,
+   "median": 20,
+   "shortest": 7,
+   "dimUnit": "cm",
+   "weight": 0.8,
+   "weightUnit": "kg"
+  },
+  {
+   "sku": "SYN-SKU-006",
+   "longest": 29,
+   "median": 21,
+   "shortest": 8,
+   "dimUnit": "cm",
+   "weight": 0.9,
+   "weightUnit": "kg"
+  }
+ ],
+ "rulePack": {
+  "id": "syn-pack",
+  "label": "SYNTHETIC test pack, not Amazon values",
+  "source": "synthetic test fixture",
+  "reviewedOn": "2025-01-01",
+  "expiresOn": "2025-06-01",
+  "currency": "EUR",
+  "marketplacePattern": "amazon\\.es",
+  "tiers": [
+   {
+    "name": "SYN Small",
+    "maxLongestCm": 30,
+    "maxMedianCm": 20,
+    "maxShortestCm": 10,
+    "maxWeightKg": 0.6,
+    "fee": 2.5
+   },
+   {
+    "name": "SYN Standard",
+    "maxLongestCm": 60,
+    "maxMedianCm": 40,
+    "maxShortestCm": 30,
+    "maxWeightKg": 2,
+    "fee": 3.5
+   },
+   {
+    "name": "SYN Large",
+    "maxLongestCm": 120,
+    "maxMedianCm": 60,
+    "maxShortestCm": 60,
+    "maxWeightKg": 20,
+    "fee": 6
+   }
+  ]
+ },
+ "asOf": "2026-10-30"
+}

@@ -1,0 +1,9 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+90000000001	2025-10-01 08:00:00 UTC	2025-10-15 08:00:00 UTC	2025-10-17 08:00:00 UTC	26.48	USD																		
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemPrice	Principal	39.98	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemPrice	Tax	3.30	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemPrice	Shipping	5.00	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemWithheldTax	MarketplaceFacilitatorTax-Principal	-3.30	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemFees	Commission	-6.00	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemFees	FBAPerUnitFulfillmentFee	-7.50	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	
+90000000001						Order	111-0000001-0000001				Amazon.com	ItemFees	ShippingChargeback	-5.00	AFN	2025-10-03	2025-10-03 14:02:11 UTC	70000000000001			SKU-A	1	

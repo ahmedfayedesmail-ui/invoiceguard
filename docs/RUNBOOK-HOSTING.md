@@ -39,20 +39,20 @@ tiers change without notice.
      of usage **only after adding a credit card**.
    - Verdict: viable technically (Machines + volumes fit us perfectly),
      but the card requirement conflicts with the standing zero-cost /
-     no-personal-accounts rule. Needs Ahmed's explicit go-ahead first.
+     no-personal-accounts rule. Needs the operator's explicit go-ahead first.
 
 3. **Oracle Cloud Always Free** (Ampere A1 ARM VM) -
    https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
    - Genuinely always-free VM, big enough to run us for years.
    - Verdict: signup demands phone verification and identity data -
-     blocked by the standing rules. Do NOT attempt without Ahmed.
+     blocked by the standing rules. Do NOT attempt without the operator.
 
 4. **Cloudflare Workers + D1** - free tier, no card, but the app is a
    long-lived Node server; it would need a real port to the Workers
    runtime and the D1 API. Multi-day project, not a same-day fallback.
 
 Decision for the runbook: **Render free** is the primary fallback;
-Fly.io only if Ahmed approves a card on file; Oracle is off-limits.
+Fly.io only if the operator approves a card on file; Oracle is off-limits.
 
 ## Migration steps (target: same day)
 
@@ -100,7 +100,7 @@ Fly.io only if Ahmed approves a card on file; Oracle is off-limits.
    - The recurring sweep's health-check URL
 9. Announce the move on X (one post, no drama: "new home, same tool").
 
-## Standing constraints (from Ahmed, do not cross)
+## Standing constraints (from the operator, do not cross)
 
 - Zero cost: no card on file, no paid tier, ever, without his say-so.
 - No phone-verification flows; stop and report if a host demands one.

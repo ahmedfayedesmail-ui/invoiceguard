@@ -1,0 +1,17 @@
+{
+ "id": "s04-fee-step-reverted",
+ "synthetic": true,
+ "complaint": "The fee jumped for three weeks and then went back. I was charged more in between.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true,
+    "money": "ledger"
+   }
+  ]
+ }
+}

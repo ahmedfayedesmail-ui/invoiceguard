@@ -1,0 +1,10 @@
+{
+ "id": "s24-old-xml-report",
+ "synthetic": true,
+ "complaint": "I only have the old XML settlement report.",
+ "expect": {
+  "ok": false,
+  "error": "OLD_FORMAT_XML",
+  "noClaimable": true
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "id": "s19-same-file-uploaded-twice",
+ "synthetic": true,
+ "complaint": "I dragged the same settlement in twice.",
+ "expect": {
+  "ok": false,
+  "error": "DUPLICATE_UPLOAD",
+  "noClaimable": true
+ }
+}

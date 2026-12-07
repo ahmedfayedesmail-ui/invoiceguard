@@ -1,6 +1,6 @@
 # Worst-case register — InvoiceGuard
 
-Ahmed's directive (2026-11-26): plan for the worst cases, not just the happy
+the operator's directive (2026-11-26): plan for the worst cases, not just the happy
 path ("لازم نحط اسوأ الاحتمالات"). Living document: review at every sprint
 boundary and after any incident. Columns: likelihood, blast radius if it
 happens, how we would notice early, mitigation now, fallback if it hits.
@@ -70,7 +70,7 @@ happens, how we would notice early, mitigation now, fallback if it hits.
   the fallback host must be free.
 - Fallback: free-tier alternatives verified 2026-11-26 and written up in
   docs/RUNBOOK-HOSTING.md (primary: Render free web service, no card;
-  Fly.io needs a card so it waits on Ahmed's say-so; Oracle Always Free
+  Fly.io needs a card so it waits on the operator's say-so; Oracle Always Free
   is blocked by the no-phone-verification rule). Estimated migration
   time target: same day. Domain is a railway.app subdomain, so links
   change - the runbook has the URL-change checklist.

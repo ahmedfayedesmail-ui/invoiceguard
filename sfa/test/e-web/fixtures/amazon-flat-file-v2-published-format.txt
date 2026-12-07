@@ -1,0 +1,8 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+7001	2026-10-01 00:00:00 UTC	2026-11-01 00:00:00 UTC	2026-11-02 00:00:00 UTC	-5.55	EUR																		
+7001					EUR	Order	402-1000000-1111111	M-1		SH1	Amazon.es	ItemPrice	Principal	20.00	AFN	2026-10-01	2026-10-01T10:00:00+00:00	11111	MI-1		FIX-1	1	PROMO-1
+7001					EUR	Order	402-1000000-1111111			SH1	Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3.00	AFN	2026-10-01	2026-10-01T10:00:00+00:00	11111			FIX-1	1	
+7001					EUR	Refund	402-1000000-2222222		ADJ-1		Amazon.es	ItemPrice	Principal	-12.50		2026-10-03	2026-10-03T09:00:00+00:00	22222		MAI-1	FIX-2	1	
+7001					EUR	ServiceFee					Amazon.es	other-transaction	Subscription "Pro", monthly fee	-0.55		2026-10-05	2026-10-05T00:00:00+00:00						
+7001					EUR	Order	402-1000000-3333333				Amazon.es	ItemFees	Commission			2026-10-06	2026-10-06T10:00:00+00:00	33333			FIX-3	1	
+7001					GBP	Order	402-1000000-4444444				Amazon.co.uk	ItemPrice	Principal	10.00		2026-10-07	2026-10-07T10:00:00+00:00	44444			FIX-4	1	

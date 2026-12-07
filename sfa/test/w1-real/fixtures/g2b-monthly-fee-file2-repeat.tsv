@@ -1,0 +1,4 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+96200000002	2026-07-01 08:00:00 UTC	2026-07-31 08:00:00 UTC	2026-08-02 08:00:00 UTC	-41.99	USD																		
+96200000002					USD	ServiceFee					Amazon.com	Subscription Fee	Subscription	-39.99		2026-07-01	2026-07-01 00:00:00 UTC						
+96200000002					USD	ServiceFee					Amazon.com	FBA Inventory Fee	FBA Long-Term Storage Fee	-2.00		2026-07-20	2026-07-20 00:00:00 UTC				SKU-2		

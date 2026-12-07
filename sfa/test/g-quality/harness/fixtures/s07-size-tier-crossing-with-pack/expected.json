@@ -1,0 +1,18 @@
+{
+ "id": "s07-size-tier-crossing-with-pack",
+ "synthetic": true,
+ "complaint": "The inflated dimensions may have pushed my product into a bigger size tier.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D9",
+    "sku": "SYN-SKU-002",
+    "claimable": false,
+    "money": null
+   }
+  ],
+  "noClaimable": true,
+  "totalsEUR": null
+ }
+}

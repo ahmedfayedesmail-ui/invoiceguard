@@ -1,0 +1,17 @@
+{
+ "id": "s20-refunded-orders-with-fee-reversal",
+ "synthetic": true,
+ "complaint": "Many orders were refunded and Amazon returned part of the fee. Do not claim what was already given back.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true,
+    "maxMoney": "ledger"
+   }
+  ]
+ }
+}
