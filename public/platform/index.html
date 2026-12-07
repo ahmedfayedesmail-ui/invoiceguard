@@ -250,12 +250,13 @@ function normalize(raw){
  const invoices=alloc&&Array.isArray(alloc.invoices)?alloc.invoices.map(v=>({id:String(v&&v.id||''),currency:v&&v.currency||cur,total:minorToAmount(v&&v.totalMinor,cur),paid:minorToAmount(v&&v.paidMinor,cur),outstanding:minorToAmount(v&&v.outstandingMinor,cur),status:String(v&&v.status||'')})):[];
  const openInvoices=invoices.filter(v=>(v.outstanding||0)>0.004);
  const nrIssues=nr&&Array.isArray(nr.issues)?nr.issues:[];
+ const settlementList=(Array.isArray(sa.settlements)?sa.settlements:[]).map(s=>({id:String(s&&s.settlementId||''),currency:String(s&&s.currency||cur||'EUR'),start:s&&s.periodStart||null,end:s&&s.periodEnd||null,rowCount:Number(s&&s.rowCount||0),gross:num(s&&s.gross),fees:num(s&&s.fees),refunds:num(s&&s.refunds),net:num(s&&s.net)}));
  const validation=String(ds.validation||ds.provenance||ds.validated||'').trim();
  const financeRan=totals.length>0||!!rec||invoices.length>0;
- return {schema:String(r.schema||''),dataset:{id:String(ds.id||''),synthetic:ds.synthetic===true,label:String(ds.label||''),currency:cur,currencies:Array.isArray(ds.currencies)?ds.currencies:[],periodStart:ds.periodStart||null,periodEnd:ds.periodEnd||null,rowCount:Number(ds.rowCount||0),fileCount:Array.isArray(ds.files)?ds.files.length:null},
+ return {schema:String(r.schema||''),dataset:{id:String(ds.id||''),synthetic:ds.synthetic===true,label:String(ds.label||''),currency:cur,currencies:Array.isArray(ds.currencies)?ds.currencies:[],periodStart:ds.periodStart||null,periodEnd:ds.periodEnd||null,rowCount:Number(ds.rowCount||0),fileCount:Array.isArray(ds.files)?ds.files.length:null,files:(Array.isArray(ds.files)?ds.files:[]).map(f=>({name:String(f&&f.name||''),rowCount:Number(f&&f.rowCount||0)}))},
   integrity,refused:r.refused||null,audit:{ran:sa.ran===true,notRun},netRevenue:nr,process:pr,findings,owedTo,owedBy,
   total:total.amount,nrCurrency:total.currency||cur||'EUR',residual:residual.amount,reconciles:nr.reconciles===true,multiCurrency:nr.multiCurrency===true,nrNote:nr.note||'',nrIssues,
-  totals,rec,diffs,openDiffs,diffMoney,invoices,openInvoices,validation,financeRan,realData:ds.synthetic!==true,
+  settlements:settlementList,totals,rec,diffs,openDiffs,diffMoney,invoices,openInvoices,validation,financeRan,realData:ds.synthetic!==true,
   unvalidated:!validation||/generated|sample|not yet|unvalidat/i.test(validation)}
 }
 
@@ -300,7 +301,38 @@ function resultView(){
  return h('div',{},kids);
 }
 
+// The card a seller reads first: what their own report says, in the report's own order.
+// Money in, fees, refunds, what was kept, and only then what does not match.
+function reportCard(r){
+ if(!r.settlements.length)return null;
+ if(r.dataset.currencies&&r.dataset.currencies.length>1)return null; // never add currencies together
+ const cur=r.dataset.currency||r.settlements[0].currency||'EUR';
+ const n=r.settlements.length;
+ const sum=r.settlements.reduce((a,s)=>({gross:a.gross+(s.gross||0),fees:a.fees+(s.fees||0),refunds:a.refunds+(s.refunds||0),net:a.net+(s.net||0),rows:a.rows+s.rowCount}),{gross:0,fees:0,refunds:0,net:0,rows:0});
+ const first=r.findings[0]||null;
+ const strip=[['In',money(sum.gross,cur)],['Fees',money(Math.abs(sum.fees),cur)],['Refunds',money(Math.abs(sum.refunds),cur)],['Kept after fees',money(sum.net,cur)]];
+ if(r.owedTo>0)strip.push(['Looks owed to you',money(r.owedTo,cur)]);
+ else if(r.openDiffs.length)strip.push(['Disagreements',money(r.diffMoney,cur)]);
+ let attention=null;
+ if(r.owedTo>0&&first)attention=h('p',{class:'small',style:'margin:14px 0 0'},(r.findings.length===1?'One thing needs your attention: ':'Things that need your attention, biggest first: ')+money(r.owedTo,cur)+' of these fees '+(r.findings.length===1?'looks':'look')+' wrong. '+findingHeadline(first));
+ else if(r.openDiffs.length)attention=h('p',{class:'small',style:'margin:14px 0 0'},r.openDiffs.length+' '+plural(r.openDiffs.length,'line')+' between your invoices and the settlement do not match, worth '+money(r.diffMoney,cur)+' together.');
+ return h('div',{class:'card'},
+  h('div',{class:'mut small',style:'text-transform:uppercase;letter-spacing:.06em'},'What your report says'),
+  h('div',{class:'headline'},money(sum.net,cur)),
+  h('p',{class:'lead'},'came through to you after fees and refunds, from '+n+' '+plural(n,'settlement')+' covering '+sum.rows+' '+plural(sum.rows,'row')+'.'),
+  h('p',{class:'mut small',style:'margin-bottom:14px'},'Your report shows '+money(sum.gross,cur)+' in, '+money(Math.abs(sum.fees),cur)+' of fees and '+money(Math.abs(sum.refunds),cur)+' of refunds.'),
+  h('div',{class:'strip'},strip.map(([l,v])=>h('div',{},h('div',{class:'l'},l),h('div',{class:'v money'},v)))),
+  attention,
+  h('div',{class:'row',style:'margin-top:16px'},
+   first?h('button',{class:'pri',on:{click:()=>{state.open.add(first.id);render();const el=document.getElementById('f-'+first.id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const b=el.querySelector('.head');if(b)b.focus()}}}},r.findings.length===1?'Show me what to do':'Start with the biggest one'):null,
+   r.openDiffs.length?h('button',{on:{click:()=>{const el=document.getElementById('recon');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}},'Show what does not match'):null,
+   h('button',{on:{click:()=>openPath(null)}},'See the path the money took')),
+  h('p',{class:'mut tiny',style:'margin:12px 0 0'},'Report period '+range(r.dataset.periodStart,r.dataset.periodEnd)+' · '+r.dataset.label));
+}
+
 function answerCard(r){
+ const rep=reportCard(r);
+ if(rep)return rep;
  const cur=r.dataset.currency||(r.findings[0]&&r.findings[0].currency)||'EUR';
  const n=r.findings.length, open=r.openInvoices.length;
  let label,head,sub;
@@ -341,20 +373,26 @@ function answerCard(r){
   r.dataset.periodStart?h('p',{class:'mut tiny',style:'margin:12px 0 0'},'Report period '+range(r.dataset.periodStart,r.dataset.periodEnd)+' · '+r.dataset.label):null);
 }
 
-// One dated claim, in one place. If the invoice and payment matching is ever exercised on a real
-// seller file, change the date and the sentence here, or let the envelope carry the sentence itself.
-const PROVEN_ON='7 December 2026';
-const REAL_DATA_CAVEAT='The fee checks and the settlement arithmetic ran on your own rows. The invoice and payment matching has only been exercised on generated data so far, as of '+PROVEN_ON+', so treat each match below as a question to check, not a conclusion.';
+// The claim about what has been proven lives in the answer, not in this page: dataset.validated.
+// This note only states what ran on this file.
 function realDataNote(r){
- if(!r.realData||!r.financeRan)return null;
- const body=r.validation||REAL_DATA_CAVEAT;
- return h('div',{class:'note realdata'},h('div',{class:'t'},'This is your own data.'),h('div',{},body),
-  h('div',{class:'mut small',style:'margin-top:6px'},'Every match shows the invoice and the settlement rows side by side, so you can judge it yourself before you act on it.'))}
+ if(!r.realData)return null;
+ const ran=r.financeRan
+  ?'The fee checks and the invoice matching ran on your own rows.'
+  :'The fee checks and the settlement arithmetic ran on your own rows. Invoice and payment matching needs your invoices and payments as well as this report, and this upload has only the report.';
+ const claim=r.validation?r.validation.charAt(0).toUpperCase()+r.validation.slice(1)+'.':'';
+ return h('div',{class:'note realdata'},h('div',{class:'t'},'This is your own data.'),
+  h('div',{},ran),
+  claim?h('div',{style:'margin-top:6px'},h('span',{class:'pill'},claim)):null,
+  r.financeRan?h('div',{class:'mut small',style:'margin-top:6px'},'Every match shows the invoice and the settlement rows side by side, so you can judge it yourself before you act on it.'):null)}
 
 function reconcileCard(r){
  if(!r.rec&&r.realData&&!r.financeRan)return h('div',{class:'card'},h('h2',{},'Does it add up?'),
-  h('p',{class:'mut'},'Invoice and payment matching does not run on your own files yet. The fee checks above did run on your rows.'),
-  h('p',{class:'mut small'},'Until it does, this page can tell you what the settlement says and where a fee looks wrong. It cannot yet tell you whether every invoice was paid.'));
+  h('p',{},r.netRevenue.ran&&r.reconciles
+   ?'On its own, yes: what is left after fees and refunds matches the rows to the cent.'
+   :'We read the rows, but the settlement could not be checked against itself on this file.'),
+  h('p',{class:'mut'},'Invoice and payment matching needs your invoices and payments as well as this report. This upload has only the report, so we could not check whether every invoice was paid.'),
+  h('p',{class:'mut small'},'Add your invoices and payments with the report and each invoice will sit next to the settlement line that pays it.'));
  if(!r.rec&&r.total===null&&!r.nrIssues.length)return null;
  const cur=r.dataset.currency||'EUR';
  const kids=[h('h2',{},'Does it add up?')];
@@ -396,7 +434,6 @@ function refusedView(r,blocking){
   if(code==='DUPLICATE_EVENT_ID')return 'The same money movement is in the file more than once.';
   if(code==='DANGLING_OBJECT_REF')return 'Some rows point at orders that are not in the file.';
   if(code==='NO_READABLE_ROWS')return 'We could not find any settlement rows in this file.';
-  if(code==='NOT_SYNTHETIC')return 'These checks only run on generated data so far.';
   return 'The file has a problem we will not guess around.'};
  const why=r.audit.notRun[0]||null;
  return h('div',{},
@@ -422,18 +459,32 @@ function flagCard(flags){
   h('p',{class:'mut small',style:'margin:6px 0 0'},'Everything else was counted, and the numbers below already take this into account.'))}
 
 function settlementCard(r){
- const files=r.dataset.fileCount;
+ const files=r.dataset.files||[];
+ const fileText=files.length?files.map(f=>f.name+(f.rowCount?' \u00b7 '+f.rowCount+' rows':'')).join('  /  '):(r.dataset.fileCount?String(r.dataset.fileCount):'1 or more');
  const kv=h('div',{class:'kv'},
   h('div',{},h('span',{},'Report period'),r.dataset.periodStart?range(r.dataset.periodStart,r.dataset.periodEnd):'not given'),
   h('div',{},h('span',{},'Rows read'),String(r.dataset.rowCount)),
   h('div',{},h('span',{},'Currency'),r.dataset.currencies&&r.dataset.currencies.length>1?r.dataset.currencies.join(', '):(r.dataset.currency||'not given')),
-  h('div',{},h('span',{},'Files'),files?String(files):'1 or more'));
+  h('div',{},h('span',{},'Files'),fileText));
+ const mono='font-family:ui-monospace,Menlo,monospace;font-size:11.5px';
+ const st=r.settlements.length?h('div',{style:'margin-top:18px'},
+   h('h3',{},r.settlements.length===1?'The settlement in this report':'The '+r.settlements.length+' settlements in this report'),
+   h('div',{class:'scroll',style:'max-height:260px'},h('table',{},
+    h('thead',{},h('tr',{},h('th',{},'Settlement'),h('th',{},'Period'),h('th',{class:'num'},'In'),h('th',{class:'num'},'Fees'),h('th',{class:'num'},'Refunds'),h('th',{class:'num'},'Kept'))),
+    h('tbody',{},r.settlements.map(x=>h('tr',{},
+     h('td',{style:mono},x.id||'not named'),
+     h('td',{},x.start?range(x.start,x.end):''),
+     h('td',{class:'num'},x.gross===null?'':money(x.gross,x.currency)),
+     h('td',{class:'num'},x.fees===null?'':money(Math.abs(x.fees),x.currency)),
+     h('td',{class:'num'},x.refunds===null?'':money(Math.abs(x.refunds),x.currency)),
+     h('td',{class:'num'},x.net===null?'':money(x.net,x.currency))))))),
+   h('p',{class:'mut small',style:'margin:6px 0 0'},'These are the numbers your own report states. Fees and refunds are shown as what they took out of it.')):null;
  const checks=r.audit.notRun.length
   ?h('div',{style:'margin-top:16px'},h('h3',{},'Checks that could not run on this file'),
     h('ul',{class:'tight'},r.audit.notRun.map(n=>h('li',{},n.reason||'Not enough information to run this check.',n.unlock?h('div',{class:'tiny mut',style:'margin-top:2px'},'What would turn it on: '+n.unlock):null))),
     r.audit.notRun.some(n=>n.rules.length)?h('details',{},h('summary',{},'The check names, for support'),h('div',{class:'tiny mut',style:'margin-top:6px'},r.audit.notRun.map(n=>n.rules.join(', ')).filter(Boolean).join(' · '))):null)
   :h('p',{class:'small',style:'margin-top:16px'},'Every check ran on this file.');
- return h('div',{class:'card'},h('h2',{},'What the report says'),kv,checks)}
+ return h('div',{class:'card'},h('h2',{},r.settlements.length?'The settlements behind these numbers':'What the report says'),kv,st,checks)}
 
 function findingsSection(r){
  if(!r.findings.length){
@@ -480,6 +531,7 @@ function findingBody(f){
   h('p',{class:'mut small'},'How sure we are: '+sureWord(f.confidence)+'. '+statusWord(f.status)+'.'),
 
   h('h3',{},'Which rows'),
+  (()=>{const ids=[...new Set(f.events.flatMap(e=>Array.isArray(e.objectIds)?e.objectIds:[]).filter(x=>String(x).startsWith('settlement:')).map(x=>String(x).slice('settlement:'.length)))];return ids.length?h('p',{class:'mut small',style:'margin:0 0 8px'},'From '+(ids.length===1?'settlement ':'settlements ')+ids.join(', ')+'.'):null})(),
   rows.length?h('div',{},
    h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{},'File'),h('th',{},'Line'),h('th',{},'What the row says'))),h('tbody',{},rows.slice(0,shown).map(r=>h('tr',{},h('td',{},r.file||'file'),h('td',{class:'num'},r.line==null?'':String(r.line)),h('td',{style:'font-family:ui-monospace,Menlo,monospace;font-size:11.5px'},r.excerpt||'')))))),
    h('p',{class:'mut tiny',style:'margin:6px 0 0'},'Showing '+shown+' of '+f.rowsTotal+' rows'+(f.rowsTotal>shown?', the rest are in the same file and counted in the amount':'')))
