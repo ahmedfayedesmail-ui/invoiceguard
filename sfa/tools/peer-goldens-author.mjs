@@ -58,22 +58,23 @@ for (const name of readdirSync(DIR).sort()) {
 
   // the findings the scenario's own data makes unavoidable, by plain comparison of stated figures
   const must = [];
+  const mustWith = (code, amountMinor) => must.push({ code: code, amountMinor: amountMinor === undefined ? null : amountMinor });
   for (const s of settlements) for (const l of list(s, 'lines')) {
     const o = l.order_id ? orderById.get(String(l.order_id)) : null;
     if (o) {
       const skus = list(o, 'lines').map((x) => String(x.sku));
-      if (l.sku && skus.indexOf(String(l.sku)) === -1) must.push('SETTLEMENT_LINE_SKU_NOT_IN_ORDER');
+      if (l.sku && skus.indexOf(String(l.sku)) === -1) mustWith('SETTLEMENT_LINE_SKU_NOT_IN_ORDER');
     }
-    if (l.invoice_id && !invoiceById.has(String(l.invoice_id))) must.push('SETTLEMENT_INVOICE_UNKNOWN');
+    if (l.invoice_id && !invoiceById.has(String(l.invoice_id))) mustWith('SETTLEMENT_INVOICE_UNKNOWN');
   }
   for (const o of orders) {
     const billed = sum(invoices.filter((i) => (i.order_ids || []).map(String).indexOf(String(o.order_id)) !== -1).map((i) => minor(i.gross)));
     const ordered = sum(list(o, 'lines').map((x) => minor(x.unit_price) * Number(x.qty || 1)));
-    if (billed > ordered) must.push('ORDER_BILLED_MORE_THAN_ORDERED');
+    if (billed > ordered) mustWith('ORDER_BILLED_MORE_THAN_ORDERED', billed - ordered);
   }
   for (const p of payments) {
     const named = Array.isArray(p.invoice_ids) ? p.invoice_ids.map(String) : (p.invoice_id ? [String(p.invoice_id)] : []);
-    if (named.length === 1 && invoiceById.has(named[0]) && minor(p.amount) > minor(invoiceById.get(named[0]).gross)) must.push('ALLOCATION_EXCEEDS_INVOICE');
+    if (named.length === 1 && invoiceById.has(named[0]) && minor(p.amount) > minor(invoiceById.get(named[0]).gross)) mustWith('ALLOCATION_EXCEEDS_INVOICE', minor(p.amount) - minor(invoiceById.get(named[0]).gross));
   }
 
   // Findings the scenario's own data makes unavoidable, each from a plain comparison of what it states.
@@ -82,20 +83,43 @@ for (const name of readdirSync(DIR).sort()) {
   for (const p of payments) {
     const named = Array.isArray(p.invoice_ids) ? p.invoice_ids.map(String) : (p.invoice_id ? [String(p.invoice_id)] : []);
     const unknown = named.filter((id) => !invoiceById.has(id));
-    if (unknown.length) must.push('ALLOCATION_TARGET_UNKNOWN');
-    if (named.length > 1 && !Array.isArray(p.allocations) && p.split === undefined) must.push('ALLOCATION_SPLIT_NOT_STATED');
-    if (named.length === 0 && minor(p.amount) > 0) must.push('PAYMENT_WITHOUT_ALLOCATION');
+    if (unknown.length) mustWith('ALLOCATION_TARGET_UNKNOWN');
+    if (named.length > 1 && !Array.isArray(p.allocations) && p.split === undefined) mustWith('ALLOCATION_SPLIT_NOT_STATED', minor(p.amount));
+    if (named.length === 0 && minor(p.amount) > 0) mustWith('PAYMENT_WITHOUT_ALLOCATION', minor(p.amount));
   }
   for (const s of settlements) for (const l of list(s, 'lines')) {
-    if (l.order_id && !orderById.has(String(l.order_id))) must.push('SETTLEMENT_LINE_UNKNOWN_ORDER');
+    if (l.order_id && !orderById.has(String(l.order_id))) mustWith('SETTLEMENT_LINE_UNKNOWN_ORDER');
   }
   const perOrder = new Map();
   for (const i of invoices) for (const oid of (i.order_ids || []).map(String)) {
     if (!perOrder.has(oid)) perOrder.set(oid, []);
     perOrder.get(oid).push({ gross: minor(i.gross), status: String(i.status || '') });
   }
-  if ([...perOrder.values()].some((rows) => new Set(rows.map((x) => x.gross)).size > 1 || new Set(rows.map((x) => x.status)).size > 1)) must.push('CONFLICTING_INVOICE_FOR_ORDER');
-  if ([...refs.values()].some((n) => n > 1)) must.push('BANK_TRANSACTION_AMBIGUOUS_REFERENCE');
+  for (const rows of perOrder.values()) {
+    const amounts = rows.map((x) => x.gross);
+    if (new Set(amounts).size > 1) mustWith('CONFLICTING_INVOICE_FOR_ORDER', Math.max(...amounts) - Math.min(...amounts));
+    else if (new Set(rows.map((x) => x.status)).size > 1) mustWith('CONFLICTING_INVOICE_FOR_ORDER');
+  }
+  if ([...refs.values()].some((n) => n > 1)) mustWith('BANK_TRANSACTION_AMBIGUOUS_REFERENCE');
+
+  /* The plausible wrong finding, one per kind of data the scenario does not carry: an engine that invents a split, a
+     credit, a settlement relation or a bank leg is wrong in a way a missing figure would not catch. */
+  const mustNotFind = [];
+  const hasUnstatedSplit = payments.some((p) => {
+    const named = Array.isArray(p.invoice_ids) ? p.invoice_ids.map(String) : (p.invoice_id ? [String(p.invoice_id)] : []);
+    return named.length > 1;
+  });
+  if (hasUnstatedSplit) mustNotFind.push('ALLOCATION_EXCEEDS_INVOICE');
+  if (!claims.length) mustNotFind.push('CREDIT_NOTE_EXCEEDS_INVOICE', 'CREDIT_NOTE_UNKNOWN_INVOICE', 'REFUND_EXCEEDS_CREDIT_NOTE');
+  if (!settlements.length) mustNotFind.push('SETTLEMENT_LINES_NOT_TOTAL');
+  if (!payouts.length) mustNotFind.push('PAYOUT_WITHOUT_BANK_TRANSACTION', 'BANK_TRANSACTION_NOT_PAYOUT');
+  if (currencies.length === 1) mustNotFind.push('CURRENCY_MIXED', 'CURRENCY_UNKNOWN');
+  const idsSeen = new Map();
+  for (const k of ['invoices', 'payments', 'settlements', 'payouts']) for (const row of list(d, k)) {
+    const id = String(row.invoice_id || row.payment_id || row.settlement_id || row.payout_id);
+    idsSeen.set(k + ':' + id, (idsSeen.get(k + ':' + id) || 0) + 1);
+  }
+  if ([...idsSeen.values()].every((n) => n === 1)) mustNotFind.push('DUPLICATE_OBJECT_ID_CONFLICT');
 
   const notComparable = currencies.length > 1
     ? 'the scenario states more than one currency (' + currencies.join(', ') + '), so no single set of figures is stated for it'
@@ -117,7 +141,8 @@ for (const name of readdirSync(DIR).sort()) {
       paidOutMinor: paidOutMinor
     },
     settlementRows: settlementRows,
-    mustFind: [...new Set(must)].sort(),
+    mustFind: must.filter((m, i) => must.findIndex((x) => x.code === m.code && x.amountMinor === m.amountMinor) === i),
+    mustNotFind: mustNotFind.sort(),
     mustNotFind: [],
     paymentsWithSplitUnstated: splitUnstated,
     basis: 'plain arithmetic over this scenario\'s own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts'

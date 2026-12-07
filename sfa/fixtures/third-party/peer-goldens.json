@@ -26,7 +26,10 @@
         }
       ],
       "mustFind": [
-        "ALLOCATION_SPLIT_NOT_STATED"
+        {
+          "code": "ALLOCATION_SPLIT_NOT_STATED",
+          "amountMinor": 9800
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
@@ -49,8 +52,14 @@
       },
       "settlementRows": [],
       "mustFind": [
-        "ALLOCATION_SPLIT_NOT_STATED",
-        "ALLOCATION_TARGET_UNKNOWN"
+        {
+          "code": "ALLOCATION_TARGET_UNKNOWN",
+          "amountMinor": null
+        },
+        {
+          "code": "ALLOCATION_SPLIT_NOT_STATED",
+          "amountMinor": 5990
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
@@ -94,7 +103,10 @@
       },
       "settlementRows": [],
       "mustFind": [
-        "ALLOCATION_SPLIT_NOT_STATED"
+        {
+          "code": "ALLOCATION_SPLIT_NOT_STATED",
+          "amountMinor": 300000
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
@@ -348,7 +360,10 @@
         }
       ],
       "mustFind": [
-        "SETTLEMENT_LINE_UNKNOWN_ORDER"
+        {
+          "code": "SETTLEMENT_LINE_UNKNOWN_ORDER",
+          "amountMinor": null
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
@@ -392,7 +407,10 @@
       },
       "settlementRows": [],
       "mustFind": [
-        "CONFLICTING_INVOICE_FOR_ORDER"
+        {
+          "code": "CONFLICTING_INVOICE_FOR_ORDER",
+          "amountMinor": 77000
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
@@ -563,8 +581,14 @@
       },
       "settlementRows": [],
       "mustFind": [
-        "ALLOCATION_SPLIT_NOT_STATED",
-        "ALLOCATION_TARGET_UNKNOWN"
+        {
+          "code": "ALLOCATION_TARGET_UNKNOWN",
+          "amountMinor": null
+        },
+        {
+          "code": "ALLOCATION_SPLIT_NOT_STATED",
+          "amountMinor": 8980
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
@@ -587,7 +611,10 @@
       },
       "settlementRows": [],
       "mustFind": [
-        "PAYMENT_WITHOUT_ALLOCATION"
+        {
+          "code": "PAYMENT_WITHOUT_ALLOCATION",
+          "amountMinor": 240000
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
@@ -647,7 +674,10 @@
         }
       ],
       "mustFind": [
-        "BANK_TRANSACTION_AMBIGUOUS_REFERENCE"
+        {
+          "code": "BANK_TRANSACTION_AMBIGUOUS_REFERENCE",
+          "amountMinor": null
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
@@ -743,8 +773,14 @@
         }
       ],
       "mustFind": [
-        "ORDER_BILLED_MORE_THAN_ORDERED",
-        "SETTLEMENT_LINE_SKU_NOT_IN_ORDER"
+        {
+          "code": "SETTLEMENT_LINE_SKU_NOT_IN_ORDER",
+          "amountMinor": null
+        },
+        {
+          "code": "ORDER_BILLED_MORE_THAN_ORDERED",
+          "amountMinor": 7450
+        }
       ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
