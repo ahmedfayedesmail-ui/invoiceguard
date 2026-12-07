@@ -125,6 +125,9 @@ export function createDataStage({ onRecords = () => {}, onCounts = () => {}, onR
       onRow: showRow,
     });
 
+    // A refusal that says the value could be a decimal point or a thousands separator is the one case a convention switch can
+    // resolve, so it is collected here and the switch is offered only when such a row exists.
+    const ambiguousRows = out.refusals.filter((f) => /could be a decimal point or a thousands separator/.test(String(f.reason ?? '')));
     const refusalRows = out.refusals.map((f) => el('tr', null,
       el('td', { text: `row ${f.row}` }),
       el('td', { text: f.key ?? 'line' }),
@@ -152,6 +155,14 @@ export function createDataStage({ onRecords = () => {}, onCounts = () => {}, onR
           : [empty('No amount could be read, so no total is given.')]),
         el('p', { class: 'small muted', text: contributionText() }),
         el('p', { class: 'small muted', text: `Rows refused are listed below and are in no total. File hash ${out.sha256.slice(0, 12)}...` })),
+      // One-click switch (parent ruling, 22:38 and 01:07): when a value could be read either way, do not refuse the file and do
+      // not guess. Say what the file writes and what this page reads, and put the other reading one click away, so the seller can
+      // see both and choose. The page's convention is stated in the button itself, so nobody has to know what "locale" means.
+      ambiguousRows.length ? card('Some amounts could be read two ways',
+        el('p', { class: 'muted', text: `${ambiguousRows.length} ${ambiguousRows.length === 1 ? 'row writes a number' : 'rows write numbers'} this page cannot read one way only, such as ${String(ambiguousRows[0].value ?? '').trim()}. This page reads ${state.locale === 'eu' ? 'comma decimals (10,00 means ten)' : 'dot decimals (10.00 means ten)'}. Nothing was guessed: those rows are held and are in no total.` }),
+        el('div', { class: 'row-gap' },
+          el('button', { class: 'btn', type: 'button', text: `Read this file with ${state.locale === 'eu' ? 'dot decimals (1.234 becomes 1.23)' : 'comma decimals (1,234 becomes 1234)'}`, onclick: () => { state.locale = state.locale === 'eu' ? 'us' : 'eu'; runRead(); } }),
+          el('span', { class: 'small muted', text: 'The file is read again from the start with that reading, and nothing is kept from this one.' }))) : null,
       refused ? card('Rows this file refused, and why',
         el('table', { class: 'table' },
           el('thead', null, el('tr', null, el('th', { text: 'Where' }), el('th', { text: 'Column' }), el('th', { text: 'Value' }), el('th', { text: 'Why it was refused' }))),
