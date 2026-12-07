@@ -10,6 +10,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { datasetFromPeerEntities, reconcile } from '../src/process/finance/index.js';
 
+/* The codes where the engine declines to decide rather than reporting that something is wrong: it says what it cannot
+   establish, and states no figure for it. Counted and printed apart from the findings that are disagreements. */
+const ABSTENTION_CODES = ['ALLOCATION_SPLIT_NOT_STATED', 'PAYMENT_WITHOUT_ALLOCATION', 'ALLOCATION_TARGET_UNKNOWN', 'BANK_TRANSACTION_AMBIGUOUS_REFERENCE', 'SETTLEMENT_RELATION_NOT_CHECKABLE', 'PAYOUT_WITHOUT_BACKING'];
 const FIELDS = ['invoices', 'invoicedMinor', 'creditedMinor', 'receivedMinor', 'openMinor', 'settlements', 'settledMinor', 'paidOutMinor'];
 const goldens = JSON.parse(readFileSync(new URL('../fixtures/third-party/peer-goldens.json', import.meta.url), 'utf8'));
 const entitiesOf = (name) => JSON.parse(readFileSync(new URL('../fixtures/third-party/peer-fixtures/' + name + '/entities.json', import.meta.url), 'utf8'));
@@ -42,8 +45,8 @@ export function runOwnScenarios(reconcileWith) {
     const missingFindings = want.filter((m) => !r.findings.some((f) => f.code === m.code && (m.amountMinor === null || f.differenceMinor === m.amountMinor)))
       .map((m) => m.code + (m.amountMinor === null ? '' : ' ' + (m.amountMinor / 100).toFixed(2)));
     const forbiddenFindings = (spec.mustNotFind || []).filter((c) => r.findings.some((f) => f.code === c));
-    if (!differences.length && !missingFindings.length && !forbiddenFindings.length) rows.push({ scenario: 'ours/' + spec.id, outcome: 'matches', engine: engine, findings: r.findings.map((f) => f.code) });
-    else rows.push({ scenario: 'ours/' + spec.id, outcome: 'differs', differences: differences, missingFindings: missingFindings, forbiddenFindings: forbiddenFindings, engine: engine, findings: r.findings.map((f) => f.code) });
+    if (!differences.length && !missingFindings.length && !forbiddenFindings.length) rows.push({ scenario: 'ours/' + spec.id, outcome: 'matches', engine: engine, findings: r.findings.map((f) => f.code), findingsDetail: r.findings.map((f) => ({ code: f.code, amountMinor: f.differenceMinor === undefined ? null : f.differenceMinor })) });
+    else rows.push({ scenario: 'ours/' + spec.id, outcome: 'differs', differences: differences, missingFindings: missingFindings, forbiddenFindings: forbiddenFindings, engine: engine, findings: r.findings.map((f) => f.code), findingsDetail: r.findings.map((f) => ({ code: f.code, amountMinor: f.differenceMinor === undefined ? null : f.differenceMinor })) });
   }
   return rows;
 }
@@ -81,8 +84,8 @@ export function runPeerBenchmark(overrides = {}) {
     const missingFindings = want.filter((m) => !r.findings.some((f) => f.code === m.code && (m.amountMinor === null || f.differenceMinor === m.amountMinor)))
       .map((m) => m.code + (m.amountMinor === null ? '' : ' ' + (m.amountMinor / 100).toFixed(2)));
     const forbiddenFindings = (g.mustNotFind || []).filter((c) => codes.indexOf(c) !== -1);
-    if (!differences.length && !missingFindings.length && !forbiddenFindings.length) rows.push({ scenario: g.scenario, outcome: 'matches', engine: engine, findings: codes });
-    else rows.push({ scenario: g.scenario, outcome: 'differs', differences: differences, missingFindings: missingFindings, forbiddenFindings: forbiddenFindings, engine: engine, findings: codes });
+    if (!differences.length && !missingFindings.length && !forbiddenFindings.length) rows.push({ scenario: g.scenario, outcome: 'matches', engine: engine, findings: codes, findingsDetail: r.findings.map((f) => ({ code: f.code, amountMinor: f.differenceMinor === undefined ? null : f.differenceMinor })) });
+    else rows.push({ scenario: g.scenario, outcome: 'differs', differences: differences, missingFindings: missingFindings, forbiddenFindings: forbiddenFindings, engine: engine, findings: codes, findingsDetail: r.findings.map((f) => ({ code: f.code, amountMinor: f.differenceMinor === undefined ? null : f.differenceMinor })) });
   }
   rows.push(...runOwnScenarios(overrides.reconcile || reconcile));
   return rows;
@@ -113,5 +116,13 @@ if (process.argv[1] && process.argv[1].endsWith('peer-benchmark.mjs')) {
   console.log('third-party package (28 scenarios, their data): ' + tally(peer));
   console.log('our own scenarios (conditions the package does not carry): ' + tally(ours));
   console.log('all rows ' + rows.length + ': ' + counts.matches + ' match, ' + counts.differs + ' differ, ' + counts['not comparable'] + ' not comparable');
+  console.log('');
+  const abstentions = [];
+  for (const row of rows) for (const f of row.findingsDetail || []) if (ABSTENTION_CODES.indexOf(f.code) !== -1) abstentions.push({ scenario: row.scenario, code: f.code, amountMinor: f.amountMinor });
+  const abstaining = new Set(abstentions.map((a) => a.scenario));
+  const noFigures = rows.filter((r) => r.outcome === 'not comparable').map((r) => r.scenario);
+  console.log('ABSTENTIONS: ' + abstentions.length + ' across ' + abstaining.size + ' rows (' + [...abstaining].sort().join(', ') + ')');
+  for (const a of abstentions.sort((x, y) => (x.scenario + x.code < y.scenario + y.code ? -1 : 1))) console.log('  ' + a.scenario + ': ' + a.code + (a.amountMinor === null ? '' : ' ' + money(a.amountMinor)));
+  console.log('rows that state no figures at all: ' + noFigures.length + (noFigures.length ? ' (' + noFigures.join(', ') + ')' : ''));
   process.exit(counts.differs ? 1 : 0);
 }
