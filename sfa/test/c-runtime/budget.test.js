@@ -30,7 +30,11 @@ test('the optional inputs count toward the same 60 MB', () => {
 });
 test('one file over the cap is refused by name', () => { const r = preflight([{ name: 'huge.txt', bytes: A(61e6) }]); assert.equal(r.ok, false); assert.match(r.reason, /huge\.txt/); });
 test('the seller sentence carries the limit, the row estimate and the memory figure together, built from BUDGET', () => {
-  const t = limitSentence(); assert.match(t, /60 MB/); assert.match(t, /330,000/); assert.match(t, /7 to 8 times/); assert.match(t, /470 MB/); assert.match(t, /date ranges/);
+  // The published memory figure was 470 MB at the limit on a "7 to 8 times" ratio, measured on narrower files. The widest
+  // shape we test needs 650 MB for 54.7 MB (11.9x) and the enforced pre-flight estimate asks about 19x, so 470 MB was a promise
+  // the product refused below (parent ruling, 02:33). Old ratio and old figure are withdrawn, not quietly dropped.
+  const t = limitSentence(); assert.match(t, /60 MB/); assert.match(t, /330,000/); assert.match(t, /19 times/); assert.match(t, /1,150 MB/); assert.match(t, /date ranges/);
+  assert.doesNotMatch(t, /7 to 8 times/); assert.doesNotMatch(t, /470 MB/);
   assert.match(limitSentence({ ...BUDGET, maxTotalBytes: 40e6 }), /40 MB/);
 });
 test('the docs state the same sentence: BUDGET.md and the code cannot disagree', () => {
@@ -53,6 +57,6 @@ test('Fee Preview has its own byte and row caps', () => {
 test('above the size proven on a simulated phone (100k rows) the run is allowed with an advisory that names memory and the size; at or below it does not', () => {
   const f = (n) => [{ name: 'a', bytes: Buffer.alloc(n + 1, 10) }];
   assert.equal(preflight(f(100_000)).advisory, undefined);
-  const r = preflight(f(150_000)); assert.equal(r.ok, true); assert.match(r.advisory, /only verified on a desktop/); assert.match(r.advisory, /slow or run out of memory/); assert.match(r.advisory, /7 to 8 times/);
+  const r = preflight(f(150_000)); assert.equal(r.ok, true); assert.match(r.advisory, /only verified on a desktop/); assert.match(r.advisory, /slow or run out of memory/); assert.match(r.advisory, /19 times/); assert.doesNotMatch(r.advisory, /7 to 8 times/);
   assert.equal(BUDGET.provenSlowDeviceRows, 100_000);
 });
