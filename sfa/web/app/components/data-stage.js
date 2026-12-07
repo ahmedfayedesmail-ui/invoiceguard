@@ -159,7 +159,7 @@ export function createDataStage({ onRecords = () => {}, onCounts = () => {}, onR
       // not guess. Say what the file writes and what this page reads, and put the other reading one click away, so the seller can
       // see both and choose. The page's convention is stated in the button itself, so nobody has to know what "locale" means.
       ambiguousRows.length ? card('Some amounts could be read two ways',
-        el('p', { class: 'muted', text: `${ambiguousRows.length} ${ambiguousRows.length === 1 ? 'row writes a number' : 'rows write numbers'} this page cannot read one way only, such as ${String(ambiguousRows[0].value ?? '').trim()}. This page reads ${state.locale === 'eu' ? 'comma decimals (10,00 means ten)' : 'dot decimals (10.00 means ten)'}. Nothing was guessed: those rows are held and are in no total.` }),
+        el('p', { class: 'muted', text: `${heldRowsPhrase(ambiguousRows)} this page cannot read one way only, such as ${String(ambiguousRows[0].value ?? '').trim()}. This page reads ${state.locale === 'eu' ? 'comma decimals (10,00 means ten)' : 'dot decimals (10.00 means ten)'}. Nothing was guessed: those rows are held and are in no total.` }),
         el('div', { class: 'row-gap' },
           el('button', { class: 'btn', type: 'button', text: `Read this file with ${state.locale === 'eu' ? 'dot decimals (1.234 becomes 1.23)' : 'comma decimals (1,234 becomes 1234)'}`, onclick: () => { state.locale = state.locale === 'eu' ? 'us' : 'eu'; runRead(); } }),
           el('span', { class: 'small muted', text: 'The file is read again from the start with that reading, and nothing is kept from this one.' }))) : null,
@@ -211,3 +211,14 @@ export function createDataStage({ onRecords = () => {}, onCounts = () => {}, onR
 // keeps them identical). A person who loads the sample and receives an evidence file must see the same file name and the
 // same fingerprint in both, so there is no second copy to drift.
 export const DEMO_HEADER = ['Invoice date', 'Invoice no', 'Vendor', 'Amount', 'Currency', 'Description'];
+
+// Which rows are held, named by row number: a count alone leaves the seller hunting a 300k-row file by hand. The first five
+// are listed and the rest are counted, so a file with thousands of ambiguous rows cannot flood the page.
+function heldRowsPhrase(rows) {
+  const nums = rows.map((f) => f?.row).filter((n) => Number.isInteger(n));
+  if (!nums.length) return `${rows.length} ${rows.length === 1 ? 'row writes a number' : 'rows write numbers'}`;
+  const shown = nums.slice(0, 5), rest = nums.length - shown.length;
+  const one = nums.length === 1;
+  const list = shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+  return `${one ? 'Row' : 'Rows'} ${list}${rest > 0 ? ` (and ${rest} more)` : ''} ${one ? 'writes a number' : 'write numbers'}`;
+}

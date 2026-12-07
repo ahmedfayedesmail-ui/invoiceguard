@@ -47,6 +47,9 @@ test('an amount that could be read two ways is held, the page names both reading
     assert.match(before, /could be read two ways/i, 'the page did not say the amounts are ambiguous: ' + before.slice(0, 400));
     assert.match(before, /comma decimals \(10,00 means ten\)/, 'the page did not say which convention it reads: ' + before.slice(0, 500));
     assert.match(before, /2 rows refused|2 of 2 rows could not be read/, 'the ambiguous rows were not held: ' + before.slice(0, 500));
+    // The card must name WHICH rows are held: a count alone leaves the seller to search a 300k-row file by hand.
+    const cardText = await page.evaluate(() => { const el = [...document.querySelectorAll('*')].find((x) => x.children.length && /could be read two ways/i.test(x.textContent || '') && x.textContent.length < 600); return el ? el.textContent : ''; });
+    assert.match(cardText, /rows? \d+/i, 'the ambiguity card does not name the row numbers it held: ' + cardText.slice(0, 400));
 
     const label = await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Read this file with dot decimals/i.test(x.textContent || '')); return b ? b.textContent : null; });
     assert.ok(label, 'the one-click switch is not on the page, so a seller whose file uses the other convention has no way out');
