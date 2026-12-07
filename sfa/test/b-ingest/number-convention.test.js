@@ -110,8 +110,10 @@ test('REFUSED: only "1.234"-style values, nothing settles the convention', () =>
   assert.match(r.message, /"\d\.\d{3}"/);     // names an actual value that made it ambiguous
   assert.match(r.message, /not read/);
   assert.match(r.message, /factor of a thousand/);
-  // The old sentence claimed the download carries decimals, which is false for this file; the remedy is now the action that settles the format.
-  assert.match(r.message, /Add the same settlement report for a period or marketplace where at least one amount carries a decimal/);   // says what the seller can do
+  // The old sentence claimed the download carries decimals, which is false for this file. A second report cannot settle one file's
+  // format either (parent ruling, 02:26), so the remedy is now the one action that exists: download it again and add it unopened.
+  assert.match(r.message, /download it from Amazon again and add it unopened/);   // says what the seller can do
+  assert.doesNotMatch(r.message, /Add the same .*report/);
 });
 test('REFUSED: only "1,234"-style values', () => {
   const r = parseSettlement(file(['1,234'], '1,234'));

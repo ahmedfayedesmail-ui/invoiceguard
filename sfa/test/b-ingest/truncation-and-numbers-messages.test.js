@@ -17,8 +17,10 @@ test('mixed number formats names the two causes it cannot tell apart, and the ac
 test('an ambiguous amount says the file cannot settle it, instead of claiming the download carries decimals', () => {
   const r = parseSettlement(H + 'S1\tItemFees\tCommission\t1,500\tOrder\t404-1\nS1\tItemFees\tCommission\t2,000\tOrder\t404-2\n');
   assert.equal(r.error, 'AMBIGUOUS_NUMBER_FORMAT');
-  assert.match(r.message, /Nothing in this file settles which one it is/);
-  assert.match(r.message, /Add the same settlement report for a period or marketplace where at least one amount carries a decimal/);
+  assert.match(r.message, /Nothing in this settlement report shows which one it is/);
+  assert.match(r.message, /download it from Amazon again and add it unopened/);
+  // The clause that told the seller to add a second report is gone: a second file cannot settle this file's format (parent ruling, 02:26).
+  assert.doesNotMatch(r.message, /Add the same .*report/);
   assert.doesNotMatch(r.message, /its amounts carry decimals, which settle the format/, 'the old sentence asserted a fact about the file that was not true');
 });
 
