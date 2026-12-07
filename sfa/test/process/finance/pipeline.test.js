@@ -12,7 +12,7 @@ test('P01 the money pipeline is reachable from the one entry point the app impor
   for (const name of ['runFinancePipeline', 'reconcile', 'allocate', 'financialProcess', 'datasetFromSettlement', 'datasetFromVendorCsv', 'datasetFromPeerEntities']) {
     assert.equal(typeof processIndex[name], 'function', name + ' is exported from src/process/index.js');
   }
-  assert.deepEqual([...RESULT_KEYS].sort(), ['counts', 'currency', 'dataset', 'financial', 'findings', 'notEstablished', 'ok', 'process', 'reconcile', 'source', 'status']);
+  assert.deepEqual([...RESULT_KEYS].sort(), ['agreed', 'counts', 'currency', 'dataset', 'financial', 'findings', 'notEstablished', 'ok', 'process', 'reconcile', 'source', 'status']);
   assert.deepEqual([...SOURCE_KINDS], ['settlement', 'vendor-csv', 'peer-entities', 'dataset']);
 });
 

@@ -15,5 +15,5 @@ test('M01 the harness catches a one-unit drift, catches the currency mutant, and
   assert.match(out, /split-allocated-oldest-first\s+caught by 6 row/);
   const survivors = out.split('\n').filter((l) => l.includes('SURVIVED')).map((l) => l.trim().split(/\s+/)[0]).sort();
   assert.deepEqual(survivors, [], 'a mutation survived: that is a hole in the benchmark, not in the engine');
-  assert.match(out, /mutations 13: 13 caught, 0 survived/);
+  assert.match(out, /mutations 14: 14 caught, 0 survived/);
 });

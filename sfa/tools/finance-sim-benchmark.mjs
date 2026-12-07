@@ -24,6 +24,7 @@ import { datasetFromSettlement } from '../src/process/finance/from-real-data.js'
 import { reconcile } from '../src/process/finance/reconcile.js';
 import { financialProcess } from '../src/process/finance/process-intelligence.js';
 import { logFromSettlementText } from '../src/process/from-settlement.js';
+import { agreedRateFindings } from '../src/process/finance/agreed-rate.js';
 import { shuffleRows, dupFeeLines, truncateLast, badSummary, skuCaseSplit } from '../sim/overlays.mjs';
 
 /* Findings that say "this source cannot settle it", not "this is wrong". They are counted as abstentions and never as
@@ -33,7 +34,8 @@ export const ABSTENTION_CODES = Object.freeze(['SETTLEMENT_RELATION_NOT_CHECKABL
 /* Which of the engine's checks speaks to which planted defect. A kind missing here is one no relationship among this
    source's money can show, and OUTSIDE has to say why in a fact about the source. */
 export const CHECKED_BY = Object.freeze({
-  dup_line: ['SETTLEMENT_UNITS_CHARGED_EXCEED_ORDER']
+  dup_line: ['SETTLEMENT_UNITS_CHARGED_EXCEED_ORDER'],
+  fee_step: ['CHARGED_ABOVE_AGREED']
 });
 
 export const OUTSIDE = Object.freeze({
@@ -104,6 +106,18 @@ function score(caseRun) {
     }
     if (hit) { t.found++; t.byKind[entry.kind].found++; } else { t.missed++; t.byKind[entry.kind].missed++; t.missedList.push({ kind: entry.kind, sku: entry.sku, day: entry.firstDay, money: entry.money }); }
   }
+  const explained = new Set();
+  for (const entry of ledger) {
+    const codes = CHECKED_BY[entry.kind] || [];
+    if (!codes.length) continue;
+    for (const fi of new Set((entry.rows || []).map((r) => r.file))) {
+      for (const f of fileFindings[fi] || []) {
+        if (codes.indexOf(f.code) === -1) continue;
+        if (entry.sku && f.subject && f.subject.sku && f.subject.sku !== entry.sku) continue;
+        explained.add(fi + '|' + f.code + '|' + ((f.subject && f.subject.sku) || ''));
+      }
+    }
+  }
   for (let fi = 0; fi < files.length; fi++) {
     if (fileRelations[fi] === 'refused') { t.refusedFiles++; continue; }
     const findings = fileFindings[fi] || [];
@@ -112,7 +126,7 @@ function score(caseRun) {
     if (abstain.length) { t.abstainingFiles++; t.abstainingMinor += fileAmounts[fi] || 0; }
     if (fileRelations[fi] === 'closes') t.closedFiles++;
     for (const f of asserting) {
-      if (used.has(fi + '|' + f.code + '|' + JSON.stringify(f.subject || {}))) continue;
+      if (explained.has(fi + '|' + f.code + '|' + ((f.subject && f.subject.sku) || ''))) continue;
       t.falseAlarms++;
       if (t.falseAlarmList.length < 5) t.falseAlarmList.push({ case: id, file: fi, code: f.code, message: f.message });
     }
@@ -135,15 +149,15 @@ function score(caseRun) {
   return t;
 }
 
-function pipelineRun(text) {
-  return runFinancePipeline({ kind: 'settlement', text: text, origin: 'synthetic', fileName: 'sim' });
+function pipelineRun(text, agreement) {
+  return runFinancePipeline({ kind: 'settlement', text: text, origin: 'synthetic', fileName: 'sim', agreement: agreement });
 }
 
 /* The same file through the same functions the pipeline calls, in the same order, so a mutated module can be handed in.
    This is the path the mutation harness uses; the table in the report comes from runFinancePipeline, and the two are
    compared on every file so a mutation cannot be caught by a difference between the two paths instead of by the defect. */
 const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-function directRun(text, injected) {
+function directRun(text, injected, agreement) {
   const take = (key, real) => (injected && injected[key] ? injected[key] : real);
   const parsed = parseSettlement(text);
   if (!parsed.ok) return { refused: true, findings: [], amountMinor: 0, relation: 'refused' };
@@ -155,6 +169,10 @@ function directRun(text, injected) {
   if (log.ok) {
     const pi = take('financialProcess', financialProcess)({ parsed: parsed, events: log.log.events, settlements: built.settlements, invoices: built.dataset.invoices });
     for (const f of pi.findings) findings.push(Object.assign({ severity: 'error', source: 'process' }, f));
+  }
+  if (agreement) {
+    const ag = take('agreedRateFindings', agreedRateFindings)({ parsed: parsed, feePreviewText: agreement.feePreviewText, store: agreement.store });
+    for (const f of ag.findings) findings.push(Object.assign({ severity: 'error', source: 'agreed' }, f));
   }
   findings.sort((a, b) => cmpStr(a.code, b.code) || cmpStr(JSON.stringify(a.subject), JSON.stringify(b.subject)));
   const amountMinor = built.dataset.settlements.reduce((n, s) => n + (Number.isSafeInteger(s.totalMinor) ? s.totalMinor : 0), 0);
@@ -176,19 +194,20 @@ export function runSimBenchmark(options = {}) {
     const g = generate(c.config);
     const files = useOverlay ? overlayFiles(g.files, c.overlay, id) : g.files;
     const fileFindings = []; const fileAmounts = []; const fileRelations = []; const pipelineRuns = [];
+    const agreement = g.feePreview ? { feePreviewText: g.feePreview } : null;
     let lines = 0;
     for (const text of files) {
       lines += Math.max(0, text.split('\n').length - 2);
       /* With a module handed in (the mutation harness), the run is the direct one, because runFinancePipeline imports its
          own modules and a mutated one would never be reached. Without it, the run is the product's own entry point. */
-      const d = (direct || injected) ? directRun(text, injected) : null;
+      const d = (direct || injected) ? directRun(text, injected, agreement) : null;
       if (injected) {
         fileFindings.push(d.findings);
         fileAmounts.push(d.amountMinor);
         fileRelations.push(d.relation);
         continue;
       }
-      const r = pipelineRun(text);
+      const r = pipelineRun(text, agreement);
       pipelineRuns.push(r);
       const findings = r.findings || [];
       const amountMinor = (r.dataset && Array.isArray(r.dataset.settlements)) ? r.dataset.settlements.reduce((n, s) => n + (Number.isSafeInteger(s.totalMinor) ? s.totalMinor : 0), 0) : 0;

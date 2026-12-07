@@ -6,3 +6,4 @@ export { parseExactAmount, datasetFromSettlement, datasetFromVendorCsv } from '.
 export { financialProcess } from './process-intelligence.js';
 export { datasetFromPeerEntities } from './from-peer-entities.js';
 export { runFinancePipeline, RESULT_KEYS, SOURCE_KINDS, SOURCE_FIELDS } from './pipeline.js';
+export { agreedRateFindings } from './agreed-rate.js';

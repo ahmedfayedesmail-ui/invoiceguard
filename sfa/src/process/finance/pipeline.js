@@ -9,6 +9,7 @@ import { datasetFromSettlement, datasetFromVendorCsv } from './from-real-data.js
 import { datasetFromPeerEntities } from './from-peer-entities.js';
 import { reconcile } from './reconcile.js';
 import { financialProcess } from './process-intelligence.js';
+import { agreedRateFindings } from './agreed-rate.js';
 import { formatMinor } from '../../report/money.js';
 import { count } from '../../contracts/plural.js';
 
@@ -23,7 +24,8 @@ export const RESULT_KEYS = Object.freeze([
   'process',
   'findings',
   'notEstablished',
-  'financial'
+  'financial',
+  'agreed',
 ]);
 
 export const SOURCE_KINDS = Object.freeze(['settlement', 'vendor-csv', 'peer-entities', 'dataset']);
@@ -31,7 +33,7 @@ export const SOURCE_KINDS = Object.freeze(['settlement', 'vendor-csv', 'peer-ent
 /* The fields each source kind reads. A field the pipeline does not read is named in notEstablished rather than ignored,
    the same discipline the engine applies to an event or object field it does not carry. */
 export const SOURCE_FIELDS = Object.freeze({
-  settlement: Object.freeze(['kind', 'id', 'label', 'text', 'fileName', 'origin']),
+  settlement: Object.freeze(['kind', 'id', 'label', 'text', 'fileName', 'origin', 'agreement']),
   'vendor-csv': Object.freeze(['kind', 'id', 'label', 'text', 'fileName', 'origin', 'decimal']),
   'peer-entities': Object.freeze(['kind', 'id', 'label', 'entities', 'origin']),
   dataset: Object.freeze(['kind', 'id', 'label', 'dataset', 'origin'])
@@ -55,7 +57,8 @@ function refused(source, message, reason, extra = {}) {
     process: null,
     findings: extra.findings || [{ code: 'SOURCE_REFUSED', severity: 'error', message: message, subject: { reason: reason }, source: 'source' }],
     notEstablished: extra.notEstablished || ['nothing: the source was refused before anything was read'],
-    financial: { lines: extra.lines || [message], activities: [] }
+    financial: { lines: extra.lines || [message], activities: [] },
+    agreed: extra.agreed === undefined ? null : extra.agreed
   };
 }
 
@@ -82,6 +85,7 @@ export function runFinancePipeline(input, options = {}) {
 
   let built = null;
   let processResult = null;
+  let agreedResult = null;
   const notEstablished = [];
   const readFields = SOURCE_FIELDS[kind] || [];
   for (const field of Object.keys(input).sort()) {
@@ -97,6 +101,7 @@ export function runFinancePipeline(input, options = {}) {
     built = datasetFromSettlement(parsed);
     const log = logFromSettlementText(String(input.text || ''), { origin: origin });
     if (log.ok) processResult = financialProcess({ parsed: parsed, events: log.log.events, settlements: built.settlements, invoices: built.dataset.invoices });
+    if (input.agreement && typeof input.agreement === 'object') agreedResult = agreedRateFindings({ parsed: parsed, feePreviewText: input.agreement.feePreviewText, store: input.agreement.store });
     else notEstablished.push('the process view could not be built from this file: ' + String(log.error));
   } else if (kind === 'vendor-csv') {
     if (origin !== 'uploaded' && origin !== 'synthetic') {
@@ -147,8 +152,10 @@ export function runFinancePipeline(input, options = {}) {
   for (const note of built.notes || []) notEstablished.push(note);
   if (processResult && processResult.aggregates && processResult.aggregates.span.ordersWithSpan === 0 && processResult.aggregates.orders > 0) notEstablished.push('no row in this source carries a time of day, so how long an order took cannot be measured');
 
+  if (agreedResult) for (const note of agreedResult.notEstablished) notEstablished.push(note);
   const findings = []
     .concat(result.findings.map((f) => Object.assign({ severity: 'error', source: 'reconcile' }, f)))
+    .concat(agreedResult ? agreedResult.findings.map((f) => Object.assign({ severity: 'error', source: 'agreed' }, f)) : [])
     .concat(processResult ? processResult.findings.map((f) => Object.assign({ severity: 'error', source: 'process' }, f)) : [])
     .sort((a, b) => cmpStr(a.code, b.code) || cmpStr(JSON.stringify(a.subject), JSON.stringify(b.subject)));
 
@@ -179,6 +186,7 @@ export function runFinancePipeline(input, options = {}) {
     financial: {
       lines: lines,
       activities: processResult && processResult.aggregates ? processResult.aggregates.activities.map((a) => a.activity) : []
-    }
+    },
+    agreed: agreedResult ? { findings: agreedResult.findings.length, skus: agreedResult.skus.length } : null
   };
 }

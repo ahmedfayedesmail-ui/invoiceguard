@@ -69,6 +69,10 @@ const MUTATIONS = [
     find: 'const comparableMinor = lineSum === null ? null : lineSum - orphanMinor;',
     replace: 'const comparableMinor = lineSum;',
     why: 'money the file puts on no order is compared against an event log that cannot hold it, so an adjustment becomes a false accusation that the two views disagree' },
+  { id: 'charged-above-agreed-not-reported', file: 'agreed-rate.js', runner: 'sim',
+    find: 'if (overMinor <= TOLERANCE_MINOR) continue;',
+    replace: 'if (true) continue;',
+    why: 'a fee charged above the agreed fee per unit is computed and then not reported, so the product says nothing about the money it exists to find' },
   { id: 'currencies-summed-together', file: 'from-peer-entities.js',
     find: 'if (ordered.length > 1) return { ok: false,',
     replace: 'if (false) return { ok: false,',
@@ -109,7 +113,7 @@ for (const m of MUTATIONS) {
   try {
     const mod = await import(pathToFileURL(temp).href + '?v=' + Date.now());
     if (m.runner === 'sim') {
-      const injected = m.file === 'reconcile.js' ? { reconcile: mod.reconcile } : m.file === 'process-intelligence.js' ? { financialProcess: mod.financialProcess } : { datasetFromSettlement: mod.datasetFromSettlement };
+      const injected = m.file === 'reconcile.js' ? { reconcile: mod.reconcile } : m.file === 'process-intelligence.js' ? { financialProcess: mod.financialProcess } : m.file === 'agreed-rate.js' ? { agreedRateFindings: mod.agreedRateFindings } : { datasetFromSettlement: mod.datasetFromSettlement };
       sim = runSimBenchmark({ from: 1, to: 40, injected: injected }).totals;
     } else {
       rows = runPeerBenchmark(m.file === 'reconcile.js' ? { reconcile: mod.reconcile } : { datasetFromPeerEntities: mod.datasetFromPeerEntities });
