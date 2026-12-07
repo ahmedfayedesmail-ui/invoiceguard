@@ -30,6 +30,7 @@ import { migratePlatformAccess, resolvePlatformContext, hasPlatformPermission, g
 import { analyzePlatformProcess } from './platform/process-intelligence.js';
 import { parseBankStatement, suggestBankInvoiceLinks } from './platform/bank-statement.js';
 import { extractInvoiceTextCandidates } from './platform/invoice-text-extraction.js';
+import { analyzeDataset, generateSyntheticDataset } from './platform/dataset-analysis.js';
 import { exportSellerAuditEvidence } from './platform/evidence-export.js';
 
 const INDEX = readFileSync(new URL('../public/index.html', import.meta.url));
@@ -397,6 +398,15 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
             const membership = grantPlatformMembership(db, { sellerId: seller.id, targetUserId: target.id, role: requestedRole, grantedBy: user.id });
             logEvent(db, seller.id, 'platform.access.role_granted', { actorUserId: user.id, targetUserId: target.id, role: requestedRole });
             return json(res, 200, { ok: true, membership });
+          }
+          if (p === '/api/platform/dataset/analyze' && req.method === 'POST') {
+            if (!requirePermission('dataset:analyze')) return denied('dataset:analyze');
+            return json(res, 200, await analyzeDataset(body));
+          }
+          if (p === '/api/platform/dataset/analyze-synthetic' && req.method === 'POST') {
+            if (!requirePermission('dataset:analyze')) return denied('dataset:analyze');
+            const seed = Number.isSafeInteger(body.seed) && body.seed >= 1 && body.seed <= 1e6 ? body.seed : 1;
+            return json(res, 200, await analyzeDataset(generateSyntheticDataset({ seed }), { syntheticOverride: true }));
           }
           if (p === '/api/platform/process/analyze' && req.method === 'POST') {
             if (!requirePermission('process:analyze')) return denied('process:analyze');

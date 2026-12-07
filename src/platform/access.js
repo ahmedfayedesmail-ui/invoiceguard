@@ -3,15 +3,15 @@
 export const PLATFORM_ROLES = Object.freeze(['owner', 'admin', 'analyst', 'finance', 'reviewer', 'operator', 'viewer']);
 export const PLATFORM_PERMISSIONS = Object.freeze([
   'data:read', 'process:analyze', 'bank:preview', 'documents:extract', 'evidence:export',
-  'access:read', 'access:manage'
+  'access:read', 'access:manage', 'dataset:analyze'
 ]);
 
 const ROLE_PERMISSIONS = Object.freeze({
   owner: new Set(PLATFORM_PERMISSIONS),
-  admin: new Set(['data:read', 'process:analyze', 'bank:preview', 'documents:extract', 'evidence:export', 'access:read']),
-  analyst: new Set(['data:read', 'process:analyze', 'documents:extract']),
-  finance: new Set(['data:read', 'bank:preview', 'evidence:export']),
-  reviewer: new Set(['data:read', 'process:analyze', 'evidence:export']),
+  admin: new Set(['data:read', 'dataset:analyze', 'process:analyze', 'bank:preview', 'documents:extract', 'evidence:export', 'access:read']),
+  analyst: new Set(['data:read', 'dataset:analyze', 'process:analyze', 'documents:extract']),
+  finance: new Set(['data:read', 'dataset:analyze', 'bank:preview', 'evidence:export']),
+  reviewer: new Set(['data:read', 'dataset:analyze', 'process:analyze', 'evidence:export']),
   operator: new Set(['data:read', 'process:analyze']),
   viewer: new Set(['data:read'])
 });

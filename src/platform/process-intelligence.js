@@ -7,6 +7,8 @@ import { checkProcessConformance } from '../../sfa/process/ocel/process-conforma
 import { compareProcessVariantDrift } from '../../sfa/process/ocel/process-variant-drift.js';
 import { buildProcessInsights } from '../../sfa/process/ocel/process-insights.js';
 
+import { checkOcelIntegrity } from './dataset-analysis.js';
+
 export const PLATFORM_PROCESS_INPUT_LIMIT_BYTES = 7 * 1024 * 1024;
 export const PLATFORM_PROCESS_EVENT_LIMIT = 50_000;
 
@@ -139,6 +141,15 @@ export function analyzePlatformProcess(input = {}) {
     assertContent(input.content);
     let document;
     try { document = JSON.parse(input.content); } catch { fail('OCEL 2.0 content is not valid JSON.'); }
+    const guard = checkOcelIntegrity(document, { strictRefs: true });
+    if (guard.issues.some((i) => i.severity === 'blocking')) {
+      return {
+        schema: 'invoiceguard.process-analysis-result.v1', status: 'REFUSED', comparable: false, integrity: guard.issues,
+        refused: { code: guard.issues.find((i) => i.severity === 'blocking').code }, objectCentric: null, analysis: null, model: null,
+        conformance: null, drift: null, insights: null,
+        safeguards: ['The log has repeated event ids or links to objects it never declares; it was not analysed.']
+      };
+    }
     const objectCentric = importOcel2Json(document, {
       caseObjectType: input.caseObjectType ?? null,
       maxEvents: PLATFORM_PROCESS_EVENT_LIMIT,
