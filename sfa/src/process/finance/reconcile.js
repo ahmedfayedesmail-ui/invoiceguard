@@ -36,6 +36,11 @@ export const CHECK_CODES = Object.freeze([
   'DUPLICATE_OBJECT_ID_CONFLICT',
   'CONFLICTING_INVOICE_FOR_ORDER',
   'CONFLICTING_PAYMENT_FOR_BANK_TRANSACTION',
+  'CREDIT_NOTE_EXCEEDS_INVOICE',
+  'CREDIT_NOTE_UNKNOWN_INVOICE',
+  'REFUND_EXCEEDS_CREDIT_NOTE',
+  'REFUND_UNKNOWN_CREDIT_NOTE',
+  'EVIDENCE_MISSING',
   'SETTLEMENT_NAMED_BY_TWO_PAYOUTS'
 ]);
 
@@ -103,7 +108,9 @@ export function reconcile(dataset) {
     payments: identityPass(pick('payments'), 'payment'),
     settlements: identityPass(pick('settlements'), 'settlement'),
     payouts: identityPass(pick('payouts'), 'payout'),
-    bankTransactions: identityPass(pick('bankTransactions'), 'bank transaction')
+    bankTransactions: identityPass(pick('bankTransactions'), 'bank transaction'),
+    creditNotes: identityPass(pick('creditNotes'), 'credit note'),
+    refunds: identityPass(pick('refunds'), 'refund')
   };
   const identityConflicts = Object.values(identity).flatMap((x) => x.conflicts);
   if (identityConflicts.length) {
@@ -133,11 +140,15 @@ export function reconcile(dataset) {
   const settlementsIn = identity.settlements.unique;
   const payoutsIn = identity.payouts.unique;
   const bankIn = identity.bankTransactions.unique;
+  const creditNotesIn = identity.creditNotes.unique;
+  const refundsIn = identity.refunds.unique;
   checkAmounts(invoicesIn, 'invoice', ['grossMinor', 'netMinor', 'vatMinor']);
   checkAmounts(paymentsIn, 'payment', ['amountMinor']);
   checkAmounts(settlementsIn, 'settlement', ['totalMinor']);
   checkAmounts(payoutsIn, 'payout', ['amountMinor']);
   checkAmounts(bankIn, 'bank transaction', ['amountMinor']);
+  checkAmounts(creditNotesIn, 'credit note', ['amountMinor']);
+  checkAmounts(refundsIn, 'refund', ['amountMinor']);
 
   // invoices: lines add to net, and net plus tax adds to gross
   const invoices = [];
@@ -153,7 +164,7 @@ export function reconcile(dataset) {
     if (gross !== undefined && net !== undefined && vat !== undefined && net + vat !== gross) {
       findings.push(finding('INVOICE_NET_TAX_NOT_GROSS', 'Net plus tax does not add up to the gross of invoice ' + inv.id + '.', { invoiceId: inv.id }, net + vat - gross));
     }
-    invoices.push({ id: String(inv.id), grossMinor: gross === undefined ? null : gross, allocatedMinor: 0, openMinor: gross === undefined ? null : gross, status: 'unpaid' });
+    invoices.push({ id: String(inv.id), grossMinor: gross === undefined ? null : gross, creditedMinor: 0, allocatedMinor: 0, openMinor: gross === undefined ? null : gross, status: 'unpaid' });
   }
   const invoiceById = new Map(invoices.map((i) => [i.id, i]));
 
@@ -232,10 +243,24 @@ export function reconcile(dataset) {
     if (amount !== undefined) paidTotal += amount;
     payments.push({ id: String(p.id), amountMinor: amount === undefined ? null : amount, allocatedMinor: allocated, unappliedMinor: amount === undefined ? null : amount - allocated });
   }
+  /* A credit note is money the seller will not collect: it reduces what the invoice still owes before any payment is
+     applied. A credit note for more than the invoice is not netted away to zero, because the excess is a real balance in
+     the other direction and hiding it would make the invoice look settled. */
+  for (const note of creditNotesIn) {
+    const inv = invoiceById.get(String(note.invoiceId));
+    if (!inv) {
+      findings.push(finding('CREDIT_NOTE_UNKNOWN_INVOICE', 'Credit note ' + note.id + ' is against invoice ' + note.invoiceId + ', which is not in the dataset.', { creditNoteId: String(note.id), invoiceId: String(note.invoiceId) }));
+      continue;
+    }
+    inv.creditedMinor += minorOf(note.amountMinor) === null ? 0 : note.amountMinor;
+    if (inv.grossMinor !== null && inv.creditedMinor + inv.allocatedMinor > inv.grossMinor) {
+      findings.push(finding('CREDIT_NOTE_EXCEEDS_INVOICE', 'Invoice ' + inv.id + ' is credited and paid for more than it is for.', { invoiceId: inv.id }, inv.creditedMinor + inv.allocatedMinor - inv.grossMinor));
+    }
+  }
   for (const inv of invoices) {
     if (inv.grossMinor === null) continue;
-    inv.openMinor = inv.grossMinor - inv.allocatedMinor;
-    inv.status = inv.openMinor === 0 ? 'paid' : inv.allocatedMinor === 0 ? 'unpaid' : 'partial';
+    inv.openMinor = inv.grossMinor - inv.creditedMinor - inv.allocatedMinor;
+    inv.status = inv.openMinor === 0 ? (inv.allocatedMinor > 0 ? 'paid' : 'credited') : inv.allocatedMinor === 0 && inv.creditedMinor === 0 ? 'unpaid' : 'partial';
   }
 
   // settlements: their own lines add to the total the file states
@@ -345,6 +370,35 @@ export function reconcile(dataset) {
     payouts.push({ id: String(p.id), amountMinor: p.amountMinor === undefined ? null : p.amountMinor, settlementsMinor: namedTotal, relation: relation, bankTransaction: bankStatus });
   }
 
+  const creditedByNote = new Map();
+  for (const note of creditNotesIn) creditedByNote.set(String(note.id), minorOf(note.amountMinor) === null ? 0 : note.amountMinor);
+  const refundedByNote = new Map();
+  const refunds = [];
+  for (const refund of refundsIn) {
+    const key = refund.creditNoteId === undefined || refund.creditNoteId === null ? null : String(refund.creditNoteId);
+    if (key === null || !creditedByNote.has(key)) {
+      findings.push(finding('REFUND_UNKNOWN_CREDIT_NOTE', 'Refund ' + refund.id + ' is against credit note ' + String(refund.creditNoteId) + ', which is not in the dataset.', { refundId: String(refund.id), creditNoteId: String(refund.creditNoteId) }));
+      refunds.push({ id: String(refund.id), amountMinor: refund.amountMinor === undefined ? null : refund.amountMinor, creditNoteId: key });
+      continue;
+    }
+    refundedByNote.set(key, (refundedByNote.get(key) || 0) + (minorOf(refund.amountMinor) === null ? 0 : refund.amountMinor));
+    if (refundedByNote.get(key) > creditedByNote.get(key)) {
+      findings.push(finding('REFUND_EXCEEDS_CREDIT_NOTE', 'Refunds against credit note ' + key + ' are larger than the note.', { creditNoteId: key }, refundedByNote.get(key) - creditedByNote.get(key)));
+    }
+    refunds.push({ id: String(refund.id), amountMinor: refund.amountMinor === undefined ? null : refund.amountMinor, creditNoteId: key });
+  }
+
+  /* Evidence: every figure should be able to say where it came from. This does not judge the evidence, it counts what has
+     none. A dataset where nothing carries evidence has no evidence layer at all, and that is a different thing from a
+     dataset that records sources for some figures and not others, so only the second one is a gap. */
+  const evidenceOf = (rows) => rows.map((r) => (r.evidence && (r.evidence.source !== undefined || r.evidence.line !== undefined) ? 1 : 0));
+  const evidenceFlags = [].concat(evidenceOf(invoicesIn), evidenceOf(paymentsIn), evidenceOf(settlementsIn), evidenceOf(payoutsIn), evidenceOf(bankIn), evidenceOf(creditNotesIn), evidenceOf(refundsIn));
+  const withEvidence = evidenceFlags.reduce((n, x) => n + x, 0);
+  const evidenceCoverage = { objects: evidenceFlags.length, withEvidence: withEvidence, without: evidenceFlags.length - withEvidence };
+  if (withEvidence > 0 && evidenceCoverage.without > 0) {
+    findings.push(finding('EVIDENCE_MISSING', evidenceCoverage.without + ' of ' + evidenceCoverage.objects + ' objects carry no evidence of where their figure came from, while ' + withEvidence + ' do.', { without: evidenceCoverage.without, objects: evidenceCoverage.objects, withEvidence: withEvidence }));
+  }
+
   const invoicedTotal = sum(invoices.map((i) => (i.grossMinor === null ? 0 : i.grossMinor)));
   const openTotal = sum(invoices.map((i) => (i.openMinor === null ? 0 : i.openMinor)));
   const settledTotal = sum(settlements.map((s) => s.totalMinor));
@@ -369,11 +423,16 @@ export function reconcile(dataset) {
        not have to notice an empty findings list to know whether the payout leg closed. */
     payoutsMatchSettlements: payouts.every((p) => p.relation === 'matches' || p.relation === 'no settlements named'),
     noSettlementPaidTwice: [...namedByPayouts.values()].every((n) => n <= 1),
-    noDuplicateObjectIds: duplicatesCollapsed.length === 0
+    noDuplicateObjectIds: duplicatesCollapsed.length === 0,
+    /* Each of these can come out false on a dataset that is otherwise arithmetically consistent. */
+    creditsWithinInvoices: invoices.every((i) => i.grossMinor === null || i.creditedMinor + i.allocatedMinor <= i.grossMinor),
+    refundsWithinCreditNotes: [...refundedByNote].every(([id, total]) => total <= (creditedByNote.get(id) || 0)),
+    everyFigureHasEvidence: withEvidence === 0 || evidenceCoverage.without === 0
   };
   const totals = {
     currency: currency,
     invoicedMinor: invoicedTotal,
+    creditedMinor: sum(invoices.map((i) => i.creditedMinor)),
     allocatedMinor: allocatedTotal,
     openMinor: openTotal,
     paidMinor: paidTotal,
@@ -383,6 +442,7 @@ export function reconcile(dataset) {
     unsettledMinor: settledTotal - payoutTotal,
     checks: checks,
     /* What made two rows one object or two, stated so nobody has to infer it from equal amounts. */
+    evidence: evidenceCoverage,
     identity: {
       basis: 'object id: identical repeats collapse to one object, records that share an id and differ are refused, and equal amounts, currencies or dates are never identity',
       collapsed: duplicatesCollapsed.map((c) => ({ kind: c.kind, id: c.id, count: c.count }))
@@ -393,6 +453,8 @@ export function reconcile(dataset) {
     ok: findings.length === 0,
     findings: findings,
     invoices: invoices.sort((a, b) => cmpStr(a.id, b.id)),
+    creditNotes: creditNotesIn.map((n) => ({ id: String(n.id), invoiceId: String(n.invoiceId), amountMinor: n.amountMinor })).sort((a, b) => cmpStr(a.id, b.id)),
+    refunds: refunds.sort((a, b) => cmpStr(a.id, b.id)),
     payments: payments.sort((a, b) => cmpStr(a.id, b.id)),
     settlements: settlements.sort((a, b) => cmpStr(a.id, b.id)),
     payouts: payouts.sort((a, b) => cmpStr(a.id, b.id)),

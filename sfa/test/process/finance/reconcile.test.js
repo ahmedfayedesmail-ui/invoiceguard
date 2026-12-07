@@ -20,10 +20,19 @@ test('F09 a dataset whose money closes reconciles clean, and each invoice carrie
   const r = reconcile(dataset());
   assert.equal(r.ok, true, JSON.stringify(r.findings));
   assert.deepEqual(r.invoices, [
-    { id: 'INV-1', grossMinor: 11900, allocatedMinor: 11900, openMinor: 0, status: 'paid' },
-    { id: 'INV-2', grossMinor: 5950, allocatedMinor: 0, openMinor: 5950, status: 'unpaid' }
+    { id: 'INV-1', grossMinor: 11900, creditedMinor: 0, allocatedMinor: 11900, openMinor: 0, status: 'paid' },
+    { id: 'INV-2', grossMinor: 5950, creditedMinor: 0, allocatedMinor: 0, openMinor: 5950, status: 'unpaid' }
   ]);
-  assert.deepEqual(r.totals.checks, { allocationsWithinInvoices: true, allocationsWithinPayments: true, payoutsMatchSettlements: true, noSettlementPaidTwice: true, noDuplicateObjectIds: true });
+  assert.deepEqual(r.totals.checks, {
+    allocationsWithinInvoices: true,
+    allocationsWithinPayments: true,
+    payoutsMatchSettlements: true,
+    noSettlementPaidTwice: true,
+    noDuplicateObjectIds: true,
+    creditsWithinInvoices: true,
+    refundsWithinCreditNotes: true,
+    everyFigureHasEvidence: true
+  });
   assert.equal(r.totals.openMinor, 5950);
   assert.equal(r.payouts[0].bankTransaction, 'agrees');
 });
@@ -164,7 +173,7 @@ test('F38 a payout with no settlement and no bank transaction behind it is a fin
 
 test('F39 every conservation statement in the totals can come out false', () => {
   const clean = reconcile(dataset()).totals.checks;
-  assert.deepEqual(Object.values(clean), [true, true, true, true, true]);
+  assert.equal(Object.values(clean).every((v) => v === true), true, JSON.stringify(clean));
 
   const overInvoice = dataset();
   overInvoice.payments[0].allocations = [{ invoiceId: 'INV-1', amountMinor: 12000 }];
@@ -350,4 +359,106 @@ test('F55 twenty thousand invoices and twenty thousand payments reconcile in one
   assert.equal(r.invoices.filter((i) => i.status === 'paid').length, N);
   assert.ok(elapsedMs < 5000, 'reconcile took ' + elapsedMs.toFixed(0) + ' ms for ' + (2 * N) + ' objects');
   assert.equal(typeof elapsedMs, 'number');
+});
+
+test('F56 a credit note reduces what an invoice still owes before any payment is applied', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }, { id: 'INV-2', grossMinor: 5000 }],
+    creditNotes: [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 10000 }],
+    payments: [{ id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-2', amountMinor: 5000 }] }],
+    settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.equal(r.ok, true, JSON.stringify(r.findings));
+  assert.deepEqual(r.invoices.map((i) => [i.id, i.creditedMinor, i.allocatedMinor, i.openMinor, i.status]), [
+    ['INV-1', 10000, 0, 0, 'credited'],
+    ['INV-2', 0, 5000, 0, 'paid']
+  ]);
+  assert.equal(r.totals.creditedMinor, 10000);
+  assert.equal(r.totals.openMinor, 0);
+  assert.deepEqual(r.creditNotes, [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 10000 }]);
+});
+
+test('F57 a credit note larger than its invoice is exposed with the excess, not netted away to zero', () => {
+  const r = reconcile({ currency: 'EUR', invoices: [{ id: 'INV-1', grossMinor: 1000 }], creditNotes: [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 1500 }], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  const f = r.findings.filter((x) => x.code === 'CREDIT_NOTE_EXCEEDS_INVOICE');
+  assert.equal(f.length, 1);
+  assert.equal(f[0].differenceMinor, 500);
+  assert.equal(r.invoices[0].openMinor, -500, 'the balance in the other direction is shown');
+  assert.equal(r.totals.checks.creditsWithinInvoices, false);
+});
+
+test('F58 a credit note against an invoice that is not there is a finding', () => {
+  const r = reconcile({ currency: 'EUR', invoices: [{ id: 'INV-1', grossMinor: 1000 }], creditNotes: [{ id: 'CN-1', invoiceId: 'INV-404', amountMinor: 100 }], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  assert.deepEqual(r.findings.filter((x) => x.code === 'CREDIT_NOTE_UNKNOWN_INVOICE').map((x) => [x.subject.creditNoteId, x.subject.invoiceId]), [['CN-1', 'INV-404']]);
+});
+
+test('F59 refunds are held to the credit note they draw on, and to a note that exists', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    creditNotes: [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 3000 }],
+    refunds: [{ id: 'RF-1', creditNoteId: 'CN-1', amountMinor: 2000 }, { id: 'RF-2', creditNoteId: 'CN-1', amountMinor: 1500 }, { id: 'RF-3', creditNoteId: 'CN-9', amountMinor: 50 }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  const over = r.findings.filter((x) => x.code === 'REFUND_EXCEEDS_CREDIT_NOTE');
+  assert.equal(over.length, 1, 'the second refund takes the total past the note');
+  assert.equal(over[0].differenceMinor, 500);
+  assert.deepEqual(r.findings.filter((x) => x.code === 'REFUND_UNKNOWN_CREDIT_NOTE').map((x) => x.subject.refundId), ['RF-3']);
+  assert.equal(r.totals.checks.refundsWithinCreditNotes, false);
+  assert.equal(r.refunds.length, 3, 'every refund is kept, including the one that does not fit');
+});
+
+test('F60 evidence: a partial evidence layer is a gap, no evidence layer at all is not', () => {
+  const partial = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 1000, evidence: { source: 'invoices.csv', line: 2 } }, { id: 'INV-2', grossMinor: 1000 }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  const f = partial.findings.filter((x) => x.code === 'EVIDENCE_MISSING');
+  assert.equal(f.length, 1);
+  assert.deepEqual(partial.totals.evidence, { objects: 2, withEvidence: 1, without: 1 });
+  assert.equal(partial.totals.checks.everyFigureHasEvidence, false);
+
+  const none = reconcile({ currency: 'EUR', invoices: [{ id: 'INV-1', grossMinor: 1000 }], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  assert.equal(none.findings.filter((x) => x.code === 'EVIDENCE_MISSING').length, 0, 'a dataset with no evidence layer is not accused of missing evidence');
+  assert.equal(none.totals.checks.everyFigureHasEvidence, true);
+
+  const full = reconcile({ currency: 'EUR', invoices: [{ id: 'INV-1', grossMinor: 1000, evidence: { source: 'a', line: 1 } }], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  assert.deepEqual(full.totals.evidence, { objects: 1, withEvidence: 1, without: 0 });
+  assert.equal(full.totals.checks.everyFigureHasEvidence, true);
+});
+
+test('F61 credit notes and refunds follow the same identity rules as everything else', () => {
+  const repeated = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    creditNotes: [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 2000 }, { id: 'CN-1', invoiceId: 'INV-1', amountMinor: 2000 }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.equal(repeated.invoices[0].creditedMinor, 2000, 'a credit note seen twice is credited once');
+  assert.equal(repeated.totals.checks.noDuplicateObjectIds, false);
+  const conflicting = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    creditNotes: [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 2000 }, { id: 'CN-1', invoiceId: 'INV-1', amountMinor: 2500 }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.equal(conflicting.ok, false);
+  assert.deepEqual(conflicting.findings.map((x) => x.code), ['DUPLICATE_OBJECT_ID_CONFLICT']);
+  assert.equal(conflicting.totals, null);
+});
+
+test('F62 a dataset with credit notes and refunds reconciles to the same answer twice', () => {
+  const build = () => ({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }, { id: 'INV-2', grossMinor: 4000 }],
+    creditNotes: [{ id: 'CN-1', invoiceId: 'INV-1', amountMinor: 2500 }, { id: 'CN-2', invoiceId: 'INV-2', amountMinor: 4000 }],
+    refunds: [{ id: 'RF-1', creditNoteId: 'CN-1', amountMinor: 1000 }],
+    payments: [{ id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }] }],
+    settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.equal(JSON.stringify(reconcile(build())), JSON.stringify(reconcile(build())));
+  const r = reconcile(build());
+  assert.deepEqual(r.invoices.map((i) => [i.id, i.openMinor, i.status]), [['INV-1', 2500, 'partial'], ['INV-2', 0, 'credited']]);
 });
