@@ -28,6 +28,33 @@ export const RULES = {
 
 const KINDS = new Set(['order', 'refund', 'fee', 'adjustment']);
 
+// One plain sentence and one plain next step per difference code, in one place. A page showing a
+// difference reads this instead of inventing wording, and reconcileSettlement refuses to emit a code
+// that is not here or a finding whose wording has drifted from it. `titles` lists every sentence the
+// code can produce, because the same code reads differently depending on which way the money went.
+const ORPHAN_TITLE = 'A settlement line does not belong to any invoice in this set.';
+const ORPHAN_ACTION = 'Find the order this line belongs to and add its invoice, or exclude the line if it belongs to another seller account.';
+const PAYS_MORE = 'The settlement pays more than the invoice says.';
+const PAYS_LESS = 'The settlement pays less than the invoice says.';
+const PAYS_ACTION = 'Compare the order total with the invoice and the settlement, then ask the marketplace about the missing or extra money.';
+const FEE_LOWER = 'A fee in the settlement is lower than the invoice said.';
+const FEE_HIGHER = 'A fee in the settlement is higher than the invoice said.';
+const FEE_ACTION = 'Compare this fee with the fee shown in Seller Central for the same order, then ask the marketplace to correct it if it is wrong.';
+
+export const DIFFERENCE_CODES = Object.freeze({
+  LINE_WITHOUT_INVOICE: { scope: 'orphan', titles: [ORPHAN_TITLE], action: ORPHAN_ACTION },
+  FEE_WITHOUT_INVOICE: { scope: 'orphan', titles: [ORPHAN_TITLE], action: ORPHAN_ACTION },
+  REFUND_WITHOUT_INVOICE: { scope: 'orphan', titles: [ORPHAN_TITLE], action: ORPHAN_ACTION },
+  INVOICE_NOT_IN_SETTLEMENT: { scope: 'invoice', titles: ['An invoice is missing from this settlement.'], action: 'Check whether the order was settled in another period, or whether the settlement file is incomplete.' },
+  PRINCIPAL_DIFFERS: { scope: 'invoice', titles: [PAYS_MORE, PAYS_LESS], action: PAYS_ACTION },
+  REFUND_DIFFERS: { scope: 'invoice', titles: [PAYS_MORE, PAYS_LESS], action: PAYS_ACTION },
+  FEE_NOT_ON_INVOICE: { scope: 'invoice', titles: [FEE_LOWER, FEE_HIGHER], action: FEE_ACTION },
+  FEE_MISSING_FROM_SETTLEMENT: { scope: 'invoice', titles: [FEE_LOWER, FEE_HIGHER], action: FEE_ACTION },
+  FEE_DIFFERS: { scope: 'invoice', titles: [FEE_LOWER, FEE_HIGHER], action: FEE_ACTION },
+  ADJUSTMENT_LINE: { scope: 'invoice', titles: ['The settlement carries an adjustment that no invoice explains.'], action: 'Check the adjustment in Seller Central and record what it was for, or ask the marketplace to explain it.' },
+  DEPOSIT_DIFFERS: { scope: 'settlement', titles: ['The settlement lines do not add up to the money paid into the bank.'], action: 'Re-download the settlement for this period and check it is complete, then ask the marketplace about the gap before using any figure from it.' },
+});
+
 function lineRecord(raw, index) {
   const kind = String(raw?.kind ?? '').trim();
   if (!KINDS.has(kind)) throw new MoneyError('LINE_KIND_UNKNOWN', 'Settlement line ' + (raw?.line ?? index + 1) + ' is of kind "' + kind + '", which is not one of ' + [...KINDS].join(', ') + '.');
@@ -130,7 +157,19 @@ export function reconcileSettlement({ settlement = {}, invoices = [] } = {}) {
     throw new MoneyError('RECONCILIATION_LINES_DO_NOT_ADD_UP', 'The settlement lines were split into groups that do not add back to the total.');
   }
 
-  const add = (d) => { differences.push(d); findings.push(d.finding); };
+  // Every difference is also a finding, and the summary points at it by id: one authoritative
+  // description of the problem, never two. A code with no plain wording in DIFFERENCE_CODES, or a
+  // finding whose wording drifted from it, is refused rather than shown to a seller.
+  const add = (d) => {
+    const known = DIFFERENCE_CODES[d.code];
+    if (!known) throw new MoneyError('DIFFERENCE_CODE_NO_ACTION', 'The difference "' + d.code + '" has no plain wording written for it, so it cannot be shown to a seller.');
+    if (known.scope !== d.scope) throw new MoneyError('DIFFERENCE_CODE_DRIFT', 'The difference "' + d.code + '" is written for scope ' + known.scope + ' and was produced as ' + d.scope + '.');
+    if (known.action !== d.finding.action || !known.titles.includes(d.finding.title)) {
+      throw new MoneyError('DIFFERENCE_CODE_DRIFT', 'The wording for "' + d.code + '" in DIFFERENCE_CODES does not match the finding it produced.');
+    }
+    d.findingId = d.finding.id;
+    differences.push(d); findings.push(d.finding);
+  };
 
   for (const l of orphans) {
     const row = lineRow(l);
@@ -207,6 +246,7 @@ export function reconcileSettlement({ settlement = {}, invoices = [] } = {}) {
       const finding = createFinding({
         rule: isFee ? RULES.fee : c.code === 'REFUND_DIFFERS' ? RULES.refund : c.code === 'ADJUSTMENT_LINE' ? RULES.adjustment : RULES.principal,
         kind: c.code.toLowerCase(),
+        idSeed: c.feeType ?? '',
         title: isFee
           ? (more ? 'A fee in the settlement is lower than the invoice said.' : 'A fee in the settlement is higher than the invoice said.')
           : c.code === 'ADJUSTMENT_LINE'
