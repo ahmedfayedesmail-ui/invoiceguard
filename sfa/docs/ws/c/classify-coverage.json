@@ -1,0 +1,238 @@
+{
+  "seed": 20261207,
+  "linesPerShape": 2000,
+  "synthetic": true,
+  "shapes": [
+    {
+      "shape": "settlement-v2-case-and-space-variants",
+      "refused": null,
+      "lines": 2000,
+      "byExpected": {
+        "fba_fee": {
+          "correct": 663,
+          "declined": 0,
+          "wrong": 0
+        },
+        "referral_fee": {
+          "correct": 453,
+          "declined": 0,
+          "wrong": 0
+        },
+        "item_price": {
+          "correct": 235,
+          "declined": 0,
+          "wrong": 0
+        },
+        "promotion": {
+          "correct": 228,
+          "declined": 0,
+          "wrong": 0
+        },
+        "tax": {
+          "correct": 222,
+          "declined": 0,
+          "wrong": 0
+        },
+        "shipping": {
+          "correct": 199,
+          "declined": 0,
+          "wrong": 0
+        }
+      },
+      "declinedPairs": []
+    },
+    {
+      "shape": "settlement-v2-dot",
+      "refused": null,
+      "lines": 2000,
+      "byExpected": {
+        "fba_fee": {
+          "correct": 641,
+          "declined": 0,
+          "wrong": 0
+        },
+        "promotion": {
+          "correct": 233,
+          "declined": 0,
+          "wrong": 0
+        },
+        "referral_fee": {
+          "correct": 461,
+          "declined": 0,
+          "wrong": 0
+        },
+        "item_price": {
+          "correct": 198,
+          "declined": 0,
+          "wrong": 0
+        },
+        "shipping": {
+          "correct": 253,
+          "declined": 0,
+          "wrong": 0
+        },
+        "tax": {
+          "correct": 214,
+          "declined": 0,
+          "wrong": 0
+        }
+      },
+      "declinedPairs": []
+    },
+    {
+      "shape": "settlement-v2-comma-eur",
+      "refused": null,
+      "lines": 2000,
+      "byExpected": {
+        "referral_fee": {
+          "correct": 455,
+          "declined": 0,
+          "wrong": 0
+        },
+        "item_price": {
+          "correct": 221,
+          "declined": 0,
+          "wrong": 0
+        },
+        "promotion": {
+          "correct": 247,
+          "declined": 0,
+          "wrong": 0
+        },
+        "fba_fee": {
+          "correct": 643,
+          "declined": 0,
+          "wrong": 0
+        },
+        "tax": {
+          "correct": 199,
+          "declined": 0,
+          "wrong": 0
+        },
+        "shipping": {
+          "correct": 235,
+          "declined": 0,
+          "wrong": 0
+        }
+      },
+      "declinedPairs": []
+    },
+    {
+      "shape": "settlement-v2-mixed-audited-other-unlisted",
+      "refused": null,
+      "lines": 2000,
+      "byExpected": {
+        "observed_other": {
+          "correct": 618,
+          "declined": 49,
+          "wrong": 0
+        },
+        "unlisted": {
+          "correct": 667,
+          "declined": 0,
+          "wrong": 0
+        },
+        "referral_fee": {
+          "correct": 155,
+          "declined": 0,
+          "wrong": 0
+        },
+        "fba_fee": {
+          "correct": 205,
+          "declined": 0,
+          "wrong": 0
+        },
+        "shipping": {
+          "correct": 92,
+          "declined": 0,
+          "wrong": 0
+        },
+        "tax": {
+          "correct": 68,
+          "declined": 0,
+          "wrong": 0
+        },
+        "promotion": {
+          "correct": 77,
+          "declined": 0,
+          "wrong": 0
+        },
+        "item_price": {
+          "correct": 69,
+          "declined": 0,
+          "wrong": 0
+        }
+      },
+      "declinedPairs": [
+        [
+          "FBAFees | Inbound Transportation Fee",
+          13
+        ],
+        [
+          "FBAFees | FBA Inbound Placement Service Fee",
+          11
+        ],
+        [
+          "FBAFees | FBA Inventory Storage Fee",
+          9
+        ],
+        [
+          "FBAFees | Removal Order Disposal / Return Fee",
+          7
+        ],
+        [
+          "FBAFees | FBA Long Term Storage Fee",
+          7
+        ],
+        [
+          "ServiceFee | Cost of Advertising",
+          2
+        ]
+      ]
+    },
+    {
+      "shape": "settlement-v1-legacy",
+      "refused": "OLD_FORMAT_V1",
+      "lines": 2000,
+      "byExpected": {
+        "fba_fee": {
+          "correct": 0,
+          "declined": 671,
+          "wrong": 0
+        },
+        "referral_fee": {
+          "correct": 0,
+          "declined": 438,
+          "wrong": 0
+        },
+        "item_price": {
+          "correct": 0,
+          "declined": 226,
+          "wrong": 0
+        },
+        "shipping": {
+          "correct": 0,
+          "declined": 223,
+          "wrong": 0
+        },
+        "tax": {
+          "correct": 0,
+          "declined": 239,
+          "wrong": 0
+        },
+        "promotion": {
+          "correct": 0,
+          "declined": 203,
+          "wrong": 0
+        }
+      }
+    }
+  ],
+  "totals": {
+    "lines": 10000,
+    "correct": 7951,
+    "declined": 2049,
+    "wrong": 0
+  },
+  "table": "| shape | ground truth | lines | correct | declined | wrong |\n| --- | --- | --- | --- | --- | --- |\n| settlement-v2-case-and-space-variants | fba_fee | 663 | 663 | 0 | 0 |\n| settlement-v2-case-and-space-variants | item_price | 235 | 235 | 0 | 0 |\n| settlement-v2-case-and-space-variants | promotion | 228 | 228 | 0 | 0 |\n| settlement-v2-case-and-space-variants | referral_fee | 453 | 453 | 0 | 0 |\n| settlement-v2-case-and-space-variants | shipping | 199 | 199 | 0 | 0 |\n| settlement-v2-case-and-space-variants | tax | 222 | 222 | 0 | 0 |\n| settlement-v2-dot | fba_fee | 641 | 641 | 0 | 0 |\n| settlement-v2-dot | item_price | 198 | 198 | 0 | 0 |\n| settlement-v2-dot | promotion | 233 | 233 | 0 | 0 |\n| settlement-v2-dot | referral_fee | 461 | 461 | 0 | 0 |\n| settlement-v2-dot | shipping | 253 | 253 | 0 | 0 |\n| settlement-v2-dot | tax | 214 | 214 | 0 | 0 |\n| settlement-v2-comma-eur | fba_fee | 643 | 643 | 0 | 0 |\n| settlement-v2-comma-eur | item_price | 221 | 221 | 0 | 0 |\n| settlement-v2-comma-eur | promotion | 247 | 247 | 0 | 0 |\n| settlement-v2-comma-eur | referral_fee | 455 | 455 | 0 | 0 |\n| settlement-v2-comma-eur | shipping | 235 | 235 | 0 | 0 |\n| settlement-v2-comma-eur | tax | 199 | 199 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | fba_fee | 205 | 205 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | item_price | 69 | 69 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | observed_other | 667 | 618 | 49 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | promotion | 77 | 77 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | referral_fee | 155 | 155 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | shipping | 92 | 92 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | tax | 68 | 68 | 0 | 0 |\n| settlement-v2-mixed-audited-other-unlisted | unlisted | 667 | 667 | 0 | 0 |\n| settlement-v1-legacy | all | 2000 | 0 | 2000 | 0 |\n| ALL SHAPES | | 10000 | 7951 | 2049 | 0 |"
+}
