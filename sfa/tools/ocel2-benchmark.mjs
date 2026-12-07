@@ -6,12 +6,11 @@
 // Every property is recomputed from the bytes in front of us and printed with the files it holds in, rather than taken
 // from a description of the package. The tool reads the logs, never writes one, and needs no network.
 //
-// What the duplicates variant shows, and why: its two same-id repeats are s01 and s13, and those files come out identical
-// to clean because the export that produced this OCEL form had already collapsed the repeat. Its two new-id
-// re-deliveries are s03 and s11, and those are the only duplicates files that differ from clean, each by one added event
-// under a new id. So the variant is consistent with its description; the OCEL form simply cannot show a repeat by id. This
-// contract carries no event attributes, so the engine reads those two added events as CONTENT_IDENTICAL_EVENTS rather than
-// as a repeat of a known id.
+// What the duplicates variant shows, and what it does not: the s01 and s13 duplicates files are byte-identical to their
+// clean counterparts, and the OCEL form carries no repeat by id in any of the 84 files. Why those two files match clean is
+// not something these bytes establish; a hypothesis is not a reading. s03 and s11 are the only duplicates files that differ
+// from clean, each by one added event under a new id, and this contract carries no event attributes, so the engine reads
+// those additions as CONTENT_IDENTICAL_EVENTS rather than as a repeat of a known id.
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { ocel2ToEngineInput, analyzeOCEL } from '../src/process/ocel/index.js';
