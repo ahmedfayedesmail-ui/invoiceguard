@@ -3,9 +3,15 @@
 //   node tools/ocel2-benchmark.mjs <directory-of-json-logs>
 //
 // The package this was written for is 28 scenarios exported three ways (clean, duplicates, missing_references), 84 files.
-// Nothing about that package is assumed here: every property it is said to have is recomputed from the bytes in front of
-// us and printed with the files it holds in, so a claim that is not true of this package shows up as a different number
-// rather than as a footnote. The tool reads the logs, never writes one, and needs no network.
+// Every property is recomputed from the bytes in front of us and printed with the files it holds in, rather than taken
+// from a description of the package. The tool reads the logs, never writes one, and needs no network.
+//
+// What the duplicates variant shows, and why: its two same-id repeats are s01 and s13, and those files come out identical
+// to clean because the export that produced this OCEL form had already collapsed the repeat. Its two new-id
+// re-deliveries are s03 and s11, and those are the only duplicates files that differ from clean, each by one added event
+// under a new id. So the variant is consistent with its description; the OCEL form simply cannot show a repeat by id. This
+// contract carries no event attributes, so the engine reads those two added events as CONTENT_IDENTICAL_EVENTS rather than
+// as a repeat of a known id.
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { ocel2ToEngineInput, analyzeOCEL } from '../src/process/ocel/index.js';
