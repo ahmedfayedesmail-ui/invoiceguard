@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { auditFinances } from '../audit.js';
-import { validateFinding, renderFinding } from '../findings.js';
+import { validateFinding, renderFinding, REAL_DATA_LIMIT } from '../findings.js';
 import { generateDataset } from '../synthetic.js';
 import { parseSettlement } from '../../../src/ingest/settlement.js';
 
@@ -83,12 +83,56 @@ test('every finding is readable in the order a seller needs: what, how much, whe
   }
 });
 
-test('a dataset that is not labelled synthetic is refused outright', () => {
+test('a seller\'s own report is checked, labelled as unvalidated, and never claimable', () => {
   const dataset = generateDataset({ seed: 7 });
-  const unlabelled = { ...dataset, meta: { ...dataset.meta, synthetic: false, label: 'SELLER SUPPLIED' } };
-  assert.throws(() => auditFinances(unlabelled), (e) => e.code === 'NOT_SYNTHETIC');
-  const allowed = auditFinances(unlabelled, { allowUnlabelled: true });
-  assert.equal(allowed.dataset.synthetic, true); // it is still reported as what the caller said it was: a test run
+  const supplied = { ...dataset, meta: { ...dataset.meta, synthetic: false, label: 'SELLER SUPPLIED' } };
+  const r = auditFinances(supplied);
+  // The checks run on real data: the same faults are found, and the allocation and reconciliation exist.
+  assert.equal(r.dataset.synthetic, false);
+  assert.equal(r.dataset.label, 'SELLER SUPPLIED');
+  assert.equal(r.dataset.validation.dataOrigin, 'supplied');
+  assert.equal(r.dataset.validation.findingsCanBeClaimable, false);
+  assert.ok(r.findings.length > 0, 'real data still produces findings');
+  assert.ok(r.allocation.invoices.length > 0);
+  assert.equal(r.reconciliation.status, 'differences');
+  for (const f of r.findings) {
+    assert.notEqual(f.status, 'claimable', 'a finding from unvalidated data can never be claimable: ' + f.kind);
+    assert.ok(f.evidence.limits.includes(REAL_DATA_LIMIT), 'every finding carries the limit: ' + f.kind);
+  }
+  assert.equal(r.dataset.validation.limit, REAL_DATA_LIMIT);
+});
+
+test('the same dataset labelled synthetic keeps its claim and is not given the limit', () => {
+  const dataset = generateDataset({ seed: 7 });
+  const r = auditFinances(dataset);
+  assert.equal(r.dataset.synthetic, true);
+  assert.equal(r.dataset.validation.dataOrigin, 'generated');
+  assert.equal(r.dataset.validation.findingsCanBeClaimable, true);
+  assert.equal(r.dataset.validation.limit, null);
+  for (const f of r.findings) assert.ok(!f.evidence.limits.includes(REAL_DATA_LIMIT));
+  // The two runs find the same faults; only the claim and the label differ.
+  const supplied = auditFinances({ ...dataset, meta: { ...dataset.meta, synthetic: false, label: 'SELLER SUPPLIED' } });
+  assert.deepEqual(r.findings.map((f) => f.id).sort(), supplied.findings.map((f) => f.id).sort());
+});
+
+test('a reconciliation difference is a finding, and the summary only points at it', () => {
+  const r = run(7).result;
+  assert.ok(r.reconciliation.differences.length >= 3);
+  const byId = new Map(r.findings.map((f) => [f.id, f]));
+  for (const d of r.reconciliation.differences) {
+    assert.ok(d.findingId, 'every difference names its finding: ' + d.code);
+    assert.equal(d.finding, undefined, 'the summary is not a second copy of the finding: ' + d.code);
+    const f = byId.get(d.findingId);
+    assert.ok(f, 'the finding the summary points at is in the same result: ' + d.code);
+    assert.ok(f.title && /[.!?]$/.test(f.title));
+    assert.ok(f.action && /[.!?]$/.test(f.action));
+    assert.ok(f.evidence.rows.length > 0);
+    assert.ok(f.evidence.calculation.trim());
+    assert.ok(['high', 'medium', 'low'].includes(f.evidence.confidence));
+    assert.equal(f.money.currency, r.dataset.currency);
+  }
+  // One authoritative description: the same finding object, not a second copy with its own wording.
+  assert.equal(new Set(r.findings.map((f) => f.id)).size, r.findings.length, 'no two findings share an id');
 });
 
 test('the result is the same twice for the same dataset', () => {

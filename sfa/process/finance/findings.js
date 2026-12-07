@@ -86,7 +86,7 @@ export function createFinding(spec) {
   });
   const rows = (s.rows ?? []).map((r) => ({ file: String(r.file ?? ''), line: Number(r.line ?? 0), excerpt: String(r.excerpt ?? '') }));
   const money = moneyOf(s);
-  const idSeed = [rule.id, rule.version, s.kind ?? '', ...objects.map((o) => o.type + ':' + o.id), ...events.map((e) => e.eventId)].join('|');
+  const idSeed = [rule.id, rule.version, s.kind ?? '', ...objects.map((o) => o.type + ':' + o.id), ...events.map((e) => e.eventId), s.idSeed ? String(s.idSeed) : ''].join('|');
   const finding = {
     id: s.id ?? rule.id.toLowerCase() + '-' + stableHash(idSeed),
     kind: String(s.kind ?? ''),
@@ -141,6 +141,27 @@ export function validateFinding(f) {
   // A claim must know which way the money goes; a flag (a duplicate, a missing reference) need not.
   if (f.status === 'claimable' && f.money.direction === 'unknown') fail('CLAIM_NO_DIRECTION', 'A claimable finding must say whether the money is owed to the seller or by the seller: "' + f.title + '".');
   return true;
+}
+
+/**
+ * The limit every finding carries when it comes from a dataset these rules were not validated on.
+ * Kept as a constant so the envelope, the findings and the page all say the same sentence.
+ */
+export const REAL_DATA_LIMIT = 'These rules have been checked against generated data only, so treat this amount as something to check, not a claim.';
+
+/**
+ * The same finding, labelled as coming from data we have not validated these rules against: the limit
+ * is added to its evidence and it can never be claimable. Used on every finding from a seller's own
+ * report, so the checks still run there and nothing claims accuracy we have not earned.
+ */
+export function unclaimable(f) {
+  const out = {
+    ...f,
+    status: f.status === 'claimable' ? 'needs_review' : f.status,
+    evidence: { ...f.evidence, limits: [...(f.evidence?.limits ?? []), REAL_DATA_LIMIT] },
+  };
+  validateFinding(out);
+  return out;
 }
 
 /** The four parts, in the order the seller needs them. */

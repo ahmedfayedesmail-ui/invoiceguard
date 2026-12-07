@@ -6,11 +6,11 @@
 
 export { auditFinances, datasetUnreadable } from './audit.js';
 export { allocatePayments } from './allocation.js';
-export { reconcileSettlement } from './reconcile.js';
+export { reconcileSettlement, DIFFERENCE_CODES } from './reconcile.js';
 export { findDuplicateMovements } from './duplicates.js';
 export { findDanglingReferences } from './dangling.js';
 export { computeNetRevenue, classifyRow, minorFromMajorNumber } from './net-revenue.js';
-export { createFinding, validateFinding, explainFinding, renderFinding, sortFindings, integrityIssue, SCHEMA, STATUSES, BASES, DIRECTIONS, CONFIDENCE } from './findings.js';
+export { createFinding, validateFinding, explainFinding, renderFinding, sortFindings, integrityIssue, unclaimable, REAL_DATA_LIMIT, SCHEMA, STATUSES, BASES, DIRECTIONS, CONFIDENCE } from './findings.js';
 export { parseMinor, formatMinor, addMinor, sumMinor, allocateMinor, exponentFor, normaliseCurrency, isMinor, MoneyError } from './money.js';
 export { generateDataset, generateSettlementFile, rng } from './synthetic.js';
 export { sha256Hex } from './hash.js';

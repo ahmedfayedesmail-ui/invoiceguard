@@ -2,7 +2,7 @@
 // and its own rows, and the parts have to add up to the total the check reports.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reconcileSettlement } from '../reconcile.js';
+import { reconcileSettlement, DIFFERENCE_CODES } from '../reconcile.js';
 
 const settlement = (lines, over = {}) => ({ id: 'S-1', currency: 'EUR', periodEnd: '2026-11-30', file: 'settlement.tsv', lines, ...over });
 const invoice = (id, totalMinor, over = {}) => ({ id, orderId: 'O-' + id, currency: 'EUR', totalMinor, fees: [], ...over });
@@ -128,4 +128,63 @@ test('a settlement line of a kind we do not know is reported and left out', () =
   const r = reconcileSettlement({ settlement: settlement([{ line: 2, kind: 'mystery', invoiceId: 'INV-1', amountMinor: 100 }]), invoices: [invoice('INV-1', 10000)] });
   assert.ok(r.problems.some((p) => p.code === 'LINE_KIND_UNKNOWN'));
   assert.equal(r.totals.lineSumMinor, 0);
+});
+
+const mixed = () => reconcileSettlement({
+  settlement: settlement([
+    { line: 2, kind: 'order', invoiceId: 'INV-1', amountMinor: 9700 },
+    { line: 3, kind: 'fee', invoiceId: 'INV-1', feeType: 'commission', amountMinor: -1800 },
+    { line: 4, kind: 'adjustment', invoiceId: 'INV-1', amountMinor: -500 },
+    { line: 5, kind: 'order', orderId: 'O-999', amountMinor: 2500 },
+  ], { depositMinor: 9000 }),
+  invoices: [invoice('INV-1', 10000, { fees: [{ type: 'commission', amountMinor: 1500 }] })],
+});
+
+test('every difference is a finding in the contract shape and the summary only points at it', () => {
+  const r = mixed();
+  const byId = new Map(r.findings.map((f) => [f.id, f]));
+  assert.equal(byId.size, r.findings.length, 'no two findings share an id');
+  assert.equal(r.differences.length, r.findings.length);
+  for (const d of r.differences) {
+    assert.ok(d.findingId, 'the summary carries the finding id: ' + d.code);
+    assert.equal(d.finding, undefined, 'the summary is not a second copy of the finding: ' + d.code);
+    const f = byId.get(d.findingId);
+    assert.ok(f, 'and that finding is in the same result: ' + d.code);
+    assert.ok(f.title && /[.!?]$/.test(f.title), d.code);
+    assert.ok(f.action && /[.!?]$/.test(f.action), d.code);
+    assert.ok(!/\d/.test(f.action), 'the action carries no numbers: ' + d.code);
+    assert.ok(f.evidence.rows.length > 0, d.code);
+    assert.ok(f.evidence.calculation.trim(), d.code);
+    assert.ok(['high', 'medium', 'low'].includes(f.evidence.confidence), d.code);
+    assert.equal(f.money.amount, (Math.abs(d.differenceMinor) / 100).toFixed(2), d.code);
+    assert.ok(DIFFERENCE_CODES[d.code], 'the code has plain wording written for it: ' + d.code);
+    assert.equal(DIFFERENCE_CODES[d.code].action, f.action, 'one plain action per code, from one place');
+    assert.ok(DIFFERENCE_CODES[d.code].titles.includes(f.title), 'one plain sentence per code, from one place');
+  }
+  assert.deepEqual([...new Set(r.differences.map((d) => d.code))].sort(), ['ADJUSTMENT_LINE', 'DEPOSIT_DIFFERS', 'FEE_DIFFERS', 'LINE_WITHOUT_INVOICE', 'PRINCIPAL_DIFFERS']);
+});
+
+test('every difference code has plain wording a page can render without inventing it', () => {
+  for (const [code, entry] of Object.entries(DIFFERENCE_CODES)) {
+    assert.ok(entry.action && /[.!?]$/.test(entry.action), code);
+    assert.ok(!/\d/.test(entry.action), 'no numbers in the action: ' + code);
+    assert.ok(entry.titles.length > 0, code);
+    for (const t of entry.titles) assert.ok(/[.!?]$/.test(t), code);
+    assert.ok(['invoice', 'orphan', 'settlement'].includes(entry.scope), code);
+  }
+});
+
+test('two fees of different types on one order are two findings with two ids', () => {
+  const r = reconcileSettlement({
+    settlement: settlement([
+      { line: 2, kind: 'order', invoiceId: 'INV-1', amountMinor: 10000 },
+      { line: 3, kind: 'fee', invoiceId: 'INV-1', feeType: 'commission', amountMinor: -1800 },
+      { line: 4, kind: 'fee', invoiceId: 'INV-1', feeType: 'fulfilment', amountMinor: -700 },
+    ]),
+    invoices: [invoice('INV-1', 10000, { fees: [{ type: 'commission', amountMinor: 1500 }, { type: 'fulfilment', amountMinor: 500 }] })],
+  });
+  const fees = r.differences.filter((d) => d.code === 'FEE_DIFFERS');
+  assert.equal(fees.length, 2);
+  assert.notEqual(fees[0].findingId, fees[1].findingId);
+  assert.equal(new Set(r.findings.map((f) => f.id)).size, r.findings.length);
 });
