@@ -21,3 +21,16 @@ directories, each with `entities.json`, `events.json` and `manifest.json`.
   that has seen the answer measures nothing. Do not open them to satisfy curiosity either.
 - **If a scenario is ever promoted to a product test, re-author it** in our own fixtures rather than inheriting it. A
   third-party file that quietly becomes part of our test suite is a dependency nobody approved.
+
+## Not blind
+
+`s01_partial_payment` and `s18_conflicting_status` are **NOT BLIND**. Prose in their manifests refers to what the other
+side's expected answers record, so a comparison on those two cannot be called blind on our side. Any conclusion drawn from
+them is weaker than the rest, and anything we publish should say so beside the result.
+
+## Variants
+
+Two variant sets of the same 28 scenarios were received on the same day: `duplicates` and `missing_references`, each
+extracting to 85 files. They are third-party files on the same terms as the package above and are not committed here; the
+comparison they produced is, at `peer-fixtures-variant-comparison.md`, and `tools/ocel-peer-variants.mjs` reproduces it
+when the extracted directories are passed in.
