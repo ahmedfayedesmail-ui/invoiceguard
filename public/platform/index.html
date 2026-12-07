@@ -101,6 +101,8 @@ const range=(a,b)=>{if(!a&&!b)return 'dates not given';if(!a||a===b)return dmy(a
 const plural=(n,one,many)=>n===1?one:(many||one+'s');
 const FEE={'fbapunitfulfillmentfee':'per-unit fulfilment fee','fbaperunitfulfillmentfee':'per-unit fulfilment fee','commission':'sales commission','principal':'item price','shippinglabelpurchase':'shipping label','fbapickandpackfee':'pick-and-pack fee','fbaweightbasedfee':'weight-based fulfilment fee','commissionontotalprice':'sales commission','shippingchargeback':'shipping charge-back','refundcommission':'commission refunded'};
 const feePlain=(t)=>{const raw=String(t||'');const key=raw.toLowerCase().replace(/[^a-z]/g,'');if(FEE[key])return FEE[key];const words=raw.replace(/[_:]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').trim().toLowerCase();return words||'fee'};
+const GENERIC_ACTION='Check Seller Central for an announced fee change on these dates. If there is none, ask Amazon to review and refund the difference shown here.';
+const isGeneric=(a)=>!a||a.trim()===GENERIC_ACTION;
 const KIND={sku_fee_step:{say:'Amazon charged a higher fee per unit than it charged you before.',detail:'The fee per unit steps up on one date and stays there. Every line after that date is compared with the level before it, and the difference is added up.',doWhat:'Compare the date with any fee change Amazon announced. If there was none, ask Amazon to review these charges and refund the difference.'},
  charged_vs_preview:{say:'You were charged more per unit than the fee estimate Amazon showed you in Fee Preview.',detail:'Fee Preview is the estimate Amazon shows before it charges. The rows here show what it actually charged.',doWhat:'Open Fee Preview in Seller Central and compare it with what was charged. If the estimate was lower, ask Amazon to review the difference.'},
  duplicate_movement:{say:'The same money movement is in this file twice.',detail:'Two lines carry the same order, item, description, amount and time, so one of them is very likely a repeat.',doWhat:'Check in Seller Central whether this was really charged twice. If it was not, the report counts it once here; if it was, ask Amazon to refund the repeat.'},
@@ -240,7 +242,10 @@ function normalize(raw){
  const totals=Object.entries(totalsRaw).map(([currency,t])=>({currency,invoiced:num(t&&t.invoiced),paid:num(t&&t.paid),outstanding:num(t&&t.outstanding),unapplied:num(t&&t.unapplied),countedTwice:num(t&&t.countedTwice)}));
  const rec=r.reconciliation&&typeof r.reconciliation==='object'?r.reconciliation:null;
  const diffs=rec&&Array.isArray(rec.differences)?rec.differences.map(d=>({code:String(d&&d.code||''),scope:String(d&&d.scope||''),invoiceId:d&&d.invoiceId?String(d.invoiceId):null,currency:(d&&d.currency)||cur,amount:minorToAmount(d&&d.differenceMinor,(d&&d.currency)||cur),expected:minorToAmount(d&&d.expectedMinor,(d&&d.currency)||cur),actual:minorToAmount(d&&d.actualMinor,(d&&d.currency)||cur),feeType:d&&d.feeType?String(d.feeType):null})):[];
- const diffMoney=diffs.reduce((s,d)=>s+Math.abs(d.amount||0),0);
+ const kinds=new Set(findings.map(f=>f.kind.toLowerCase()));
+ const covered=(d)=>findings.some(f=>f.kind.toLowerCase()===String(d.code).toLowerCase()&&(!f.objects.length||(d.invoiceId&&f.objects.some(o=>o.id===d.invoiceId))));
+ const openDiffs=diffs.filter(d=>!covered(d));
+ const diffMoney=openDiffs.reduce((s,d)=>s+Math.abs(d.amount||0),0);
  const alloc=r.allocation&&typeof r.allocation==='object'?r.allocation:null;
  const invoices=alloc&&Array.isArray(alloc.invoices)?alloc.invoices.map(v=>({id:String(v&&v.id||''),currency:v&&v.currency||cur,total:minorToAmount(v&&v.totalMinor,cur),paid:minorToAmount(v&&v.paidMinor,cur),outstanding:minorToAmount(v&&v.outstandingMinor,cur),status:String(v&&v.status||'')})):[];
  const openInvoices=invoices.filter(v=>(v.outstanding||0)>0.004);
@@ -250,7 +255,7 @@ function normalize(raw){
  return {schema:String(r.schema||''),dataset:{id:String(ds.id||''),synthetic:ds.synthetic===true,label:String(ds.label||''),currency:cur,currencies:Array.isArray(ds.currencies)?ds.currencies:[],periodStart:ds.periodStart||null,periodEnd:ds.periodEnd||null,rowCount:Number(ds.rowCount||0),fileCount:Array.isArray(ds.files)?ds.files.length:null},
   integrity,refused:r.refused||null,audit:{ran:sa.ran===true,notRun},netRevenue:nr,process:pr,findings,owedTo,owedBy,
   total:total.amount,nrCurrency:total.currency||cur||'EUR',residual:residual.amount,reconciles:nr.reconciles===true,multiCurrency:nr.multiCurrency===true,nrNote:nr.note||'',nrIssues,
-  totals,rec,diffs,diffMoney,invoices,openInvoices,validation,financeRan,realData:ds.synthetic!==true,
+  totals,rec,diffs,openDiffs,diffMoney,invoices,openInvoices,validation,financeRan,realData:ds.synthetic!==true,
   unvalidated:!validation||/generated|sample|not yet|unvalidat/i.test(validation)}
 }
 
@@ -301,7 +306,7 @@ function answerCard(r){
  let label,head,sub;
  if(r.owedTo>0){label='Amazon owes you';head=money(r.owedTo,cur);
   sub='in '+n+' '+plural(n,'thing')+' to check, from '+r.dataset.rowCount+' '+plural(r.dataset.rowCount,'row')+' in your report';}
- else if(r.diffs.length){label='What does not reconcile';head=r.diffs.length+' '+plural(r.diffs.length,'line')+' that do not match';
+ else if(r.openDiffs.length){label='What does not reconcile';head=r.openDiffs.length+' '+plural(r.openDiffs.length,'line')+' that do not match';
   sub='between your invoices and the settlement, worth '+money(r.diffMoney,cur)+' together';}
  else if(open){label='Still to be paid';head=money(r.openInvoices.reduce((s,v)=>s+(v.outstanding||0),0),cur);
   sub='across '+open+' '+plural(open,'invoice')+' the settlement does not cover yet';}
@@ -321,7 +326,7 @@ function answerCard(r){
  const strip=[];
  if(r.total!==null)strip.push(['Kept after fees',money(r.total,r.nrCurrency)]);
  for(const t of r.totals){if(t.invoiced!==null)strip.push(['Invoiced',money(t.invoiced,t.currency)]);if(t.paid!==null)strip.push(['Paid',money(t.paid,t.currency)]);if(t.outstanding!==null&&t.outstanding!==0)strip.push(['Not paid yet',money(t.outstanding,t.currency)]);}
- if(r.diffs.length)strip.push(['Disagreements',money(r.diffMoney,cur)]);
+ if(r.openDiffs.length)strip.push(['Disagreements',money(r.diffMoney,cur)]);
  const first=r.findings[0]||null;
  return h('div',{class:'card'},
   h('div',{class:'mut small',style:'text-transform:uppercase;letter-spacing:.06em'},label),
@@ -331,7 +336,7 @@ function answerCard(r){
   strip.length?h('div',{class:'strip'},strip.map(([l,v])=>h('div',{},h('div',{class:'l'},l),h('div',{class:'v money'},v)))):null,
   h('div',{class:'row',style:'margin-top:16px'},
    first?h('button',{class:'pri',on:{click:()=>{state.open.add(first.id);render();const el=document.getElementById('f-'+first.id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const b=el.querySelector('.head');if(b)b.focus()}}}},n===1?'Show me what to do':'Start with the biggest one'):null,
-   r.diffs.length?h('button',{on:{click:()=>{const el=document.getElementById('recon');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}},'Show what does not match'):null,
+   r.openDiffs.length?h('button',{on:{click:()=>{const el=document.getElementById('recon');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}},'Show what does not match'):null,
    h('button',{on:{click:()=>openPath(null)}},'See the path the money took')),
   r.dataset.periodStart?h('p',{class:'mut tiny',style:'margin:12px 0 0'},'Report period '+range(r.dataset.periodStart,r.dataset.periodEnd)+' · '+r.dataset.label):null);
 }
@@ -360,14 +365,14 @@ function reconcileCard(r){
    h('ul',{class:'tight'},r.nrIssues.slice(0,4).map(i=>h('li',{},i.message||'A line uses a name this check does not know.',' ',(i.rows||[]).slice(0,2).map(x=>h('span',{class:'tiny mut'},(x.file||'')+(x.line?':'+x.line:'')+' · '+(x.excerpt||'')))))),
    null));
  }
- if(r.diffs.length){
-  const byCode={};for(const d of r.diffs)byCode[d.code]=(byCode[d.code]||0)+1;
+ if(r.openDiffs.length){
+  const byCode={};for(const d of r.openDiffs)byCode[d.code]=(byCode[d.code]||0)+1;
   kids.push(h('div',{id:'recon',style:'margin-top:16px'},
    h('h3',{},'Between your invoices and the settlement'),
-   h('p',{style:'margin:0 0 10px'},r.diffs.length+' '+plural(r.diffs.length,'line')+' do not match. Together they are worth '+money(r.diffMoney,cur)+', in both directions.'),
+   h('p',{style:'margin:0 0 10px'},r.openDiffs.length+' '+plural(r.openDiffs.length,'line')+' do not match. Together they are worth '+money(r.diffMoney,cur)+', in both directions.'),
    h('div',{class:'scroll',style:'max-height:280px'},h('table',{},h('thead',{},h('tr',{},h('th',{},'What does not match'),h('th',{},'Which invoice'),h('th',{class:'num'},'Amount'),h('th',{},'What to do'))),
-    h('tbody',{},r.diffs.slice(0,40).map(d=>{const t=reconText(d.code);return h('tr',{},h('td',{},h('div',{style:'font-weight:600'},t[0]),h('div',{class:'tiny mut'},t[1])),h('td',{style:'font-family:ui-monospace,Menlo,monospace;font-size:11.5px'},d.invoiceId||'no invoice'),h('td',{class:'num'},d.amount===null?'':money(d.amount,d.currency)),h('td',{class:'small'},t[2]))})))),
-   r.diffs.length>40?h('p',{class:'mut tiny',style:'margin:6px 0 0'},'Showing 40 of '+r.diffs.length+'.'):null));
+    h('tbody',{},r.openDiffs.slice(0,40).map(d=>{const t=reconText(d.code);return h('tr',{},h('td',{},h('div',{style:'font-weight:600'},t[0]),h('div',{class:'tiny mut'},t[1])),h('td',{style:'font-family:ui-monospace,Menlo,monospace;font-size:11.5px'},d.invoiceId||'no invoice'),h('td',{class:'num'},d.amount===null?'':money(d.amount,d.currency)),h('td',{class:'small'},t[2]))})))),
+   r.openDiffs.length>40?h('p',{class:'mut tiny',style:'margin:6px 0 0'},'Showing 40 of '+r.openDiffs.length+'.'):null));
  } else if(r.rec){
   kids.push(h('p',{class:'mut small',style:'margin-top:10px'},'Every invoice in the file matches the settlement line by line.'));
  }
@@ -477,7 +482,7 @@ function findingBody(f){
   :h('p',{class:'mut'},'The rows behind this are not in the answer we got back.'),
 
   h('h3',{},'What to do'),
-  h('p',{},(k&&k.doWhat)||f.action||'Ask Amazon to review these charges.'),
+  h('p',{},(!isGeneric(f.action)&&f.action)||(k&&k.doWhat)||'Ask Amazon to review these charges.'),
 
   h('h3',{},'How the number was worked out'),
   h('div',{class:'calc'},f.calculation||'No arithmetic was returned with this finding.'),
