@@ -83,11 +83,16 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     dataset: { id: sha256.slice(0, 16), synthetic, label: synthetic ? 'SYNTHETIC generated data' : 'SELLER SUPPLIED', currency: currencies.length === 1 ? currencies[0] : null, currencies, periodStart: days[0] ?? null, periodEnd: days.at(-1) ?? null, rowCount: rows.length, sha256 },
     integrity: [], refused: null,
     settlementAudit: { ran: false, notRun: [] },
-    netRevenue: { ran: false, reason: 'unavailable: net revenue engine not installed in this build' },
+    netRevenue: { ran: false, reason: 'Net revenue was not calculated for this file.' },
     process: { ran: false, comparable: false },
     findings: []
   };
-  const refuse = (r, why) => { r.settlementAudit = { ran: false, notRun: [{ rule: 'all', reason: why }] }; r.netRevenue = { ran: false, reason: why }; r.process = { ran: false, comparable: false, reason: why }; r.findings = []; return r; };
+  const REFUSAL_TEXT = { DUPLICATE_EVENT_ID: 'A money movement appears more than once and the file does not prove it is a double listing.', DANGLING_OBJECT_REF: 'Some lines point to orders or documents that the file does not contain.', NOT_SYNTHETIC: 'Invoice, payment and bank checks only run on generated sample data so far.', NO_READABLE_ROWS: 'No settlement lines could be read from the file.' };
+  const UNLOCK_TEXT = { DUPLICATE_EVENT_ID: 'Remove the repeated lines, or download a fresh copy of the settlement report from Seller Central, and submit it again.', DANGLING_OBJECT_REF: 'Include the missing orders or documents in the file and submit it again.', NOT_SYNTHETIC: 'Use the sample data, or wait until checks on your own invoices and payments are available.', NO_READABLE_ROWS: 'Submit a Flat File V2 settlement report as a tab-separated text file.' };
+  const refuse = (r, why) => { const code = String(why).replace(/^refused: /, ''); const reason = REFUSAL_TEXT[code] ?? 'The file was refused before any check ran.';
+    r.settlementAudit = { ran: false, notRun: [{ rules: ['all'], reason, whatWouldUnlockIt: UNLOCK_TEXT[code] ?? 'Fix the problem named above and submit the file again.' }] };
+    r.netRevenue = { ran: false, reason: 'Net revenue was not calculated because the file was refused. ' + (UNLOCK_TEXT[code] ?? '') };
+    r.process = { ran: false, comparable: false, reason: 'The process view was not built because the file was refused.' }; r.findings = []; return r; };
   if (!rows.length) {
     result.integrity.push({ code: 'NO_READABLE_ROWS', severity: 'blocking', handling: 'refused', ids: [], message: 'No settlement rows could be read from the file(s). Nothing was analysed.' });
     result.refused = { code: 'NO_READABLE_ROWS' };
@@ -123,11 +128,10 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     if (fblock) { result.refused = { code: fblock.code }; return refuse(result, `refused: ${fblock.code}`); }
     Object.assign(result, { totals: fa.totals, allocation: fa.allocation, reconciliation: fa.reconciliation });
     result.findings.push(...fa.findings);
-    result.financeNotRun = fa.settlementAudit?.notRun ?? [];
   }
   const audit = runAudit({ settlements: files.map((f, i) => ({ name: f.name ?? `file-${i}.txt`, text: f.text })), feePreview: input.feePreview, declared: input.declared });
   if (!audit.ok) {
-    result.settlementAudit = { ran: false, notRun: [{ rule: 'all', reason: String(audit.message ?? audit.error ?? 'audit did not run') }] };
+    result.settlementAudit = { ran: false, notRun: [{ rules: ['all'], reason: String(audit.message ?? 'The fee audit could not run on this file.'), whatWouldUnlockIt: 'Submit a Flat File V2 settlement report as a tab-separated text file.' }] };
   } else {
     result.settlementAudit = { ran: true, notRun: audit.health?.rulesNotRun ?? [] };
     result.findings = (audit.findings ?? []).map((f) => toFinding(f, rows));

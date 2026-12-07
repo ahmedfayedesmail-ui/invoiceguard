@@ -9,7 +9,7 @@ Result {
   schema: "invoiceguard.analysis-result.v1",
   dataset: { id, synthetic: boolean, label: "SYNTHETIC generated data" | "SELLER SUPPLIED", currency, periodStart, periodEnd, rowCount, sha256 },
   integrity: IntegrityIssue[],          // see below. Non-empty with severity "blocking" means no findings are produced.
-  settlementAudit: { ran: boolean, notRun: [{ rule, reason }] },
+  settlementAudit: { ran: boolean, notRun: [{ rules: string[], reason: string, whatWouldUnlockIt: string }] },   // plain sentences a screen can show; rules is ["all"] when the whole dataset was refused
   netRevenue: { ran: boolean, total: Money, residual: Money, reconciles: boolean, multiCurrency: boolean, note?: string, issues: [] },   // total/residual are { amount: string|null, currency, totalByCurrency? }; amount is null when several currencies are present
   totals?: { [currency]: { invoiced, paid, outstanding, unapplied, countedTwice } },
   allocation?: { invoices, payments, totals },

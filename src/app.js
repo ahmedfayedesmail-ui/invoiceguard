@@ -1,6 +1,6 @@
 import { logSec, migrateSecLog, purgeSecLog, rotateKeys, passwordProblem, migrateSecurity, newRecoveryCodes, recoveryLeft, recoveryValid, recoveryConsume, totpMatch, newTotpSecret, otpauthUrl, purgeBuyerData, PW_HISTORY, PW_MAX_AGE_DAYS } from './security.js';
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { applyEdits } from './invoice.js';
 import { applyPendingRestore } from './restore.js';
@@ -168,6 +168,14 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
       if (req.method === 'GET' && (p === '/local' || p === '/local/' || p === '/local/page.js' || p === '/local/engine.js')) { // local engine: the page runs in the browser and is forbidden by CSP from making any network call
         const f = p === '/local/page.js' ? LOCAL_PAGE : p === '/local/engine.js' ? LOCAL_ENGINE : LOCAL_HTML;
         res.writeHead(200, { 'content-type': p.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', 'content-security-policy': LOCAL_CSP, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); return res.end(f);
+      }
+      if (req.method === 'GET' && (p === '/platform' || p === '/platform/' || /^\/platform\/[a-z0-9][a-z0-9._-]*\.(js|css|html|svg)$/.test(p))) { // platform page: same-origin API calls only, assets read per request from public/platform
+        const name = p === '/platform' || p === '/platform/' ? 'index.html' : p.slice('/platform/'.length);
+        const file = new URL('../public/platform/' + name, import.meta.url);
+        if (!existsSync(file)) return json(res, 404, { error: 'Not found' });
+        const ct = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', html: 'text/html; charset=utf-8', svg: 'image/svg+xml' }[name.split('.').pop()];
+        res.writeHead(200, { 'content-type': ct, 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'", 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+        return res.end(readFileSync(file));
       }
       if (req.method === 'GET' && LOOP_FILES[p] && process.env.ENABLE_LOOP_PAGE === '1') { const [f, ct] = LOOP_FILES[p]; res.writeHead(200, { 'content-type': ct, 'content-security-policy': LOCAL_CSP, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); return res.end(loopFile(f)); }
       if (req.method === 'GET' && p === '/sample.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' }); return res.end(SAMPLE_JS); }

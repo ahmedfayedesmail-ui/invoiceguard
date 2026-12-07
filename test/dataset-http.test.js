@@ -72,3 +72,22 @@ test('two currencies: no single total is printed, null is not read as zero', asy
   assert.equal(r.netRevenue.total.amount, null);
   assert.ok(r.netRevenue.note);
 });
+
+test('contract: every notRun entry is { rules[], reason, whatWouldUnlockIt }, also on a refusal', async () => {
+  const ok = await analyzeDataset(generateSyntheticDataset({ seed: 1, source: 'audit' }));
+  const refused = await analyzeDataset({ files: [{ name: 'x', text: 'not a settlement' }], synthetic: false });
+  for (const r of [ok, refused]) {
+    assert.ok(r.settlementAudit.notRun.length > 0);
+    for (const n of r.settlementAudit.notRun) { assert.ok(Array.isArray(n.rules) && n.rules.length); assert.equal(typeof n.reason, 'string'); assert.equal(typeof n.whatWouldUnlockIt, 'string'); }
+  }
+  assert.ok(refused.refused);
+  assert.doesNotMatch(refused.netRevenue.reason, /engine|installed/i);
+});
+
+test('HTTP: /platform serves only plain asset names from public/platform, never a path outside it', async () => {
+  const { server, base } = await (async () => { const { server } = createApp({ validate, secret: 'test' }); await new Promise((r) => server.listen(0, r)); return { server, base: `http://127.0.0.1:${server.address().port}` }; })();
+  for (const path of ['/platform/..%2fapp.js', '/platform/../package.json', '/platform/nope.js', '/platform/a.json']) {
+    const r = await fetch(base + path); assert.notEqual(r.status, 200, path); await r.arrayBuffer();
+  }
+  stop(server);
+});
