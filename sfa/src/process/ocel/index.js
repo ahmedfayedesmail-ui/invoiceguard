@@ -1,0 +1,55 @@
+// Object-centric process intelligence: the experimental entry point.
+//
+// analyzeOCEL(input, options) -> { objectSummaries, objectTraces, variants, eventCoverage, metrics, diagnostics, refusals }
+// The result always carries exactly these seven keys, in this order, and is a pure function of the input:
+// permuting objects, events or relations cannot change a byte of it.
+//
+// INPUT
+//   objects:   [{ id, type }]                 type is free text; CANONICAL_OBJECT_TYPES lists the seven registry types.
+//   events:    [{ id, activity, timestamp, objects: [{ id, type?, role? }] }]
+//             timestamp is any string Date.parse reads. Event ids are unique.
+//             An event is not tied to one case: it lists every object it touched, with the role each object played.
+//             A bare { id } link is resolved only when exactly one registered object carries that id; otherwise the
+//             link is reported as unknown or ambiguous and is not made. No type is ever guessed.
+//   relations: [{ type, from, to }]           from/to are { id, type? } or a bare id. Typed, many-to-many.
+//
+// OUTPUT
+//   objectSummaries  one row per registered object: objectKey ("Type:id"), eventCount, relationCount, first/last event,
+//                    duration, waitMs, activities, variantKey, rework, disconnected, isolated, reasons[] (why it is
+//                    incomplete: no_events, broken_relation_endpoint, single_event_no_relation, ...).
+//   objectTraces     the same objects with their ordered event list: eventId, activity, timestamp, role this object
+//                    played, and sharedWith (the other objects in that event). Order: timestamp, then event id.
+//   variants         [{ key, activities, objectCount, objectKeys, objectTypes }] one row per distinct activity
+//                    sequence, most objects first, ties by key. A variant belongs to objects, not to a case.
+//   eventCoverage    totals and reference accounting: resolved, unknown, ambiguous and type-mismatched references,
+//                    events with no resolvable object, objects with and without events, shared events, coverage ratio.
+//   metrics          counts (objects, events, relations, activities, variants), per-type and per-activity counts,
+//                    events per object, waiting time where both source timestamps parse, rework (repeated activities
+//                    inside one object's own trace), late event count.
+//   diagnostics      [{ code, severity, message, detail, count }] findings that do not stop the analysis.
+//   refusals         [{ code, message, subject, count }] input the engine declined to process, and why. Refused input
+//                    is excluded from every number above rather than repaired.
+//
+// OPTIONS
+//   detectLateArrivals: true reports events that arrive after a later event in the order the caller supplied. That is
+//                            the only part of the result that depends on input order; pass false to compare analyses
+//                            across permutations of the same events.
+//   maxDiagnostics: 5000     caps the diagnostics array; metrics.diagnosticsTruncated says when it was hit.
+//
+// QUERIES (createOCELGraph(input, options) returns the same analysis plus)
+//   getObjectHistory(ref)              an object's event history, in order, with roles and sharedWith
+//   getEventObjects(eventId)           the objects connected to one event, with their roles
+//   traverseRelations(ref, { types, direction: 'out'|'in'|'both', depth })   typed traversal, deterministic order
+//   findIncompletePaths()              objects that are disconnected, isolated or end on a broken relation
+//
+// This module is experimental and is imported by nothing in src/ or sfa/src/. It changes no production behaviour.
+export {
+  VERSION,
+  OUTPUT_KEYS,
+  CANONICAL_OBJECT_TYPES,
+  DEFAULT_OPTIONS,
+  analyzeOCEL,
+  createOCELGraph,
+  OCELGraph,
+  ObjectRegistry
+} from './engine.js';

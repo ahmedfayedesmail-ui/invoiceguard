@@ -1,0 +1,320 @@
+// The twelve behaviours the owner asked for, the output contract, and a replay of the committed sample runs.
+// Run: node --test sfa/test/process/ocel        (or, from sfa/: node tools/run-tests.mjs test/process)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { analyzeOCEL, createOCELGraph, OUTPUT_KEYS } from '../../../src/process/ocel/index.js';
+
+const at = (hhmm) => '2026-12-01T' + hhmm + ':00Z';
+const traceOf = (r, key) => r.objectTraces.find((t) => t.objectKey === key);
+const summaryOf = (r, key) => r.objectSummaries.find((s) => s.objectKey === key);
+const codes = (rows) => rows.map((x) => x.code);
+const sample = (name) => JSON.parse(readFileSync(new URL('../../../fixtures/ocel/' + name, import.meta.url), 'utf8'));
+
+test('contract: exactly the seven documented keys, in order, and no input position in the result', () => {
+  const r = analyzeOCEL({ objects: [], events: [], relations: [] });
+  assert.deepEqual(Object.keys(r), OUTPUT_KEYS);
+  assert.deepEqual(Object.keys(r), ['objectSummaries', 'objectTraces', 'variants', 'eventCoverage', 'metrics', 'diagnostics', 'refusals']);
+  assert.equal(JSON.stringify(r).includes('"index"'), false, 'a position in the input is not a property of the data');
+});
+
+test('T01 one event connected to multiple objects keeps every object and the role it played', () => {
+  const input = {
+    objects: [{ id: 'ORD-1', type: 'Order' }, { id: 'INV-1', type: 'Invoice' }, { id: 'SET-1', type: 'Settlement' }],
+    events: [{
+      id: 'EV-1', activity: 'SettlementPosted', timestamp: at('10:00'),
+      objects: [{ id: 'ORD-1', role: 'order' }, { id: 'INV-1', role: 'invoice' }, { id: 'SET-1', role: 'settlement' }]
+    }],
+    relations: []
+  };
+  const r = analyzeOCEL(input);
+  assert.equal(r.eventCoverage.totalEvents, 1);
+  assert.equal(r.eventCoverage.sharedEvents, 1, 'one event holding three objects is a shared event');
+  assert.equal(r.eventCoverage.resolvedReferences, 3);
+  for (const [key, role] of [['Order:ORD-1', 'order'], ['Invoice:INV-1', 'invoice'], ['Settlement:SET-1', 'settlement']]) {
+    assert.equal(summaryOf(r, key).eventCount, 1, key + ' is in the event');
+    assert.equal(traceOf(r, key).events[0].role, role, key + ' keeps its role');
+    assert.equal(traceOf(r, key).events[0].sharedWith.length, 2);
+  }
+  const g = createOCELGraph(input);
+  assert.deepEqual(g.getEventObjects('EV-1').objects.map((o) => [o.objectKey, o.role]),
+    [['Invoice:INV-1', 'invoice'], ['Order:ORD-1', 'order'], ['Settlement:SET-1', 'settlement']]);
+});
+
+test('T02 multiple events connected to one object form one trace, ordered by time not by arrival', () => {
+  const r = analyzeOCEL({
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [
+      { id: 'EV-2', activity: 'PaymentReceived', timestamp: at('12:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-1', activity: 'InvoiceIssued', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-3', activity: 'CreditNoted', timestamp: at('09:00'), objects: [{ id: 'INV-1', role: 'invoice' }] }
+    ],
+    relations: []
+  });
+  const t = traceOf(r, 'Invoice:INV-1');
+  assert.equal(t.eventCount, 3);
+  assert.deepEqual(t.events.map((e) => e.eventId), ['EV-3', 'EV-1', 'EV-2']);
+  assert.equal(summaryOf(r, 'Invoice:INV-1').variantKey, 'CreditNoted > InvoiceIssued > PaymentReceived');
+  assert.equal(r.variants.length, 1);
+});
+
+test('T03 one invoice paid through three partial payments is one trace and visible rework', () => {
+  const r = analyzeOCEL({
+    objects: [
+      { id: 'INV-1', type: 'Invoice' },
+      { id: 'PAY-1', type: 'Payment' }, { id: 'PAY-2', type: 'Payment' }, { id: 'PAY-3', type: 'Payment' }
+    ],
+    events: [
+      { id: 'EV-0', activity: 'InvoiceIssued', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-1', activity: 'PaymentReceived', timestamp: at('10:10'), objects: [{ id: 'INV-1', role: 'invoice' }, { id: 'PAY-1', role: 'payment' }] },
+      { id: 'EV-2', activity: 'PaymentReceived', timestamp: at('10:20'), objects: [{ id: 'INV-1', role: 'invoice' }, { id: 'PAY-2', role: 'payment' }] },
+      { id: 'EV-3', activity: 'PaymentReceived', timestamp: at('10:30'), objects: [{ id: 'INV-1', role: 'invoice' }, { id: 'PAY-3', role: 'payment' }] }
+    ],
+    relations: [
+      { type: 'settles', from: 'PAY-1', to: 'INV-1' },
+      { type: 'settles', from: 'PAY-2', to: 'INV-1' },
+      { type: 'settles', from: 'PAY-3', to: 'INV-1' }
+    ]
+  });
+  const inv = summaryOf(r, 'Invoice:INV-1');
+  assert.equal(inv.eventCount, 4);
+  assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.activity), ['InvoiceIssued', 'PaymentReceived', 'PaymentReceived', 'PaymentReceived']);
+  for (const p of ['Payment:PAY-1', 'Payment:PAY-2', 'Payment:PAY-3']) assert.equal(summaryOf(r, p).eventCount, 1, p + ' is in exactly one event');
+  assert.deepEqual(inv.rework, [{ activity: 'PaymentReceived', count: 3 }]);
+  assert.equal(r.metrics.rework.objectsWithRework, 1);
+  assert.equal(r.metrics.rework.repeatCount, 2, 'two repeats beyond the first payment');
+  assert.deepEqual(r.metrics.rework.byActivity, { PaymentReceived: 2 });
+  assert.equal(inv.waitMs, 1800000, 'three waits of ten minutes on the invoice');
+  assert.equal(r.metrics.waitingTime.sampleCount, 3);
+  assert.equal(inv.relationCount, 3);
+});
+
+test('T04 one payment related to two invoices links both, and both invoices see the shared event', () => {
+  const input = {
+    objects: [{ id: 'INV-1', type: 'Invoice' }, { id: 'INV-2', type: 'Invoice' }, { id: 'PAY-1', type: 'Payment' }],
+    events: [
+      { id: 'EV-1', activity: 'InvoiceIssued', timestamp: at('09:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-2', activity: 'InvoiceIssued', timestamp: at('09:30'), objects: [{ id: 'INV-2', role: 'invoice' }] },
+      { id: 'EV-3', activity: 'PaymentReceived', timestamp: at('10:00'), objects: [{ id: 'PAY-1', role: 'payment' }, { id: 'INV-1', role: 'invoice' }, { id: 'INV-2', role: 'invoice' }] }
+    ],
+    relations: [{ type: 'settles', from: 'PAY-1', to: 'INV-1' }, { type: 'settles', from: 'PAY-1', to: 'INV-2' }]
+  };
+  const r = analyzeOCEL(input);
+  assert.equal(r.eventCoverage.sharedEvents, 1);
+  assert.equal(r.metrics.relationCount, 2, 'many-to-many: one payment, two typed relations');
+  const one = traceOf(r, 'Invoice:INV-1').events[1];
+  assert.equal(one.eventId, 'EV-3');
+  assert.deepEqual(one.sharedWith, ['Invoice:INV-2', 'Payment:PAY-1']);
+  assert.equal(traceOf(r, 'Invoice:INV-2').eventCount, 2);
+  const g = createOCELGraph(input);
+  assert.equal(g.getEventObjects('EV-3').objects.length, 3);
+  assert.deepEqual(g.traverseRelations('Payment:PAY-1', { types: ['settles'], direction: 'out' }).visited.map((v) => v.objectKey),
+    ['Invoice:INV-1', 'Invoice:INV-2']);
+  const history = g.getObjectHistory('Invoice:INV-1');
+  assert.equal(history.status, 'resolved');
+  assert.deepEqual(history.events.map((e) => [e.activity, e.role]), [['InvoiceIssued', 'invoice'], ['PaymentReceived', 'invoice']]);
+  assert.equal(g.getObjectHistory('INV-404').status, 'unknown', 'an id nobody registered is reported, not invented');
+});
+
+test('T05 several settlements connected to one payout are one shared event, not several cases', () => {
+  const r = analyzeOCEL({
+    objects: [
+      { id: 'SET-1', type: 'Settlement' }, { id: 'SET-2', type: 'Settlement' }, { id: 'SET-3', type: 'Settlement' },
+      { id: 'PO-1', type: 'Payout' }
+    ],
+    events: [{
+      id: 'EV-1', activity: 'PayoutPaid', timestamp: at('10:00'),
+      objects: [{ id: 'PO-1', role: 'payout' }, { id: 'SET-1', role: 'settlement' }, { id: 'SET-2', role: 'settlement' }, { id: 'SET-3', role: 'settlement' }]
+    }],
+    relations: [
+      { type: 'pays', from: 'PO-1', to: 'SET-1' }, { type: 'pays', from: 'PO-1', to: 'SET-2' }, { type: 'pays', from: 'PO-1', to: 'SET-3' }
+    ]
+  });
+  assert.equal(r.eventCoverage.totalEvents, 1);
+  assert.equal(r.eventCoverage.sharedEvents, 1);
+  assert.equal(r.eventCoverage.resolvedReferences, 4);
+  assert.equal(traceOf(r, 'Payout:PO-1').events[0].sharedWith.length, 3);
+  for (const s of ['Settlement:SET-1', 'Settlement:SET-2', 'Settlement:SET-3']) assert.equal(summaryOf(r, s).eventCount, 1);
+  assert.equal(r.variants.length, 1);
+  assert.equal(r.variants[0].objectCount, 4);
+  assert.deepEqual(r.variants[0].objectTypes, ['Payout', 'Settlement']);
+});
+
+test('T06 late-arriving events are reported, and the analysis ignores arrival order', () => {
+  const late = {
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [
+      { id: 'EV-1', activity: 'InvoiceIssued', timestamp: at('12:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-2', activity: 'PaymentReceived', timestamp: at('09:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-3', activity: 'CreditNoted', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }] }
+    ],
+    relations: []
+  };
+  const r = analyzeOCEL(late);
+  assert.equal(r.metrics.lateEventCount, 2, 'both events arrive after an event carrying a later timestamp');
+  const d = r.diagnostics.find((x) => x.code === 'LATE_EVENTS_DETECTED');
+  assert.ok(d, 'a late arrival is reported');
+  assert.equal(d.detail.count, 2);
+  assert.deepEqual(d.detail.eventIds, ['EV-2', 'EV-3']);
+  assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.eventId), ['EV-2', 'EV-3', 'EV-1']);
+  const chronological = { ...late, events: [late.events[1], late.events[2], late.events[0]] };
+  const analysis = (x) => JSON.stringify(analyzeOCEL(x, { detectLateArrivals: false }));
+  assert.equal(analysis(chronological), analysis(late), 'the process analysis is the same whatever the arrival order');
+});
+
+test('T07 duplicate events: an identical copy is dropped, a conflicting copy is refused', () => {
+  const ev = { id: 'EV-1', activity: 'InvoiceIssued', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }] };
+  const same = analyzeOCEL({ objects: [{ id: 'INV-1', type: 'Invoice' }], events: [ev, JSON.parse(JSON.stringify(ev))], relations: [] });
+  assert.equal(same.metrics.eventCount, 1);
+  const d = same.diagnostics.find((x) => x.code === 'DUPLICATE_EVENT_DROPPED');
+  assert.ok(d);
+  assert.equal(d.count, 1);
+  assert.deepEqual(same.refusals, []);
+
+  const conflict = analyzeOCEL({ objects: [{ id: 'INV-1', type: 'Invoice' }], events: [ev, { ...ev, activity: 'Refunded' }], relations: [] });
+  assert.equal(conflict.metrics.eventCount, 0, 'neither copy is analysed: the engine does not choose between two versions');
+  assert.ok(codes(conflict.refusals).includes('REFUSED_CONFLICTING_EVENT_DUPLICATE'));
+  assert.equal(conflict.refusals[0].subject.eventId, 'EV-1');
+});
+
+test('T08 unknown object references stay visible and are never invented into an object', () => {
+  const r = analyzeOCEL({
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [
+      { id: 'EV-1', activity: 'PaymentReceived', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }, { id: 'GHOST-9', type: 'Payment', role: 'payment' }] },
+      { id: 'EV-2', activity: 'PayoutPaid', timestamp: at('11:00'), objects: [{ id: 'GHOST-9', type: 'Payment', role: 'payment' }] }
+    ],
+    relations: [{ type: 'settles', from: 'GHOST-9', to: 'INV-1' }]
+  });
+  assert.equal(r.metrics.objectCount, 1, 'no object was created for the unknown id');
+  assert.equal(r.eventCoverage.unknownReferences, 2);
+  assert.equal(r.eventCoverage.resolvedReferences, 1);
+  assert.equal(r.eventCoverage.eventsWithNoResolvedObjects, 1);
+  const unknown = r.diagnostics.filter((x) => x.code === 'UNKNOWN_OBJECT_REFERENCE');
+  assert.equal(unknown.length, 2, 'one finding per event that references the missing object');
+  assert.equal(unknown.reduce((n, x) => n + x.count, 0), 2);
+  assert.equal(unknown[0].detail.objectId, 'GHOST-9');
+  assert.ok(codes(r.diagnostics).includes('EVENT_WITHOUT_OBJECTS'));
+  assert.ok(codes(r.diagnostics).includes('RELATION_UNKNOWN_ENDPOINT'), 'a relation to a missing object is visible, not dropped');
+  assert.equal(r.metrics.brokenRelationCount, 1);
+  assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.eventId), ['EV-1']);
+});
+
+test('T09 conflicting data: an ambiguous reference is refused, a typed one resolves, no type is guessed', () => {
+  const input = {
+    objects: [{ id: 'INV-1', type: 'Invoice' }, { id: 'INV-1', type: 'Payment' }],
+    events: [
+      { id: 'EV-1', activity: 'PaymentReceived', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'EV-2', activity: 'InvoiceIssued', timestamp: at('11:00'), objects: [{ id: 'INV-1', type: 'Invoice', role: 'invoice' }] }
+    ],
+    relations: [{ type: 'settles', from: { id: 'INV-1', type: 'Order' }, to: { id: 'INV-1', type: 'Invoice' } }]
+  };
+  const r = analyzeOCEL(input);
+  assert.equal(r.metrics.objectCount, 2, 'one id, two types: both objects exist and are distinct');
+  const amb = r.diagnostics.find((x) => x.code === 'AMBIGUOUS_OBJECT_REFERENCE');
+  assert.ok(amb, 'a bare id held by two types is reported');
+  assert.deepEqual(amb.detail.candidates, ['Invoice:INV-1', 'Payment:INV-1']);
+  assert.equal(r.eventCoverage.ambiguousReferences, 1);
+  assert.equal(r.eventCoverage.eventsWithNoResolvedObjects, 1, 'the ambiguous event links to nothing');
+  assert.equal(summaryOf(r, 'Invoice:INV-1').eventCount, 1, 'only the typed link reached the invoice');
+  assert.equal(summaryOf(r, 'Payment:INV-1').eventCount, 0);
+  assert.ok(codes(r.diagnostics).includes('RELATION_ENDPOINT_TYPE_MISMATCH'));
+  assert.ok(codes(r.refusals).includes('REFUSED_INVALID_RELATION'));
+});
+
+test('T10 different variants across object types are kept apart, per type', () => {
+  const mk = (id, activity, time, objectId, type) => ({ id, activity, timestamp: at(time), objects: [{ id: objectId, type, role: 'subject' }] });
+  const r = analyzeOCEL({
+    objects: [
+      { id: 'ORD-1', type: 'Order' }, { id: 'ORD-2', type: 'Order' },
+      { id: 'INV-1', type: 'Invoice' }, { id: 'INV-2', type: 'Invoice' }
+    ],
+    events: [
+      mk('E1', 'OrderPlaced', '09:00', 'ORD-1', 'Order'), mk('E2', 'OrderConfirmed', '09:10', 'ORD-1', 'Order'), mk('E3', 'OrderShipped', '09:20', 'ORD-1', 'Order'),
+      mk('E4', 'OrderPlaced', '09:00', 'ORD-2', 'Order'), mk('E5', 'OrderConfirmed', '09:15', 'ORD-2', 'Order'), mk('E6', 'OrderShipped', '09:25', 'ORD-2', 'Order'),
+      mk('E7', 'InvoiceIssued', '10:00', 'INV-1', 'Invoice'), mk('E8', 'InvoicePaid', '10:30', 'INV-1', 'Invoice'),
+      mk('E9', 'InvoiceIssued', '10:00', 'INV-2', 'Invoice'), mk('E10', 'InvoicePaid', '10:40', 'INV-2', 'Invoice')
+    ],
+    relations: []
+  });
+  assert.equal(r.variants.length, 2);
+  assert.equal(r.metrics.variantCount, 2);
+  assert.equal(r.metrics.variantCountByObjectType.Order, 1);
+  assert.equal(r.metrics.variantCountByObjectType.Invoice, 1);
+  const orders = r.variants.find((v) => v.key === 'OrderPlaced > OrderConfirmed > OrderShipped');
+  assert.ok(orders);
+  assert.equal(orders.objectCount, 2);
+  assert.deepEqual(orders.objectTypes, ['Order']);
+  assert.equal(summaryOf(r, 'Invoice:INV-1').variantKey, 'InvoiceIssued > InvoicePaid');
+});
+
+test('T11 identical results under input permutation, over the real sample dataset', () => {
+  const base = sample('invoice-lifecycle.json');
+  const opts = { detectLateArrivals: false };
+  const expected = JSON.stringify(analyzeOCEL(base, opts));
+  const rnd = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const shuffle = (arr, r) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  const permute = (seed) => {
+    const r = rnd(seed);
+    return { objects: shuffle(base.objects, r), events: shuffle(base.events, r), relations: shuffle(base.relations, r) };
+  };
+  for (const seed of [1, 7, 42, 1337, 99991]) {
+    assert.equal(JSON.stringify(analyzeOCEL(permute(seed), opts)), expected, 'seed ' + seed);
+  }
+  // With the default options the only thing a permutation can change is the late-arrival report, which is a statement
+  // about the order the caller supplied. Everything else must still match byte for byte.
+  const strip = (x) => {
+    const c = JSON.parse(JSON.stringify(x));
+    delete c.metrics.lateEventCount;
+    c.diagnostics = c.diagnostics.filter((d) => d.code !== 'LATE_EVENTS_DETECTED');
+    return JSON.stringify(c);
+  };
+  assert.equal(strip(analyzeOCEL(permute(7))), strip(analyzeOCEL(base)), 'only the arrival report moves');
+});
+
+test('T12 empty and incomplete datasets: refused input is refused, gaps are named', () => {
+  const nothing = analyzeOCEL({});
+  assert.deepEqual(codes(nothing.refusals), ['REFUSED_INVALID_INPUT']);
+  assert.deepEqual(nothing.objectSummaries, []);
+  assert.deepEqual(nothing.objectTraces, []);
+  assert.equal(nothing.metrics.objectCount, 0);
+  assert.equal(nothing.metrics.eventCount, 0);
+
+  const empty = analyzeOCEL({ objects: [], events: [], relations: [] });
+  assert.equal(empty.eventCoverage.referenceCoverageRatio, null, 'no references, no ratio: null rather than 1');
+  assert.equal(empty.metrics.waitingTime.meanMs, null);
+  assert.deepEqual(empty.refusals, []);
+
+  const partial = {
+    objects: [{ id: 'INV-1', type: 'Invoice' }, { id: 'INV-9', type: 'Invoice' }],
+    events: [{ id: 'EV-1', activity: 'InvoiceIssued', timestamp: at('10:00'), objects: [{ id: 'INV-1', role: 'invoice' }] }],
+    relations: []
+  };
+  const r = analyzeOCEL(partial);
+  assert.ok(codes(r.diagnostics).includes('OBJECT_WITHOUT_EVENTS'));
+  assert.equal(r.eventCoverage.objectsWithoutEvents, 1);
+  assert.equal(summaryOf(r, 'Invoice:INV-9').disconnected, true);
+  const paths = createOCELGraph(partial).findIncompletePaths();
+  const missing = paths.find((p) => p.objectKey === 'Invoice:INV-9');
+  assert.ok(missing);
+  assert.deepEqual(missing.reasons, ['no_events']);
+  assert.ok(paths.some((p) => p.objectKey === 'Invoice:INV-1' && p.reasons.includes('single_event_no_relation')));
+});
+
+test('T13 the committed sample runs replay byte for byte', () => {
+  const dir = new URL('../../../fixtures/ocel/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  assert.ok(files.length >= 3, 'the sample datasets are in the tree');
+  for (const f of files) {
+    const input = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+    const expected = readFileSync(new URL('expected/' + f, dir), 'utf8');
+    assert.equal(JSON.stringify(analyzeOCEL(input), null, 2) + '\n', expected, f + ' matches its committed output');
+  }
+});

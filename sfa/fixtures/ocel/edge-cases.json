@@ -1,0 +1,25 @@
+{
+  "objects": [
+    { "id": "INV-1", "type": "Invoice" },
+    { "id": "INV-1", "type": "Payment" },
+    { "id": "INV-2", "type": "Invoice" },
+    { "id": "SET-1", "type": "Settlement" },
+    { "id": "ORD-ORPHAN", "type": "Order" }
+  ],
+  "events": [
+    { "id": "EV-A", "activity": "OrderPlaced", "timestamp": "2026-12-02T09:00:00Z", "objects": [{ "id": "ORD-ORPHAN", "role": "order" }] },
+    { "id": "EV-B", "activity": "InvoiceIssued", "timestamp": "2026-12-02T12:00:00Z", "objects": [{ "id": "INV-1", "role": "invoice" }] },
+    { "id": "EV-C", "activity": "PaymentReceived", "timestamp": "2026-12-02T11:00:00Z", "objects": [{ "id": "INV-1", "type": "Invoice", "role": "invoice" }, { "id": "GHOST-1", "type": "Payment", "role": "payment" }] },
+    { "id": "EV-D", "activity": "SettlementPosted", "timestamp": "2026-12-02T13:00:00Z", "objects": [{ "id": "SET-1", "type": "Settlement", "role": "settlement" }] },
+    { "id": "EV-D", "activity": "SettlementPosted", "timestamp": "2026-12-02T13:00:00Z", "objects": [{ "id": "SET-1", "type": "Settlement", "role": "settlement" }] },
+    { "id": "EV-E", "activity": "PayoutPaid", "timestamp": "2026-12-02T14:00:00Z", "objects": [{ "id": "SET-1", "type": "Settlement", "role": "settlement" }] },
+    { "id": "EV-E", "activity": "PayoutHeld", "timestamp": "2026-12-02T14:00:00Z", "objects": [{ "id": "SET-1", "type": "Settlement", "role": "settlement" }] },
+    { "id": "EV-F", "activity": "ClaimOpened", "timestamp": "2026-12-02T15:00:00Z", "objects": [{ "id": "INV-2", "type": "Invoice" }] }
+  ],
+  "relations": [
+    { "type": "covers", "from": { "id": "SET-1", "type": "Settlement" }, "to": { "id": "INV-1" } },
+    { "from": "SET-1", "to": "INV-2" },
+    { "type": "credits", "from": "SET-1", "to": "GHOST-2" },
+    { "type": "bills", "from": "INV-2", "to": "ORD-ORPHAN" }
+  ]
+}

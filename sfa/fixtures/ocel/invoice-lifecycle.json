@@ -1,0 +1,52 @@
+{
+  "objects": [
+    { "id": "ORD-1001", "type": "Order" },
+    { "id": "ORD-1002", "type": "Order" },
+    { "id": "INV-2001", "type": "Invoice" },
+    { "id": "INV-2002", "type": "Invoice" },
+    { "id": "INV-2003", "type": "Invoice" },
+    { "id": "PAY-3001", "type": "Payment" },
+    { "id": "PAY-3002", "type": "Payment" },
+    { "id": "PAY-3003", "type": "Payment" },
+    { "id": "PAY-3004", "type": "Payment" },
+    { "id": "SET-4001", "type": "Settlement" },
+    { "id": "SET-4002", "type": "Settlement" },
+    { "id": "PO-5001", "type": "Payout" },
+    { "id": "BT-6001", "type": "BankTransaction" },
+    { "id": "CLM-7001", "type": "Claim" }
+  ],
+  "events": [
+    { "id": "EV-001", "activity": "OrderPlaced", "timestamp": "2026-12-01T09:00:00Z", "objects": [{ "id": "ORD-1001", "role": "order" }] },
+    { "id": "EV-002", "activity": "OrderPlaced", "timestamp": "2026-12-01T09:30:00Z", "objects": [{ "id": "ORD-1002", "role": "order" }] },
+    { "id": "EV-003", "activity": "InvoiceIssued", "timestamp": "2026-12-01T10:00:00Z", "objects": [{ "id": "INV-2001", "role": "invoice" }, { "id": "ORD-1001", "role": "billed_order" }] },
+    { "id": "EV-004", "activity": "InvoiceIssued", "timestamp": "2026-12-01T10:05:00Z", "objects": [{ "id": "INV-2002", "role": "invoice" }, { "id": "ORD-1001", "role": "billed_order" }] },
+    { "id": "EV-005", "activity": "InvoiceIssued", "timestamp": "2026-12-01T10:10:00Z", "objects": [{ "id": "INV-2003", "role": "invoice" }, { "id": "ORD-1002", "role": "billed_order" }] },
+    { "id": "EV-006", "activity": "PaymentReceived", "timestamp": "2026-12-03T08:00:00Z", "objects": [{ "id": "PAY-3001", "role": "payment" }, { "id": "INV-2001", "role": "paid_invoice" }] },
+    { "id": "EV-007", "activity": "PaymentReceived", "timestamp": "2026-12-04T09:00:00Z", "objects": [{ "id": "PAY-3003", "role": "payment" }, { "id": "INV-2002", "role": "paid_invoice" }] },
+    { "id": "EV-008", "activity": "PaymentReceived", "timestamp": "2026-12-05T08:00:00Z", "objects": [{ "id": "PAY-3002", "role": "payment" }, { "id": "INV-2001", "role": "paid_invoice" }] },
+    { "id": "EV-009", "activity": "PaymentReceived", "timestamp": "2026-12-06T09:00:00Z", "objects": [{ "id": "PAY-3004", "role": "payment" }, { "id": "INV-2002", "role": "paid_invoice" }, { "id": "INV-2003", "role": "paid_invoice" }] },
+    { "id": "EV-010", "activity": "SettlementPosted", "timestamp": "2026-12-07T00:00:00Z", "objects": [{ "id": "SET-4001", "role": "settlement" }, { "id": "INV-2001", "role": "settled_invoice" }] },
+    { "id": "EV-011", "activity": "SettlementPosted", "timestamp": "2026-12-07T00:00:00Z", "objects": [{ "id": "SET-4002", "role": "settlement" }, { "id": "INV-2002", "role": "settled_invoice" }, { "id": "INV-2003", "role": "settled_invoice" }] },
+    { "id": "EV-012", "activity": "PayoutPaid", "timestamp": "2026-12-08T00:00:00Z", "objects": [{ "id": "PO-5001", "role": "payout" }, { "id": "SET-4001", "role": "settled" }, { "id": "SET-4002", "role": "settled" }] },
+    { "id": "EV-013", "activity": "BankCredit", "timestamp": "2026-12-08T06:00:00Z", "objects": [{ "id": "BT-6001", "role": "bank_transaction" }, { "id": "PO-5001", "role": "credited_payout" }] },
+    { "id": "EV-014", "activity": "ClaimOpened", "timestamp": "2026-12-09T00:00:00Z", "objects": [{ "id": "CLM-7001", "role": "claim" }, { "id": "INV-2003", "role": "disputed_invoice" }] },
+    { "id": "EV-015", "activity": "ClaimResolved", "timestamp": "2026-12-11T00:00:00Z", "objects": [{ "id": "CLM-7001", "role": "claim" }, { "id": "INV-2003", "role": "disputed_invoice" }] }
+  ],
+  "relations": [
+    { "type": "bills", "from": "INV-2001", "to": "ORD-1001" },
+    { "type": "bills", "from": "INV-2002", "to": "ORD-1001" },
+    { "type": "bills", "from": "INV-2003", "to": "ORD-1002" },
+    { "type": "settles", "from": "PAY-3001", "to": "INV-2001" },
+    { "type": "settles", "from": "PAY-3002", "to": "INV-2001" },
+    { "type": "settles", "from": "PAY-3003", "to": "INV-2002" },
+    { "type": "settles", "from": "PAY-3004", "to": "INV-2002" },
+    { "type": "settles", "from": "PAY-3004", "to": "INV-2003" },
+    { "type": "covers", "from": "SET-4001", "to": "INV-2001" },
+    { "type": "covers", "from": "SET-4002", "to": "INV-2002" },
+    { "type": "covers", "from": "SET-4002", "to": "INV-2003" },
+    { "type": "pays", "from": "PO-5001", "to": "SET-4001" },
+    { "type": "pays", "from": "PO-5001", "to": "SET-4002" },
+    { "type": "credits", "from": "BT-6001", "to": "PO-5001" },
+    { "type": "disputes", "from": "CLM-7001", "to": "INV-2003" }
+  ]
+}

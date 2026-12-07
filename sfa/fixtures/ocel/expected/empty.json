@@ -1,0 +1,53 @@
+{
+  "objectSummaries": [],
+  "objectTraces": [],
+  "variants": [],
+  "eventCoverage": {
+    "totalEvents": 0,
+    "eventsWithResolvedObjects": 0,
+    "eventsWithNoResolvedObjects": 0,
+    "objectReferences": 0,
+    "resolvedReferences": 0,
+    "unknownReferences": 0,
+    "ambiguousReferences": 0,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 0,
+    "objectsWithoutEvents": 0,
+    "sharedEvents": 0,
+    "referenceCoverageRatio": null
+  },
+  "metrics": {
+    "objectCount": 0,
+    "eventCount": 0,
+    "relationCount": 0,
+    "brokenRelationCount": 0,
+    "activityCount": 0,
+    "variantCount": 0,
+    "objectTypeCounts": {},
+    "activityCounts": {},
+    "relationTypeCounts": {},
+    "variantCountByObjectType": {},
+    "eventsPerObject": {
+      "min": 0,
+      "max": 0,
+      "mean": 0
+    },
+    "sharedEventCount": 0,
+    "waitingTime": {
+      "sampleCount": 0,
+      "objectsWithWait": 0,
+      "totalMs": 0,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "rework": {
+      "objectsWithRework": 0,
+      "repeatCount": 0,
+      "byActivity": {}
+    },
+    "lateEventCount": 0,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [],
+  "refusals": []
+}

@@ -1,0 +1,460 @@
+{
+  "objectSummaries": [
+    {
+      "objectKey": "Invoice:INV-1",
+      "id": "INV-1",
+      "type": "Invoice",
+      "eventCount": 1,
+      "relationCount": 0,
+      "firstEventAt": "2026-12-02T11:00:00Z",
+      "lastEventAt": "2026-12-02T11:00:00Z",
+      "firstEventMs": 1796209200000,
+      "lastEventMs": 1796209200000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "PaymentReceived"
+      ],
+      "variantKey": "PaymentReceived",
+      "rework": [],
+      "disconnected": false,
+      "isolated": true,
+      "reasons": [
+        "single_event_no_relation"
+      ]
+    },
+    {
+      "objectKey": "Invoice:INV-2",
+      "id": "INV-2",
+      "type": "Invoice",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-02T15:00:00Z",
+      "lastEventAt": "2026-12-02T15:00:00Z",
+      "firstEventMs": 1796223600000,
+      "lastEventMs": 1796223600000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "ClaimOpened"
+      ],
+      "variantKey": "ClaimOpened",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Order:ORD-ORPHAN",
+      "id": "ORD-ORPHAN",
+      "type": "Order",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-02T09:00:00Z",
+      "lastEventAt": "2026-12-02T09:00:00Z",
+      "firstEventMs": 1796202000000,
+      "lastEventMs": 1796202000000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "OrderPlaced"
+      ],
+      "variantKey": "OrderPlaced",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Payment:INV-1",
+      "id": "INV-1",
+      "type": "Payment",
+      "eventCount": 0,
+      "relationCount": 0,
+      "firstEventAt": null,
+      "lastEventAt": null,
+      "firstEventMs": null,
+      "lastEventMs": null,
+      "durationMs": null,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [],
+      "variantKey": null,
+      "rework": [],
+      "disconnected": true,
+      "isolated": false,
+      "reasons": [
+        "no_events"
+      ]
+    },
+    {
+      "objectKey": "Settlement:SET-1",
+      "id": "SET-1",
+      "type": "Settlement",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-02T13:00:00Z",
+      "lastEventAt": "2026-12-02T13:00:00Z",
+      "firstEventMs": 1796216400000,
+      "lastEventMs": 1796216400000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "SettlementPosted"
+      ],
+      "variantKey": "SettlementPosted",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": [
+        "broken_relation_endpoint"
+      ]
+    }
+  ],
+  "objectTraces": [
+    {
+      "objectKey": "Invoice:INV-1",
+      "id": "INV-1",
+      "type": "Invoice",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-C",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-02T11:00:00Z",
+          "timestampMs": 1796209200000,
+          "role": "invoice",
+          "sharedWith": []
+        }
+      ]
+    },
+    {
+      "objectKey": "Invoice:INV-2",
+      "id": "INV-2",
+      "type": "Invoice",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-F",
+          "activity": "ClaimOpened",
+          "timestamp": "2026-12-02T15:00:00Z",
+          "timestampMs": 1796223600000,
+          "role": null,
+          "sharedWith": []
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-ORPHAN",
+      "id": "ORD-ORPHAN",
+      "type": "Order",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-A",
+          "activity": "OrderPlaced",
+          "timestamp": "2026-12-02T09:00:00Z",
+          "timestampMs": 1796202000000,
+          "role": "order",
+          "sharedWith": []
+        }
+      ]
+    },
+    {
+      "objectKey": "Payment:INV-1",
+      "id": "INV-1",
+      "type": "Payment",
+      "eventCount": 0,
+      "events": []
+    },
+    {
+      "objectKey": "Settlement:SET-1",
+      "id": "SET-1",
+      "type": "Settlement",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-D",
+          "activity": "SettlementPosted",
+          "timestamp": "2026-12-02T13:00:00Z",
+          "timestampMs": 1796216400000,
+          "role": "settlement",
+          "sharedWith": []
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "key": "ClaimOpened",
+      "activities": [
+        "ClaimOpened"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Invoice:INV-2"
+      ],
+      "objectTypes": [
+        "Invoice"
+      ]
+    },
+    {
+      "key": "OrderPlaced",
+      "activities": [
+        "OrderPlaced"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-ORPHAN"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "PaymentReceived",
+      "activities": [
+        "PaymentReceived"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Invoice:INV-1"
+      ],
+      "objectTypes": [
+        "Invoice"
+      ]
+    },
+    {
+      "key": "SettlementPosted",
+      "activities": [
+        "SettlementPosted"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Settlement:SET-1"
+      ],
+      "objectTypes": [
+        "Settlement"
+      ]
+    }
+  ],
+  "eventCoverage": {
+    "totalEvents": 5,
+    "eventsWithResolvedObjects": 4,
+    "eventsWithNoResolvedObjects": 1,
+    "objectReferences": 6,
+    "resolvedReferences": 4,
+    "unknownReferences": 1,
+    "ambiguousReferences": 1,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 4,
+    "objectsWithoutEvents": 1,
+    "sharedEvents": 0,
+    "referenceCoverageRatio": 0.666667
+  },
+  "metrics": {
+    "objectCount": 5,
+    "eventCount": 5,
+    "relationCount": 2,
+    "brokenRelationCount": 1,
+    "activityCount": 5,
+    "variantCount": 4,
+    "objectTypeCounts": {
+      "Invoice": 2,
+      "Order": 1,
+      "Payment": 1,
+      "Settlement": 1
+    },
+    "activityCounts": {
+      "ClaimOpened": 1,
+      "InvoiceIssued": 1,
+      "OrderPlaced": 1,
+      "PaymentReceived": 1,
+      "SettlementPosted": 1
+    },
+    "relationTypeCounts": {
+      "bills": 1,
+      "credits": 1
+    },
+    "variantCountByObjectType": {
+      "Invoice": 2,
+      "Order": 1,
+      "Settlement": 1
+    },
+    "eventsPerObject": {
+      "min": 1,
+      "max": 1,
+      "mean": 0.8
+    },
+    "sharedEventCount": 0,
+    "waitingTime": {
+      "sampleCount": 0,
+      "objectsWithWait": 0,
+      "totalMs": 0,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "rework": {
+      "objectsWithRework": 0,
+      "repeatCount": 0,
+      "byActivity": {}
+    },
+    "lateEventCount": 1,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [
+    {
+      "code": "AMBIGUOUS_OBJECT_REFERENCE",
+      "severity": "warning",
+      "message": "Event references an id held by objects of more than one type; the link was not made and no type was guessed.",
+      "detail": {
+        "candidates": [
+          "Invoice:INV-1",
+          "Payment:INV-1"
+        ],
+        "eventId": "EV-B",
+        "objectId": "INV-1"
+      },
+      "count": 1
+    },
+    {
+      "code": "AMBIGUOUS_RELATION_REFERENCE",
+      "severity": "warning",
+      "message": "Relation endpoint matches objects of more than one type; the relation was not loaded.",
+      "detail": {
+        "from": "SET-1",
+        "fromCandidates": [
+          "Settlement:SET-1"
+        ],
+        "to": "INV-1",
+        "toCandidates": [
+          "Invoice:INV-1",
+          "Payment:INV-1"
+        ],
+        "type": "covers"
+      },
+      "count": 1
+    },
+    {
+      "code": "DUPLICATE_EVENT_DROPPED",
+      "severity": "warning",
+      "message": "An identical duplicate of an event id was dropped.",
+      "detail": {
+        "eventId": "EV-D"
+      },
+      "count": 1
+    },
+    {
+      "code": "EVENT_WITHOUT_OBJECTS",
+      "severity": "warning",
+      "message": "Event is connected to no resolvable object.",
+      "detail": {
+        "ambiguous": [
+          "INV-1"
+        ],
+        "eventId": "EV-B",
+        "unresolved": []
+      },
+      "count": 1
+    },
+    {
+      "code": "ISOLATED_OBJECT",
+      "severity": "info",
+      "message": "Object has one event and no typed relation.",
+      "detail": {
+        "objectKey": "Invoice:INV-1"
+      },
+      "count": 1
+    },
+    {
+      "code": "LATE_EVENTS_DETECTED",
+      "severity": "warning",
+      "message": "Some events arrive after a later event in input order; every trace is still ordered by timestamp then event id.",
+      "detail": {
+        "count": 1,
+        "eventIds": [
+          "EV-C"
+        ]
+      },
+      "count": 1
+    },
+    {
+      "code": "OBJECT_WITHOUT_EVENTS",
+      "severity": "warning",
+      "message": "Registered object appears in no event.",
+      "detail": {
+        "objectKey": "Payment:INV-1"
+      },
+      "count": 1
+    },
+    {
+      "code": "RELATION_UNKNOWN_ENDPOINT",
+      "severity": "warning",
+      "message": "Relation points at an object the registry does not hold; it was kept as a broken relation and is visible in queries.",
+      "detail": {
+        "from": "SET-1",
+        "to": "GHOST-2",
+        "type": "credits",
+        "unknown": [
+          "GHOST-2"
+        ]
+      },
+      "count": 1
+    },
+    {
+      "code": "RELATION_WITHOUT_TYPE",
+      "severity": "warning",
+      "message": "Relation has no type; it was not loaded.",
+      "detail": {
+        "from": "SET-1",
+        "to": "INV-2"
+      },
+      "count": 1
+    },
+    {
+      "code": "ROLE_MISSING",
+      "severity": "warning",
+      "message": "Event link has no role; the object is linked with a null role rather than an invented one.",
+      "detail": {
+        "eventId": "EV-F",
+        "objectKey": "Invoice:INV-2"
+      },
+      "count": 1
+    },
+    {
+      "code": "UNKNOWN_OBJECT_REFERENCE",
+      "severity": "warning",
+      "message": "Event references an object the registry does not hold; the link was not made.",
+      "detail": {
+        "eventId": "EV-C",
+        "objectId": "GHOST-1",
+        "objectType": "Payment"
+      },
+      "count": 1
+    }
+  ],
+  "refusals": [
+    {
+      "code": "REFUSED_AMBIGUOUS_RELATION",
+      "message": "Relation endpoint is ambiguous; it was excluded from traversal.",
+      "subject": {
+        "from": "SET-1",
+        "to": "INV-1",
+        "type": "covers"
+      },
+      "count": 1
+    },
+    {
+      "code": "REFUSED_CONFLICTING_EVENT_DUPLICATE",
+      "message": "Two events share one id but carry different data; both were excluded rather than one being chosen.",
+      "subject": {
+        "eventId": "EV-E"
+      },
+      "count": 1
+    }
+  ]
+}

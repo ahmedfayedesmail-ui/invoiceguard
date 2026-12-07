@@ -1,0 +1,993 @@
+{
+  "objectSummaries": [
+    {
+      "objectKey": "BankTransaction:BT-6001",
+      "id": "BT-6001",
+      "type": "BankTransaction",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-08T06:00:00Z",
+      "lastEventAt": "2026-12-08T06:00:00Z",
+      "firstEventMs": 1796709600000,
+      "lastEventMs": 1796709600000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "BankCredit"
+      ],
+      "variantKey": "BankCredit",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Claim:CLM-7001",
+      "id": "CLM-7001",
+      "type": "Claim",
+      "eventCount": 2,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-09T00:00:00Z",
+      "lastEventAt": "2026-12-11T00:00:00Z",
+      "firstEventMs": 1796774400000,
+      "lastEventMs": 1796947200000,
+      "durationMs": 172800000,
+      "waitMs": 172800000,
+      "waitSamples": 1,
+      "activities": [
+        "ClaimOpened",
+        "ClaimResolved"
+      ],
+      "variantKey": "ClaimOpened > ClaimResolved",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Invoice:INV-2001",
+      "id": "INV-2001",
+      "type": "Invoice",
+      "eventCount": 4,
+      "relationCount": 4,
+      "firstEventAt": "2026-12-01T10:00:00Z",
+      "lastEventAt": "2026-12-07T00:00:00Z",
+      "firstEventMs": 1796119200000,
+      "lastEventMs": 1796601600000,
+      "durationMs": 482400000,
+      "waitMs": 482400000,
+      "waitSamples": 3,
+      "activities": [
+        "InvoiceIssued",
+        "PaymentReceived",
+        "PaymentReceived",
+        "SettlementPosted"
+      ],
+      "variantKey": "InvoiceIssued > PaymentReceived > PaymentReceived > SettlementPosted",
+      "rework": [
+        {
+          "activity": "PaymentReceived",
+          "count": 2
+        }
+      ],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Invoice:INV-2002",
+      "id": "INV-2002",
+      "type": "Invoice",
+      "eventCount": 4,
+      "relationCount": 4,
+      "firstEventAt": "2026-12-01T10:05:00Z",
+      "lastEventAt": "2026-12-07T00:00:00Z",
+      "firstEventMs": 1796119500000,
+      "lastEventMs": 1796601600000,
+      "durationMs": 482100000,
+      "waitMs": 482100000,
+      "waitSamples": 3,
+      "activities": [
+        "InvoiceIssued",
+        "PaymentReceived",
+        "PaymentReceived",
+        "SettlementPosted"
+      ],
+      "variantKey": "InvoiceIssued > PaymentReceived > PaymentReceived > SettlementPosted",
+      "rework": [
+        {
+          "activity": "PaymentReceived",
+          "count": 2
+        }
+      ],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Invoice:INV-2003",
+      "id": "INV-2003",
+      "type": "Invoice",
+      "eventCount": 5,
+      "relationCount": 4,
+      "firstEventAt": "2026-12-01T10:10:00Z",
+      "lastEventAt": "2026-12-11T00:00:00Z",
+      "firstEventMs": 1796119800000,
+      "lastEventMs": 1796947200000,
+      "durationMs": 827400000,
+      "waitMs": 827400000,
+      "waitSamples": 4,
+      "activities": [
+        "InvoiceIssued",
+        "PaymentReceived",
+        "SettlementPosted",
+        "ClaimOpened",
+        "ClaimResolved"
+      ],
+      "variantKey": "InvoiceIssued > PaymentReceived > SettlementPosted > ClaimOpened > ClaimResolved",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Order:ORD-1001",
+      "id": "ORD-1001",
+      "type": "Order",
+      "eventCount": 3,
+      "relationCount": 2,
+      "firstEventAt": "2026-12-01T09:00:00Z",
+      "lastEventAt": "2026-12-01T10:05:00Z",
+      "firstEventMs": 1796115600000,
+      "lastEventMs": 1796119500000,
+      "durationMs": 3900000,
+      "waitMs": 3900000,
+      "waitSamples": 2,
+      "activities": [
+        "OrderPlaced",
+        "InvoiceIssued",
+        "InvoiceIssued"
+      ],
+      "variantKey": "OrderPlaced > InvoiceIssued > InvoiceIssued",
+      "rework": [
+        {
+          "activity": "InvoiceIssued",
+          "count": 2
+        }
+      ],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Order:ORD-1002",
+      "id": "ORD-1002",
+      "type": "Order",
+      "eventCount": 2,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-01T09:30:00Z",
+      "lastEventAt": "2026-12-01T10:10:00Z",
+      "firstEventMs": 1796117400000,
+      "lastEventMs": 1796119800000,
+      "durationMs": 2400000,
+      "waitMs": 2400000,
+      "waitSamples": 1,
+      "activities": [
+        "OrderPlaced",
+        "InvoiceIssued"
+      ],
+      "variantKey": "OrderPlaced > InvoiceIssued",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Payment:PAY-3001",
+      "id": "PAY-3001",
+      "type": "Payment",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-03T08:00:00Z",
+      "lastEventAt": "2026-12-03T08:00:00Z",
+      "firstEventMs": 1796284800000,
+      "lastEventMs": 1796284800000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "PaymentReceived"
+      ],
+      "variantKey": "PaymentReceived",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Payment:PAY-3002",
+      "id": "PAY-3002",
+      "type": "Payment",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-05T08:00:00Z",
+      "lastEventAt": "2026-12-05T08:00:00Z",
+      "firstEventMs": 1796457600000,
+      "lastEventMs": 1796457600000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "PaymentReceived"
+      ],
+      "variantKey": "PaymentReceived",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Payment:PAY-3003",
+      "id": "PAY-3003",
+      "type": "Payment",
+      "eventCount": 1,
+      "relationCount": 1,
+      "firstEventAt": "2026-12-04T09:00:00Z",
+      "lastEventAt": "2026-12-04T09:00:00Z",
+      "firstEventMs": 1796374800000,
+      "lastEventMs": 1796374800000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "PaymentReceived"
+      ],
+      "variantKey": "PaymentReceived",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Payment:PAY-3004",
+      "id": "PAY-3004",
+      "type": "Payment",
+      "eventCount": 1,
+      "relationCount": 2,
+      "firstEventAt": "2026-12-06T09:00:00Z",
+      "lastEventAt": "2026-12-06T09:00:00Z",
+      "firstEventMs": 1796547600000,
+      "lastEventMs": 1796547600000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "activities": [
+        "PaymentReceived"
+      ],
+      "variantKey": "PaymentReceived",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Payout:PO-5001",
+      "id": "PO-5001",
+      "type": "Payout",
+      "eventCount": 2,
+      "relationCount": 3,
+      "firstEventAt": "2026-12-08T00:00:00Z",
+      "lastEventAt": "2026-12-08T06:00:00Z",
+      "firstEventMs": 1796688000000,
+      "lastEventMs": 1796709600000,
+      "durationMs": 21600000,
+      "waitMs": 21600000,
+      "waitSamples": 1,
+      "activities": [
+        "PayoutPaid",
+        "BankCredit"
+      ],
+      "variantKey": "PayoutPaid > BankCredit",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Settlement:SET-4001",
+      "id": "SET-4001",
+      "type": "Settlement",
+      "eventCount": 2,
+      "relationCount": 2,
+      "firstEventAt": "2026-12-07T00:00:00Z",
+      "lastEventAt": "2026-12-08T00:00:00Z",
+      "firstEventMs": 1796601600000,
+      "lastEventMs": 1796688000000,
+      "durationMs": 86400000,
+      "waitMs": 86400000,
+      "waitSamples": 1,
+      "activities": [
+        "SettlementPosted",
+        "PayoutPaid"
+      ],
+      "variantKey": "SettlementPosted > PayoutPaid",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Settlement:SET-4002",
+      "id": "SET-4002",
+      "type": "Settlement",
+      "eventCount": 2,
+      "relationCount": 3,
+      "firstEventAt": "2026-12-07T00:00:00Z",
+      "lastEventAt": "2026-12-08T00:00:00Z",
+      "firstEventMs": 1796601600000,
+      "lastEventMs": 1796688000000,
+      "durationMs": 86400000,
+      "waitMs": 86400000,
+      "waitSamples": 1,
+      "activities": [
+        "SettlementPosted",
+        "PayoutPaid"
+      ],
+      "variantKey": "SettlementPosted > PayoutPaid",
+      "rework": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    }
+  ],
+  "objectTraces": [
+    {
+      "objectKey": "BankTransaction:BT-6001",
+      "id": "BT-6001",
+      "type": "BankTransaction",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-013",
+          "activity": "BankCredit",
+          "timestamp": "2026-12-08T06:00:00Z",
+          "timestampMs": 1796709600000,
+          "role": "bank_transaction",
+          "sharedWith": [
+            "Payout:PO-5001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Claim:CLM-7001",
+      "id": "CLM-7001",
+      "type": "Claim",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "EV-014",
+          "activity": "ClaimOpened",
+          "timestamp": "2026-12-09T00:00:00Z",
+          "timestampMs": 1796774400000,
+          "role": "claim",
+          "sharedWith": [
+            "Invoice:INV-2003"
+          ]
+        },
+        {
+          "eventId": "EV-015",
+          "activity": "ClaimResolved",
+          "timestamp": "2026-12-11T00:00:00Z",
+          "timestampMs": 1796947200000,
+          "role": "claim",
+          "sharedWith": [
+            "Invoice:INV-2003"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Invoice:INV-2001",
+      "id": "INV-2001",
+      "type": "Invoice",
+      "eventCount": 4,
+      "events": [
+        {
+          "eventId": "EV-003",
+          "activity": "InvoiceIssued",
+          "timestamp": "2026-12-01T10:00:00Z",
+          "timestampMs": 1796119200000,
+          "role": "invoice",
+          "sharedWith": [
+            "Order:ORD-1001"
+          ]
+        },
+        {
+          "eventId": "EV-006",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-03T08:00:00Z",
+          "timestampMs": 1796284800000,
+          "role": "paid_invoice",
+          "sharedWith": [
+            "Payment:PAY-3001"
+          ]
+        },
+        {
+          "eventId": "EV-008",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-05T08:00:00Z",
+          "timestampMs": 1796457600000,
+          "role": "paid_invoice",
+          "sharedWith": [
+            "Payment:PAY-3002"
+          ]
+        },
+        {
+          "eventId": "EV-010",
+          "activity": "SettlementPosted",
+          "timestamp": "2026-12-07T00:00:00Z",
+          "timestampMs": 1796601600000,
+          "role": "settled_invoice",
+          "sharedWith": [
+            "Settlement:SET-4001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Invoice:INV-2002",
+      "id": "INV-2002",
+      "type": "Invoice",
+      "eventCount": 4,
+      "events": [
+        {
+          "eventId": "EV-004",
+          "activity": "InvoiceIssued",
+          "timestamp": "2026-12-01T10:05:00Z",
+          "timestampMs": 1796119500000,
+          "role": "invoice",
+          "sharedWith": [
+            "Order:ORD-1001"
+          ]
+        },
+        {
+          "eventId": "EV-007",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-04T09:00:00Z",
+          "timestampMs": 1796374800000,
+          "role": "paid_invoice",
+          "sharedWith": [
+            "Payment:PAY-3003"
+          ]
+        },
+        {
+          "eventId": "EV-009",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-06T09:00:00Z",
+          "timestampMs": 1796547600000,
+          "role": "paid_invoice",
+          "sharedWith": [
+            "Invoice:INV-2003",
+            "Payment:PAY-3004"
+          ]
+        },
+        {
+          "eventId": "EV-011",
+          "activity": "SettlementPosted",
+          "timestamp": "2026-12-07T00:00:00Z",
+          "timestampMs": 1796601600000,
+          "role": "settled_invoice",
+          "sharedWith": [
+            "Invoice:INV-2003",
+            "Settlement:SET-4002"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Invoice:INV-2003",
+      "id": "INV-2003",
+      "type": "Invoice",
+      "eventCount": 5,
+      "events": [
+        {
+          "eventId": "EV-005",
+          "activity": "InvoiceIssued",
+          "timestamp": "2026-12-01T10:10:00Z",
+          "timestampMs": 1796119800000,
+          "role": "invoice",
+          "sharedWith": [
+            "Order:ORD-1002"
+          ]
+        },
+        {
+          "eventId": "EV-009",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-06T09:00:00Z",
+          "timestampMs": 1796547600000,
+          "role": "paid_invoice",
+          "sharedWith": [
+            "Invoice:INV-2002",
+            "Payment:PAY-3004"
+          ]
+        },
+        {
+          "eventId": "EV-011",
+          "activity": "SettlementPosted",
+          "timestamp": "2026-12-07T00:00:00Z",
+          "timestampMs": 1796601600000,
+          "role": "settled_invoice",
+          "sharedWith": [
+            "Invoice:INV-2002",
+            "Settlement:SET-4002"
+          ]
+        },
+        {
+          "eventId": "EV-014",
+          "activity": "ClaimOpened",
+          "timestamp": "2026-12-09T00:00:00Z",
+          "timestampMs": 1796774400000,
+          "role": "disputed_invoice",
+          "sharedWith": [
+            "Claim:CLM-7001"
+          ]
+        },
+        {
+          "eventId": "EV-015",
+          "activity": "ClaimResolved",
+          "timestamp": "2026-12-11T00:00:00Z",
+          "timestampMs": 1796947200000,
+          "role": "disputed_invoice",
+          "sharedWith": [
+            "Claim:CLM-7001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-1001",
+      "id": "ORD-1001",
+      "type": "Order",
+      "eventCount": 3,
+      "events": [
+        {
+          "eventId": "EV-001",
+          "activity": "OrderPlaced",
+          "timestamp": "2026-12-01T09:00:00Z",
+          "timestampMs": 1796115600000,
+          "role": "order",
+          "sharedWith": []
+        },
+        {
+          "eventId": "EV-003",
+          "activity": "InvoiceIssued",
+          "timestamp": "2026-12-01T10:00:00Z",
+          "timestampMs": 1796119200000,
+          "role": "billed_order",
+          "sharedWith": [
+            "Invoice:INV-2001"
+          ]
+        },
+        {
+          "eventId": "EV-004",
+          "activity": "InvoiceIssued",
+          "timestamp": "2026-12-01T10:05:00Z",
+          "timestampMs": 1796119500000,
+          "role": "billed_order",
+          "sharedWith": [
+            "Invoice:INV-2002"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-1002",
+      "id": "ORD-1002",
+      "type": "Order",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "EV-002",
+          "activity": "OrderPlaced",
+          "timestamp": "2026-12-01T09:30:00Z",
+          "timestampMs": 1796117400000,
+          "role": "order",
+          "sharedWith": []
+        },
+        {
+          "eventId": "EV-005",
+          "activity": "InvoiceIssued",
+          "timestamp": "2026-12-01T10:10:00Z",
+          "timestampMs": 1796119800000,
+          "role": "billed_order",
+          "sharedWith": [
+            "Invoice:INV-2003"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Payment:PAY-3001",
+      "id": "PAY-3001",
+      "type": "Payment",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-006",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-03T08:00:00Z",
+          "timestampMs": 1796284800000,
+          "role": "payment",
+          "sharedWith": [
+            "Invoice:INV-2001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Payment:PAY-3002",
+      "id": "PAY-3002",
+      "type": "Payment",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-008",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-05T08:00:00Z",
+          "timestampMs": 1796457600000,
+          "role": "payment",
+          "sharedWith": [
+            "Invoice:INV-2001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Payment:PAY-3003",
+      "id": "PAY-3003",
+      "type": "Payment",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-007",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-04T09:00:00Z",
+          "timestampMs": 1796374800000,
+          "role": "payment",
+          "sharedWith": [
+            "Invoice:INV-2002"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Payment:PAY-3004",
+      "id": "PAY-3004",
+      "type": "Payment",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "EV-009",
+          "activity": "PaymentReceived",
+          "timestamp": "2026-12-06T09:00:00Z",
+          "timestampMs": 1796547600000,
+          "role": "payment",
+          "sharedWith": [
+            "Invoice:INV-2002",
+            "Invoice:INV-2003"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Payout:PO-5001",
+      "id": "PO-5001",
+      "type": "Payout",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "EV-012",
+          "activity": "PayoutPaid",
+          "timestamp": "2026-12-08T00:00:00Z",
+          "timestampMs": 1796688000000,
+          "role": "payout",
+          "sharedWith": [
+            "Settlement:SET-4001",
+            "Settlement:SET-4002"
+          ]
+        },
+        {
+          "eventId": "EV-013",
+          "activity": "BankCredit",
+          "timestamp": "2026-12-08T06:00:00Z",
+          "timestampMs": 1796709600000,
+          "role": "credited_payout",
+          "sharedWith": [
+            "BankTransaction:BT-6001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Settlement:SET-4001",
+      "id": "SET-4001",
+      "type": "Settlement",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "EV-010",
+          "activity": "SettlementPosted",
+          "timestamp": "2026-12-07T00:00:00Z",
+          "timestampMs": 1796601600000,
+          "role": "settlement",
+          "sharedWith": [
+            "Invoice:INV-2001"
+          ]
+        },
+        {
+          "eventId": "EV-012",
+          "activity": "PayoutPaid",
+          "timestamp": "2026-12-08T00:00:00Z",
+          "timestampMs": 1796688000000,
+          "role": "settled",
+          "sharedWith": [
+            "Payout:PO-5001",
+            "Settlement:SET-4002"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Settlement:SET-4002",
+      "id": "SET-4002",
+      "type": "Settlement",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "EV-011",
+          "activity": "SettlementPosted",
+          "timestamp": "2026-12-07T00:00:00Z",
+          "timestampMs": 1796601600000,
+          "role": "settlement",
+          "sharedWith": [
+            "Invoice:INV-2002",
+            "Invoice:INV-2003"
+          ]
+        },
+        {
+          "eventId": "EV-012",
+          "activity": "PayoutPaid",
+          "timestamp": "2026-12-08T00:00:00Z",
+          "timestampMs": 1796688000000,
+          "role": "settled",
+          "sharedWith": [
+            "Payout:PO-5001",
+            "Settlement:SET-4001"
+          ]
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "key": "PaymentReceived",
+      "activities": [
+        "PaymentReceived"
+      ],
+      "objectCount": 4,
+      "objectKeys": [
+        "Payment:PAY-3001",
+        "Payment:PAY-3002",
+        "Payment:PAY-3003",
+        "Payment:PAY-3004"
+      ],
+      "objectTypes": [
+        "Payment"
+      ]
+    },
+    {
+      "key": "InvoiceIssued > PaymentReceived > PaymentReceived > SettlementPosted",
+      "activities": [
+        "InvoiceIssued",
+        "PaymentReceived",
+        "PaymentReceived",
+        "SettlementPosted"
+      ],
+      "objectCount": 2,
+      "objectKeys": [
+        "Invoice:INV-2001",
+        "Invoice:INV-2002"
+      ],
+      "objectTypes": [
+        "Invoice"
+      ]
+    },
+    {
+      "key": "SettlementPosted > PayoutPaid",
+      "activities": [
+        "SettlementPosted",
+        "PayoutPaid"
+      ],
+      "objectCount": 2,
+      "objectKeys": [
+        "Settlement:SET-4001",
+        "Settlement:SET-4002"
+      ],
+      "objectTypes": [
+        "Settlement"
+      ]
+    },
+    {
+      "key": "BankCredit",
+      "activities": [
+        "BankCredit"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "BankTransaction:BT-6001"
+      ],
+      "objectTypes": [
+        "BankTransaction"
+      ]
+    },
+    {
+      "key": "ClaimOpened > ClaimResolved",
+      "activities": [
+        "ClaimOpened",
+        "ClaimResolved"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Claim:CLM-7001"
+      ],
+      "objectTypes": [
+        "Claim"
+      ]
+    },
+    {
+      "key": "InvoiceIssued > PaymentReceived > SettlementPosted > ClaimOpened > ClaimResolved",
+      "activities": [
+        "InvoiceIssued",
+        "PaymentReceived",
+        "SettlementPosted",
+        "ClaimOpened",
+        "ClaimResolved"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Invoice:INV-2003"
+      ],
+      "objectTypes": [
+        "Invoice"
+      ]
+    },
+    {
+      "key": "OrderPlaced > InvoiceIssued",
+      "activities": [
+        "OrderPlaced",
+        "InvoiceIssued"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-1002"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "OrderPlaced > InvoiceIssued > InvoiceIssued",
+      "activities": [
+        "OrderPlaced",
+        "InvoiceIssued",
+        "InvoiceIssued"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-1001"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "PayoutPaid > BankCredit",
+      "activities": [
+        "PayoutPaid",
+        "BankCredit"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Payout:PO-5001"
+      ],
+      "objectTypes": [
+        "Payout"
+      ]
+    }
+  ],
+  "eventCoverage": {
+    "totalEvents": 15,
+    "eventsWithResolvedObjects": 15,
+    "eventsWithNoResolvedObjects": 0,
+    "objectReferences": 31,
+    "resolvedReferences": 31,
+    "unknownReferences": 0,
+    "ambiguousReferences": 0,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 14,
+    "objectsWithoutEvents": 0,
+    "sharedEvents": 13,
+    "referenceCoverageRatio": 1
+  },
+  "metrics": {
+    "objectCount": 14,
+    "eventCount": 15,
+    "relationCount": 15,
+    "brokenRelationCount": 0,
+    "activityCount": 8,
+    "variantCount": 9,
+    "objectTypeCounts": {
+      "BankTransaction": 1,
+      "Claim": 1,
+      "Invoice": 3,
+      "Order": 2,
+      "Payment": 4,
+      "Payout": 1,
+      "Settlement": 2
+    },
+    "activityCounts": {
+      "BankCredit": 1,
+      "ClaimOpened": 1,
+      "ClaimResolved": 1,
+      "InvoiceIssued": 3,
+      "OrderPlaced": 2,
+      "PaymentReceived": 4,
+      "PayoutPaid": 1,
+      "SettlementPosted": 2
+    },
+    "relationTypeCounts": {
+      "bills": 3,
+      "covers": 3,
+      "credits": 1,
+      "disputes": 1,
+      "pays": 2,
+      "settles": 5
+    },
+    "variantCountByObjectType": {
+      "BankTransaction": 1,
+      "Claim": 1,
+      "Invoice": 2,
+      "Order": 2,
+      "Payment": 1,
+      "Payout": 1,
+      "Settlement": 1
+    },
+    "eventsPerObject": {
+      "min": 1,
+      "max": 5,
+      "mean": 2.214
+    },
+    "sharedEventCount": 13,
+    "waitingTime": {
+      "sampleCount": 17,
+      "objectsWithWait": 9,
+      "totalMs": 2165400000,
+      "meanMs": 127376470.588,
+      "maxMs": 427800000
+    },
+    "rework": {
+      "objectsWithRework": 3,
+      "repeatCount": 3,
+      "byActivity": {
+        "InvoiceIssued": 1,
+        "PaymentReceived": 2
+      }
+    },
+    "lateEventCount": 0,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [],
+  "refusals": []
+}
