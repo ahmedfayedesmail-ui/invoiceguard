@@ -1,0 +1,8 @@
+{
+  "notes": "Amazon closes three settlement periods and pays them together. The payout names three settlement ids; each settlement closes on its own event. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s03_multi_settlement_payout",
+  "shapes": [
+    "multi_settlement_payout"
+  ],
+  "title": "Three settlement periods paid out in one transfer"
+}

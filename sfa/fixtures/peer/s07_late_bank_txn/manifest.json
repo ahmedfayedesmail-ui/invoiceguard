@@ -1,0 +1,8 @@
+{
+  "notes": "The buyer states the transfer on day 8; the seller bank books it on day 13. The payment object carries the bank transaction id from the start, so the bank credit event is late but not out of order in the file. D10: allocation is asserted in both forms - payment.invoice_ids and allocation_recorded events - and the two name the same invoices.",
+  "scenario_id": "s07_late_bank_txn",
+  "shapes": [
+    "late_bank_txn"
+  ],
+  "title": "Bank credit booked five days after the payment it settles"
+}

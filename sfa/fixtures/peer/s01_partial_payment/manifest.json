@@ -1,0 +1,8 @@
+{
+  "notes": "A wholesale invoice is paid in three instalments. Each instalment is its own payment object with its own bank transaction. Nothing in the fixture says the three add up; the golden only records what each object shows. D10: allocation is asserted in both forms - payment.invoice_ids and allocation_recorded events - and the two name the same invoices.",
+  "scenario_id": "s01_partial_payment",
+  "shapes": [
+    "partial_payment"
+  ],
+  "title": "One B2B invoice settled by three bank instalments"
+}

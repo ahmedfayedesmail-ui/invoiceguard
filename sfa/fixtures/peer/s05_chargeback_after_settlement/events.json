@@ -1,0 +1,238 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-06T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-06T15:20:00+01:00",
+      "type": "other:order_shipped"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0003",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0004",
+      "objects": [
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T18:45:00+01:00",
+      "type": "other:invoice_sent_to_buyer"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0005",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0006",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0002",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0007",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0003",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0008",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-09T02:16:00+01:00",
+      "type": "settlement_closed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0009",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-09T06:30:00+01:00",
+      "type": "payout_created"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0010",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        }
+      ],
+      "ts": "2026-01-09T06:31:00+01:00",
+      "type": "payout_paid"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0011",
+      "objects": [
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        }
+      ],
+      "ts": "2026-01-09T06:35:00+01:00",
+      "type": "bank_credit"
+    },
+    {
+      "attributes": {
+        "reason": "item_not_received",
+        "source": "amazon-claims"
+      },
+      "event_id": "EV-s05_chargeback_after_settlement-0012",
+      "objects": [
+        {
+          "object_id": "CLM-0001",
+          "object_type": "claim"
+        },
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-24T14:20:00+01:00",
+      "type": "chargeback_opened"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s05_chargeback_after_settlement-0013",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-B",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0004",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "CLM-0001",
+          "object_type": "claim"
+        }
+      ],
+      "ts": "2026-02-07T02:20:00+01:00",
+      "type": "adjustment_posted"
+    },
+    {
+      "attributes": {
+        "outcome": "buyer upheld, the debit stands",
+        "source": "amazon-claims"
+      },
+      "event_id": "EV-s05_chargeback_after_settlement-0014",
+      "objects": [
+        {
+          "object_id": "CLM-0001",
+          "object_type": "claim"
+        },
+        {
+          "object_id": "STL-DE-2026-01-B",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-02-09T09:00:00+01:00",
+      "type": "chargeback_lost"
+    }
+  ]
+}

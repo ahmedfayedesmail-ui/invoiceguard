@@ -1,0 +1,82 @@
+{
+  "bank_txns": [
+    {
+      "amount": "28.81",
+      "counterparty": "AMAZON EU SARL",
+      "currency": "EUR",
+      "reference": "PO-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-11T06:30:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "33.90",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-08T18:40:00+01:00",
+      "net": "28.49",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "5.41"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "LED-STRIP-5",
+          "unit_price": "33.90"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-08T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    }
+  ],
+  "payments": [],
+  "payouts": [
+    {
+      "amount": "28.81",
+      "bank_txn_id": null,
+      "currency": "EUR",
+      "paid_at": "2026-01-11T06:30:00+01:00",
+      "payout_id": "PO-0001",
+      "settlement_ids": [
+        "STL-DE-2026-01-A"
+      ]
+    }
+  ],
+  "settlements": [
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "33.90",
+          "currency": "EUR",
+          "line_id": "SLL-0001",
+          "order_id": "302-1145671-1234567",
+          "sku": "LED-STRIP-5",
+          "type": "principal"
+        },
+        {
+          "amount": "-5.09",
+          "currency": "EUR",
+          "line_id": "SLL-0002",
+          "order_id": "302-1145671-1234567",
+          "sku": "LED-STRIP-5",
+          "type": "fee"
+        }
+      ],
+      "period_end": "2026-01-15",
+      "period_start": "2026-01-01",
+      "settlement_id": "STL-DE-2026-01-A"
+    }
+  ]
+}

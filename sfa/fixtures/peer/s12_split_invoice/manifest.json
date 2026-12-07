@@ -1,0 +1,8 @@
+{
+  "notes": "A single order is invoiced twice: one document for the goods, a second for the shipping charge. The order carries both invoice ids. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s12_split_invoice",
+  "shapes": [
+    "split_invoice"
+  ],
+  "title": "One shipment invoiced in two documents"
+}

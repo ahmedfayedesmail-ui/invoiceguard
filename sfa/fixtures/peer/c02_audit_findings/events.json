@@ -1,0 +1,166 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-c02_audit_findings-0001",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-13T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c02_audit_findings-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c02_audit_findings-0003",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c02_audit_findings-0004",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T11:11:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c02_audit_findings-0005",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:41:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c02_audit_findings-0006",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0777",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-13T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {
+        "amount": "59.90",
+        "line_type": "principal",
+        "source": "sp-api-settlement-report"
+      },
+      "event_id": "EV-c02_audit_findings-0007",
+      "objects": [
+        {
+          "object_id": "SLL-9001",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-08T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "amount": "59.90",
+        "line_type": "principal",
+        "source": "daily-settlement-csv"
+      },
+      "event_id": "EV-c02_audit_findings-0008",
+      "objects": [
+        {
+          "object_id": "SLL-9001",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-08T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "source": "sp-api-order-report",
+        "states": {
+          "invoice:INV-DE-2026-0002.status": "paid"
+        }
+      },
+      "event_id": "EV-c02_audit_findings-0009",
+      "objects": [
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-09T04:00:00+01:00",
+      "type": "document_received"
+    },
+    {
+      "attributes": {
+        "source": "accounting-export",
+        "states": {
+          "invoice:INV-DE-2026-0002.status": "open"
+        }
+      },
+      "event_id": "EV-c02_audit_findings-0010",
+      "objects": [
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-09T04:01:00+01:00",
+      "type": "document_received"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "bank_txns": [
+    {
+      "amount": "1190.00",
+      "counterparty": "AMAZON PAYMENTS",
+      "currency": "EUR",
+      "reference": "PAY-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-20T06:30:00+01:00"
+    },
+    {
+      "amount": "1190.00",
+      "counterparty": "AMAZON PAYMENTS",
+      "currency": "EUR",
+      "reference": "PAY-0002",
+      "txn_id": "BTX-0002",
+      "value_date": "2026-01-20T06:30:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "1190.00",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-07T18:40:00+01:00",
+      "net": "1000.00",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "190.00"
+    },
+    {
+      "currency": "EUR",
+      "gross": "1190.00",
+      "invoice_id": "INV-DE-2026-0002",
+      "issued_date": "2026-01-07T18:40:00+01:00",
+      "net": "1000.00",
+      "order_ids": [
+        "302-1145672-1234574"
+      ],
+      "status": "issued",
+      "vat": "190.00"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-9001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "DK-DESK-6",
+          "unit_price": "1190.00"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-07T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    },
+    {
+      "buyer_ref": "BUY-9002",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "DK-DESK-6",
+          "unit_price": "1190.00"
+        }
+      ],
+      "marketplace": "amazon.fr",
+      "order_date": "2026-01-07T16:30:00+01:00",
+      "order_id": "302-1145672-1234574"
+    }
+  ],
+  "payments": [
+    {
+      "amount": "1190.00",
+      "bank_txn_id": "BTX-0001",
+      "currency": "EUR",
+      "invoice_ids": [
+        "INV-DE-2026-0001"
+      ],
+      "method": "card",
+      "paid_at": "2026-01-20T10:05:00+01:00",
+      "payment_id": "PAY-0001"
+    },
+    {
+      "amount": "1190.00",
+      "bank_txn_id": "BTX-0002",
+      "currency": "EUR",
+      "invoice_ids": [
+        "INV-DE-2026-0002"
+      ],
+      "method": "card",
+      "paid_at": "2026-01-20T10:05:00+01:00",
+      "payment_id": "PAY-0002"
+    }
+  ],
+  "payouts": [],
+  "settlements": []
+}

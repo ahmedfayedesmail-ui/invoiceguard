@@ -1,0 +1,123 @@
+{
+  "bank_txns": [
+    {
+      "amount": "73.26",
+      "counterparty": "AMAZON EU SARL",
+      "currency": "EUR",
+      "reference": "PO-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-09T06:30:00+01:00"
+    }
+  ],
+  "claims": [
+    {
+      "amount": "89.90",
+      "claim_id": "CLM-0001",
+      "currency": "EUR",
+      "invoice_ids": [
+        "INV-DE-2026-0001"
+      ],
+      "opened_at": "2026-01-24T11:00:00+01:00",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "settlement_line_ids": [
+        "SLL-0001"
+      ],
+      "state": "open"
+    }
+  ],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "89.90",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-06T18:40:00+01:00",
+      "net": "75.55",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "14.35"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "AP-WATCH-2",
+          "unit_price": "89.90"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-06T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    }
+  ],
+  "payments": [],
+  "payouts": [
+    {
+      "amount": "73.26",
+      "bank_txn_id": null,
+      "currency": "EUR",
+      "paid_at": "2026-01-09T06:30:00+01:00",
+      "payout_id": "PO-0001",
+      "settlement_ids": [
+        "STL-DE-2026-01-A"
+      ]
+    }
+  ],
+  "settlements": [
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "89.90",
+          "currency": "EUR",
+          "line_id": "SLL-0001",
+          "order_id": "302-1145671-1234567",
+          "sku": "AP-WATCH-2",
+          "type": "principal"
+        },
+        {
+          "amount": "-13.49",
+          "currency": "EUR",
+          "line_id": "SLL-0002",
+          "order_id": "302-1145671-1234567",
+          "sku": "AP-WATCH-2",
+          "type": "fee"
+        },
+        {
+          "amount": "-3.15",
+          "currency": "EUR",
+          "line_id": "SLL-0003",
+          "order_id": "302-1145671-1234567",
+          "sku": "AP-WATCH-2",
+          "type": "fee"
+        }
+      ],
+      "period_end": "2026-01-15",
+      "period_start": "2026-01-01",
+      "settlement_id": "STL-DE-2026-01-A"
+    },
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "-89.90",
+          "currency": "EUR",
+          "line_id": "SLL-0004",
+          "order_id": "302-1145671-1234567",
+          "sku": "AP-WATCH-2",
+          "type": "adjustment"
+        }
+      ],
+      "period_end": "2026-01-31",
+      "period_start": "2026-01-16",
+      "settlement_id": "STL-DE-2026-01-B"
+    }
+  ]
+}

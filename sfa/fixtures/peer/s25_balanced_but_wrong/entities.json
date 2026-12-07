@@ -1,0 +1,109 @@
+{
+  "bank_txns": [
+    {
+      "amount": "149.00",
+      "counterparty": "AMAZON EU SARL",
+      "currency": "EUR",
+      "reference": "PO-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-09T06:30:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "74.50",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-05T18:40:00+01:00",
+      "net": "62.60",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "11.90"
+    },
+    {
+      "currency": "EUR",
+      "gross": "74.50",
+      "invoice_id": "INV-DE-2026-0002",
+      "issued_date": "2026-01-05T18:41:00+01:00",
+      "net": "62.60",
+      "order_ids": [
+        "302-1145671-1234567",
+        "302-1145672-1234574"
+      ],
+      "status": "issued",
+      "vat": "11.90"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "PH-DOCK-1",
+          "unit_price": "74.50"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-05T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    },
+    {
+      "buyer_ref": "BUY-0002",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "PH-CASE-1",
+          "unit_price": "74.50"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-05T13:00:00+01:00",
+      "order_id": "302-1145672-1234574"
+    }
+  ],
+  "payments": [],
+  "payouts": [
+    {
+      "amount": "149.00",
+      "bank_txn_id": "BTX-0001",
+      "currency": "EUR",
+      "paid_at": "2026-01-09T06:30:00+01:00",
+      "payout_id": "PO-0001",
+      "settlement_ids": [
+        "STL-DE-2026-01-A"
+      ]
+    }
+  ],
+  "settlements": [
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "74.50",
+          "currency": "EUR",
+          "line_id": "SLL-0001",
+          "order_id": "302-1145672-1234574",
+          "sku": "PH-DOCK-1",
+          "type": "principal"
+        },
+        {
+          "amount": "74.50",
+          "currency": "EUR",
+          "line_id": "SLL-0002",
+          "order_id": "302-1145671-1234567",
+          "sku": "PH-CASE-1",
+          "type": "principal"
+        }
+      ],
+      "period_end": "2026-01-15",
+      "period_start": "2026-01-01",
+      "settlement_id": "STL-DE-2026-01-A"
+    }
+  ]
+}

@@ -526,6 +526,50 @@ test('T26 a top-level field the contract does not read is named in the output, n
   assert.match(named[0].message, /ignored and nothing in this result reflects it/);
   assert.equal(r.metrics.eventCount, 1, 'the rest of the input is still read: the field is named, not a reason to refuse the input');
 });
+test('T27 the peer fixture package adapts scenario by scenario, keeps their words and ids, and says NOT_EXPRESSIBLE with a reason', async () => {
+  const { peerScenarios, ocelFromPeerScenario, PEER_PROVEN_OBJECT_TYPES } = await import('../../../src/process/ocel/from-peer-fixtures.js');
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+
+  const ids = peerScenarios();
+  assert.equal(ids.length, 28, '28 scenario directories: s01 to s25, c01, c02, x01');
+  let objects = 0;
+  let events = 0;
+  const byType = {};
+  for (const id of ids) {
+    const a = ocelFromPeerScenario(id);
+    assert.equal(a.ok, true, id + ' adapts: ' + (a.reason ?? ''));
+    objects += a.input.objects.length;
+    events += a.input.events.length;
+    for (const [t, n] of Object.entries(a.mapping.objectsByType)) byType[t] = (byType[t] || 0) + n;
+    assert.equal(a.mapping.relations, 0, id + ': no relation is invented');
+    assert.equal(a.mapping.synthetic, true, id + ' is labelled synthetic');
+    assert.equal(a.input.provenance.synthetic, true, id + ' says so in its own bytes');
+  }
+  assert.equal(objects, 275, 'objects across the package');
+  assert.equal(events, 333, 'events across the package');
+  assert.deepEqual(byType, { BankTransaction: 30, Invoice: 55, Order: 52, Payment: 17, Payout: 17, Settlement: 24, SettlementLine: 74, Claim: 6 });
+  assert.deepEqual(Object.keys(byType).sort(), PEER_PROVEN_OBJECT_TYPES, 'the proven list is exactly the types the package uses, and no other');
+
+  // their words, their ids, and no role invented on a link that has none
+  const c01 = ocelFromPeerScenario('c01_peak_season_close');
+  assert.deepEqual(Array.from(new Set(c01.input.events.map((e) => e.activity))).sort(), ['adjustment_posted', 'allocation_recorded', 'invoice_issued', 'order_placed', 'other:reconciliation_run', 'payment_received', 'payout_paid', 'settlement_closed', 'settlement_line_posted'], 'activity names are carried verbatim');
+  assert.equal(c01.input.events.some((e) => e.objects.some((o) => 'role' in o)), false, 'no role is invented: the source carries none');
+  const paymentIds = c01.input.objects.filter((o) => o.type === 'Payment').map((o) => o.id).sort();
+  assert.ok(paymentIds.length > 0);
+  assert.ok(paymentIds.every((id) => /^PAY-/.test(id)), 'a payment keeps its own id rather than the bank transaction id it references: ' + JSON.stringify(paymentIds));
+
+  // a scenario this model cannot hold says so with the reason, instead of being forced through
+  const dir = mkdtempSync(join(tmpdir(), 'peer-'));
+  mkdirSync(join(dir, 'bad'));
+  writeFileSync(join(dir, 'bad', 'events.json'), JSON.stringify({ events: [{ event_id: 'E1', type: 'order_placed', ts: '2026-01-01T00:00:00Z', objects: [{ object_id: 'X1', object_type: 'mystery' }] }] }));
+  const bad = ocelFromPeerScenario('bad', { root: dir });
+  assert.equal(bad.ok, false);
+  assert.match(bad.reason, /^NOT_EXPRESSIBLE: /);
+  assert.match(bad.reason, /object type "mystery", which this contract has no name for/);
+});
+
 test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
   const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
   assert.equal(REPO_SOURCES.length, 5, 'every source wired in the tree is listed');

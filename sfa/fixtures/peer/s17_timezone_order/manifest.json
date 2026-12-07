@@ -1,0 +1,8 @@
+{
+  "notes": "Both events on one invoice are stamped by different systems in different zones. The London stamp reads 23:50+00:00 on 5 January; the Berlin stamp reads 00:05+01:00 on 6 January. On the wall clock the Berlin stamp is later; by instant it is 45 minutes earlier. The file lists the London one first, so an engine that sorts by local clock keeps the file order and an engine that sorts by instant reverses it. This is the only scenario where the two orderings give different traces. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s17_timezone_order",
+  "shapes": [
+    "timezone_order"
+  ],
+  "title": "Two marketplaces, two offsets, an order the wall clock gets wrong"
+}

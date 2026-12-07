@@ -1,0 +1,657 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-03T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-03T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0003",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-09T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0004",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-09T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0005",
+      "objects": [
+        {
+          "object_id": "PAY-0002",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-19T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0006",
+      "objects": [
+        {
+          "object_id": "PAY-0002",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-19T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0007",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-04T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0008",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-04T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0009",
+      "objects": [
+        {
+          "object_id": "PAY-0003",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-10T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0010",
+      "objects": [
+        {
+          "object_id": "PAY-0003",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-10T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0011",
+      "objects": [
+        {
+          "object_id": "PAY-0004",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-20T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0012",
+      "objects": [
+        {
+          "object_id": "PAY-0004",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-20T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0013",
+      "objects": [
+        {
+          "object_id": "302-1145673-1234581",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-04T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0014",
+      "objects": [
+        {
+          "object_id": "302-1145674-1234588",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0015",
+      "objects": [
+        {
+          "object_id": "302-1145673-1234581",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0003",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-04T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0016",
+      "objects": [
+        {
+          "object_id": "302-1145674-1234588",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0004",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0017",
+      "objects": [
+        {
+          "object_id": "PAY-0005",
+          "object_type": "payment"
+        }
+      ],
+      "ts": "2026-01-14T09:00:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0018",
+      "objects": [
+        {
+          "object_id": "PAY-0005",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0003",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-14T09:01:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0019",
+      "objects": [
+        {
+          "object_id": "PAY-0005",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0004",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-14T09:02:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0020",
+      "objects": [
+        {
+          "object_id": "302-1145675-1234595",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-06T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0021",
+      "objects": [
+        {
+          "object_id": "302-1145675-1234595",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0005",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0022",
+      "objects": [
+        {
+          "object_id": "302-1145676-1234602",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-07T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0023",
+      "objects": [
+        {
+          "object_id": "302-1145676-1234602",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0006",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-07T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0024",
+      "objects": [
+        {
+          "object_id": "302-1145677-1234609",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-08T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0025",
+      "objects": [
+        {
+          "object_id": "302-1145677-1234609",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0007",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-08T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0026",
+      "objects": [
+        {
+          "object_id": "302-1145678-1234616",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-09T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0027",
+      "objects": [
+        {
+          "object_id": "302-1145678-1234616",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0008",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-09T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {
+        "line_type": "principal",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0028",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145675-1234595",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "fee",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0029",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0002",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145675-1234595",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "principal",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0030",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0003",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145676-1234602",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "fee",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0031",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0004",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145676-1234602",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "principal",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0032",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0005",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145677-1234609",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "fee",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0033",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0006",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145677-1234609",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "principal",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0034",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0007",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145678-1234616",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "fee",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0035",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0008",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145678-1234616",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "line_type": "adjustment",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-c01_peak_season_close-0036",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0009",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-20T02:15:00+01:00",
+      "type": "adjustment_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0037",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-20T02:20:00+01:00",
+      "type": "settlement_closed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0038",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "BTX-0030",
+          "object_type": "bank_txn"
+        }
+      ],
+      "ts": "2026-01-21T06:31:00+01:00",
+      "type": "payout_paid"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-c01_peak_season_close-0039",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-20T23:50:00+00:00",
+      "type": "other:reconciliation_run"
+    },
+    {
+      "attributes": {
+        "note": "second pass after the payout"
+      },
+      "event_id": "EV-c01_peak_season_close-0040",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        }
+      ],
+      "ts": "2026-01-21T00:35:00+01:00",
+      "type": "other:reconciliation_run"
+    }
+  ]
+}

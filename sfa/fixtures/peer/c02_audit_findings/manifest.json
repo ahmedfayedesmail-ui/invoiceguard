@@ -1,0 +1,12 @@
+{
+  "notes": "Five shapes in one audit. The settlement line posting arrives twice; two orders differ by one digit and a third reference is truncated; a payment names an invoice that does not exist; two sources state different statuses for one invoice; and the file lists events out of timestamp order. D10: allocation is asserted in both forms - payment.invoice_ids and allocation_recorded events - and the two name the same invoices.",
+  "scenario_id": "c02_audit_findings",
+  "shapes": [
+    "duplicate_events",
+    "identity_collision",
+    "orphan_reference",
+    "conflicting_status",
+    "out_of_order_events"
+  ],
+  "title": "Month-end audit: a doubled delivery, a look-alike order, a ghost document, two statuses, a shuffled file"
+}

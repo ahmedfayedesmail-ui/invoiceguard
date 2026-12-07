@@ -1,0 +1,8 @@
+{
+  "notes": "The contract has no reversal entity type, so the reversal is carried as a negative payment object plus a debit bank transaction, with a PAYMENT_REVERSED event naming both the reversed payment and the reversal. The original payment stays in the fixture untouched. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s15_reversal",
+  "shapes": [
+    "reversal"
+  ],
+  "title": "A customer transfer reversed by the bank two days later"
+}

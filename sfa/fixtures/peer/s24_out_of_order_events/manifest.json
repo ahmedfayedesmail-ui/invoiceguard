@@ -1,0 +1,8 @@
+{
+  "notes": "The file lists the settlement events first and the order events afterwards, while the timestamps run the other way. Two events also arrive after a later event on the same object, so the file order and the timeline disagree in two different ways. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s24_out_of_order_events",
+  "shapes": [
+    "out_of_order_events"
+  ],
+  "title": "A settlement file delivered before the orders it settles"
+}

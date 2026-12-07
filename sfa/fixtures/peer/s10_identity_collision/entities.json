@@ -1,0 +1,88 @@
+{
+  "bank_txns": [],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "39.90",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-05T18:40:00+01:00",
+      "net": "33.53",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "6.37"
+    },
+    {
+      "currency": "EUR",
+      "gross": "59.90",
+      "invoice_id": "INV-DE-2026-0002",
+      "issued_date": "2026-01-05T18:40:00+01:00",
+      "net": "50.34",
+      "order_ids": [
+        "302-1145672-1234574"
+      ],
+      "status": "issued",
+      "vat": "9.56"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "TR-MOUSE-2",
+          "unit_price": "39.90"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-05T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    },
+    {
+      "buyer_ref": "BUY-0002",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "TR-KEYB-2",
+          "unit_price": "59.90"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-05T14:02:00+01:00",
+      "order_id": "302-1145672-1234574"
+    }
+  ],
+  "payments": [],
+  "payouts": [],
+  "settlements": [
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "39.90",
+          "currency": "EUR",
+          "line_id": "SLL-0001",
+          "order_id": "302-1145671-1234567",
+          "sku": "TR-MOUSE-2",
+          "type": "principal"
+        },
+        {
+          "amount": "59.90",
+          "currency": "EUR",
+          "line_id": "SLL-0002",
+          "order_id": "302-1145671-1234",
+          "sku": "TR-KEYB-2",
+          "type": "principal"
+        }
+      ],
+      "period_end": "2026-01-15",
+      "period_start": "2026-01-01",
+      "settlement_id": "STL-DE-2026-01-A"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "notes": "Reconciliation ran clean on day 12. The buyer returned the item and Amazon refunded on day 18; the credit lands in the next settlement on day 21. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s06_refund_after_reconciliation",
+  "shapes": [
+    "refund_after_reconciliation"
+  ],
+  "title": "Customer refund two weeks after a clean reconciliation"
+}

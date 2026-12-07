@@ -1,0 +1,80 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s07_late_bank_txn-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-04T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s07_late_bank_txn-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-04T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s07_late_bank_txn-0003",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-08T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s07_late_bank_txn-0004",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-08T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s07_late_bank_txn-0005",
+      "objects": [
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        }
+      ],
+      "ts": "2026-01-13T07:41:00+01:00",
+      "type": "bank_credit"
+    }
+  ]
+}

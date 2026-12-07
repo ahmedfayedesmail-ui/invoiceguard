@@ -1,0 +1,254 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-06T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-06T15:20:00+01:00",
+      "type": "other:order_shipped"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0003",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0004",
+      "objects": [
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T18:45:00+01:00",
+      "type": "other:invoice_sent_to_buyer"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0005",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0006",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0002",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0007",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0003",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0008",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0004",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0009",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0005",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0010",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-09T02:16:00+01:00",
+      "type": "settlement_closed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0011",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-09T06:30:00+01:00",
+      "type": "payout_created"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0012",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        }
+      ],
+      "ts": "2026-01-09T06:31:00+01:00",
+      "type": "payout_paid"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s04_fees_and_discounts-0013",
+      "objects": [
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        }
+      ],
+      "ts": "2026-01-09T06:35:00+01:00",
+      "type": "bank_credit"
+    },
+    {
+      "attributes": {
+        "reason": "promotion_rebate",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-s04_fees_and_discounts-0014",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0004",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:17:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {
+        "reason": "marketplace_facilitator_tax",
+        "source": "settlement-report"
+      },
+      "event_id": "EV-s04_fees_and_discounts-0015",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0005",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-09T02:18:00+01:00",
+      "type": "adjustment_posted"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "notes": "The invoice entity says issued. The marketplace feed says paid and the accounting export says open. The fixture states each observation with its source; the golden records the disagreement and picks none of them. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s18_conflicting_status",
+  "shapes": [
+    "conflicting_status"
+  ],
+  "title": "One invoice, three sources, two different statuses"
+}

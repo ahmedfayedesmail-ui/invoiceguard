@@ -1,0 +1,12 @@
+{
+  "notes": "Five shapes in one close. Two wholesale invoices are paid in two instalments each; one transfer covers two retail invoices; the consolidated settlement carries referral and FBA fees plus a promotion rebate; and a London-stamped event lands before a Berlin-stamped one that looks earlier on its own clock. D10: allocation is asserted in both forms - payment.invoice_ids and allocation_recorded events - and the two name the same invoices.",
+  "scenario_id": "c01_peak_season_close",
+  "shapes": [
+    "partial_payment",
+    "split_allocation",
+    "fees_and_discounts",
+    "consolidated_settlement",
+    "timezone_order"
+  ],
+  "title": "Q4 close: instalments, one transfer over two invoices, fees, a consolidated settlement, two offsets"
+}

@@ -1,0 +1,8 @@
+{
+  "notes": "The settlement and the payout are in EUR; the bank credits USD. The exchange rate, the source amount and the credited amount are stated on the FX_CONVERTED event, so nothing has to be inferred and no rate is invented. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s16_fx_conversion",
+  "shapes": [
+    "fx_conversion"
+  ],
+  "title": "Euro settlement paid into a dollar account"
+}

@@ -1,0 +1,8 @@
+{
+  "notes": "The settlement closed and paid out on day 9. A chargeback opens on day 24 against the settled line, is recovered in the next settlement as an adjustment, and closes on day 40. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s05_chargeback_after_settlement",
+  "shapes": [
+    "chargeback_after_settlement"
+  ],
+  "title": "Chargeback opened three weeks after the settlement closed"
+}

@@ -1,0 +1,8 @@
+{
+  "notes": "The payout object is one. The bank shows two credits of the same amount two days apart, and the payout carries two paid events. The fixture records both credits and does not say which one is the mistake. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s22_duplicate_payout",
+  "shapes": [
+    "duplicate_payout"
+  ],
+  "title": "One payout credited to the bank twice"
+}

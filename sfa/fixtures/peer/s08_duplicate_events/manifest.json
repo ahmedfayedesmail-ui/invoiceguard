@@ -1,0 +1,8 @@
+{
+  "notes": "One settlement line posting arrives twice: once from the settlement report feed and once from the daily settlement CSV. Same type, same timestamp, same objects, same facts; only the delivery channel differs. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s08_duplicate_events",
+  "shapes": [
+    "duplicate_events"
+  ],
+  "title": "The same settlement line delivered twice, by two sources"
+}

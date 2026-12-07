@@ -1,0 +1,8 @@
+{
+  "notes": "One claim object, three state changes, all on the claim itself: settled on day 20, reopened on day 31, settled again on day 45. The fixture never rewrites the earlier events. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s21_reopened_claim",
+  "shapes": [
+    "reopened_claim"
+  ],
+  "title": "A claim settled, reopened, and settled again"
+}

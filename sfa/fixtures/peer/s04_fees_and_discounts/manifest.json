@@ -1,0 +1,8 @@
+{
+  "notes": "The settlement carries principal, fee, adjustment and tax lines. The payout is the arithmetic sum of the lines and nothing else. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s04_fees_and_discounts",
+  "shapes": [
+    "fees_and_discounts"
+  ],
+  "title": "Settlement with referral fee, FBA fee, promotion rebate and tax"
+}

@@ -1,0 +1,188 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0003",
+      "objects": [
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T08:00:00+01:00",
+      "type": "other:invoice_sent_to_buyer"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0004",
+      "objects": [
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        }
+      ],
+      "ts": "2026-01-12T09:58:00+01:00",
+      "type": "bank_credit"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0005",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-12T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0006",
+      "objects": [
+        {
+          "object_id": "PAY-0001",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-12T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0007",
+      "objects": [
+        {
+          "object_id": "BTX-0002",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PAY-0002",
+          "object_type": "payment"
+        }
+      ],
+      "ts": "2026-01-22T09:58:00+01:00",
+      "type": "bank_credit"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0008",
+      "objects": [
+        {
+          "object_id": "PAY-0002",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-22T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0009",
+      "objects": [
+        {
+          "object_id": "PAY-0002",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-22T10:06:00+01:00",
+      "type": "allocation_recorded"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0010",
+      "objects": [
+        {
+          "object_id": "BTX-0003",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PAY-0003",
+          "object_type": "payment"
+        }
+      ],
+      "ts": "2026-02-02T09:58:00+01:00",
+      "type": "bank_credit"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0011",
+      "objects": [
+        {
+          "object_id": "PAY-0003",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-02-02T10:05:00+01:00",
+      "type": "payment_received"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s01_partial_payment-0012",
+      "objects": [
+        {
+          "object_id": "PAY-0003",
+          "object_type": "payment"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-02-02T10:06:00+01:00",
+      "type": "allocation_recorded"
+    }
+  ]
+}

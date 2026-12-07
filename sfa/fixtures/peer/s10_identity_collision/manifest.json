@@ -1,0 +1,8 @@
+{
+  "notes": "Orders 302-1145671-1234567 and 302-1145671-1234568 are different orders of the same buyer. A settlement import also carries a truncated order id that belongs to neither. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s10_identity_collision",
+  "shapes": [
+    "identity_collision"
+  ],
+  "title": "Two orders one digit apart, and a truncated reference"
+}

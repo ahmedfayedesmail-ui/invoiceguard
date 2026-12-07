@@ -1,0 +1,8 @@
+{
+  "notes": "A single payment covers three invoices of one buyer. The payment names three invoice ids; each allocation is its own event naming the payment and one invoice. D10: allocation is asserted in both forms - payment.invoice_ids and allocation_recorded events - and the two name the same invoices.",
+  "scenario_id": "s02_split_allocation",
+  "shapes": [
+    "split_allocation"
+  ],
+  "title": "One customer transfer allocated across three invoices"
+}

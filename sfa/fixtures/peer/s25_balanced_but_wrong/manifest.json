@@ -1,0 +1,8 @@
+{
+  "notes": "Two orders, two invoices, one settlement. The settlement lines sum exactly to the payout, and each invoice gross equals a line. But one settlement line names order B while the invoice it settles is for order A, and the invoice for order B lists both orders and is never settled at all. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s25_balanced_but_wrong",
+  "shapes": [
+    "balanced_but_wrong"
+  ],
+  "title": "A settlement that adds up while the relationships do not"
+}

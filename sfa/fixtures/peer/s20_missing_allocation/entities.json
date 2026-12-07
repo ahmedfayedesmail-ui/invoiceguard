@@ -1,0 +1,82 @@
+{
+  "bank_txns": [
+    {
+      "amount": "2400.00",
+      "counterparty": "HOFMANN GASTRONOMIE",
+      "currency": "EUR",
+      "reference": "TRANSFER 88213",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-18T06:30:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "1200.00",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-04T18:40:00+01:00",
+      "net": "1008.40",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "191.60"
+    },
+    {
+      "currency": "EUR",
+      "gross": "1200.00",
+      "invoice_id": "INV-DE-2026-0002",
+      "issued_date": "2026-01-06T18:40:00+01:00",
+      "net": "1008.40",
+      "order_ids": [
+        "302-1145672-1234574"
+      ],
+      "status": "issued",
+      "vat": "191.60"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "CF-GRINDER-1",
+          "unit_price": "1200.00"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-04T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    },
+    {
+      "buyer_ref": "BUY-0002",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "CF-GRINDER-1",
+          "unit_price": "1200.00"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-06T09:12:00+01:00",
+      "order_id": "302-1145672-1234574"
+    }
+  ],
+  "payments": [
+    {
+      "amount": "2400.00",
+      "bank_txn_id": "BTX-0001",
+      "currency": "EUR",
+      "invoice_ids": [],
+      "method": "bank_transfer",
+      "paid_at": "2026-01-18T10:05:00+01:00",
+      "payment_id": "PAY-0001"
+    }
+  ],
+  "payouts": [],
+  "settlements": []
+}

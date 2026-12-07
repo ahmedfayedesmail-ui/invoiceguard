@@ -1,0 +1,90 @@
+{
+  "bank_txns": [
+    {
+      "amount": "1176.57",
+      "counterparty": "AMAZON EU SARL",
+      "currency": "USD",
+      "reference": "PO-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-08T06:30:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "1190.00",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-05T18:40:00+01:00",
+      "net": "1000.00",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "190.00"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "TV-SCREEN-55",
+          "unit_price": "1190.00"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-05T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    }
+  ],
+  "payments": [],
+  "payouts": [
+    {
+      "amount": "1082.40",
+      "bank_txn_id": null,
+      "currency": "EUR",
+      "paid_at": "2026-01-08T06:30:00+01:00",
+      "payout_id": "PO-0001",
+      "settlement_ids": [
+        "STL-DE-2026-01-A"
+      ]
+    }
+  ],
+  "settlements": [
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "1190.00",
+          "currency": "EUR",
+          "line_id": "SLL-0001",
+          "order_id": "302-1145671-1234567",
+          "sku": "TV-SCREEN-55",
+          "type": "principal"
+        },
+        {
+          "amount": "-95.20",
+          "currency": "EUR",
+          "line_id": "SLL-0002",
+          "order_id": "302-1145671-1234567",
+          "sku": "TV-SCREEN-55",
+          "type": "fee"
+        },
+        {
+          "amount": "-12.40",
+          "currency": "EUR",
+          "line_id": "SLL-0003",
+          "order_id": "302-1145671-1234567",
+          "sku": "TV-SCREEN-55",
+          "type": "fee"
+        }
+      ],
+      "period_end": "2026-01-15",
+      "period_start": "2026-01-01",
+      "settlement_id": "STL-DE-2026-01-A"
+    }
+  ]
+}

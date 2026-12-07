@@ -1,0 +1,320 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-03T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-03T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0003",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-04T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0004",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-04T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0005",
+      "objects": [
+        {
+          "object_id": "302-1145673-1234581",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0006",
+      "objects": [
+        {
+          "object_id": "302-1145673-1234581",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0003",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0007",
+      "objects": [
+        {
+          "object_id": "302-1145674-1234588",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-06T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0008",
+      "objects": [
+        {
+          "object_id": "302-1145674-1234588",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0004",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-06T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0009",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0010",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0002",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0011",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0003",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0012",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0004",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0013",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145673-1234581",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0005",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0014",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145673-1234581",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0006",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0015",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145674-1234588",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0007",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0016",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "302-1145674-1234588",
+          "object_type": "order"
+        },
+        {
+          "object_id": "SLL-0008",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-16T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0017",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-16T02:20:00+01:00",
+      "type": "settlement_closed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0018",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-17T06:30:00+01:00",
+      "type": "payout_created"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s13_consolidated_settlement-0019",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        }
+      ],
+      "ts": "2026-01-17T06:31:00+01:00",
+      "type": "payout_paid"
+    }
+  ]
+}

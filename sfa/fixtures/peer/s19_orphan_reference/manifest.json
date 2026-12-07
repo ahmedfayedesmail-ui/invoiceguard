@@ -1,0 +1,8 @@
+{
+  "notes": "The payment names an invoice id that is not in the fixture, and a settlement line posting names a settlement line id that is not in the fixture. Both are references to objects nothing else defines. D10: allocation is asserted in both forms - payment.invoice_ids and allocation_recorded events - and the two name the same invoices.",
+  "scenario_id": "s19_orphan_reference",
+  "shapes": [
+    "orphan_reference"
+  ],
+  "title": "A payment and a settlement line pointing at documents that do not exist"
+}

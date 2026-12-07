@@ -1,0 +1,8 @@
+{
+  "notes": "Deliberately out of contract, to exercise the refusal path. The settlement line uses type \"chargeback\", which is not one of the five allowed types, and the claim state is \"disputed\", which is not one of the four allowed states. The oracle must refuse this scenario rather than map the values onto the nearest allowed ones. It is not counted as coverage for any shape. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "x01_out_of_contract",
+  "shapes": [
+    "chargeback_after_settlement"
+  ],
+  "title": "Input outside the contract: a chargeback line type and a disputed claim state"
+}

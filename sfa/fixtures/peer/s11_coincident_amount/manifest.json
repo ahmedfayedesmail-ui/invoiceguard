@@ -1,0 +1,8 @@
+{
+  "notes": "Two buyers in two marketplaces are invoiced 1,190.00 on the same day and pay on the same day. The amounts and dates agree exactly and the objects have nothing to do with each other. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s11_coincident_amount",
+  "shapes": [
+    "coincident_amount"
+  ],
+  "title": "Two unrelated invoices for the same amount on the same day"
+}

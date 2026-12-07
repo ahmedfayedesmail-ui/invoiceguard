@@ -1,0 +1,8 @@
+{
+  "notes": "The settlement closes with four lines. Two are disputed by claims (one open, one rejected) and two are undisputed. The settlement is paid in full while the claims run. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s14_mixed_dispute_settlement",
+  "shapes": [
+    "mixed_dispute_settlement"
+  ],
+  "title": "One settlement with a disputed line and three undisputed ones"
+}

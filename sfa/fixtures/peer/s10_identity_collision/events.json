@@ -1,0 +1,112 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0002",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T14:02:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0003",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0004",
+      "objects": [
+        {
+          "object_id": "302-1145672-1234574",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0002",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:41:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0005",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-08T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0006",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0002",
+          "object_type": "settlement_line"
+        },
+        {
+          "object_id": "302-1145671-1234",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-08T02:16:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s10_identity_collision-0007",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-08T02:20:00+01:00",
+      "type": "settlement_closed"
+    }
+  ]
+}

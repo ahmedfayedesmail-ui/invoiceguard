@@ -1,0 +1,8 @@
+{
+  "notes": "The bank shows 2,400.00 received against one buyer and the fixture has no payment-to-invoice allocation at all: the payment object names no invoice and no allocation event exists. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s20_missing_allocation",
+  "shapes": [
+    "missing_allocation"
+  ],
+  "title": "A customer transfer with no allocation record"
+}

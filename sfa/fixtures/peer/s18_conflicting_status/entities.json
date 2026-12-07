@@ -1,0 +1,90 @@
+{
+  "bank_txns": [
+    {
+      "amount": "56.26",
+      "counterparty": "AMAZON EU SARL",
+      "currency": "EUR",
+      "reference": "PO-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-08T06:30:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "69.90",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-05T18:40:00+01:00",
+      "net": "58.74",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "11.16"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "MS-HEADSET-7",
+          "unit_price": "69.90"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-05T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    }
+  ],
+  "payments": [],
+  "payouts": [
+    {
+      "amount": "56.26",
+      "bank_txn_id": null,
+      "currency": "EUR",
+      "paid_at": "2026-01-08T06:30:00+01:00",
+      "payout_id": "PO-0001",
+      "settlement_ids": [
+        "STL-DE-2026-01-A"
+      ]
+    }
+  ],
+  "settlements": [
+    {
+      "currency": "EUR",
+      "lines": [
+        {
+          "amount": "69.90",
+          "currency": "EUR",
+          "line_id": "SLL-0001",
+          "order_id": "302-1145671-1234567",
+          "sku": "MS-HEADSET-7",
+          "type": "principal"
+        },
+        {
+          "amount": "-10.49",
+          "currency": "EUR",
+          "line_id": "SLL-0002",
+          "order_id": "302-1145671-1234567",
+          "sku": "MS-HEADSET-7",
+          "type": "fee"
+        },
+        {
+          "amount": "-3.15",
+          "currency": "EUR",
+          "line_id": "SLL-0003",
+          "order_id": "302-1145671-1234567",
+          "sku": "MS-HEADSET-7",
+          "type": "fee"
+        }
+      ],
+      "period_end": "2026-01-15",
+      "period_start": "2026-01-01",
+      "settlement_id": "STL-DE-2026-01-A"
+    }
+  ]
+}

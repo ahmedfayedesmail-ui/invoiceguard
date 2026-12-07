@@ -1,0 +1,8 @@
+{
+  "notes": "The claim states 1,500.00. The settlement that closes it carries one adjustment line of -900.00. The claim is marked settled while the credited amount is smaller than the claimed amount; the fixture does not decide whether the rest was written off. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s23_partial_settlement",
+  "shapes": [
+    "partial_settlement"
+  ],
+  "title": "A claim of 1,500.00 settled by a 900.00 credit"
+}

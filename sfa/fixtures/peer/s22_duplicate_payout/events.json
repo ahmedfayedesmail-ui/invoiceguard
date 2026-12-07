@@ -1,0 +1,210 @@
+{
+  "events": [
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0001",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T09:12:00+01:00",
+      "type": "order_placed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0002",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        }
+      ],
+      "ts": "2026-01-05T15:20:00+01:00",
+      "type": "other:order_shipped"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0003",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:40:00+01:00",
+      "type": "invoice_issued"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0004",
+      "objects": [
+        {
+          "object_id": "INV-DE-2026-0001",
+          "object_type": "invoice"
+        }
+      ],
+      "ts": "2026-01-05T18:45:00+01:00",
+      "type": "other:invoice_sent_to_buyer"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0005",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0001",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-08T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0006",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0002",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-08T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0007",
+      "objects": [
+        {
+          "object_id": "302-1145671-1234567",
+          "object_type": "order"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        },
+        {
+          "object_id": "SLL-0003",
+          "object_type": "settlement_line"
+        }
+      ],
+      "ts": "2026-01-08T02:15:00+01:00",
+      "type": "settlement_line_posted"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0008",
+      "objects": [
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-08T02:16:00+01:00",
+      "type": "settlement_closed"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0009",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "STL-DE-2026-01-A",
+          "object_type": "settlement"
+        }
+      ],
+      "ts": "2026-01-08T06:30:00+01:00",
+      "type": "payout_created"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0010",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        }
+      ],
+      "ts": "2026-01-08T06:31:00+01:00",
+      "type": "payout_paid"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0011",
+      "objects": [
+        {
+          "object_id": "BTX-0001",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        }
+      ],
+      "ts": "2026-01-08T06:35:00+01:00",
+      "type": "bank_credit"
+    },
+    {
+      "attributes": {
+        "source": "bank-statement"
+      },
+      "event_id": "EV-s22_duplicate_payout-0012",
+      "objects": [
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        },
+        {
+          "object_id": "BTX-0002",
+          "object_type": "bank_txn"
+        }
+      ],
+      "ts": "2026-01-10T06:31:00+01:00",
+      "type": "payout_paid"
+    },
+    {
+      "attributes": {},
+      "event_id": "EV-s22_duplicate_payout-0013",
+      "objects": [
+        {
+          "object_id": "BTX-0002",
+          "object_type": "bank_txn"
+        },
+        {
+          "object_id": "PO-0001",
+          "object_type": "payout"
+        }
+      ],
+      "ts": "2026-01-10T06:35:00+01:00",
+      "type": "bank_credit"
+    }
+  ]
+}

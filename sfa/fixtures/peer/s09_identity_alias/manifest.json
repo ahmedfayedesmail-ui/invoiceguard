@@ -1,0 +1,8 @@
+{
+  "notes": "D5 encoding: cross_reference attribute on the CREDIT_NOTE_ISSUED event, naming both identifiers (the Amazon invoice number and the accounting number the credit note quotes), with both identifiers also carried as invoice objects on that event. The alias is asserted, not implied by resemblance: the two numbers share no characters beyond the year. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s09_identity_alias",
+  "shapes": [
+    "identity_alias"
+  ],
+  "title": "One invoice under two document numbers"
+}

@@ -1,0 +1,8 @@
+{
+  "notes": "Four orders from one buyer, invoiced separately, are settled together in one period and paid out once. D10: allocation is asserted by one form only in this scenario.",
+  "scenario_id": "s13_consolidated_settlement",
+  "shapes": [
+    "consolidated_settlement"
+  ],
+  "title": "Four invoices consolidated into one settlement"
+}

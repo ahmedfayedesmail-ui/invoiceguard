@@ -1,0 +1,58 @@
+{
+  "bank_txns": [
+    {
+      "amount": "189.00",
+      "counterparty": "BUEROFORM GMBH",
+      "currency": "EUR",
+      "reference": "PAY-0001",
+      "txn_id": "BTX-0001",
+      "value_date": "2026-01-13T07:41:00+01:00"
+    }
+  ],
+  "claims": [],
+  "invoices": [
+    {
+      "currency": "EUR",
+      "gross": "189.00",
+      "invoice_id": "INV-DE-2026-0001",
+      "issued_date": "2026-01-04T18:40:00+01:00",
+      "net": "158.82",
+      "order_ids": [
+        "302-1145671-1234567"
+      ],
+      "status": "issued",
+      "vat": "30.18"
+    }
+  ],
+  "orders": [
+    {
+      "buyer_ref": "BUY-0001",
+      "currency": "EUR",
+      "lines": [
+        {
+          "qty": 1,
+          "sku": "OF-CHAIR-9",
+          "unit_price": "189.00"
+        }
+      ],
+      "marketplace": "amazon.de",
+      "order_date": "2026-01-04T09:12:00+01:00",
+      "order_id": "302-1145671-1234567"
+    }
+  ],
+  "payments": [
+    {
+      "amount": "189.00",
+      "bank_txn_id": "BTX-0001",
+      "currency": "EUR",
+      "invoice_ids": [
+        "INV-DE-2026-0001"
+      ],
+      "method": "bank_transfer",
+      "paid_at": "2026-01-08T10:05:00+01:00",
+      "payment_id": "PAY-0001"
+    }
+  ],
+  "payouts": [],
+  "settlements": []
+}
