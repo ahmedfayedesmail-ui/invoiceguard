@@ -7,6 +7,10 @@ import { createLocalStore, recordDecision, recordSignoff } from '../../src/offic
 import { saveOffice } from '../../src/office/persist.js';
 import { findingKey } from '../../src/office/findings.js';
 import { buildReviewPacket, buildReviewPacketFromWorkspace, verifyReviewPacket, PacketRefusal, minorText } from '../../src/office/review-packet.js';
+import { readFileSync } from 'node:fs';
+import { runAudit } from '../../src/engine.js';
+import { reportJson } from '../../src/report/report-json.js';
+import { indexFindings } from '../../src/office/findings.js';
 
 const AT = '2026-12-02T10:00:00.000Z';
 const dec = (b) => new TextDecoder().decode(b);
@@ -27,6 +31,55 @@ async function world({ report = mixed(), tag = 'ALPHA', label = 'Acme' } = {}) {
 }
 const ids = (r) => r.findings.map((f) => f.id);
 const build = (w, select, extra = {}) => buildReviewPacketFromWorkspace(w.ws, { clientId: w.a, periodId: w.p, select, generatedAt: AT, ...extra });
+
+// THE STORED RUN IS THE CLIENT FILE. check-run.js stores the pack's own report.json, and since F1 that file names a
+// finding by finding_key and carries no engine id. The packet selected by id alone, so every stored run refused
+// NOT_IN_RUN (or built nothing at all on select 'all'). These two tests build from a real round-tripped report.
+const CORPUS = JSON.parse(readFileSync(new URL('../../corpus/regression-v1.json', import.meta.url), 'utf8'));
+const storedRun = (seed) => {
+  const c = CORPUS.cases.find((x) => x.seed === seed);
+  const live = runAudit(c.input);
+  const stored = JSON.parse(JSON.stringify(reportJson(live, { generatedAt: AT })));
+  assert.equal(stored.findings.filter((f) => f.id !== undefined).length, 0, 'the client file must carry no engine id');
+  return { c, live, stored };
+};
+const rowsOf = (zip) => textOf(zip, '01-findings.csv').trim().split('\n').slice(1).map((l) => l.split(','));
+
+test('a stored run (the client report.json, no engine ids) builds a packet: select all, and an explicit finding_key', async () => {
+  const { live, stored } = storedRun(1004);
+  const w = await world({ report: stored, tag: 'STORED' });
+  const all = await build(w, 'all');
+  const rows = rowsOf(all.zip);
+  assert.equal(rows.length, stored.findings.length, 'select all did not hold every finding');
+  assert.ok(rows.every((r) => r[2].startsWith('fk1-')), 'a row does not name the client file key: ' + rows.map((r) => r[2]).join(' '));
+  assert.equal(new Set(rows.map((r) => r[3])).size, rows.length, 'two rows share a cross-period key on a stored run');
+  assert.ok(!textOf(all.zip, '01-findings.csv').includes('share this identity'), 'a stored finding was set aside as ambiguous');
+  const key = stored.findings[0].finding_key;
+  const single = rowsOf((await build(w, [key])).zip);
+  assert.equal(single.length, 1); assert.equal(single[0][2], key);
+  // The in-memory build of the same run holds the same findings, in the same order, with the same figures. The row id
+  // column differs by nature (engine id vs the client file key); the no, rule, state and amount columns do not.
+  const wLive = await world({ report: live, tag: 'LIVE' });
+  const liveRows = rowsOf((await build(wLive, ids(live))).zip);
+  const pick = (r) => [r[0], r[6], r[7], r[8], r[10], r[13], r[14]];
+  assert.deepEqual(liveRows.map(pick), rows.map(pick), 'the stored build and the in-memory build disagree on a finding');
+});
+
+test('a round-tripped report reports no ambiguous identity, and two D10 findings no longer share one key', () => {
+  const { stored } = storedRun(1004);
+  assert.equal(indexFindings(stored).ambiguous.size, 0, 'a stored finding was set aside as ambiguous');
+  assert.equal(new Set(stored.findings.map((f) => findingKey(f))).size, stored.findings.length);
+  // D10's base is rule + marketplace only (its SKU and currency are deliberately out of the key), so with no ids every
+  // D10 finding in one marketplace shared a single key and both were withheld. Synthesised: the corpus has no D10 case.
+  const two = [{ rule: 'D10', marketplace: 'Amazon.es', sku: 'S-1', currency: 'EUR', money: 10, finding_key: 'fk1-aaaaaaaaaaaaaaa1' },
+    { rule: 'D10', marketplace: 'Amazon.es', sku: 'S-2', currency: 'EUR', money: 20, finding_key: 'fk1-bbbbbbbbbbbbbbb2' }];
+  assert.equal(indexFindings({ findings: two }).ambiguous.size, 0, 'two D10 findings in one marketplace still share a key');
+  // D8 parses the engine id for its order line, so on a stored run its discriminator was [''] too: two D8 findings on one
+  // SKU collapsed. Synthesised for the same reason as D10: the corpus carries a single D8 finding, which cannot collapse.
+  const d8 = [{ rule: 'D8', marketplace: 'Amazon.es', sku: 'S-1', currency: 'EUR', money: 10, finding_key: 'fk1-ccccccccccccccc3' },
+    { rule: 'D8', marketplace: 'Amazon.es', sku: 'S-1', currency: 'EUR', money: 30, finding_key: 'fk1-ddddddddddddddd4' }];
+  assert.equal(indexFindings({ findings: d8 }).ambiguous.size, 0, 'two D8 findings on one SKU still share a key');
+});
 
 test('a packet has the fixed file set, exact finding ids, run id, per-currency and per-state figures that are never added together', async () => {
   const w = await world(); const r = await build(w, ['A-EUR-1', 'A-EUR-2', 'A-GBP-1', 'A-EUR-EST', 'A-HELD']);

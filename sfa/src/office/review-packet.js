@@ -17,6 +17,7 @@ import { claimChecklist, marketOf } from '../report/claim-checklist.js';
 import { exponentOf } from '../contracts/currency.js';
 import { notCheckedLedger, notCheckedCsv } from './not-checked.js';
 import { findingKey, indexFindings } from './findings.js';
+import { findingIdentity } from './finding-key.js';
 import { dispositionOf } from './decisions.js';
 import { signoffState } from './signoff.js';
 import { loadOffice } from './persist.js';
@@ -100,7 +101,8 @@ export async function buildReviewPacket(ctx = {}) {
   const run = { runId: String(snapshot.runSeq ?? ''), ruleVersion: String(snapshot.toolVersion ?? ''), report };
   if (!run.runId || !run.ruleVersion) refuse('NO_RUN', 'The stored run has no run number or tool version, so decisions cannot be tied to it.');
   const { ambiguous } = indexFindings(report);
-  const byId = new Map(); for (const f of report.findings) { const k = String(f?.id ?? ''); if (!byId.has(k)) byId.set(k, []); byId.get(k).push(f); }
+  // The identity a caller selects by: an in-memory report carries `id`, the stored client file carries `finding_key` and no id.
+  const byId = new Map(); for (const f of report.findings) { const k = findingIdentity(f); if (!byId.has(k)) byId.set(k, []); byId.get(k).push(f); }
   const badId = wanted.find((id) => clean(id, LIMITS.idChars + 100) !== id || /^[=+\-@\t\r]/.test(id)); if (badId !== undefined) refuse('ID_UNSUPPORTED', 'A selected finding id has a control, invisible or direction character, or starts with = + - or @. This packet cannot carry such an id exactly in its CSV files, and it will not change it. Nothing was built.', { id: oneLine(badId, 60) });
   const longId = wanted.find((id) => id.length > LIMITS.idChars); if (longId) refuse('ID_TOO_LONG', `A selected finding id is longer than ${LIMITS.idChars} characters. A cut id is not the exact id, so no packet was built.`);
   const missing = wanted.filter((id) => !byId.has(id));
@@ -119,7 +121,7 @@ export async function buildReviewPacket(ctx = {}) {
   const rows = []; let seq = 0;
   const wantSet = new Set(wanted);
   for (const f of report.findings) {
-    const id = String(f?.id ?? ''); if (!wantSet.has(id)) continue;
+    const id = findingIdentity(f); if (!wantSet.has(id)) continue;
     if (rows.some((r) => r.id === id)) continue; // the same id twice in the run: handled below as ambiguous, listed once
     if ((Array.isArray(f.refs) ? f.refs.length : 0) > LIMITS.refsPerFinding) refuse('TOO_MANY_ROWS', `A selected finding cites more than ${LIMITS.refsPerFinding} rows. Nothing was built, and nothing was cut.`, { id: id.slice(0, 80) });
     seq += 1; const no = 'F-' + String(seq).padStart(3, '0');
@@ -381,7 +383,7 @@ export async function buildReviewPacketFromWorkspace(ws, { clientId, periodId, s
   let cleanPeriod = false;
   if (select === 'all' && Array.isArray(data.snapshot?.report?.findings) && data.snapshot.report.findings.length === 0) { cleanPeriod = true; select = []; } else
   if (select === 'all') { // every finding whose id is unique in the run; a repeated id is left out and named in the packet's own limits, never guessed at
-    const seenIds = new Map(); for (const f of data.snapshot?.report?.findings ?? []) { const k = String(f?.id ?? ''); seenIds.set(k, (seenIds.get(k) ?? 0) + 1); }
+    const seenIds = new Map(); for (const f of data.snapshot?.report?.findings ?? []) { const k = findingIdentity(f); seenIds.set(k, (seenIds.get(k) ?? 0) + 1); }
     select = [...seenIds.entries()].filter(([k, n]) => k && n === 1).map(([k]) => k);
   }
   let store = null; try { store = await loadOffice(ws); } catch (e) { refuse('OFFICE_STORE_UNREADABLE', 'The decisions and sign-offs saved in this workspace did not pass their own checks (' + oneLine(e?.message, 160) + '). No packet was built, because a packet without them would look whole and not be.'); }

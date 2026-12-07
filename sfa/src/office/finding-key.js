@@ -21,6 +21,11 @@ const minor = (v, cur) => { const n = num(v); return n == null ? '' : String(Mat
 const pct = (v) => { const n = num(v); return n == null ? '' : String(Math.round(n * 2) / 2); }; // nearest 0.5 percentage point
 const txt = (v) => String(v ?? '').normalize('NFC').trim().toLowerCase();
 
+// THE FINDING'S IDENTITY ON ANY SURFACE IT REACHES US ON. An in-memory engine report carries `id`; the client file
+// (report.json, which is what the office stores) carries `finding_key` and no engine id at all (F1). Reading `id` alone
+// on a stored run gives '' for every finding, so every rule without a discriminator collapses onto one key.
+export const findingIdentity = (f) => String(f?.finding_key ?? f?.id ?? '');
+
 // What distinguishes one problem from another of the same rule on the same SKU. Date-free by construction,
 // except where the event day IS the event (D2: a schedule change on another day is another event).
 const DISCRIMINATOR = {
@@ -39,11 +44,11 @@ const DISCRIMINATOR = {
   // D7: the engine groups lines by amount type, raw description, currency and hold reason; the key now carries
   // the same event-level fields instead of the human-facing label alone (C4-2).
   D7: (f) => [txt(f.descriptionLabel ?? ''), txt(f.descriptionName ?? ''), txt(f.amountType ?? ''), txt(f.missingForCheck ?? '')],
-  D8: (f) => { const m = /^D8:([^:]*):([^:]*):(.*):(\d{4}-\d{2}-\d{2})?:(-?\d+)$/.exec(String(f.id ?? '')); return m ? [m[1], m[2], txt(m[3]), m[5]] : [String(f.id ?? '')]; },
+  D8: (f) => { const m = /^D8:([^:]*):([^:]*):(.*):(\d{4}-\d{2}-\d{2})?:(-?\d+)$/.exec(String(f.id ?? '')); return m ? [m[1], m[2], txt(m[3]), m[5]] : [findingIdentity(f)]; },
   D9: (f) => [txt(f.tierFromFeePreview), txt(f.tierFromYourMeasurements)],
   // D10: the event is the order line (order id + item code). The fee row's SKU and the file's currency are
   // incidental fields that flicker between files; they are out of the key (C4-3) and out of the key base below.
-  D10: (f) => { const m = /^D10:(.*):(\d{4}-\d{2}-\d{2})?$/.exec(String(f.id ?? '')); if (!m) return [String(f.id ?? '')]; const parts = m[1].split('|'); return [parts[0] ?? '', parts[1] ?? '']; },
+  D10: (f) => { const m = /^D10:(.*):(\d{4}-\d{2}-\d{2})?$/.exec(String(f.id ?? '')); if (!m) return [findingIdentity(f)]; const parts = m[1].split('|'); return [parts[0] ?? '', parts[1] ?? '']; },
 };
 
 // Most keys are scoped by marketplace, currency and SKU. D10 is the exception: its event is an order line and
@@ -71,7 +76,7 @@ export function validationOf(rule) { return KEY_VALIDATION[rule]?.status ?? 'unv
 /** -> { key, weakKey, rule, discriminator:string[], validation } */
 export function findingKey(f) {
   const rule = String(f.rule ?? '');
-  const d = (DISCRIMINATOR[rule] ?? ((x) => [String(x.id ?? '').replace(/\d{4}-\d{2}-\d{2}/g, '')]))(f);
+  const d = (DISCRIMINATOR[rule] ?? ((x) => [findingIdentity(x).replace(/\d{4}-\d{2}-\d{2}/g, '')]))(f);
   const base = (BASE[rule] ?? ((x) => [rule, txt(x.marketplace), String(x.currency ?? ''), txt(x.sku)]))(f);
   return {
     key: sha256Text(base.concat(d).join('\u001f')),
