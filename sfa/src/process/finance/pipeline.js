@@ -31,19 +31,22 @@ export const SOURCE_KINDS = Object.freeze(['settlement', 'vendor-csv', 'peer-ent
 const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const money = (m, c) => (m === null || m === undefined ? 'nothing' : formatMinor(m, c));
 
-function refused(source, message, reason) {
+/* A refusal is a result with the documented shape, never a throw and never a half-built object: the caller reads the same
+   keys whatever happened, and status says which. `extra` carries whatever the refusal did establish (the findings that
+   caused it, the dataset it could not reconcile) and nothing it did not. */
+function refused(source, message, reason, extra = {}) {
   return {
     ok: false,
     status: 'refused',
     source: source,
-    currency: null,
-    counts: null,
-    dataset: null,
-    reconcile: null,
+    currency: extra.currency === undefined ? null : extra.currency,
+    counts: extra.counts === undefined ? null : extra.counts,
+    dataset: extra.dataset === undefined ? null : extra.dataset,
+    reconcile: extra.reconcile === undefined ? null : extra.reconcile,
     process: null,
-    findings: [{ code: 'SOURCE_REFUSED', severity: 'error', message: message, subject: { reason: reason }, source: 'source' }],
-    notEstablished: ['nothing: the source was refused before anything was read'],
-    financial: { lines: [message], activities: [] }
+    findings: extra.findings || [{ code: 'SOURCE_REFUSED', severity: 'error', message: message, subject: { reason: reason }, source: 'source' }],
+    notEstablished: extra.notEstablished || ['nothing: the source was refused before anything was read'],
+    financial: { lines: extra.lines || [message], activities: [] }
   };
 }
 
@@ -83,8 +86,11 @@ export function runFinancePipeline(input, options = {}) {
     if (log.ok) processResult = financialProcess({ parsed: parsed, events: log.log.events, settlements: built.settlements, invoices: built.dataset.invoices });
     else notEstablished.push('the process view could not be built from this file: ' + String(log.error));
   } else if (kind === 'vendor-csv') {
+    if (origin !== 'uploaded' && origin !== 'synthetic') {
+      return refused(source, 'An invoice export has to say whether it is an upload or a synthetic fixture; that is a fact about the file, not a default.', 'ORIGIN_REQUIRED');
+    }
     built = datasetFromVendorCsv(String(input.text || ''), { decimal: input.decimal || 'comma' });
-    if (!built.dataset) return refused(source, 'We could not read this invoice export: ' + built.notes.join('; '), 'VENDOR_CSV_UNREADABLE');
+    if (!built.dataset) return refused(source, 'We could not read this invoice export: ' + built.notes.join('; '), built.reason || 'VENDOR_CSV_UNREADABLE');
   } else if (kind === 'peer-entities') {
     built = datasetFromPeerEntities(input.entities);
     if (!built.dataset) return refused(source, 'This scenario cannot be held in the money model: ' + built.notes.join('; '), 'NOT_EXPRESSIBLE');
@@ -94,6 +100,19 @@ export function runFinancePipeline(input, options = {}) {
   }
 
   const result = reconcile(built.dataset);
+  /* A dataset the reconciliation refuses has no totals, and every figure below is derived from those totals. Rather than
+     build a result out of nothing, the refusal is returned as the result it is, carrying the findings that caused it. */
+  if (!result.totals) {
+    return refused(source, 'This dataset cannot be reconciled, so no figure is stated about it: ' + result.findings.map((f) => f.message).join(' '), 'NOT_RECONCILABLE', {
+      currency: typeof built.dataset.currency === 'string' && built.dataset.currency !== '' ? built.dataset.currency : null,
+      counts: built.counts || null,
+      dataset: built.dataset,
+      reconcile: result,
+      findings: result.findings.map((f) => Object.assign({ severity: 'error', source: 'reconcile' }, f)),
+      notEstablished: ['nothing: the dataset was refused before any figure was computed'],
+      lines: result.findings.map((f) => f.message)
+    });
+  }
   const currency = result.totals ? result.totals.currency : (built.dataset.currency || null);
   const n = (a) => (Array.isArray(a) ? a.length : 0);
   const counts = Object.assign({}, built.counts || {}, {

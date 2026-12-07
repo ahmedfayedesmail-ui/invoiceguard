@@ -566,3 +566,27 @@ test('F67 the two peer scenarios the engine used to call clean are now answered 
   assert.equal(rs.invoices[0].statedStatusKind, 'document');
   assert.equal(rs.findings.filter((f) => f.code === 'STATUS_CONTRADICTED_BY_MONEY').length, 0, 'the only status word in this scenario is a document state, so nothing in the data contradicts the money');
 });
+
+test('R-REFUSAL every refusal returns the same six arrays and no totals, so a caller never gets a half-built result', () => {
+  const arrays = (r) => Object.keys(r).filter((k) => Array.isArray(r[k])).sort();
+  const six = ['creditNotes', 'findings', 'invoices', 'payments', 'payouts', 'refunds', 'settlements'];
+  const normal = reconcile({ currency: 'EUR', invoices: [], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  const unknownCurrency = reconcile({ currency: 'XYZ', invoices: [], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  const conflicting = reconcile({
+    currency: 'EUR', invoices: [], settlements: [], payouts: [], bankTransactions: [],
+    payments: [{ id: 'P-1', amountMinor: 100, allocations: [] }, { id: 'P-1', amountMinor: 200, allocations: [] }]
+  });
+  for (const [label, r] of [['normal', normal], ['unknown currency', unknownCurrency], ['conflicting ids', conflicting]]) {
+    assert.deepEqual(arrays(r), six, label);
+    assert.equal(typeof r.ok, 'boolean', label);
+  }
+  assert.equal(normal.ok, true);
+  for (const [label, r] of [['unknown currency', unknownCurrency], ['conflicting ids', conflicting]]) {
+    assert.equal(r.ok, false, label);
+    assert.equal(r.totals, null, label);
+    assert.ok(r.findings.length >= 1, label);
+    assert.equal(r.invoices.length + r.payments.length + r.settlements.length + r.payouts.length + r.creditNotes.length + r.refunds.length, 0, label);
+  }
+  assert.deepEqual(unknownCurrency.findings.map((f) => f.code), ['CURRENCY_UNKNOWN']);
+  assert.deepEqual(conflicting.findings.map((f) => f.code), ['DUPLICATE_OBJECT_ID_CONFLICT']);
+});

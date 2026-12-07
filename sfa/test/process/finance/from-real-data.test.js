@@ -107,3 +107,17 @@ test('F25 a file the settlement reader refuses is passed through, not turned int
   assert.equal(built.dataset, null);
   assert.match(built.notes[0], /refused this file: EMPTY/);
 });
+
+test('A-DECIMAL an unknown decimal convention is refused once, by name, not turned into an empty model', () => {
+  const r = datasetFromVendorCsv(csv, { decimal: 'x' });
+  assert.equal(r.dataset, null);
+  assert.equal(r.counts, null);
+  assert.equal(r.reason, 'DECIMAL_CONVENTION_UNKNOWN');
+  assert.deepEqual(r.notes, ['the decimal convention must be dot or comma, and this call states "x"']);
+  const known = datasetFromVendorCsv(csv, { decimal: 'comma' });
+  assert.equal(known.dataset.currency, 'EUR');
+  assert.equal(known.dataset.invoices.length, 4);
+  // ',' and '.' say the same thing as 'comma' and 'dot', and are read as that, not refused
+  assert.deepEqual(datasetFromVendorCsv(csv, { decimal: ',' }).dataset, known.dataset);
+  assert.equal(datasetFromVendorCsv('invoice date;invoice no;vendor;amount;currency;description\n2026-11-01;I-1;V;1234.56;EUR;x', { decimal: '.' }).dataset.invoices[0].grossMinor, 123456);
+});

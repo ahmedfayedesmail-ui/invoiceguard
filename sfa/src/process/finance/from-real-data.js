@@ -122,13 +122,21 @@ export function datasetFromSettlement(parsed) {
 }
 
 /**
- * datasetFromVendorCsv(text, { decimal, currency }) -> { dataset, notes, counts }
+ * datasetFromVendorCsv(text, { decimal }) -> { dataset, notes, counts, reason? }
+ *
+ * There is no currency option: every row states its own currency, and a file whose rows disagree keeps them apart rather
+ * than being summed across currencies.
  *
  * The vendor invoice export is semicolon separated with a decimal comma in the fixture. The convention is passed in, not
  * sniffed, for the reason parseExactAmount gives. A row whose amount cannot be read exactly is counted and left out.
  */
 export function datasetFromVendorCsv(text, options = {}) {
-  const decimal = options.decimal === undefined ? 'comma' : options.decimal;
+  const stated = options.decimal === undefined ? 'comma' : options.decimal;
+  /* The convention is named, not sniffed. A caller may spell it 'comma' or ',' and 'dot' or '.', which say the same
+     thing; anything else is a fact about the call and is refused once, by name, rather than turned into an empty dataset
+     in which every amount looks unreadable. */
+  const decimal = stated === ',' ? 'comma' : stated === '.' ? 'dot' : stated;
+  if (decimal !== 'dot' && decimal !== 'comma') return { dataset: null, notes: ['the decimal convention must be dot or comma, and this call states "' + String(stated) + '"'], counts: null, reason: 'DECIMAL_CONVENTION_UNKNOWN' };
   if (typeof text !== 'string' || text.trim() === '') return { dataset: null, notes: ['the file is empty'], counts: null };
   const lines = text.replace(/^\ufeff/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
   if (lines.length < 2) return { dataset: null, notes: ['the file has no data rows'], counts: null };

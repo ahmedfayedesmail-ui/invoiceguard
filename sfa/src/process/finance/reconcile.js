@@ -58,7 +58,10 @@ function finding(code, message, subject, differenceMinor) {
 }
 
 /**
- * reconcile(dataset) -> { ok, findings, invoices, payments, settlements, payouts, bankTransactions, totals }
+ * reconcile(dataset) -> { ok, findings, invoices, creditNotes, refunds, payments, settlements, payouts, totals }
+ *
+ * Every return carries those keys: the ones that refuse carry the six arrays empty and totals null, so a caller never
+ * receives a half-built result it has to guard against.
  *
  * dataset: {
  *   currency,
@@ -69,11 +72,24 @@ function finding(code, message, subject, differenceMinor) {
  *   bankTransactions: [{ id, amountMinor, reference? }]
  * }
  */
+/* One shape for every return, refusals included. A refusal is a result, not an exception and not a partial object. */
+const refuse = (findings, extra) => Object.assign({
+  ok: false,
+  findings: findings,
+  invoices: [],
+  creditNotes: [],
+  refunds: [],
+  payments: [],
+  settlements: [],
+  payouts: [],
+  totals: null
+}, extra || {});
+
 export function reconcile(dataset) {
   const findings = [];
   const currency = typeof dataset.currency === 'string' ? dataset.currency.toUpperCase() : '';
   if (exponentOrNull(currency) === null) {
-    return { ok: false, findings: [finding('CURRENCY_UNKNOWN', 'The dataset names a currency the ISO table does not know; nothing is reconciled without a currency.', { currency: String(dataset.currency) })], totals: null };
+    return refuse([finding('CURRENCY_UNKNOWN', 'The dataset names a currency the ISO table does not know; nothing is reconciled without a currency.', { currency: String(dataset.currency) })]);
   }
   const pick = (key) => (Array.isArray(dataset[key]) ? dataset[key] : []);
 
@@ -126,7 +142,7 @@ export function reconcile(dataset) {
       findings.push(finding('DUPLICATE_OBJECT_ID_CONFLICT', 'The dataset carries ' + c.count + ' ' + c.kind + ' rows with id ' + c.id + ' that are ' + c.distinct + ' different records, so which one the object is cannot be established; the dataset is refused rather than one of them chosen.', { kind: c.kind, id: c.id, count: c.count, distinctRecords: c.distinct }));
     }
     findings.sort((a, b) => cmpStr(a.code, b.code) || cmpStr(stable(a.subject), stable(b.subject)));
-    return { ok: false, findings: findings, invoices: [], payments: [], settlements: [], payouts: [], totals: null, identity: null };
+    return refuse(findings, { identity: null });
   }
   const duplicatesCollapsed = Object.values(identity).flatMap((x) => x.collapsed);
 

@@ -103,3 +103,38 @@ test('P07 twenty thousand invoices through the pipeline stay fast and correct', 
   assert.equal(r.counts.invoices, 20000);
   assert.ok(elapsedMs < 5000, 'the pipeline took ' + elapsedMs.toFixed(0) + ' ms');
 });
+
+test('P08 every refusal path returns the full documented result, with status refused, and never throws', () => {
+  const unknownCurrency = { currency: 'XYZ', invoices: [], payments: [], settlements: [], payouts: [], bankTransactions: [] };
+  const paths = [
+    ['no input', () => runFinancePipeline(null)],
+    ['unknown kind', () => runFinancePipeline({ kind: 'spreadsheet' })],
+    ['settlement with no origin', () => runFinancePipeline({ kind: 'settlement', text: settlementText(), fileName: 'x.txt' })],
+    ['vendor export with no origin', () => runFinancePipeline({ kind: 'vendor-csv', text: vendorText(), fileName: 'v.csv', decimal: 'comma' })],
+    ['unknown decimal convention', () => runFinancePipeline({ kind: 'vendor-csv', text: vendorText(), fileName: 'v.csv', decimal: 'x', origin: 'synthetic' })],
+    ['unreadable export', () => runFinancePipeline({ kind: 'vendor-csv', text: 'a;b', fileName: 'v.csv', origin: 'synthetic' })],
+    ['nothing to hold', () => runFinancePipeline({ kind: 'peer-entities', entities: null })],
+    ['no dataset', () => runFinancePipeline({ kind: 'dataset' })],
+    ['dataset that cannot be reconciled', () => runFinancePipeline({ kind: 'dataset', dataset: unknownCurrency })]
+  ];
+  for (const [label, call] of paths) {
+    let r;
+    assert.doesNotThrow(() => { r = call(); }, label + ' threw');
+    assert.deepEqual(Object.keys(r), [...RESULT_KEYS], label + ' did not return the documented shape');
+    assert.equal(r.status, 'refused', label);
+    assert.equal(r.ok, false, label);
+    assert.ok(r.findings.length >= 1, label + ' refused without saying why');
+    assert.ok(r.financial.lines.length >= 1, label + ' refused without a line a screen can show');
+  }
+  const reasons = paths.map(([, call]) => call().findings.map((f) => f.code).join(','));
+  assert.deepEqual(reasons, [
+    'SOURCE_REFUSED', 'SOURCE_REFUSED', 'SOURCE_REFUSED', 'SOURCE_REFUSED', 'SOURCE_REFUSED',
+    'SOURCE_REFUSED', 'SOURCE_REFUSED', 'SOURCE_REFUSED', 'CURRENCY_UNKNOWN'
+  ]);
+  const notReconcilable = paths[8][1]();
+  assert.equal(notReconcilable.reconcile.ok, false, 'the refusal carries the reconciliation that refused it');
+  assert.equal(notReconcilable.dataset.currency, 'XYZ', 'and the dataset it could not reconcile');
+  assert.equal(notReconcilable.currency, 'XYZ');
+  assert.equal(notReconcilable.findings[0].source, 'reconcile');
+  assert.equal(notReconcilable.counts, null, 'nothing was counted, so no count is stated');
+});
