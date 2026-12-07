@@ -48,12 +48,15 @@ export function renderPdf(inv) {
       y += 66 + 13 * (langs.length - 1);
     }
     doc.font('Helvetica-Bold').fontSize(9);
-    const cols = [50, 255, 310, 360, 410, 480];
-    ['Descripción', 'Cant.', 'P. unit.', 'IVA %', 'Base', 'Cuota'].map(TH).forEach((h, i) => doc.text(h, cols[i], y, { width: i ? 50 : 200, align: i ? 'right' : 'left' }));
+    // Column widths are sized to the widest thing a three-decimal currency prints ("411,5223 KWD" is 61pt
+    // at 9pt Helvetica), so no amount and no currency code wraps onto a second line and every row keeps
+    // its own figures level.
+    const cols = [50, 240, 285, 355, 385, 455], w = [190, 45, 70, 30, 70, 90];
+    ['Descripción', 'Cant.', 'P. unit.', 'IVA %', 'Base', 'Cuota'].map(TH).forEach((h, i) => doc.text(h, cols[i], y, { width: w[i], align: i ? 'right' : 'left' }));
     y += both ? 28 : 16; doc.moveTo(50, y - 3).lineTo(545, y - 3).stroke('#999'); doc.font('Helvetica').fontSize(9);
     for (const l of P.lines) {
-      doc.text(l.description, cols[0], y, { width: 200 }); const h = doc.heightOfString(l.description, { width: 200 });
-      [l.qty, l.unit, l.rate, l.base, l.vat].forEach((v, i) => doc.text(v, cols[i + 1], y, { width: i >= 3 ? 65 : 50, align: 'right' }));
+      doc.text(l.description, cols[0], y, { width: w[0] }); const h = doc.heightOfString(l.description, { width: w[0] });
+      [l.qty, l.unit, l.rate, l.base, l.vat].forEach((v, i) => doc.text(v, cols[i + 1], y, { width: w[i + 1], align: 'right' }));
       y += Math.max(h, 12) + 6; if (y > 700) { doc.addPage(); y = 50; }
     }
     y += 6; doc.moveTo(300, y).lineTo(545, y).stroke('#999'); y += 8;

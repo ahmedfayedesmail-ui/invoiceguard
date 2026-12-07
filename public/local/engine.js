@@ -50503,15 +50503,15 @@ function renderPdf(inv) {
       y += 66 + 13 * (langs.length - 1);
     }
     doc.font("Helvetica-Bold").fontSize(9);
-    const cols = [50, 255, 310, 360, 410, 480];
-    ["Descripci\xF3n", "Cant.", "P. unit.", "IVA %", "Base", "Cuota"].map(TH).forEach((h, i2) => doc.text(h, cols[i2], y, { width: i2 ? 50 : 200, align: i2 ? "right" : "left" }));
+    const cols = [50, 240, 285, 355, 385, 455], w = [190, 45, 70, 30, 70, 90];
+    ["Descripci\xF3n", "Cant.", "P. unit.", "IVA %", "Base", "Cuota"].map(TH).forEach((h, i2) => doc.text(h, cols[i2], y, { width: w[i2], align: i2 ? "right" : "left" }));
     y += both ? 28 : 16;
     doc.moveTo(50, y - 3).lineTo(545, y - 3).stroke("#999");
     doc.font("Helvetica").fontSize(9);
     for (const l of P.lines) {
-      doc.text(l.description, cols[0], y, { width: 200 });
-      const h = doc.heightOfString(l.description, { width: 200 });
-      [l.qty, l.unit, l.rate, l.base, l.vat].forEach((v, i2) => doc.text(v, cols[i2 + 1], y, { width: i2 >= 3 ? 65 : 50, align: "right" }));
+      doc.text(l.description, cols[0], y, { width: w[0] });
+      const h = doc.heightOfString(l.description, { width: w[0] });
+      [l.qty, l.unit, l.rate, l.base, l.vat].forEach((v, i2) => doc.text(v, cols[i2 + 1], y, { width: w[i2 + 1], align: "right" }));
       y += Math.max(h, 12) + 6;
       if (y > 700) {
         doc.addPage();
