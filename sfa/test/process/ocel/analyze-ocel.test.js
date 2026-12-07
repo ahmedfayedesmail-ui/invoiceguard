@@ -570,6 +570,40 @@ test('T27 the peer fixture package adapts scenario by scenario, keeps their word
   assert.match(bad.reason, /object type "mystery", which this contract has no name for/);
 });
 
+test('T28 a role missing from every link is one finding with a sample, not one finding per link', () => {
+  const many = { objects: [{ id: 'O1', type: 'Order' }], events: [], relations: [] };
+  for (let i = 0; i < 30; i++) {
+    many.events.push({ id: 'E' + String(i).padStart(2, '0'), activity: 'Step', timestamp: '2026-01-01T00:00:0' + (i % 10) + 'Z', objects: [{ id: 'O1', type: 'Order' }] });
+  }
+  const r = analyzeOCEL(many);
+  const role = r.diagnostics.filter((d) => d.code === 'ROLE_MISSING');
+  assert.equal(role.length, 1, 'thirty roleless links are reported once');
+  assert.equal(role[0].count, 30, 'and the count is the number of links');
+  assert.equal(role[0].detail.totalLinks, 30);
+  assert.equal(role[0].detail.collapsed, true);
+  assert.equal(role[0].detail.sample.length, 5, 'the sample is bounded and deterministic');
+  assert.match(role[0].message, /Every link in this input carries no role/);
+
+  // below the threshold nothing is collapsed: a few roleless links stay individually attributable
+  const few = { objects: [{ id: 'O1', type: 'Order' }], events: [
+    { id: 'E1', activity: 'A', timestamp: '2026-01-01T00:00:00Z', objects: [{ id: 'O1', type: 'Order' }] },
+    { id: 'E2', activity: 'B', timestamp: '2026-01-01T00:01:00Z', objects: [{ id: 'O1', type: 'Order' }] }
+  ], relations: [] };
+  const rf = analyzeOCEL(few);
+  const roleFew = rf.diagnostics.filter((d) => d.code === 'ROLE_MISSING');
+  assert.equal(roleFew.length, 1, 'two roleless links and no roles anywhere is still one finding');
+  assert.equal(roleFew[0].count, 2);
+
+  // a mixed input is not uniform, so the missing role stays attributable link by link
+  const mixed = { objects: [{ id: 'O1', type: 'Order' }, { id: 'O2', type: 'Invoice' }], events: [
+    { id: 'E1', activity: 'A', timestamp: '2026-01-01T00:00:00Z', objects: [{ id: 'O1', type: 'Order' }, { id: 'O2', type: 'Invoice', role: 'source_invoice' }] },
+    { id: 'E2', activity: 'B', timestamp: '2026-01-01T00:01:00Z', objects: [{ id: 'O1', type: 'Order' }, { id: 'O2', type: 'Invoice', role: 'source_invoice' }] }
+  ], relations: [] };
+  const rm = analyzeOCEL(mixed).diagnostics.filter((d) => d.code === 'ROLE_MISSING');
+  assert.equal(rm.length, 2, 'only the two roleless links are reported, one each');
+  assert.deepEqual(rm.map((d) => d.detail.eventId).sort(), ['E1', 'E2']);
+  assert.equal(rm.every((d) => d.detail.collapsed === undefined), true, 'a mixed input keeps per-link detail');
+});
 test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
   const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
   assert.equal(REPO_SOURCES.length, 5, 'every source wired in the tree is listed');

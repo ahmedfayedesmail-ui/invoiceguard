@@ -671,6 +671,7 @@ export class OCELGraph {
           continue;
         }
         used.add(res.key);
+        this.linkTotal = (this.linkTotal || 0) + 1;
         if (!entry.role) {
           this._diag('ROLE_MISSING', 'warning', 'Event link has no role; the object is linked with a null role rather than an invented one.', {
             eventId: ev.id,
@@ -1368,6 +1369,37 @@ export class OCELGraph {
           objectKey: s.objectKey
         });
       }
+    }
+
+    /* A uniform absence is one finding, not one per link. When most links in an input carry no role, a warning per link
+       buries every other diagnostic in the output, which is how a real finding gets missed. Above a threshold the roleless
+       links are reported once, with a deterministic sample and the total. */
+    const roleMissing = this.diagnostics.filter(function (d) {
+      return d.code === 'ROLE_MISSING';
+    });
+    const totalLinks = roleMissing.reduce(function (n, d) {
+      return n + d.count;
+    }, 0);
+    /* Uniform, not merely frequent: every link in the input has to be roleless for the absence to be one finding. A mixed
+       input keeps a warning per link, because there the missing role is a fact about particular links. */
+    if (totalLinks > 1 && totalLinks === this.linkTotal) {
+      const sample = roleMissing.map(function (d) {
+        return String(d.detail.eventId) + ' / ' + String(d.detail.objectKey);
+      }).sort(cmpStr).slice(0, 5);
+      this.diagnostics = this.diagnostics.filter(function (d) {
+        return d.code !== 'ROLE_MISSING';
+      });
+      const detail = { sample: sample, totalLinks: totalLinks, collapsed: true };
+      const entry = {
+        code: 'ROLE_MISSING',
+        severity: 'warning',
+        message: 'Every link in this input carries no role, so each object is linked with a null role rather than an invented one. One finding with a sample, not one per link.',
+        detail: detail,
+        count: totalLinks,
+        sortKey: 'ROLE_MISSING\u0000' + JSON.stringify(detail)
+      };
+      this.diagnostics.push(entry);
+      this._diagIndex.set(entry.sortKey, entry);
     }
 
     /* diagnostics + refusals, deterministic order */

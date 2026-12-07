@@ -34,7 +34,7 @@ export const PEER_PROVEN_OBJECT_TYPES = Object.freeze(Object.keys(PEER_TYPE_MAP)
 export const PEER_SOURCE = Object.freeze({
   id: 'peer-fixture-package',
   kind: 'peer-fixtures',
-  path: 'fixtures/peer',
+  path: 'fixtures/third-party/peer-fixtures',
   synthetic: true,
   what: 'A fixture package authored against another contract, adapted scenario by scenario. Its object types (Payment, Payout, BankTransaction, Claim, SettlementLine) are proven by this package and by no source in this tree, and its activities are carried verbatim in their own words.'
 });
