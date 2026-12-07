@@ -87,3 +87,4 @@ export {
   OCELGraph,
   ObjectRegistry
 } from './engine.js';
+export { discoverObjectCentric, crossTypeHandoffs, checkConformance } from './discovery.js';

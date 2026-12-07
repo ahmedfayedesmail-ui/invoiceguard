@@ -637,3 +637,76 @@ test('T23 one harness for any second implementation: a surface agrees with itsel
   const roundTrip = compareSurfaces(ours, surfaceFromOCEL2(toOCEL2(a.input)));
   assert.deepEqual(Array.from(new Set(roundTrip.map((d) => d.path.split('.')[0]))).sort(), ['distinctEvents', 'multiObjectEvents', 'variantsByObjectType'], 'the structure round-trips exactly; only what an export cannot carry differs');
 });
+
+test('T24 object-centric discovery, conformance and cross-type handoffs, per object type and with counts', async () => {
+  const { discoverObjectCentric, checkConformance } = await import('../../../src/process/ocel/index.js');
+  const a = ocelFromRepoSource('settlement-synthetic-2026-01');
+  const r = analyzeOCEL(a.input);
+  const d = discoverObjectCentric(r);
+
+  // discovered per object type, not per case: the same rows are two different processes
+  assert.deepEqual(Object.keys(d.objectTypes).sort(), ['Order', 'Settlement']);
+  const order = d.objectTypes.Order;
+  assert.equal(order.objects, 30);
+  assert.equal(order.objectsWithEdges, 30);
+  assert.deepEqual(order.edges['Selling fee -> Fulfilment fee'], { from: 'Selling fee', to: 'Fulfilment fee', count: 30, seenOnce: false });
+  /* Two rows of one order share a moment, and a tie inside a moment is ordered by event id, so that order opens on its
+     fee line. The graph shows it instead of hiding it: 29 orders open on Sale, one on Selling fee, and the wrap edge that
+     only that tie produces is flagged as resting on a single observation. */
+  assert.deepEqual(order.edges['Sale -> Selling fee'], { from: 'Sale', to: 'Selling fee', count: 29, seenOnce: false });
+  assert.deepEqual(order.edges['Fulfilment fee -> Sale'], { from: 'Fulfilment fee', to: 'Sale', count: 1, seenOnce: true });
+  assert.deepEqual(order.starts, { Sale: 29, 'Selling fee': 1 });
+  assert.deepEqual(order.ends, { 'Fulfilment fee': 29, Sale: 1 });
+  assert.equal(order.edgesSeenOnce, 1, 'the edge that rests on one observation says so');
+
+  // the settlement is its own type and its own graph: every row of the file in posting order, ties included
+  const set = d.objectTypes.Settlement;
+  assert.equal(set.objects, 1);
+  assert.equal(set.edgeCount, 4);
+  assert.deepEqual(set.edges['Fulfilment fee -> Sale'], { from: 'Fulfilment fee', to: 'Sale', count: 29, seenOnce: false });
+  assert.deepEqual(set.edges['Sale -> Sale'], { from: 'Sale', to: 'Sale', count: 1, seenOnce: true });
+
+  // conformance: every object replayed against its own type's graph
+  const c = checkConformance(r, d);
+  assert.equal(c.conforming, 31);
+  assert.equal(c.deviating, 0, JSON.stringify(c.deviationCounts));
+
+  // cross-type handoffs are measured edges, not a claim
+  assert.equal(d.crossType.sharedEvents, 90);
+  const handoffs = d.crossType.edges.filter((e) => e.fromType === 'Order' && e.viaActivity === 'Sale');
+  assert.ok(handoffs.length >= 2, JSON.stringify(d.crossType.edges.slice(0, 3)));
+  assert.ok(handoffs.some((e) => e.fromActivity === '(start)'), 'an order that has not started hands off from (start)');
+  assert.ok(d.crossType.edges.every((e) => e.count > 0 && e.seenOnce === (e.count === 1)), 'every handoff edge carries its count and says whether it rests on one observation');
+
+  // conformance against a model discovered from the same log can only catch impossible replay, so the deviation case below
+  // discovers the model on one order and replays a second one against it
+  const base = analyzeOCEL({
+    objects: [{ id: 'O1', type: 'Order' }],
+    events: [
+      { id: 'A1', activity: 'Placed', timestamp: '2026-12-01T09:00:00Z', objects: [{ id: 'O1', role: 'subject' }] },
+      { id: 'A2', activity: 'Picked', timestamp: '2026-12-01T10:00:00Z', objects: [{ id: 'O1', role: 'subject' }] },
+      { id: 'A3', activity: 'Shipped', timestamp: '2026-12-01T11:00:00Z', objects: [{ id: 'O1', role: 'subject' }] }
+    ],
+    relations: []
+  });
+  const model = discoverObjectCentric(base);
+  assert.deepEqual(Object.keys(model.objectTypes.Order.edges).sort(), ['Picked -> Shipped', 'Placed -> Picked']);
+  const both = analyzeOCEL({
+    objects: [{ id: 'O1', type: 'Order' }, { id: 'O2', type: 'Order' }],
+    events: [
+      { id: 'A1', activity: 'Placed', timestamp: '2026-12-01T09:00:00Z', objects: [{ id: 'O1', role: 'subject' }] },
+      { id: 'A2', activity: 'Picked', timestamp: '2026-12-01T10:00:00Z', objects: [{ id: 'O1', role: 'subject' }] },
+      { id: 'A3', activity: 'Shipped', timestamp: '2026-12-01T11:00:00Z', objects: [{ id: 'O1', role: 'subject' }] },
+      { id: 'B1', activity: 'Placed', timestamp: '2026-12-01T09:00:00Z', objects: [{ id: 'O2', role: 'subject' }] },
+      { id: 'B2', activity: 'Shipped', timestamp: '2026-12-01T11:00:00Z', objects: [{ id: 'O2', role: 'subject' }] }
+    ],
+    relations: []
+  });
+  const sc = checkConformance(both, model);
+  assert.equal(sc.deviating, 1, JSON.stringify(sc.deviationCounts));
+  assert.equal(sc.conforming, 1);
+  const o2 = sc.objects.find((o) => o.objectKey === 'Order:O2');
+  assert.equal(o2.conforms, false);
+  assert.deepEqual(o2.deviations.map((x) => x.kind + ':' + (x.from ?? '') + '->' + (x.to ?? '')), ['skipped_activity:Placed->Shipped'], 'Picked is the only path from Placed to Shipped, so it was skipped here');
+  assert.equal(sc.deviationCounts.skipped_activity, 1);
+});

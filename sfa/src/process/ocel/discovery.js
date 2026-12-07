@@ -1,0 +1,159 @@
+// Object-centric process discovery, conformance and cross-type handoffs. Pure functions over the engine's own result.
+//
+// The difference that matters against a case-ID view: the graph is built per OBJECT TYPE from each object's own trace, so
+// an Order, a Settlement and an Invoice are discovered separately instead of one case path being read as the process. Every
+// figure carries its count and its sample size, and a pair seen once says so: one observation is not a discovered rule.
+//
+//   discoverObjectCentric(result) -> { objectTypes, crossType }
+//   checkConformance(result, discovery) -> { objects, conforming, deviating, deviationCounts }
+const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+const bump = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
+const toObj = (map) => {
+  const out = {};
+  for (const k of Array.from(map.keys()).sort(cmpStr)) out[k] = map.get(k);
+  return out;
+};
+
+/** Per object type: the directly-follows graph over that type's own objects, with start and end activities. */
+export function discoverObjectCentric(result) {
+  const byType = new Map();
+  for (const trace of result.objectTraces) {
+    const activities = trace.events.map((e) => e.activity);
+    let t = byType.get(trace.type);
+    if (!t) {
+      t = { objects: 0, objectsWithEdges: 0, events: 0, edges: new Map(), starts: new Map(), ends: new Map(), activities: new Map() };
+      byType.set(trace.type, t);
+    }
+    t.objects += 1;
+    t.events += activities.length;
+    if (!activities.length) continue;
+    if (activities.length > 1) t.objectsWithEdges += 1;
+    bump(t.starts, activities[0]);
+    bump(t.ends, activities[activities.length - 1]);
+    for (const a of activities) bump(t.activities, a);
+    for (let i = 1; i < activities.length; i++) bump(t.edges, activities[i - 1] + ' -> ' + activities[i]);
+  }
+  const objectTypes = {};
+  for (const type of Array.from(byType.keys()).sort(cmpStr)) {
+    const t = byType.get(type);
+    const edges = {};
+    let single = 0;
+    for (const [k, n] of Array.from(t.edges.entries()).sort((a, b) => cmpStr(a[0], b[0]))) {
+      const [from, to] = k.split(' -> ');
+      edges[k] = { from: from, to: to, count: n, seenOnce: n === 1 };
+      if (n === 1) single += 1;
+    }
+    objectTypes[type] = {
+      objects: t.objects,
+      objectsWithEdges: t.objectsWithEdges,
+      events: t.events,
+      activities: toObj(t.activities),
+      edges: edges,
+      starts: toObj(t.starts),
+      ends: toObj(t.ends),
+      edgeCount: Object.keys(edges).length,
+      edgesSeenOnce: single
+    };
+  }
+  return { objectTypes: objectTypes, crossType: crossTypeHandoffs(result) };
+}
+
+/**
+ * Cross-type handoffs: an event that holds objects of more than one type is where one type's process hands work to
+ * another's. For each such event and each ordered pair of types in it, the edge records the activity that ended on the
+ * first object and the activity that came next on the second, so "settlement closes, order ships next" is a measured edge
+ * rather than a claim. Direction is the order the two types are named in the output, not a causal claim.
+ */
+export function crossTypeHandoffs(result) {
+  const traces = new Map(result.objectTraces.map((t) => [t.objectKey, t]));
+  const edges = new Map();
+  const sharedEvents = [];
+  for (const trace of result.objectTraces) {
+    for (let i = 0; i < trace.events.length; i++) {
+      const ev = trace.events[i];
+      if (ev.sharedWith.length === 0) continue;
+      if (trace.events[i - 1] === undefined && i === 0) {
+        /* only recorded once per event, below, from the trace whose key sorts first */
+      }
+      if (trace.objectKey !== [trace.objectKey, ...ev.sharedWith].sort(cmpStr)[0]) continue;
+      sharedEvents.push(ev.eventId);
+      const others = ev.sharedWith.map((k) => traces.get(k)).filter(Boolean);
+      const partners = [{ key: trace.objectKey, type: trace.type, index: i }, ...others.map((o) => ({ key: o.objectKey, type: o.type, index: o.events.findIndex((e) => e.eventId === ev.eventId) }))];
+      for (const a of partners) {
+        for (const b of partners) {
+          if (a.key === b.key || a.type === b.type) continue;
+          const fromActivity = a.index > 0 ? traces.get(a.key).events[a.index - 1].activity : '(start)';
+          const toActivity = b.index >= 0 && b.index + 1 < traces.get(b.key).events.length ? traces.get(b.key).events[b.index + 1].activity : '(end)';
+          const types = [a.type, b.type].sort(cmpStr);
+          const key = types[0] + ' | ' + fromActivity + ' -> ' + toActivity + ' | via ' + ev.activity;
+          const row = edges.get(key) || { fromType: types[0], toType: types[1], fromActivity: fromActivity, toActivity: toActivity, viaActivity: ev.activity, count: 0 };
+          row.count += 1;
+          edges.set(key, row);
+        }
+      }
+    }
+  }
+  const out = Array.from(edges.keys()).sort(cmpStr).map((k) => {
+    const row = edges.get(k);
+    return { ...row, seenOnce: row.count === 1 };
+  });
+  return { sharedEvents: sharedEvents.length, edgeCount: out.length, edgesSeenOnce: out.filter((e) => e.seenOnce).length, edges: out };
+}
+
+/**
+ * Conformance: replay every object's trace against its own type's discovered graph and say where it deviates. Three
+ * deviations, each named: a transition the graph never observed, an activity the graph only ever reaches through another
+ * one (so it was skipped here), and a start or end the type never showed.
+ */
+export function checkConformance(result, discovery) {
+  const objects = [];
+  const counts = { conforming: 0, not_allowed_transition: 0, skipped_activity: 0, unexpected_start: 0, unexpected_end: 0 };
+  const index = new Map();
+  for (const type of Object.keys(discovery.objectTypes)) {
+    const t = discovery.objectTypes[type];
+    const edges = Object.values(t.edges);
+    index.set(type, {
+      has: new Set(edges.map((e) => e.from + '\u0000' + e.to)),
+      outs: new Set(edges.map((e) => e.from)),
+      byFrom: new Map(),
+      byTo: new Map(),
+      starts: new Set(Object.keys(t.starts)),
+      ends: new Set(Object.keys(t.ends))
+    });
+    const ix = index.get(type);
+    for (const e of edges) {
+      if (!ix.byFrom.has(e.from)) ix.byFrom.set(e.from, new Set());
+      ix.byFrom.get(e.from).add(e.to);
+      if (!ix.byTo.has(e.to)) ix.byTo.set(e.to, new Set());
+      ix.byTo.get(e.to).add(e.from);
+    }
+  }
+  for (const trace of result.objectTraces) {
+    const activities = trace.events.map((e) => e.activity);
+    const deviations = [];
+    const ix = index.get(trace.type);
+    if (!ix || activities.length === 0) {
+      objects.push({ objectKey: trace.objectKey, type: trace.type, conforms: activities.length === 0, deviations: deviations });
+      continue;
+    }
+    if (!ix.starts.has(activities[0])) deviations.push({ kind: 'unexpected_start', activity: activities[0], eventId: trace.events[0].eventId });
+    const last = activities.length - 1;
+    if (!ix.ends.has(activities[last])) deviations.push({ kind: 'unexpected_end', activity: activities[last], eventId: trace.events[last].eventId });
+    for (let i = 1; i < activities.length; i++) {
+      const a = activities[i - 1];
+      const b = activities[i];
+      if (ix.has.has(a + '\u0000' + b)) continue;
+      const outs = ix.byFrom.get(a) || new Set();
+      const ins = ix.byTo.get(b) || new Set();
+      let bridged = false;
+      for (const x of outs) if (ins.has(x)) bridged = true;
+      deviations.push({ kind: bridged ? 'skipped_activity' : 'not_allowed_transition', from: a, to: b, eventId: trace.events[i].eventId });
+    }
+    for (const d of deviations) counts[d.kind] = (counts[d.kind] || 0) + 1;
+    if (!deviations.length) counts.conforming += 1;
+    objects.push({ objectKey: trace.objectKey, type: trace.type, conforms: deviations.length === 0, deviations: deviations });
+  }
+  objects.sort((a, b) => cmpStr(a.objectKey, b.objectKey));
+  return { objects: objects, conforming: counts.conforming, deviating: objects.length - counts.conforming, deviationCounts: counts };
+}
