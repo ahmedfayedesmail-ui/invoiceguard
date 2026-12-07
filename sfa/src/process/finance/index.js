@@ -5,3 +5,4 @@ export { reconcile, CHECK_CODES } from './reconcile.js';
 export { parseExactAmount, datasetFromSettlement, datasetFromVendorCsv } from './from-real-data.js';
 export { financialProcess } from './process-intelligence.js';
 export { datasetFromPeerEntities } from './from-peer-entities.js';
+export { runFinancePipeline, RESULT_KEYS, SOURCE_KINDS } from './pipeline.js';

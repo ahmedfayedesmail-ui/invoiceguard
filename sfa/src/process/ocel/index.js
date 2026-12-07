@@ -88,3 +88,4 @@ export {
   ObjectRegistry
 } from './engine.js';
 export { discoverObjectCentric, crossTypeHandoffs, checkConformance } from './discovery.js';
+export { ocel2ToEngineInput, OCEL2_NOTES } from './from-ocel2.js';

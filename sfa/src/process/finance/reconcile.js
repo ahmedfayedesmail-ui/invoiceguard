@@ -6,6 +6,7 @@
 // the same figure. Each one either holds, or produces a finding that names the object and the exact difference. Nothing
 // here decides that a difference is an error in the world: it decides that the arithmetic does not close, which is a fact.
 import { exponentOrNull } from '../../contracts/currency.js';
+import { count, agree } from '../../contracts/plural.js';
 
 const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (list) => list.reduce((n, x) => n + x, 0);
@@ -360,10 +361,10 @@ export function reconcile(dataset) {
       const unattributed = minorOf(s.unattributedMinor) === null ? 0 : s.unattributedMinor;
       const unattributedLines = Number.isSafeInteger(s.unattributedLines) ? s.unattributedLines : 0;
       if (missing) {
-        findings.push(finding('SETTLEMENT_INVOICE_UNKNOWN', 'Settlement ' + s.id + ' names ' + missing + ' invoice(s) that are not in the dataset.', { settlementId: String(s.id), missing: missing }));
+        findings.push(finding('SETTLEMENT_INVOICE_UNKNOWN', 'Settlement ' + s.id + ' names ' + count(missing, 'invoice') + ' that ' + agree(missing, 'is', 'are') + ' not in the dataset.', { settlementId: String(s.id), missing: missing }));
         relation = 'names absent invoices';
       } else if (unattributedLines) {
-        findings.push(finding('SETTLEMENT_RELATION_NOT_CHECKABLE', 'Settlement ' + s.id + ' has ' + unattributedLines + ' line(s) that belong to no invoice and no charge, so its total cannot be checked against the invoices it covers.', { settlementId: String(s.id), unattributedLines: unattributedLines }, total - (invoiced + charges + unattributed)));
+        findings.push(finding('SETTLEMENT_RELATION_NOT_CHECKABLE', 'Settlement ' + s.id + ' has ' + count(unattributedLines, 'line') + ' belonging to no invoice and no charge, so its total cannot be checked against the invoices it covers.', { settlementId: String(s.id), unattributedLines: unattributedLines }, total - (invoiced + charges + unattributed)));
         relation = 'not checkable: unattributed lines';
       } else if (invoiced + charges !== total) {
         findings.push(finding('SETTLEMENT_INVOICES_PLUS_CHARGES_NOT_TOTAL', 'The invoices settlement ' + s.id + ' covers, plus the charges it took, do not add up to what it paid.', { settlementId: String(s.id) }, invoiced + charges - total));
