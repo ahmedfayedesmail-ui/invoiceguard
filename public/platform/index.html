@@ -61,6 +61,8 @@ details summary{cursor:pointer;color:var(--mut);font-size:12.5px}
 .err{background:#fdf0f0;border:1px solid #f2c9c9;color:#8c1f1f;border-radius:10px;padding:12px 14px;margin:0 0 12px}
 .note{background:#fff8e6;border:1px solid #f3dca0;border-radius:10px;padding:12px 14px;margin:0 0 12px;font-size:13.5px}
 .note.good{background:#eef8f1;border-color:#bfe3cc}
+.realdata{background:#f4f7f9;border-color:#dde5ea}
+.realdata .t{font-weight:600;margin-bottom:4px}
 .note.bad{background:#fdf0f0;border-color:#f2c9c9}
 .steps{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:0 0 6px}
 .step{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
@@ -243,10 +245,13 @@ function normalize(raw){
  const invoices=alloc&&Array.isArray(alloc.invoices)?alloc.invoices.map(v=>({id:String(v&&v.id||''),currency:v&&v.currency||cur,total:minorToAmount(v&&v.totalMinor,cur),paid:minorToAmount(v&&v.paidMinor,cur),outstanding:minorToAmount(v&&v.outstandingMinor,cur),status:String(v&&v.status||'')})):[];
  const openInvoices=invoices.filter(v=>(v.outstanding||0)>0.004);
  const nrIssues=nr&&Array.isArray(nr.issues)?nr.issues:[];
+ const validation=String(ds.validation||ds.provenance||ds.validated||'').trim();
+ const financeRan=totals.length>0||!!rec||invoices.length>0;
  return {schema:String(r.schema||''),dataset:{id:String(ds.id||''),synthetic:ds.synthetic===true,label:String(ds.label||''),currency:cur,currencies:Array.isArray(ds.currencies)?ds.currencies:[],periodStart:ds.periodStart||null,periodEnd:ds.periodEnd||null,rowCount:Number(ds.rowCount||0),fileCount:Array.isArray(ds.files)?ds.files.length:null},
   integrity,refused:r.refused||null,audit:{ran:sa.ran===true,notRun},netRevenue:nr,process:pr,findings,owedTo,owedBy,
   total:total.amount,nrCurrency:total.currency||cur||'EUR',residual:residual.amount,reconciles:nr.reconciles===true,multiCurrency:nr.multiCurrency===true,nrNote:nr.note||'',nrIssues,
-  totals,rec,diffs,diffMoney,invoices,openInvoices}
+  totals,rec,diffs,diffMoney,invoices,openInvoices,validation,financeRan,realData:ds.synthetic!==true,
+  unvalidated:!validation||/generated|sample|not yet|unvalidat/i.test(validation)}
 }
 
 /* ---------- the answer ---------- */
@@ -282,7 +287,7 @@ function resultView(){
  const blocking=r.integrity.find(i=>i.severity==='blocking');
  if(blocking||r.refused)return h('div',{},synBanner(r),refusedView(r,blocking));
  const flags=r.integrity.filter(i=>i.severity!=='blocking');
- const kids=[synBanner(r),answerCard(r)];
+ const kids=[synBanner(r),answerCard(r),realDataNote(r)];
  if(flags.length)kids.push(flagCard(flags));
  kids.push(reconcileCard(r));
  kids.push(findingsSection(r));
@@ -331,7 +336,16 @@ function answerCard(r){
   r.dataset.periodStart?h('p',{class:'mut tiny',style:'margin:12px 0 0'},'Report period '+range(r.dataset.periodStart,r.dataset.periodEnd)+' · '+r.dataset.label):null);
 }
 
+function realDataNote(r){
+ if(!r.realData||!r.financeRan)return null;
+ const body=r.validation||'The fee checks and the settlement arithmetic ran on your own rows. The invoice and payment matching has been proven on generated data so far, so treat each match below as a question to check, not a conclusion.';
+ return h('div',{class:'note realdata'},h('div',{class:'t'},'This is your own data.'),h('div',{},body),
+  h('div',{class:'mut small',style:'margin-top:6px'},'Every match shows the invoice and the settlement rows side by side, so you can judge it yourself before you act on it.'))}
+
 function reconcileCard(r){
+ if(!r.rec&&r.realData&&!r.financeRan)return h('div',{class:'card'},h('h2',{},'Does it add up?'),
+  h('p',{class:'mut'},'Invoice and payment matching does not run on your own files yet. The fee checks above did run on your rows.'),
+  h('p',{class:'mut small'},'Until it does, this page can tell you what the settlement says and where a fee looks wrong. It cannot yet tell you whether every invoice was paid.'));
  if(!r.rec&&r.total===null&&!r.nrIssues.length)return null;
  const cur=r.dataset.currency||'EUR';
  const kids=[h('h2',{},'Does it add up?')];
