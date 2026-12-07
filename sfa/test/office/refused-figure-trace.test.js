@@ -9,6 +9,7 @@ import { makeDecision, appendDecision } from '../../src/office/decisions.js';
 import { findingKey } from '../../src/office/findings.js';
 import { compare } from '../../src/office/compare.js';
 import { preflight } from '../../src/report/integrity.js';
+import { keyOf } from '../../src/report/text.js';
 import { mkFinding, mkReport, NOW } from './helpers.js';
 
 const mk = () => mkReport([mkFinding({ id: 'OK', sku: 'OK', money: 10, refs: [{ file: 0, line: 2 }], refsTotal: 1 }), mkFinding({ id: 'BAD', sku: 'BAD', money: 1.005, refs: [{ file: 0, line: 3 }], refsTotal: 1 })]);
@@ -61,7 +62,11 @@ test('RT-7 package client-report.js: a refused figure reads as a plain sentence 
 import { reportJson } from '../../src/report/report-json.js';
 test('RT-8 report-json.js / reproduce.js: a refused figure has moneyMinor null beside the stored amount and is listed in totals.excluded, with the EUR claimable total unavailable (parent ruling 10:57 PM)', () => {
   const j = reportJson(cl(), { generatedAt: '2026-12-02T00:00:00Z' });
-  assert.deepEqual(j.findings.map((f) => [f.id, f.moneyMinor]), [['OK', 1000], ['BAD', null]]);
+  // The client file names a finding by finding_key and carries no engine id (F1), so the same two findings are located by
+  // the key of the id they had in memory: this test is about the figure, not about the name.
+  assert.deepEqual(j.findings.map((f) => [f.finding_key, f.moneyMinor]), [[keyOf('OK'), 1000], [keyOf('BAD'), null]]);
+  // totals.excluded keeps its entry under `id`, and the scrub only rewrites an id in the engine's grammar; these synthetic ids
+  // ('OK', 'BAD') are not in it, so the entry still names the finding by that id.
   assert.ok(j.totals.excluded.some((e) => e.id === 'BAD' && e.refused === true));
   const c = j.totals.byCurrency.EUR.claimable; assert.equal(c.minor, null); assert.equal(c.unsafe, true); assert.notEqual(c.minor, 1000);
 });

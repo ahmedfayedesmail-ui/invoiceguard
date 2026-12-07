@@ -146,7 +146,8 @@ test('ADV-6 round trip through report.json: a refused figure exports no minor nu
   // trip - a non-numeric string is normalised to null by the JSON writer, which is a separate question about raw-value preservation.
   const findings = [R('ok', 'FBA', 'EUR', 9.99), F('r', 'FBA', 'EUR', 'claimable', 'ready', { money: 1.005 }), R('g', 'Storage', 'GBP', 2)];
   const json = JSON.parse(JSON.stringify(reportJson(report(findings), { generatedAt: '2026-01-01T00:00:00Z' })));
-  const r = json.findings.find((f) => f.id === 'r');
+  // Located by finding_key: report.json carries no engine id (F1), and the key is what the file itself uses to name a finding.
+  const r = json.findings.find((f) => f.finding_key === keyOf('r'));
   assert.equal(r.moneyMinor, null, 'a refused figure carries no minor number in report.json');
   assert.equal(r.money, 1.005, 'the raw figure stays, so the refusal can be re-derived');
   const d = deriveTotals({ findings: json.findings });
