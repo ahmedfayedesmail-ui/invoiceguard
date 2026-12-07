@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { analyzeOCEL, createOCELGraph, OUTPUT_KEYS } from '../../../src/process/ocel/index.js';
 import { logToOCEL } from '../../../src/process/ocel/from-log.js';
 import { REPO_SOURCES, ocelFromRepoSource } from '../../../src/process/ocel/from-sources.js';
@@ -516,4 +517,65 @@ test('T18 the inputs the sfa side already has run through the adapter, say they 
   assert.equal(pr.metrics.repetition.objectsWithRepeatedActivity, 42);
 
   assert.equal(ocelFromRepoSource('no-such-source').ok, false, 'a source that is not in the tree is refused, not guessed');
+});
+
+test('T19 the same input gives a byte-identical result under any machine time zone', () => {
+  /* A timestamp with no zone cannot be placed on an absolute timeline. Date.parse reads it in the machine's own zone, so
+     the same file gave two different answers on two machines. The engine now refuses it. This test is the point: the same
+     input, two zones, one byte-identical result. */
+  const input = {
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [
+      { id: 'E-Z', activity: 'A', timestamp: '2026-12-01T10:00:00Z', objects: [{ id: 'INV-1' }] },
+      { id: 'E-OFFSET', activity: 'B', timestamp: '2026-12-01T13:00:00+02:00', objects: [{ id: 'INV-1' }] },
+      { id: 'E-DAY', activity: 'C', timestamp: '2026-12-05', objects: [{ id: 'INV-1' }] },
+      { id: 'E-NAIVE', activity: 'D', timestamp: '2026-12-03T10:00:00', objects: [{ id: 'INV-1' }] }
+    ],
+    relations: []
+  };
+  const script = `import { analyzeOCEL } from ${JSON.stringify(new URL('../../../src/process/ocel/index.js', import.meta.url).href)}; process.stdout.write(JSON.stringify(analyzeOCEL(JSON.parse(process.env.OCEL_INPUT))));`;
+  const runIn = (tz) => {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      env: { ...process.env, TZ: tz, OCEL_INPUT: JSON.stringify(input) },
+      encoding: 'utf8'
+    });
+    assert.equal(r.status, 0, tz + ': ' + (r.stderr || ''));
+    return r.stdout;
+  };
+  const utc = runIn('UTC');
+  for (const tz of ['Africa/Cairo', 'Asia/Kolkata', 'America/Los_Angeles']) {
+    assert.equal(runIn(tz), utc, 'the result under ' + tz + ' differs from UTC');
+  }
+  const r = JSON.parse(utc);
+  assert.deepEqual(r.refusals.map((x) => x.code), ['REFUSED_TIMESTAMP_WITHOUT_ZONE'], 'the naive timestamp is refused, not read in some zone');
+  assert.equal(r.refusals[0].subject.eventId, 'E-NAIVE');
+  assert.equal(r.metrics.eventCount, 3, 'the three placeable events are kept');
+  assert.equal(r.eventCoverage.totalEvents, 3);
+  assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.eventId), ['E-Z', 'E-OFFSET', 'E-DAY'], '10:00Z, then 13:00+02:00 which is 11:00Z, then the day-only 5 December');
+});
+
+test('T20 an unrecognised field is named in a diagnostic instead of being dropped in silence', () => {
+  /* Two events that differ only in an amount field used to collapse as an identical duplicate, and the output said the
+     data agreed. The field is still not carried (there is no money in this contract), but the caller is told it was
+     dropped. A refusal is wrong: an extra field is not necessarily an error. Silence is wrong too. */
+  const ev = { id: 'EV-1', activity: 'Paid', timestamp: at('10:00'), amountCents: 500, currency: 'EUR', objects: [{ id: 'INV-1', role: 'invoice', note: 'x' }] };
+  const input = {
+    objects: [{ id: 'INV-1', type: 'Invoice', status: 'open' }],
+    events: [ev, { ...ev, amountCents: 900 }],
+    relations: []
+  };
+  const r = analyzeOCEL(input);
+  const byCode = (code) => r.diagnostics.filter((d) => d.code === code);
+  const eventFields = byCode('UNRECOGNISED_EVENT_FIELD').flatMap((d) => d.detail.fields);
+  const objectFields = byCode('UNRECOGNISED_OBJECT_FIELD').flatMap((d) => d.detail.fields);
+  const linkFields = byCode('UNRECOGNISED_EVENT_OBJECT_FIELD').flatMap((d) => d.detail.fields);
+  assert.deepEqual(eventFields.sort(), ['amountCents', 'currency'], 'both dropped event fields are named');
+  assert.deepEqual(objectFields, ['status'], 'the dropped object field is named');
+  assert.deepEqual(linkFields, ['note'], 'the dropped link field is named');
+  assert.ok(byCode('UNRECOGNISED_EVENT_FIELD').some((d) => d.count === 2), 'the field is reported once per event that carries it');
+  const text = JSON.stringify(r);
+  assert.equal(text.includes('500'), false, 'no value of a dropped field reaches the output');
+  assert.equal(text.includes('900'), false, 'including the corrected one');
+  assert.ok(byCode('DUPLICATE_EVENT_DROPPED').length, 'the identical duplicate is still dropped');
+  assert.equal(r.refusals.length, 0, 'an extra field is not a refusal');
 });

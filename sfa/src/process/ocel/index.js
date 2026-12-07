@@ -7,9 +7,15 @@
 // INPUT
 //   objects:   [{ id, type }]                 type is free text; CANONICAL_OBJECT_TYPES lists the seven registry types.
 //   events:    [{ id, activity, timestamp, precision?, objects: [{ id, type?, role? }] }]
-//             timestamp is any string Date.parse reads. Event ids are unique. precision is 'time' or 'day'; when it is
-//             absent a bare 'YYYY-MM-DD' timestamp is a day and anything else is a moment. A precision the engine does
-//             not know is kept as null and every wait that touches it is refused.
+//             timestamp must carry a time zone (Z or +02:00) or be a bare 'YYYY-MM-DD'. A timestamp with a time of day and
+//             no zone is REFUSED_TIMESTAMP_WITHOUT_ZONE: Date.parse would read it in the machine's own zone, so the same
+//             file would give two different answers on two machines. A bare date is a day at UTC midnight, precision
+//             'day'. Event ids are unique. precision is 'time' or 'day'; when it is absent a bare 'YYYY-MM-DD' timestamp is
+//             a day and anything else is a moment. A precision the engine does not know is kept as null and every wait that
+//             touches it is refused.
+//             A field this contract does not define on an event, an object or an event's object link is not carried, and
+//             is named in an UNRECOGNISED_EVENT_FIELD, UNRECOGNISED_OBJECT_FIELD or UNRECOGNISED_EVENT_OBJECT_FIELD
+//             diagnostic. It is not a refusal: an extra field is not necessarily an error, but dropping it in silence is.
 //             An event is not tied to one case: it lists every object it touched, with the role each object played.
 //             A bare { id } link is resolved only when exactly one registered object carries that id; otherwise the
 //             link is reported as unknown or ambiguous and is not made. No type is ever guessed.
@@ -38,9 +44,12 @@
 //                    and counted in waitingTime.refusedWaits, never coarsened into an exact duration. A day-precision
 //                    wait is reported under byPrecision.day with resolution 'day'.
 //   diagnostics      [{ code, severity, message, detail, count }] findings that do not stop the analysis, including
-//                    WAIT_REFUSED_MIXED_PRECISION, WAIT_REFUSED_UNKNOWN_PRECISION and EVENT_PRECISION_UNREADABLE.
+//                    WAIT_REFUSED_MIXED_PRECISION, WAIT_REFUSED_UNKNOWN_PRECISION, EVENT_PRECISION_UNREADABLE and the
+//                    UNRECOGNISED_*_FIELD codes that name a field which was dropped.
 //   refusals         [{ code, message, subject, count }] input the engine declined to process, and why. Refused input
-//                    is excluded from every number above rather than repaired.
+//                    is excluded from every number above rather than repaired. Codes: REFUSED_INVALID_INPUT,
+//                    REFUSED_INVALID_OBJECT, REFUSED_INVALID_EVENT, REFUSED_INVALID_RELATION, REFUSED_AMBIGUOUS_RELATION,
+//                    REFUSED_CONFLICTING_EVENT_DUPLICATE, REFUSED_TIMESTAMP_WITHOUT_ZONE.
 //
 // OPTIONS
 //   detectLateArrivals: false  off by default, because it is the one finding that is about the order the caller listed

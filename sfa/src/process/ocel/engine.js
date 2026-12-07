@@ -72,11 +72,29 @@ function normType(v) {
   return normId(v);
 }
 
-function toMs(ts) {
-  if (typeof ts !== 'string' || ts.trim() === '') return null;
-  const t = Date.parse(ts);
-  return Number.isFinite(t) ? t : null;
+const TS_WITH_ZONE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})$/;
+const BARE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/* An event's instant must not depend on where the code runs. Date.parse reads a timestamp with no zone in the machine's
+   own zone, so the same file gave two different answers on two machines (2026-12-01T10:00:00 was 10:00Z under TZ=UTC
+   and 08:00Z under TZ=Africa/Cairo). A timestamp that carries an offset is an instant; a bare date is a day at UTC
+   midnight; anything else is refused rather than read in some zone. */
+function placeTimestamp(ts) {
+  if (typeof ts !== 'string' || ts.trim() === '') return { ms: null, reason: 'TIMESTAMP_MISSING' };
+  const t = ts.trim();
+  if (BARE_DATE.test(t) || TS_WITH_ZONE.test(t)) {
+    const ms = Date.parse(t);
+    return Number.isFinite(ms) ? { ms: ms, reason: null } : { ms: null, reason: 'TIMESTAMP_UNREADABLE' };
+  }
+  return { ms: null, reason: 'TIMESTAMP_WITHOUT_ZONE' };
 }
+
+const EVENT_FIELDS = Object.freeze(['id', 'activity', 'timestamp', 'precision', 'objects']);
+const OBJECT_FIELDS = Object.freeze(['id', 'type']);
+const EVENT_OBJECT_FIELDS = Object.freeze(['id', 'type', 'role']);
+const unrecognised = (obj, known) => Object.keys(obj).filter(function (k) {
+  return known.indexOf(k) === -1;
+}).sort(cmpStr);
 
 const PRECISIONS = Object.freeze(['time', 'day']);
 
@@ -335,6 +353,13 @@ export class OCELGraph {
           type: type
         });
       }
+      const extraObjectFields = unrecognised(raw, OBJECT_FIELDS);
+      if (extraObjectFields.length) {
+        this._diag('UNRECOGNISED_OBJECT_FIELD', 'warning', 'Object carries a field this contract does not define; the field was not carried into the analysis.', {
+          objectKey: added.key,
+          fields: extraObjectFields
+        });
+      }
     }
   }
 
@@ -350,18 +375,37 @@ export class OCELGraph {
       }
       const id = normId(raw.id);
       const activity = normId(raw.activity);
-      const ms = toMs(raw.timestamp);
+      const placed = placeTimestamp(raw.timestamp);
+      const ms = placed.ms;
       const missing = [];
       if (!id) missing.push('id');
       if (!activity) missing.push('activity');
       if (ms === null) missing.push('timestamp');
       if (missing.length) {
-        this._refuse('REFUSED_INVALID_EVENT', 'Event is missing a usable id, activity or timestamp.', {
-          index: i,
-          eventId: id,
-          missing: missing
-        });
+        if (placed.reason === 'TIMESTAMP_WITHOUT_ZONE') {
+          this._refuse('REFUSED_TIMESTAMP_WITHOUT_ZONE', 'Event timestamp carries no time zone, so it cannot be placed on an absolute timeline; the event was excluded rather than read in the machine\u2019s own zone.', {
+            index: i,
+            eventId: id,
+            timestamp: raw.timestamp
+          });
+        } else {
+          this._refuse('REFUSED_INVALID_EVENT', 'Event is missing a usable id, activity or timestamp.', {
+            index: i,
+            eventId: id,
+            missing: missing,
+            reason: placed.reason
+          });
+        }
         continue;
+      }
+      /* An extra field is not an error, so it is not a refusal, but it is not carried either: the caller is told which
+         field was dropped instead of being left to believe the whole event was read. */
+      const extraEventFields = unrecognised(raw, EVENT_FIELDS);
+      if (extraEventFields.length) {
+        this._diag('UNRECOGNISED_EVENT_FIELD', 'warning', 'Event carries a field this contract does not define; the field was not carried into the analysis.', {
+          eventId: id,
+          fields: extraEventFields
+        });
       }
       if (raw.objects !== undefined && raw.objects !== null && !Array.isArray(raw.objects)) {
         this._refuse('REFUSED_INVALID_EVENT', 'Event objects must be an array of { id, role } entries.', {
@@ -386,6 +430,14 @@ export class OCELGraph {
           break;
         }
         entries.push(n);
+        const extraLinkFields = unrecognised(rawEntries[j], EVENT_OBJECT_FIELDS);
+        if (extraLinkFields.length) {
+          this._diag('UNRECOGNISED_EVENT_OBJECT_FIELD', 'warning', 'Event object link carries a field this contract does not define; the field was not carried into the analysis.', {
+            eventId: id,
+            objectId: n.id,
+            fields: extraLinkFields
+          });
+        }
       }
       if (bad) continue;
 
