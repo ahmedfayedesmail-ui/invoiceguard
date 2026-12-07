@@ -289,6 +289,11 @@
       "mean": 3
     },
     "sharedEventCount": 0,
+    "multiObjectEvents": {
+      "eventsWithMoreThanOneObject": 0,
+      "shareOfEvents": 0,
+      "maxObjectsInOneEvent": 1
+    },
     "waitingTime": {
       "sampleCount": 5,
       "objectsWithWait": 3,

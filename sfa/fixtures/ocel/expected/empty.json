@@ -33,6 +33,11 @@
       "mean": 0
     },
     "sharedEventCount": 0,
+    "multiObjectEvents": {
+      "eventsWithMoreThanOneObject": 0,
+      "shareOfEvents": null,
+      "maxObjectsInOneEvent": 0
+    },
     "waitingTime": {
       "sampleCount": 0,
       "objectsWithWait": 0,

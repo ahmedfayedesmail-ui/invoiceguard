@@ -579,3 +579,41 @@ test('T20 an unrecognised field is named in a diagnostic instead of being droppe
   assert.ok(byCode('DUPLICATE_EVENT_DROPPED').length, 'the identical duplicate is still dropped');
   assert.equal(r.refusals.length, 0, 'an extra field is not a refusal');
 });
+
+test('T21 the settlement source proves Order and Settlement only, and its relationships are the right ones', () => {
+  const a = ocelFromRepoSource('settlement-synthetic-2026-01');
+  assert.equal(a.ok, true, a.reason);
+  assert.deepEqual(Object.keys(a.provenance.objectsByType).sort(), ['Order', 'Settlement'], 'the source proves two types and no more');
+  assert.equal(a.provenance.objectsByType.Order, 30);
+  assert.equal(a.provenance.objectsByType.Settlement, 1);
+  for (const t of ['Payout', 'BankTransaction', 'Claim', 'Payment']) {
+    assert.equal(a.provenance.objectsByType[t], undefined, t + ' is not assumed from a settlement file');
+  }
+  const r = analyzeOCEL(a.input);
+  assert.equal(r.metrics.relationCount, 0, 'no relation is invented from co-occurrence');
+  assert.equal(r.metrics.multiObjectEvents.eventsWithMoreThanOneObject, 90);
+  assert.equal(r.metrics.multiObjectEvents.shareOfEvents, 1);
+  assert.equal(r.metrics.multiObjectEvents.maxObjectsInOneEvent, 2);
+  assert.equal(r.eventCoverage.sharedEvents, 90);
+  const settlement = r.objectSummaries.find((s) => s.type === 'Settlement');
+  assert.equal(settlement.eventCount, 90, 'the settlement object is in every row');
+  for (const o of r.objectSummaries.filter((s) => s.type === 'Order')) assert.equal(o.eventCount, 3, o.objectKey + ' carries its own three rows');
+  const orderTrace = r.objectTraces.find((t) => t.type === 'Order');
+  assert.equal(orderTrace.events.length, 3);
+  assert.ok(orderTrace.events.every((e) => e.sharedWith.length === 1 && e.sharedWith[0] === settlement.objectKey), 'every order event is shared with the one settlement and nothing else');
+});
+
+test('T22 the differential surface and the OCEL 2.0 export are defined here, and Ocelescope is never claimed as run', async () => {
+  const { comparisonSurface, toOCEL2 } = await import('../../../tools/ocel-diff-ocelescope.mjs');
+  const a = ocelFromRepoSource('vendor-invoices-2026-11');
+  const s = comparisonSurface(a.input);
+  assert.deepEqual(Object.keys(s).sort(), ['eventToObjectLinks', 'eventTypes', 'events', 'multiObjectEvents', 'objectToObjectRelations', 'objectTypes', 'objects', 'variantsByObjectType']);
+  assert.deepEqual(s.objectTypes, { Order: 5 });
+  assert.deepEqual(s.objectToObjectRelations, {});
+  assert.equal(s.multiObjectEvents.eventsWithMoreThanOneObject, 0, 'one object per event is not object-centric, and the surface says so instead of implying otherwise');
+  const o = toOCEL2(a.input);
+  assert.equal(o.events.length, 5);
+  assert.deepEqual(o.objectTypes, [{ name: 'Order', attributes: [] }]);
+  assert.equal(o.events[0].relationships.length, 1);
+  assert.ok(o.events.every((e) => typeof e.time === 'string' && e.time.endsWith('Z')), 'every exported time carries a zone');
+});

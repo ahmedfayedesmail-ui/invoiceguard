@@ -26,6 +26,13 @@ export const VENDOR_INVOICE_MAPPING = Object.freeze({
   description: 'Description'
 });
 
+/** The object types each source's own data proves. Anything else in the adapted input is invented, and is refused. */
+export const PROVEN_OBJECT_TYPES = Object.freeze({
+  settlement: Object.freeze(['Order', 'Settlement']),
+  'vendor-invoices': Object.freeze(['Order']),
+  'planted-log': Object.freeze(['Order'])
+});
+
 /** Every source of this kind that exists in the tree. A source not listed here is not wired, and says so rather than being guessed at. */
 export const REPO_SOURCES = Object.freeze([
   Object.freeze({
@@ -151,6 +158,17 @@ export function ocelFromRepoSource(id, opts = {}) {
   }
   const adapted = logToOCEL(read.log, { settlementObjects: opts.settlementObjects });
   if (!adapted.ok) return { ok: false, source: source, reason: 'LOG_NOT_ADAPTABLE: ' + adapted.problems.join('; ') };
+  /* A Payout or a BankTransaction is never assumed. The adapter reports the types the source's own data proves, and refuses
+     an input that carries any other type rather than passing an invented object through to the engine. */
+  const proven = PROVEN_OBJECT_TYPES[source.kind];
+  const byType = {};
+  for (const o of adapted.input.objects) byType[o.type] = (byType[o.type] || 0) + 1;
+  const invented = Object.keys(byType).filter(function (t) {
+    return proven.indexOf(t) === -1;
+  }).sort();
+  if (invented.length) {
+    return { ok: false, source: source, reason: 'INVENTED_OBJECT_TYPE: this source proves ' + proven.join(', ') + ' and the adapted input carries ' + invented.join(', ') };
+  }
   return {
     ok: true,
     source: {
@@ -164,6 +182,7 @@ export function ocelFromRepoSource(id, opts = {}) {
     read: read.counts,
     log: read.log,
     input: adapted.input,
-    mapping: adapted.mapping
+    mapping: adapted.mapping,
+    provenance: { typesProven: proven.slice(), objectsByType: byType, inventedTypes: [] }
   };
 }

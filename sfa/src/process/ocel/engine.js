@@ -1279,6 +1279,23 @@ export class OCELGraph {
         mean: objectList.length ? round(eventCountsPerObjectSum / objectList.length, 3) : 0
       },
       sharedEventCount: sharedEvents,
+      /* How much of this log is actually object-centric: events that hold more than one object. An event-centric log
+         reads as one case per event and scores 0 here, so the figure is the evidence that multi-object relations are
+         reported and not only stored. */
+      multiObjectEvents: (function () {
+        let multi = 0;
+        let max = 0;
+        for (const ev of eventList) {
+          const n = ev.links.length;
+          if (n > 1) multi += 1;
+          if (n > max) max = n;
+        }
+        return {
+          eventsWithMoreThanOneObject: multi,
+          shareOfEvents: eventList.length ? round(multi / eventList.length, 6) : null,
+          maxObjectsInOneEvent: max
+        };
+      })(),
       waitingTime: (function () {
         const kinds = PRECISIONS.filter(function (p) {
           return waitTotals[p].samples > 0;
@@ -1425,6 +1442,7 @@ export class OCELGraph {
         variantCountByObjectType: {},
         eventsPerObject: { min: 0, max: 0, mean: 0 },
         sharedEventCount: 0,
+        multiObjectEvents: { eventsWithMoreThanOneObject: 0, shareOfEvents: null, maxObjectsInOneEvent: 0 },
         waitingTime: {
           sampleCount: 0,
           objectsWithWait: 0,

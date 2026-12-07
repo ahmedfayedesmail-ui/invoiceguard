@@ -1,4 +1,5 @@
 {
+  "provenance": {"authored":"hand","synthetic":true,"note":"Hand-authored to exercise the contract. No file, reader or generator in this tree produces a Payout, BankTransaction or Claim object: those types here are invented for the test and are not evidence that any source carries them."},
   "objects": [
     { "id": "ORD-1001", "type": "Order" },
     { "id": "ORD-1002", "type": "Order" },
