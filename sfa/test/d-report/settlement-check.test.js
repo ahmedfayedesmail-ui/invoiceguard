@@ -10,6 +10,7 @@ import { settlementChecks, checkRollup, intakeNotice, CHECK_SCHEMA, CANNOT_TELL 
 import { parseSettlement } from '../../src/parse.js';
 import { sumMinor, toMinor } from '../../src/report/money.js';
 import { generate } from '../../gen/generate.js';
+import { resolveRepoFile, missingFileReason } from '../support/repo-file.mjs';
 import { runAudit } from '../../src/index.js';
 import { sha256Hex } from '../../src/report/sha256.js';
 import { check as scanClaims } from '../g-quality/lib/claims-scan.mjs';
@@ -46,9 +47,13 @@ test('clean file: ties yes, nothing found, plain headline, no verdict word (R1#1
   assert.equal(byStatus(c, 'needs_human').length, 0);
 });
 
-test('headline never says safe, ok, clean, approved or verified, and passes the claims policy list', async () => {
+test('headline never says safe, ok, clean, approved or verified, and passes the claims policy list', async (t) => {
   const bad = file(sum('S-9', '1.00'), line('S-9', 'O1', 'ItemPrice', 'Principal', '10.00'), line('S-9', 'O2', 'Mystery', 'Unseen thing', '2.00'));
-  const rules = JSON.parse(readFileSync(new URL('../../../docs/product/forbidden-claims.json', import.meta.url), 'utf8')).rules;
+  // Resolved through the helper: the policy file lives above the sfa/ export, and a verifier with only the export must get a
+  // skip with words here, not an ENOENT that reads like a product failure (parent report, 03:04).
+  const policyPath = resolveRepoFile('docs/product/forbidden-claims.json');
+  if (!policyPath) return t.skip(missingFileReason('docs/product/forbidden-claims.json'));
+  const rules = JSON.parse(readFileSync(policyPath, 'utf8')).rules;
   for (const t of [clean1(), bad, file(line('S-9', 'O1', 'ItemPrice', 'Principal', '1.00'))]) {
     for (const c of await run([t])) {
       const all = [c.headline.text, ...c.checks.map((x) => x.text), ...c.cannotTell.map((x) => x.text), ...c.categories.map((x) => x.label)].join('\n');

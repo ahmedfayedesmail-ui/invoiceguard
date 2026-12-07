@@ -37,8 +37,14 @@ export const BRAND_EMAILS = [
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 /** Scan named files under root. Returns { bad: [file: what], checked }. Binary files (a NUL in the first 8 KB) are skipped. */
+// Paths in the allowlists are written repo-relative ('sfa/src/...'), while a verifier working from an sfa-only export sees
+// project-relative paths ('src/...'). Normalise both sides so the same allowlist decides the same question in either tree
+// (parent report, 03:04: three tests red for packaging, not for a personal identifier).
+const projRel = (p) => String(p).replace(/^sfa\//, '');
 export function scan(root, files, { dataOnly = DATA_ONLY, handleLines = HANDLE_LINES, brandEmails = BRAND_EMAILS } = {}) {
   const bad = [];
+  const dataOnlyN = new Set([...dataOnly].map(projRel));
+  const handleLinesN = new Set([...handleLines].map((e) => { const i = String(e).lastIndexOf(':'); return i < 0 ? String(e) : projRel(String(e).slice(0, i)) + String(e).slice(i); }));
   const brand = new Set(brandEmails.map((e) => String(e.address ?? e).toLowerCase()));
   let checked = 0;
   for (const rel of files) {
@@ -48,7 +54,7 @@ export function scan(root, files, { dataOnly = DATA_ONLY, handleLines = HANDLE_L
     if (buf.subarray(0, 8000).includes(0)) continue;
     const hits = new Set();
     buf.toString('utf8').split('\n').forEach((line, i) => {
-      const l = handleLines.has(rel + ':' + (i + 1)) ? line.split(HANDLE).join('') : line;
+      const l = handleLinesN.has(projRel(rel) + ':' + (i + 1)) ? line.split(HANDLE).join('') : line;
       if (NAME_RES.some((re) => re.test(l))) hits.add('a personal name');
       if (CITY_RE.test(l)) hits.add('a city');
       // A number is caught in any form people type it: the separators are removed before the digits are compared, so spaces,
@@ -58,7 +64,7 @@ export function scan(root, files, { dataOnly = DATA_ONLY, handleLines = HANDLE_L
         const dom = m.slice(m.lastIndexOf('@') + 1).toLowerCase();
         if (PERSONAL_DOMAINS.has(dom) && !brand.has(m.toLowerCase())) hits.add('a personal email address');
       }
-      if (!dataOnly.has(rel) && COUNTRY_RE.test(l)) hits.add('a country');
+      if (!dataOnlyN.has(projRel(rel)) && COUNTRY_RE.test(l)) hits.add('a country');
     });
     if (hits.size) bad.push(`${rel}: ${[...hits].join(', ')}`);
   }

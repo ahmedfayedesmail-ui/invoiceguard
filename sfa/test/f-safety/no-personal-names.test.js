@@ -19,6 +19,7 @@ import { readFileSync, statSync, mkdtempSync, writeFileSync, mkdirSync } from 'n
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DATA_ONLY, HANDLE, HANDLE_LINES, NAME_RES, CITY_RE, COUNTRY_RE, BRAND_EMAILS, scan } from '../../tools/lib/personal-names.mjs';
+import { resolveRepoFile, missingFileReason } from '../support/repo-file.mjs';
 
 const REPO = execFileSync('git', ['-C', fileURLToPath(new URL('../../', import.meta.url)), 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const tracked = () => execFileSync('git', ['-C', REPO, 'ls-files'], { encoding: 'utf8' }).split('\n').filter((f) => f && !f.includes('node_modules/'));
@@ -80,14 +81,15 @@ test('a phone number in any form people type is caught, and so is any address at
   ], 'a number form was missed, or the brand address or a clean file was flagged');
 });
 
-test('every brand address on the allowlist is still needed: it is still in the file it names', () => {
+test('every brand address on the allowlist is still needed: it is still in the file it names', (t) => {
   for (const e of BRAND_EMAILS) {
-    const text = readFileSync(REPO + '/' + e.file, 'utf8');
+    const p = resolveRepoFile(e.file); if (!p) return t.skip(missingFileReason(e.file));
+    const text = readFileSync(p, 'utf8');
     assert.ok(text.includes(e.address), `${e.address} is no longer in ${e.file}; drop the allowlist entry`);
   }
 });
 
-test('the handle allowlist covers exactly the listed lines: the same handle on another line or in another file still fails', () => {
+test('the handle allowlist covers exactly the listed lines: the same handle on another line or in another file still fails', (t) => {
   const dir = mkdtempSync(tmpdir() + '/nopn-');
   writeFileSync(dir + '/README.md', `ok\nok\nsee github.com/${HANDLE}/x\nsee github.com/${HANDLE}/x\n`);
   writeFileSync(dir + '/other.md', `ok\nok\nsee github.com/${HANDLE}/x\n`);
@@ -99,13 +101,15 @@ test('the handle allowlist covers exactly the listed lines: the same handle on a
   assert.deepEqual(only3.bad, []);
   for (const e of HANDLE_LINES) {
     const [f, n] = e.split(':');
-    assert.ok(readFileSync(REPO + '/' + f, 'utf8').split('\n')[Number(n) - 1].includes(HANDLE), `${e} no longer holds the handle; drop the entry`);
+    const p = resolveRepoFile(f); if (!p) return t.skip(missingFileReason(f));
+    assert.ok(readFileSync(p, 'utf8').split('\n')[Number(n) - 1].includes(HANDLE), `${e} no longer holds the handle; drop the entry`);
   }
 });
 
-test('the data allowlist is only for the country as data, and each entry still has to be there for that reason', () => {
+test('the data allowlist is only for the country as data, and each entry still has to be there for that reason', (t) => {
   for (const rel of DATA_ONLY) {
-    const text = readFileSync(REPO + '/' + rel, 'utf8');
+    const p = resolveRepoFile(rel); if (!p) return t.skip(missingFileReason(rel));
+    const text = readFileSync(p, 'utf8');
     assert.match(text, new RegExp('Eg' + 'ypt', 'i'), `${rel} is allowlisted for a marketplace or script name; if that is gone, drop the entry`);
     assert.ok(!NAME_RES.some((re) => re.test(text)) && !CITY_RE.test(text), `${rel} may carry the country as data, never a name or the city`);
   }
