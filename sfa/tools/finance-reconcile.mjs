@@ -27,7 +27,7 @@ for (const file of SETTLEMENTS) {
   // the allocation engine over the invoices this source produced, if there is anything to pay
   if (r.invoices.length) {
     const pay = allocate({ amountMinor: Math.min(r.totals.invoicedMinor, 50000), currency: r.totals.currency }, r.invoices.map((i) => ({ id: i.id, openMinor: i.openMinor })), { method: 'oldest-first' });
-    console.log('   allocation of ' + fmt(Math.min(r.totals.invoicedMinor, 50000), r.totals.currency) + ' oldest-first: ' + (pay.ok ? pay.allocations.length + ' invoices paid, unapplied ' + fmt(pay.unappliedMinor, r.totals.currency) + ', shortfall ' + fmt(pay.shortfallMinor, r.totals.currency) : 'refused ' + pay.refusals.map((x) => x.code).join(',')));
+    console.log('   allocation of ' + fmt(Math.min(r.totals.invoicedMinor, 50000), r.totals.currency) + ' oldest-first: ' + (pay.ok ? pay.allocations.length + ' invoices paid, unapplied ' + fmt(pay.unappliedMinor, r.totals.currency) + ', still open ' + fmt(pay.openAfterAllocationMinor, r.totals.currency) : 'refused ' + pay.refusals.map((x) => x.code).join(',')));
   }
 }
 

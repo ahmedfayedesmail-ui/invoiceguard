@@ -27,7 +27,7 @@ test('F01 every minor unit of a payment is allocated or reported unapplied, and 
 test('F02 oldest-first pays by due date and then by id, and an invoice with no due date is paid last', () => {
   const r = allocate({ amountMinor: 10000, currency: 'EUR' }, invoices(), { method: 'oldest-first' });
   assert.deepEqual(r.allocations, [{ invoiceId: 'INV-2', amountMinor: 7000 }, { invoiceId: 'INV-1', amountMinor: 3000 }]);
-  assert.equal(r.shortfallMinor, 5000, 'what is still open after the payment is stated, not left to arithmetic');
+  assert.equal(r.openAfterAllocationMinor, 5000, 'what is still open after the payment is stated, not left to arithmetic');
   assert.match(r.rule.orderedBy, /due date then id, undated last/);
 });
 
@@ -58,7 +58,7 @@ test('F05 an overpayment allocates no more than is open and states the unapplied
   const r = allocate({ amountMinor: 20000, currency: 'EUR' }, invoices(), { method: 'oldest-first' });
   assert.equal(r.allocations.reduce((n, a) => n + a.amountMinor, 0), 15000);
   assert.equal(r.unappliedMinor, 5000);
-  assert.equal(r.shortfallMinor, 0);
+  assert.equal(r.openAfterAllocationMinor, 0);
   assert.equal(r.conservation.holds, true);
 });
 
@@ -96,4 +96,29 @@ test('F08 no invoice has an open balance: the whole payment is unapplied and not
   assert.deepEqual(r.allocations, []);
   assert.equal(r.unappliedMinor, 2500);
   assert.equal(r.conservation.holds, true);
+});
+
+test('F35 a due date that is not an ISO calendar date is refused rather than sorted as text', () => {
+  const bad = allocate({ amountMinor: 100, currency: 'EUR' }, [{ id: 'A', openMinor: 100, dueAt: '10/01/2026' }]);
+  assert.equal(bad.ok, false);
+  assert.deepEqual(bad.refusals.map((x) => x.code), ['DUE_DATE_NOT_ISO']);
+  assert.equal(bad.refusals[0].subject.dueAt, '10/01/2026');
+  const impossible = allocate({ amountMinor: 100, currency: 'EUR' }, [{ id: 'A', openMinor: 100, dueAt: '2026-02-30' }]);
+  assert.deepEqual(impossible.refusals.map((x) => x.code), ['DUE_DATE_NOT_ISO'], 'a day that does not exist is not a date');
+  // the two formats that would sort the wrong way against each other are both refused, so no allocation happens at all
+  const mixed = allocate({ amountMinor: 100, currency: 'EUR' }, [{ id: 'A', openMinor: 100, dueAt: '2026-01-10' }, { id: 'B', openMinor: 100, dueAt: '01/02/2026' }]);
+  assert.equal(mixed.ok, false);
+  assert.deepEqual(mixed.refusals.map((x) => x.code), ['DUE_DATE_NOT_ISO']);
+  assert.equal(allocate({ amountMinor: 100, currency: 'EUR' }, [{ id: 'A', openMinor: 100, dueAt: '2026-01-10' }]).ok, true);
+});
+
+test('F36 under the specified method, what is still open on the whole list and what is still open on the named invoices are separate figures', () => {
+  const r = allocate({ amountMinor: 9000, currency: 'EUR' }, invoices(), { method: 'specified', specified: ['INV-3', 'INV-1'] });
+  assert.equal(r.openAfterAllocationMinor, 7000, 'INV-2 was never named and is still open');
+  assert.equal(r.unpaidNamedMinor, 0, 'everything the payment was aimed at is paid');
+  const partial = allocate({ amountMinor: 1000, currency: 'EUR' }, invoices(), { method: 'specified', specified: ['INV-3'] });
+  assert.equal(partial.unpaidNamedMinor, 2000);
+  assert.equal(partial.openAfterAllocationMinor, 14000);
+  const oldest = allocate({ amountMinor: 9000, currency: 'EUR' }, invoices(), { method: 'oldest-first' });
+  assert.equal(oldest.unpaidNamedMinor, oldest.openAfterAllocationMinor, 'under the other methods every invoice is aimed at, so the two agree');
 });

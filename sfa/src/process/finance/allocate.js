@@ -15,6 +15,14 @@ function refuse(code, message, subject) {
   return { code: code, message: message, subject: subject };
 }
 
+/** True only for a calendar date written the one way that sorts: YYYY-MM-DD, with a real day in a real month. */
+function isIsoDay(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(s + 'T00:00:00Z');
+  if (!Number.isFinite(t)) return false;
+  return new Date(t).toISOString().slice(0, 10) === s;
+}
+
 /** Reads an amount that came from a source as text or a number, in minor units, or says why it cannot. */
 function amountOf(value, currency, field, refusals) {
   const minor = toMinor(value, currency);
@@ -25,14 +33,19 @@ function amountOf(value, currency, field, refusals) {
 }
 
 /**
- * allocate(payment, invoices, options) -> { ok, allocations, unappliedMinor, shortfallMinor, rule, refusals, conservation }
+ * allocate(payment, invoices, options) -> { ok, allocations, openAfterAllocationMinor, unpaidNamedMinor, rule, refusals }
  *
  * payment:  { amountMinor | amount, currency, id? }
  * invoices: [{ id, openMinor | open, dueAt? }]  the open balance of each invoice, in the same currency
  * options:  { method: 'oldest-first' | 'specified' | 'pro-rata', specified?: [invoiceId...] }
  *
- * The result always states the conservation it satisfies: every minor unit of the payment is either allocated to an
- * invoice or reported as unapplied, and the two add back to the payment exactly.
+ * Two different "what is left" figures, because they answer two different questions:
+ *   openAfterAllocationMinor - what of every invoice in the list is still open after this payment, whatever method paid
+ *                              it. Under 'specified' this includes the invoices that were never named.
+ *   unpaidNamedMinor         - what of the invoices this payment was aimed at is still open. Under 'specified' it is 0
+ *                              when the named invoices are fully paid; under the other methods it equals the first figure.
+ * A due date that is not an ISO calendar date is refused rather than sorted as text: '10/01/2026' against '2026-01-10'
+ * compares the wrong way and would send the money to the wrong invoice with a result that looks clean.
  */
 export function allocate(payment, invoices, options = {}) {
   const refusals = [];
@@ -62,7 +75,15 @@ export function allocate(payment, invoices, options = {}) {
       refusals.push(refuse('OPEN_BALANCE_NOT_VALID', 'Invoice ' + inv.id + ' has an open balance that is not a non-negative number of minor units.', { invoiceId: String(inv.id) }));
       continue;
     }
-    open.push({ id: String(inv.id), openMinor: minor, dueAt: typeof inv.dueAt === 'string' ? inv.dueAt : null });
+    let dueAt = null;
+    if (inv.dueAt !== undefined && inv.dueAt !== null) {
+      if (!isIsoDay(inv.dueAt)) {
+        refusals.push(refuse('DUE_DATE_NOT_ISO', 'Invoice ' + inv.id + ' has a due date that is not an ISO calendar date, so the invoices cannot be put in date order; it was refused rather than sorted as text.', { invoiceId: String(inv.id), dueAt: String(inv.dueAt) }));
+        continue;
+      }
+      dueAt = inv.dueAt;
+    }
+    open.push({ id: String(inv.id), openMinor: minor, dueAt: dueAt });
   }
   const seen = new Set();
   for (const inv of open) {
@@ -76,8 +97,9 @@ export function allocate(payment, invoices, options = {}) {
   /* The rule that orders the invoices, stated in the output. oldest-first is by due date and then by id, so two runs over
      the same invoices always produce the same allocation, and an invoice with no due date sorts last rather than first. */
   let order;
+  let named = null;
   if (method === 'specified') {
-    const named = Array.isArray(options.specified) ? options.specified.map(String) : [];
+    named = Array.isArray(options.specified) ? options.specified.map(String) : [];
     if (!named.length) return { ok: false, refusals: [refuse('SPECIFIED_EMPTY', 'The specified method needs the invoice ids to pay, in order.', {})] };
     const byId = new Map(open.map((i) => [i.id, i]));
     order = [];
@@ -107,7 +129,19 @@ export function allocate(payment, invoices, options = {}) {
     /* Proportional to the open balance, with the remainder given out by largest fractional part and then by id: every
        minor unit lands somewhere, and the split does not depend on the order the invoices were listed in. */
     const total = open.reduce((n, i) => n + i.openMinor, 0);
-    if (total === 0) return { ok: true, allocations: [], unappliedMinor: paid, shortfallMinor: 0, rule: { method: method, orderedBy: 'open balance', note: 'no invoice has an open balance, so the whole payment is unapplied' }, refusals: [], conservation: { paymentMinor: paid, allocatedMinor: 0, unappliedMinor: paid, holds: true } };
+    if (total === 0) {
+      return {
+        ok: true,
+        allocations: [],
+        allocatedMinor: 0,
+        unappliedMinor: paid,
+        openAfterAllocationMinor: 0,
+        unpaidNamedMinor: 0,
+        rule: { method: method, orderedBy: 'open balance', note: 'no invoice has an open balance, so the whole payment is unapplied' },
+        refusals: [],
+        conservation: { paymentMinor: paid, allocatedMinor: 0, unappliedMinor: paid, holds: true }
+      };
+    }
     const share = open.map((inv) => {
       const exact = paid * inv.openMinor;
       return { inv: inv, base: Math.floor(exact / total), remainder: exact % total };
@@ -138,13 +172,22 @@ export function allocate(payment, invoices, options = {}) {
   const allocatedMinor = allocations.reduce((n, a) => n + a.amountMinor, 0);
   const unappliedMinor = paid - allocatedMinor;
   const openTotal = open.reduce((n, i) => n + i.openMinor, 0);
-  const shortfallMinor = Math.max(0, openTotal - allocatedMinor);
+  const openAfterAllocationMinor = openTotal - allocatedMinor;
+  /* Under 'specified' the payment was aimed at the named invoices, so the answer to "is what I aimed at paid" is separate
+     from "what of this whole list is still open". Under the other methods every invoice is aimed at, so they agree. */
+  let unpaidNamedMinor = openAfterAllocationMinor;
+  if (named) {
+    const namedTotal = order.reduce((n, i) => n + i.openMinor, 0);
+    const namedAllocated = allocations.filter((a) => named.indexOf(a.invoiceId) !== -1).reduce((n, a) => n + a.amountMinor, 0);
+    unpaidNamedMinor = namedTotal - namedAllocated;
+  }
   return {
     ok: true,
     allocations: allocations,
     allocatedMinor: allocatedMinor,
     unappliedMinor: unappliedMinor,
-    shortfallMinor: shortfallMinor,
+    openAfterAllocationMinor: openAfterAllocationMinor,
+    unpaidNamedMinor: unpaidNamedMinor,
     rule: { method: method, orderedBy: method === 'specified' ? 'the order the ids were named in' : method === 'pro-rata' ? 'open balance, remainder by largest fraction then id' : 'due date then id, undated last' },
     refusals: [],
     conservation: { paymentMinor: paid, allocatedMinor: allocatedMinor, unappliedMinor: unappliedMinor, holds: allocatedMinor + unappliedMinor === paid }

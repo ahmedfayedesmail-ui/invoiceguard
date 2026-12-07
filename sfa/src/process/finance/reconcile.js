@@ -25,7 +25,11 @@ export const CHECK_CODES = Object.freeze([
   'PAYOUT_NOT_SETTLEMENTS',
   'PAYOUT_WITHOUT_BANK_TRANSACTION',
   'BANK_TRANSACTION_NOT_PAYOUT',
-  'BANK_TRANSACTION_REFERENCE_UNKNOWN'
+  'ALLOCATION_TARGET_UNKNOWN',
+  'SETTLEMENT_INVOICE_UNKNOWN',
+  'PAYOUT_SETTLEMENT_UNKNOWN',
+  'PAYOUT_WITHOUT_BACKING',
+  'SETTLEMENT_NAMED_BY_TWO_PAYOUTS'
 ]);
 
 function finding(code, message, subject, differenceMinor) {
@@ -110,7 +114,7 @@ export function reconcile(dataset) {
     for (const a of allocations) {
       const inv = invoiceById.get(String(a.invoiceId));
       if (!inv) {
-        findings.push(finding('BANK_TRANSACTION_REFERENCE_UNKNOWN', 'Payment ' + p.id + ' allocates to invoice ' + a.invoiceId + ', which is not in the dataset.', { paymentId: String(p.id), invoiceId: String(a.invoiceId) }));
+        findings.push(finding('ALLOCATION_TARGET_UNKNOWN', 'Payment ' + p.id + ' allocates to invoice ' + a.invoiceId + ', which is not in the dataset.', { paymentId: String(p.id), invoiceId: String(a.invoiceId) }));
         continue;
       }
       inv.allocatedMinor += a.amountMinor;
@@ -157,7 +161,7 @@ export function reconcile(dataset) {
       const unattributed = minorOf(s.unattributedMinor) === null ? 0 : s.unattributedMinor;
       const unattributedLines = Number.isSafeInteger(s.unattributedLines) ? s.unattributedLines : 0;
       if (missing) {
-        findings.push(finding('BANK_TRANSACTION_REFERENCE_UNKNOWN', 'Settlement ' + s.id + ' names ' + missing + ' invoice(s) that are not in the dataset.', { settlementId: String(s.id), missing: missing }));
+        findings.push(finding('SETTLEMENT_INVOICE_UNKNOWN', 'Settlement ' + s.id + ' names ' + missing + ' invoice(s) that are not in the dataset.', { settlementId: String(s.id), missing: missing }));
         relation = 'names absent invoices';
       } else if (unattributedLines) {
         findings.push(finding('SETTLEMENT_RELATION_NOT_CHECKABLE', 'Settlement ' + s.id + ' has ' + unattributedLines + ' line(s) that belong to no invoice and no charge, so its total cannot be checked against the invoices it covers.', { settlementId: String(s.id), unattributedLines: unattributedLines }, total - (invoiced + charges + unattributed)));
@@ -184,13 +188,19 @@ export function reconcile(dataset) {
     for (const id of named) {
       if (!settlementTotals.has(id)) {
         unknown = true;
-        findings.push(finding('BANK_TRANSACTION_REFERENCE_UNKNOWN', 'Payout ' + p.id + ' names settlement ' + id + ', which is not in the dataset.', { payoutId: String(p.id), settlementId: id }));
+        findings.push(finding('PAYOUT_SETTLEMENT_UNKNOWN', 'Payout ' + p.id + ' names settlement ' + id + ', which is not in the dataset.', { payoutId: String(p.id), settlementId: id }));
         continue;
       }
       namedTotal += settlementTotals.get(id);
     }
     if (p.amountMinor !== undefined && !unknown && named.length && namedTotal !== p.amountMinor) {
       findings.push(finding('PAYOUT_NOT_SETTLEMENTS', 'The settlements named by payout ' + p.id + ' do not add up to what it paid.', { payoutId: String(p.id) }, namedTotal - p.amountMinor));
+    }
+    /* Money leaving with nothing behind it: a payout that names no settlement and no bank transaction has no evidence in
+       this dataset that it corresponds to anything. That is the case this engine exists to catch, so it is a finding and
+       not a quiet default. */
+    if (!named.length && p.amountMinor !== undefined && p.bankTransactionId === undefined) {
+      findings.push(finding('PAYOUT_WITHOUT_BACKING', 'Payout ' + p.id + ' names no settlement and no bank transaction, so nothing in the dataset says what it paid.', { payoutId: String(p.id) }, p.amountMinor));
     }
     let bankStatus = 'no bank transaction named';
     if (p.bankTransactionId !== undefined) {
@@ -212,6 +222,22 @@ export function reconcile(dataset) {
   const openTotal = sum(invoices.map((i) => (i.openMinor === null ? 0 : i.openMinor)));
   const settledTotal = sum(settlements.map((s) => s.totalMinor));
   const payoutTotal = sum(payouts.map((p) => (p.amountMinor === null ? 0 : p.amountMinor)));
+  /* Statements that can each come out false. A sum compared against its own parts (invoiced against allocated plus open,
+     where open was computed as invoiced minus allocated) can never fail, and a check that cannot fail is a reassurance
+     rather than a check, so those are gone and these are here instead. */
+  const namedByPayouts = new Map();
+  for (const p of payoutsIn) {
+    for (const id of Array.isArray(p.settlementIds) ? p.settlementIds.map(String) : []) namedByPayouts.set(id, (namedByPayouts.get(id) || 0) + 1);
+  }
+  for (const [id, times] of [...namedByPayouts].sort((a, b) => cmpStr(a[0], b[0]))) {
+    if (times > 1) findings.push(finding('SETTLEMENT_NAMED_BY_TWO_PAYOUTS', 'Settlement ' + id + ' is named by ' + times + ' payouts, so it would be paid out more than once.', { settlementId: id, payouts: times }));
+  }
+  const checks = {
+    allocationsWithinInvoices: invoices.every((i) => i.grossMinor === null || i.allocatedMinor <= i.grossMinor),
+    allocationsWithinPayments: payments.every((p) => p.amountMinor === null || p.allocatedMinor <= p.amountMinor),
+    payoutsWithinSettlements: payoutTotal <= settledTotal,
+    noSettlementPaidTwice: [...namedByPayouts.values()].every((n) => n <= 1)
+  };
   const totals = {
     currency: currency,
     invoicedMinor: invoicedTotal,
@@ -222,11 +248,7 @@ export function reconcile(dataset) {
     settledMinor: settledTotal,
     paidOutMinor: payoutTotal,
     unsettledMinor: settledTotal - payoutTotal,
-    /* The two conservation statements this function exists to make, stated as booleans so a caller cannot read the
-       numbers without noticing whether they close. */
-    invoicesClose: invoicedTotal === allocatedTotal + openTotal,
-    paymentsClose: paidTotal === allocatedTotal + (paidTotal - allocatedTotal),
-    settlementsClose: settledTotal === payoutTotal + (settledTotal - payoutTotal)
+    checks: checks
   };
   findings.sort((a, b) => cmpStr(a.code, b.code) || cmpStr(JSON.stringify(a.subject), JSON.stringify(b.subject)));
   return {

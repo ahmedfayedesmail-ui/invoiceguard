@@ -23,9 +23,7 @@ test('F09 a dataset whose money closes reconciles clean, and each invoice carrie
     { id: 'INV-1', grossMinor: 11900, allocatedMinor: 11900, openMinor: 0, status: 'paid' },
     { id: 'INV-2', grossMinor: 5950, allocatedMinor: 0, openMinor: 5950, status: 'unpaid' }
   ]);
-  assert.equal(r.totals.invoicesClose, true);
-  assert.equal(r.totals.paymentsClose, true);
-  assert.equal(r.totals.settlementsClose, true);
+  assert.deepEqual(r.totals.checks, { allocationsWithinInvoices: true, allocationsWithinPayments: true, payoutsWithinSettlements: true, noSettlementPaidTwice: true });
   assert.equal(r.totals.openMinor, 5950);
   assert.equal(r.payouts[0].bankTransaction, 'agrees');
 });
@@ -43,7 +41,6 @@ test('F10 a partial payment leaves the invoice partial and the open balance exac
   assert.equal(r.invoices[0].status, 'partial');
   assert.equal(r.invoices[0].openMinor, 6900);
   assert.equal(r.payments[0].unappliedMinor, 0);
-  assert.equal(r.totals.invoicesClose, true);
 });
 
 test('F11 net plus tax that does not add to gross is a finding carrying the exact difference', () => {
@@ -102,7 +99,7 @@ test('F15 a payout whose bank transaction is absent or unknown is reported, neve
   const dangling = dataset();
   dangling.payouts[0].settlementIds = ['STL-7'];
   const r3 = reconcile(dangling);
-  assert.equal(one(r3, 'BANK_TRANSACTION_REFERENCE_UNKNOWN').length, 1);
+  assert.equal(one(r3, 'PAYOUT_SETTLEMENT_UNKNOWN').length, 1, 'a payout naming an absent settlement is its own code, not a bank one');
 });
 
 test('F16 an amount that is not an integer number of minor units is refused rather than reconciled', () => {
@@ -134,4 +131,58 @@ test('F17 the findings and the totals do not depend on the order the rows arrive
   assert.deepEqual(codes(b), codes(a));
   assert.deepEqual(b.totals, a.totals);
   assert.deepEqual(b.invoices, a.invoices);
+});
+
+test('F37 each dangling reference names the thing that dangles: an allocation, a settlement invoice, a payout settlement', () => {
+  const alloc = dataset();
+  alloc.payments[0].allocations = [{ invoiceId: 'INV-404', amountMinor: 100 }];
+  assert.deepEqual(one(reconcile(alloc), 'ALLOCATION_TARGET_UNKNOWN').map((f) => f.subject.invoiceId), ['INV-404']);
+  assert.equal(one(reconcile(alloc), 'PAYOUT_SETTLEMENT_UNKNOWN').length, 0);
+  assert.equal(one(reconcile(alloc), 'SETTLEMENT_INVOICE_UNKNOWN').length, 0);
+
+  const settle = dataset();
+  settle.settlements[0].invoiceIds = ['INV-404'];
+  assert.deepEqual(one(reconcile(settle), 'SETTLEMENT_INVOICE_UNKNOWN').map((f) => f.subject.settlementId), ['STL-1']);
+  assert.equal(one(reconcile(settle), 'ALLOCATION_TARGET_UNKNOWN').length, 0);
+
+  const pay = dataset();
+  pay.payouts[0].settlementIds = ['STL-404'];
+  assert.deepEqual(one(reconcile(pay), 'PAYOUT_SETTLEMENT_UNKNOWN').map((f) => f.subject.settlementId), ['STL-404']);
+  assert.equal(one(reconcile(pay), 'ALLOCATION_TARGET_UNKNOWN').length, 0);
+});
+
+test('F38 a payout with no settlement and no bank transaction behind it is a finding, not silence', () => {
+  const d = dataset();
+  d.payouts = [{ id: 'PO-9', amountMinor: 5000 }];
+  const r = reconcile(d);
+  const f = one(r, 'PAYOUT_WITHOUT_BACKING');
+  assert.equal(f.length, 1);
+  assert.equal(f[0].subject.payoutId, 'PO-9');
+  assert.equal(f[0].differenceMinor, 5000, 'the money that left with nothing behind it');
+  assert.equal(r.ok, false);
+});
+
+test('F39 every conservation statement in the totals can come out false', () => {
+  const clean = reconcile(dataset()).totals.checks;
+  assert.deepEqual(Object.values(clean), [true, true, true, true]);
+
+  const overInvoice = dataset();
+  overInvoice.payments[0].allocations = [{ invoiceId: 'INV-1', amountMinor: 12000 }];
+  overInvoice.payments[0].amountMinor = 12000;
+  assert.equal(reconcile(overInvoice).totals.checks.allocationsWithinInvoices, false);
+
+  const overPayment = dataset();
+  overPayment.payments[0].allocations = [{ invoiceId: 'INV-1', amountMinor: 11900 }, { invoiceId: 'INV-2', amountMinor: 100 }];
+  assert.equal(reconcile(overPayment).totals.checks.allocationsWithinPayments, false);
+
+  const overPaidOut = dataset();
+  overPaidOut.payouts[0].amountMinor = 20000;
+  overPaidOut.bankTransactions[0].amountMinor = 20000;
+  assert.equal(reconcile(overPaidOut).totals.checks.payoutsWithinSettlements, false);
+
+  const twice = dataset();
+  twice.payouts = [{ id: 'PO-1', amountMinor: 11900, settlementIds: ['STL-1'] }, { id: 'PO-2', amountMinor: 11900, settlementIds: ['STL-1'] }];
+  const r = reconcile(twice);
+  assert.equal(r.totals.checks.noSettlementPaidTwice, false);
+  assert.equal(one(r, 'SETTLEMENT_NAMED_BY_TWO_PAYOUTS').length, 1);
 });
