@@ -508,6 +508,24 @@ test('T25 a fixture whose rows carry their own instants yields a graph carried b
   assert.match(tied.tieVerdict.statement, /artifact of that identifier/);
 });
 
+test('T26 a top-level field the contract does not read is named in the output, not dropped in silence', () => {
+  const base = {
+    objects: [{ id: 'O1', type: 'Order' }],
+    events: [{ id: 'E1', activity: 'Sale', timestamp: '2026-01-01T00:00:00Z', objects: [{ id: 'O1', type: 'Order' }] }],
+    relations: []
+  };
+  assert.equal(analyzeOCEL(base).diagnostics.filter((d) => d.code === 'UNSUPPORTED_INPUT_FIELD').length, 0, 'a clean input says nothing extra');
+  const withO2O = Object.assign({}, base, {
+    objectRelations: [{ from: 'O1', to: 'O2', qualifier: 'invoice-of' }],
+    o2o: [{ source: 'O1', target: 'O2' }]
+  });
+  const r = analyzeOCEL(withO2O);
+  const named = r.diagnostics.filter((d) => d.code === 'UNSUPPORTED_INPUT_FIELD');
+  assert.deepEqual(named.map((d) => d.detail.field).sort(), ['o2o', 'objectRelations'], 'each unread field is named on its own');
+  assert.equal(named[0].severity, 'warning');
+  assert.match(named[0].message, /ignored and nothing in this result reflects it/);
+  assert.equal(r.metrics.eventCount, 1, 'the rest of the input is still read: the field is named, not a reason to refuse the input');
+});
 test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
   const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
   assert.equal(REPO_SOURCES.length, 5, 'every source wired in the tree is listed');

@@ -89,6 +89,7 @@ function placeTimestamp(ts) {
   return { ms: null, reason: 'TIMESTAMP_WITHOUT_ZONE' };
 }
 
+const INPUT_FIELDS = Object.freeze(['objects', 'events', 'relations', 'provenance']);
 const EVENT_FIELDS = Object.freeze(['id', 'activity', 'timestamp', 'precision', 'objects']);
 const OBJECT_FIELDS = Object.freeze(['id', 'type']);
 const EVENT_OBJECT_FIELDS = Object.freeze(['id', 'type', 'role']);
@@ -298,6 +299,11 @@ export class OCELGraph {
     const objects = input.objects;
     const events = input.events;
     const relations = input.relations === undefined || input.relations === null ? [] : input.relations;
+    /* A top-level field this contract does not read is named, not dropped. Object-to-object relations are a real OCEL 2.0
+       construct and this engine does not model them, so an input carrying them says so instead of losing them in silence. */
+    for (const field of unrecognised(input, INPUT_FIELDS)) {
+      this._diag('UNSUPPORTED_INPUT_FIELD', 'warning', 'Input carries a top-level field this contract does not read; it was ignored and nothing in this result reflects it.', { field: field });
+    }
 
     const shapeProblems = [];
     if (!Array.isArray(objects)) shapeProblems.push('objects is not an array');
