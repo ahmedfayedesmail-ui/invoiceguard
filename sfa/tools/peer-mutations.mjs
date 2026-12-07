@@ -3,15 +3,19 @@
 //   node tools/peer-mutations.mjs
 //
 // Each mutation is a real defect an engineer could commit, applied to the source as a one-line replacement, written to a
-// sibling temp module, imported with a cache-busting query, and run through the same 28-row benchmark. A mutation is
-// caught only when a row differs for the right reason: a figure, a missing mustFind, or a mustNotFind that fires. A
-// mutation that only makes the run throw does not count as caught, and a mutation nothing catches is a hole in the
-// benchmark, not in the engine.
+// sibling temp module, imported with a cache-busting query, and run through a benchmark. A mutation is caught only when a
+// row differs for the right reason: a figure, a missing mustFind, or a mustNotFind that fires. A mutation that only makes
+// the run throw does not count as caught, and a mutation nothing catches is a hole in the benchmark, not in the engine.
+//
+// Two benchmarks, because a rule is only proven able to fail where its inputs exist: the 38-row peer and own-scenario
+// table (runner 'peer', the default) and the simulation corpus (runner 'sim'), which is the only place the settlement
+// unit check and the settlement view comparison have anything to read.
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPeerBenchmark } from './peer-benchmark.mjs';
+import { runSimBenchmark } from './finance-sim-benchmark.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIN = join(HERE, '../src/process/finance');
@@ -57,6 +61,14 @@ const MUTATIONS = [
     find: "      if (p.splitUnstated === true) {\n        findings.push(finding('ALLOCATION_SPLIT_NOT_STATED', 'Payment ' + p.id + ' covers several invoices and the source never says how the money was split, so no invoice is credited with it.', { paymentId: String(p.id), namedInvoiceIds: (Array.isArray(p.namedInvoiceIds) ? p.namedInvoiceIds.map(String) : []) }, amount));\n      } else {",
     replace: "      if (false) {\n        findings.push(finding('ALLOCATION_SPLIT_NOT_STATED', 'Payment ' + p.id + ' covers several invoices and the source never says how the money was split, so no invoice is credited with it.', { paymentId: String(p.id), namedInvoiceIds: (Array.isArray(p.namedInvoiceIds) ? p.namedInvoiceIds.map(String) : []) }, amount));\n      } else if (p.splitUnstated === true) {\n        let left = amount;\n        for (const id of (Array.isArray(p.namedInvoiceIds) ? p.namedInvoiceIds.map(String) : []).sort()) {\n          const inv = invoiceById.get(id);\n          if (!inv || left <= 0 || inv.grossMinor === null) continue;\n          const give = Math.min(left, inv.grossMinor - inv.allocatedMinor);\n          if (give <= 0) continue;\n          inv.allocatedMinor += give;\n          allocatedTotal += give;\n          left -= give;\n        }\n      } else {",
     why: 'a payment covering several invoices with no stated split is paid to them oldest-first by id instead of being left uncredited and reported: the engine will not abstain, so it invents a split' },
+  { id: 'units-charged-not-compared', file: 'reconcile.js', runner: 'sim',
+    find: 'if (!(u.chargedUnits > u.orderedUnits)) continue;',
+    replace: 'if (true) continue;',
+    why: 'a per-unit charge for more units than the order states is read and then ignored, so the settlement says nothing about it' },
+  { id: 'views-ignore-orphan-money', file: 'process-intelligence.js', runner: 'sim',
+    find: 'const comparableMinor = lineSum === null ? null : lineSum - orphanMinor;',
+    replace: 'const comparableMinor = lineSum;',
+    why: 'money the file puts on no order is compared against an event log that cannot hold it, so an adjustment becomes a false accusation that the two views disagree' },
   { id: 'currencies-summed-together', file: 'from-peer-entities.js',
     find: 'if (ordered.length > 1) return { ok: false,',
     replace: 'if (false) return { ok: false,',
@@ -75,6 +87,14 @@ const outcomeOf = (rows) => {
   };
 };
 
+/* The simulation baseline, measured once on the unmutated tree, so a sim mutation is judged against the same numbers the
+   report quotes. */
+const simBaseline = (() => {
+  const t = runSimBenchmark({ from: 1, to: 40 }).totals;
+  return { found: t.found, missed: t.missed, falseAlarms: t.falseAlarms, abstainingFiles: t.abstainingFiles, byKind: t.byKind };
+})();
+const simSignature = (t) => JSON.stringify({ found: t.found, missed: t.missed, falseAlarms: t.falseAlarms, abstainingFiles: t.abstainingFiles });
+
 const results = [];
 for (const m of MUTATIONS) {
   const source = readFileSync(join(FIN, m.file), 'utf8');
@@ -84,16 +104,29 @@ for (const m of MUTATIONS) {
   const temp = join(FIN, '.__mutant_' + m.id.replace(/[^a-z0-9]+/gi, '_') + '.js');
   writeFileSync(temp, mutated);
   let rows = null;
+  let sim = null;
   let threw = null;
   try {
     const mod = await import(pathToFileURL(temp).href + '?v=' + Date.now());
-    rows = runPeerBenchmark(m.file === 'reconcile.js' ? { reconcile: mod.reconcile } : { datasetFromPeerEntities: mod.datasetFromPeerEntities });
+    if (m.runner === 'sim') {
+      const injected = m.file === 'reconcile.js' ? { reconcile: mod.reconcile } : m.file === 'process-intelligence.js' ? { financialProcess: mod.financialProcess } : { datasetFromSettlement: mod.datasetFromSettlement };
+      sim = runSimBenchmark({ from: 1, to: 40, injected: injected }).totals;
+    } else {
+      rows = runPeerBenchmark(m.file === 'reconcile.js' ? { reconcile: mod.reconcile } : { datasetFromPeerEntities: mod.datasetFromPeerEntities });
+    }
   } catch (error) {
     threw = String(error && error.message ? error.message : error);
   } finally {
     unlinkSync(temp);
   }
   if (threw) { results.push({ mutation: m.id, why: m.why, outcome: 'the run threw, which does not count as caught: ' + threw.slice(0, 120) }); continue; }
+  if (m.runner === 'sim') {
+    const same = simSignature(sim) === simSignature(simBaseline);
+    const changed = [];
+    for (const k of ['found', 'missed', 'falseAlarms', 'abstainingFiles']) if (sim[k] !== simBaseline[k]) changed.push(k + ' ' + simBaseline[k] + ' -> ' + sim[k]);
+    results.push({ mutation: m.id, why: m.why, outcome: same ? 'SURVIVED: the simulation table is unchanged' : 'caught by the simulation table: ' + changed.join(', ') });
+    continue;
+  }
   const o = outcomeOf(rows);
   results.push({ mutation: m.id, why: m.why, outcome: o.caught ? 'caught by ' + o.rows.length + ' row(s): ' + o.rows.slice(0, 3).map((r) => r.scenario + ' (' + r.kind + ')').join('; ') : 'SURVIVED: no row differs' });
 }
@@ -104,5 +137,6 @@ console.log('');
 console.log('control: ' + (control && control.outcome.startsWith('caught') ? 'caught, so the harness can catch a one-unit drift' : 'NOT CAUGHT, so the harness proves nothing below'));
 const survived = results.filter((r) => r.outcome.startsWith('SURVIVED'));
 console.log('');
+console.log('simulation baseline: ' + JSON.stringify({ found: simBaseline.found, missed: simBaseline.missed, falseAlarms: simBaseline.falseAlarms, abstainingFiles: simBaseline.abstainingFiles }));
 console.log('mutations ' + results.length + ': ' + (results.length - survived.length - results.filter((r) => r.outcome.startsWith('could not') || r.outcome.startsWith('the run threw')).length) + ' caught, ' + survived.length + ' survived, ' + results.filter((r) => r.outcome.startsWith('could not') || r.outcome.startsWith('the run threw')).length + ' inconclusive');
 if (survived.length) { console.log('survivors: ' + survived.map((r) => r.mutation).join(', ')); process.exit(1); }

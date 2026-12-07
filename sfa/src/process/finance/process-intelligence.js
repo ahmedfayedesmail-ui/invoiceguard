@@ -55,6 +55,20 @@ export function financialProcess(input = {}) {
     exactByLine.set(row.line, { minor: minor, currency: currency });
   }
 
+  /* Money on a settlement line that names no order. The event log can only carry lines that belong to an order, so a
+     settlement holding such a line always adds up differently in the two views. That is not a disagreement about a
+     figure: it is money the file puts on no order, and it is counted and shown rather than reported as a defect. */
+  const orphanMinorBySettlement = new Map();
+  for (const row of parsed.rows) {
+    if (String(row.orderId || '') !== '') continue;
+    const currency = row.currency ? String(row.currency).toUpperCase() : '';
+    if (exponentOrNull(currency) === null) continue;
+    const minor = toMinor(String(row.amount), currency);
+    if (minor === null) continue;
+    const sid = String(row.settlementId || '');
+    orphanMinorBySettlement.set(sid, (orphanMinorBySettlement.get(sid) || 0) + minor);
+  }
+
   // the process view and the money view of the same line
   for (const e of events) {
     const line = e.source && Number.isInteger(e.source.line) ? e.source.line : null;
@@ -120,9 +134,14 @@ export function financialProcess(input = {}) {
   for (const s of settlements) {
     const stated = s.totalMinor;
     const lineSum = Array.isArray(s.lines) ? s.lines.reduce((n, l) => n + l.amountMinor, 0) : null;
+    const orphanMinor = orphanMinorBySettlement.get(String(s.id)) || 0;
     const eventSum = orders.filter((o) => s.invoiceIds && s.invoiceIds.indexOf(o.orderId) !== -1).reduce((n, o) => n + o.settledMinor, 0);
-    const view = { id: s.id, statedMinor: stated, linesMinor: lineSum, eventsMinor: eventSum, totalSource: s.totalSource, agree: stated === lineSum && lineSum === eventSum };
-    if (lineSum !== eventSum) add('SETTLEMENT_VIEWS_DISAGREE', 'Settlement ' + s.id + ' adds up differently in the exact lines than in the event log.', { settlementId: s.id }, lineSum - eventSum);
+    const view = { id: s.id, statedMinor: stated, linesMinor: lineSum, orphanMinor: orphanMinor, eventsMinor: eventSum, totalSource: s.totalSource, agree: stated === lineSum && lineSum === eventSum };
+    /* The two views are compared over the money that belongs to an order. The money that belongs to none is in
+       orphanMinor, where a reader can see it; comparing it against an event log that cannot hold it would turn a fact
+       about the file into a disagreement about a figure. */
+    const comparableMinor = lineSum === null ? null : lineSum - orphanMinor;
+    if (comparableMinor !== eventSum) add('SETTLEMENT_VIEWS_DISAGREE', 'Settlement ' + s.id + ' adds up differently in the exact lines than in the event log.', { settlementId: s.id }, comparableMinor - eventSum);
     settlementViews.push(view);
   }
 

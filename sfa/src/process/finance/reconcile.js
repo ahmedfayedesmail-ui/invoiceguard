@@ -48,6 +48,7 @@ export const CHECK_CODES = Object.freeze([
   'ORDER_BILLED_MORE_THAN_ORDERED',
   'SETTLEMENT_LINE_SKU_NOT_IN_ORDER',
   'SETTLEMENT_LINE_UNKNOWN_ORDER',
+  'SETTLEMENT_UNITS_CHARGED_EXCEED_ORDER',
   'SETTLEMENT_NAMED_BY_TWO_PAYOUTS'
 ]);
 
@@ -172,7 +173,7 @@ export function reconcile(dataset) {
   const KNOWN_FIELDS = {
     invoice: ['id', 'grossMinor', 'netMinor', 'vatMinor', 'lines', 'currency', 'orderIds', 'status', 'evidence'],
     payment: ['id', 'amountMinor', 'allocations', 'currency', 'namedInvoiceIds', 'unknownInvoiceIds', 'splitUnstated', 'bankTransactionId', 'evidence', 'paidAt', 'method'],
-    settlement: ['id', 'totalMinor', 'lines', 'currency', 'invoiceIds', 'chargesMinor', 'unattributedMinor', 'unattributedLines', 'evidence', 'periodStart', 'periodEnd'],
+    settlement: ['id', 'totalMinor', 'lines', 'currency', 'invoiceIds', 'chargesMinor', 'unattributedMinor', 'unattributedLines', 'unitCharges', 'evidence', 'periodStart', 'periodEnd'],
     payout: ['id', 'amountMinor', 'settlementIds', 'bankTransactionId', 'currency', 'evidence', 'paidAt'],
     'bank transaction': ['id', 'amountMinor', 'reference', 'currency', 'evidence'],
     'credit note': ['id', 'invoiceId', 'amountMinor', 'currency', 'evidence', 'reason'],
@@ -360,6 +361,14 @@ export function reconcile(dataset) {
     }
     const total = s.totalMinor === undefined ? lineSum : s.totalMinor;
     settlementTotals.set(String(s.id), total);
+    /* A charge line that states the units it charged for, against the order line that states the units the order bought.
+       Two per-unit charges for one order item are not a rate question and not a duplicate-row question: the file itself
+       says how many units were bought, so a charge for more of them is money the file contradicts. */
+    for (const u of Array.isArray(s.unitCharges) ? s.unitCharges : []) {
+      if (!(Number.isSafeInteger(u.orderedUnits) && Number.isSafeInteger(u.chargedUnits))) continue;
+      if (!(u.chargedUnits > u.orderedUnits)) continue;
+      findings.push(finding('SETTLEMENT_UNITS_CHARGED_EXCEED_ORDER', 'Settlement ' + s.id + ' charges ' + count(u.chargedUnits, 'unit') + ' of ' + String(u.description) + ' for order item ' + String(u.orderItemCode) + ', and the same report states the order bought ' + count(u.orderedUnits, 'unit') + '.', { settlementId: String(s.id), orderId: String(u.orderId), orderItemCode: String(u.orderItemCode), sku: String(u.sku === undefined ? '' : u.sku), description: String(u.description), orderedUnits: u.orderedUnits, chargedUnits: u.chargedUnits }, u.chargedUnits - u.orderedUnits));
+    }
     /* A settlement that says which invoices it covers can be checked against them: what the invoices are for, plus the
        charges the settlement took, has to be what it paid. Lines the source could not attribute to either side make that
        statement unanswerable, which is said plainly rather than reported as a pass. */

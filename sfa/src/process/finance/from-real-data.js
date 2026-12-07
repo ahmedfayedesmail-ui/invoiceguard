@@ -74,7 +74,7 @@ export function datasetFromSettlement(parsed) {
     const read = parseExactAmount(row.amount, currency, { decimal: 'dot' });
     if (!read.ok) { refused.amount++; continue; }
     const sid = String(row.settlementId || '');
-    if (!bySettlement.has(sid)) bySettlement.set(sid, { id: sid, lines: [], currency: currency, invoiceIds: [], chargesMinor: 0, chargeLines: 0, unattributedMinor: 0, unattributedLines: 0 });
+    if (!bySettlement.has(sid)) bySettlement.set(sid, { id: sid, lines: [], currency: currency, invoiceIds: [], chargesMinor: 0, chargeLines: 0, unattributedMinor: 0, unattributedLines: 0, units: { ordered: new Map(), charged: new Map(), feeLines: 0, feeLinesWithUnits: 0 } });
     const st = bySettlement.get(sid);
     st.lines.push({ id: sid + ':L' + row.line, amountMinor: read.minor });
     if (!st.currency) st.currency = currency;
@@ -82,6 +82,26 @@ export function datasetFromSettlement(parsed) {
 
     const cls = classifyPairDetailed(row.amountType, row.desc).cls;
     const orderId = String(row.orderId || '');
+    /* Units, kept as the file states them. The order line says how many units the order bought; a charge line says how
+       many units it charged for. Neither is derived, and a line that states no quantity is not assumed to be one. */
+    const qty = Number.isSafeInteger(row.qty) && row.qty > 0 ? row.qty : null;
+    if (orderId && row.orderItemCode && cls !== HELD_UNKNOWN_VALUE && cls !== 'tax') {
+      const itemKey = orderId + '|' + row.orderItemCode;
+      if (cls === 'item_price') {
+        const seen = st.units.ordered.get(itemKey);
+        if (!seen) st.units.ordered.set(itemKey, { orderId: orderId, orderItemCode: String(row.orderItemCode), sku: row.sku ? String(row.sku) : '', qty: qty });
+        else if (qty !== null && qty > seen.qty) seen.qty = qty;
+      } else {
+        st.units.feeLines++;
+        if (qty !== null) {
+          st.units.feeLinesWithUnits++;
+          const chargeKey = itemKey + '|' + String(row.desc || '');
+          const seen = st.units.charged.get(chargeKey);
+          if (!seen) st.units.charged.set(chargeKey, { orderId: orderId, orderItemCode: String(row.orderItemCode), description: String(row.desc || ''), units: qty, sku: row.sku ? String(row.sku) : '' });
+          else seen.units += qty;
+        }
+      }
+    }
     if (cls === HELD_UNKNOWN_VALUE) {
       st.unattributedMinor += read.minor;
       st.unattributedLines++;
@@ -103,19 +123,35 @@ export function datasetFromSettlement(parsed) {
 
   const settlements = [];
   const stated = new Map();
+  /* The reader settles the number convention for the whole file from the amounts in it, and a summary row states its total
+     as raw text in that same convention. A row's amount is different: the reader already turned it into a number, so it is
+     written with a dot whatever the file used. Reading a stated total with the wrong convention does not fail loudly, it
+     silently makes the total the sum of the lines, which turns the one independent check in a settlement into a tautology. */
+  const summaryDecimal = parsed.convention === 'comma' ? 'comma' : 'dot';
   for (const sm of Array.isArray(parsed.summaries) ? parsed.summaries : []) {
-    const read = parseExactAmount(sm.totalRaw, sm.currency ? String(sm.currency).toUpperCase() : '', { decimal: 'dot' });
+    const read = parseExactAmount(sm.totalRaw, sm.currency ? String(sm.currency).toUpperCase() : '', { decimal: summaryDecimal });
     if (!read.ok) { refused.total++; notes.push('the summary row of settlement ' + String(sm.settlementId) + ' states a total that cannot be read exactly (' + read.code + ')'); continue; }
     stated.set(String(sm.settlementId), read.minor);
   }
   for (const st of [...bySettlement.values()].sort((a, b) => cmpStr(a.id, b.id))) {
     const lineSum = st.lines.reduce((n, l) => n + l.amountMinor, 0);
     const hasSummary = stated.has(st.id);
-    settlements.push({ id: st.id, lines: st.lines, totalMinor: hasSummary ? stated.get(st.id) : lineSum, totalSource: hasSummary ? 'summary row' : 'sum of lines', currency: st.currency, invoiceIds: st.invoiceIds.slice().sort(cmpStr), chargesMinor: st.chargesMinor, chargeLines: st.chargeLines, unattributedMinor: st.unattributedMinor, unattributedLines: st.unattributedLines });
+    /* Only where the file states both numbers: a charge line that names the units it charged for, and an order line that
+       names the units the order bought. A charge for more units than the order bought is a relationship inside the file,
+       and it is stated as a finding by the reconciliation, not resolved here. */
+    const unitCharges = [];
+    for (const c of st.units.charged.values()) {
+      const ordered = st.units.ordered.get(c.orderId + '|' + c.orderItemCode);
+      if (!ordered || ordered.qty === null || !(c.units > ordered.qty)) continue;
+      unitCharges.push({ orderId: c.orderId, orderItemCode: c.orderItemCode, sku: ordered.sku || c.sku, description: c.description, orderedUnits: ordered.qty, chargedUnits: c.units });
+    }
+    unitCharges.sort((a, b) => cmpStr(a.orderItemCode, b.orderItemCode) || cmpStr(a.description, b.description));
+    settlements.push({ id: st.id, lines: st.lines, totalMinor: hasSummary ? stated.get(st.id) : lineSum, totalSource: hasSummary ? 'summary row' : 'sum of lines', currency: st.currency, invoiceIds: st.invoiceIds.slice().sort(cmpStr), chargesMinor: st.chargesMinor, chargeLines: st.chargeLines, unattributedMinor: st.unattributedMinor, unattributedLines: st.unattributedLines, unitCharges: unitCharges });
     if (!hasSummary) notes.push('settlement ' + st.id + ' states no total of its own, so its total is the sum of its lines and is not an independent check');
+    if (st.units.feeLines > 0 && st.units.feeLinesWithUnits === 0) notes.push('settlement ' + st.id + ' states no quantity on its charge lines, so the units it charged are not checked against the units the orders state');
   }
 
-  const dataset = { currency: settlements.length === 1 ? settlements[0].currency : (invoices[0] ? invoices[0].currency : ''), invoices: invoices, payments: [], settlements: settlements.map((s) => ({ id: s.id, totalMinor: s.totalMinor, lines: s.lines, invoiceIds: s.invoiceIds, chargesMinor: s.chargesMinor, unattributedMinor: s.unattributedMinor, unattributedLines: s.unattributedLines })), payouts: [], bankTransactions: [] };
+  const dataset = { currency: settlements.length === 1 ? settlements[0].currency : (invoices[0] ? invoices[0].currency : ''), invoices: invoices, payments: [], settlements: settlements.map((s) => ({ id: s.id, totalMinor: s.totalMinor, lines: s.lines, invoiceIds: s.invoiceIds, chargesMinor: s.chargesMinor, unattributedMinor: s.unattributedMinor, unattributedLines: s.unattributedLines, unitCharges: s.unitCharges })), payouts: [], bankTransactions: [] };
   notes.push('the report names a deposit date but no bank transaction, so the money reaching the bank is not part of this dataset');
   const counts = { rows: parsed.rows.length, amountsRefused: refused.amount, totalsRefused: refused.total, orders: invoices.length, settlements: settlements.length, feeLines: parsed.rows.length - invoices.reduce((n, i) => n + i.lines.length, 0) };
   return { dataset: dataset, settlements: settlements, notes: [...new Set(notes)], counts: counts };
