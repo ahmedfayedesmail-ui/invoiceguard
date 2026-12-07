@@ -1,0 +1,772 @@
+{
+  "note": "Expected financial answer per scenario, authored from each scenario's own entities by plain arithmetic, before the engine was run on it. A difference against the engine is a bug in one of the two and is listed, never tuned away.",
+  "goldens": [
+    {
+      "scenario": "c01_peak_season_close",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 8,
+        "invoicedMinor": 525796,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 500000,
+        "openMinor": 25796,
+        "settlements": 1,
+        "settledMinor": 12396,
+        "paidOutMinor": 12396
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 9,
+          "lineSumMinor": 12396,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 1,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "c02_audit_findings",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 11980,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 11980,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 1,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s01_partial_payment",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 150000,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 150000,
+        "openMinor": 0,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s02_split_allocation",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 3,
+        "invoicedMinor": 300000,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 300000,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 1,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s03_multi_settlement_payout",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 3,
+        "invoicedMinor": 11940,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 11940,
+        "settlements": 3,
+        "settledMinor": 10149,
+        "paidOutMinor": 10149
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 2,
+          "lineSumMinor": 3383,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        },
+        {
+          "id": "STL-DE-2026-01-B",
+          "lines": 2,
+          "lineSumMinor": 3383,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        },
+        {
+          "id": "STL-DE-2026-01-C",
+          "lines": 2,
+          "lineSumMinor": 3383,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s04_fees_and_discounts",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 9998,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 9998,
+        "settlements": 1,
+        "settledMinor": 6921,
+        "paidOutMinor": 6921
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 5,
+          "lineSumMinor": 6921,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s05_chargeback_after_settlement",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 8990,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 8990,
+        "receivedMinor": 0,
+        "openMinor": 8990,
+        "settlements": 2,
+        "settledMinor": -1664,
+        "paidOutMinor": 7326
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 7326,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        },
+        {
+          "id": "STL-DE-2026-01-B",
+          "lines": 1,
+          "lineSumMinor": -8990,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s06_refund_after_reconciliation",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 3499,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 3499,
+        "settlements": 2,
+        "settledMinor": -840,
+        "paidOutMinor": 2659
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 2659,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        },
+        {
+          "id": "STL-DE-2026-01-B",
+          "lines": 1,
+          "lineSumMinor": -3499,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s07_late_bank_txn",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 18900,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 18900,
+        "openMinor": 0,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s08_duplicate_events",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 2790,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 2790,
+        "settlements": 1,
+        "settledMinor": 2056,
+        "paidOutMinor": 2056
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 2056,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s09_identity_alias",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 4590,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 4590,
+        "settlements": 1,
+        "settledMinor": 3586,
+        "paidOutMinor": 3586
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 3586,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s10_identity_collision",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 9980,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 9980,
+        "settlements": 1,
+        "settledMinor": 9980,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 2,
+          "lineSumMinor": 9980,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s11_coincident_amount",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 238000,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 238000,
+        "openMinor": 0,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s12_split_invoice",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 82800,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 82800,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s13_consolidated_settlement",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 4,
+        "invoicedMinor": 17880,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 17880,
+        "settlements": 1,
+        "settledMinor": 15196,
+        "paidOutMinor": 15196
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 8,
+          "lineSumMinor": 15196,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s14_mixed_dispute_settlement",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 4,
+        "invoicedMinor": 25960,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 12980,
+        "receivedMinor": 0,
+        "openMinor": 25960,
+        "settlements": 1,
+        "settledMinor": 25960,
+        "paidOutMinor": 25960
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 4,
+          "lineSumMinor": 25960,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s15_reversal",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 8900,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 8900,
+        "openMinor": 0,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s16_fx_conversion",
+      "currency": null,
+      "notComparable": "the scenario states more than one currency (EUR, USD), so no single set of figures is stated for it",
+      "expected": null,
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 108240,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s17_timezone_order",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 2380,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 2380,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s18_conflicting_status",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 6990,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 6990,
+        "settlements": 1,
+        "settledMinor": 5626,
+        "paidOutMinor": 5626
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 5626,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s19_orphan_reference",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 8980,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 8980,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 1,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s20_missing_allocation",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 240000,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 240000,
+        "settlements": 0,
+        "settledMinor": 0,
+        "paidOutMinor": 0
+      },
+      "settlementRows": [],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s21_reopened_claim",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 15900,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 15900,
+        "receivedMinor": 0,
+        "openMinor": 15900,
+        "settlements": 1,
+        "settledMinor": 13200,
+        "paidOutMinor": 13200
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 13200,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s22_duplicate_payout",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 8970,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 8970,
+        "settlements": 1,
+        "settledMinor": 7309,
+        "paidOutMinor": 7309
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 7309,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s23_partial_settlement",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 150000,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 150000,
+        "receivedMinor": 0,
+        "openMinor": 150000,
+        "settlements": 2,
+        "settledMinor": 35000,
+        "paidOutMinor": 125000
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 125000,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        },
+        {
+          "id": "STL-DE-2026-01-B",
+          "lines": 1,
+          "lineSumMinor": -90000,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s24_out_of_order_events",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 3390,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 3390,
+        "settlements": 1,
+        "settledMinor": 2881,
+        "paidOutMinor": 2881
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 2,
+          "lineSumMinor": 2881,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "s25_balanced_but_wrong",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 2,
+        "invoicedMinor": 14900,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 0,
+        "receivedMinor": 0,
+        "openMinor": 14900,
+        "settlements": 1,
+        "settledMinor": 14900,
+        "paidOutMinor": 14900
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 2,
+          "lineSumMinor": 14900,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [
+        "ORDER_BILLED_MORE_THAN_ORDERED",
+        "SETTLEMENT_LINE_SKU_NOT_IN_ORDER"
+      ],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    },
+    {
+      "scenario": "x01_out_of_contract",
+      "currency": "EUR",
+      "notComparable": null,
+      "expected": {
+        "invoices": 1,
+        "invoicedMinor": 6990,
+        "creditedMinor": 0,
+        "claimsCarriedMinor": 6990,
+        "receivedMinor": 0,
+        "openMinor": 6990,
+        "settlements": 2,
+        "settledMinor": -1364,
+        "paidOutMinor": 5626
+      },
+      "settlementRows": [
+        {
+          "id": "STL-DE-2026-01-A",
+          "lines": 3,
+          "lineSumMinor": 5626,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        },
+        {
+          "id": "STL-DE-2026-01-B",
+          "lines": 1,
+          "lineSumMinor": -6990,
+          "statedTotalMinor": null,
+          "closes": "line sum only"
+        }
+      ],
+      "mustFind": [],
+      "mustNotFind": [],
+      "paymentsWithSplitUnstated": 0,
+      "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
+    }
+  ]
+}
