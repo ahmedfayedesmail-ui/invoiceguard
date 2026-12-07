@@ -29,7 +29,7 @@ button:disabled{opacity:.55;cursor:default}
 .p-owe{background:#fdeaea;color:var(--red);font-weight:600}
 .p-unknown{background:#f1eff7;color:#4b3f7a}
 .p-syn{background:var(--syn2);color:#5a3d00;font-weight:600}
-.syn{background:repeating-linear-gradient(135deg,var(--syn1),var(--syn1) 12px,var(--syn2) 12px,var(--syn2) 24px);border:1px solid #e8c96a;color:#5a3d00;border-radius:10px;padding:9px 13px;font-size:12.5px;margin:0 0 14px;display:flex;gap:8px;align-items:baseline}
+.syn{position:sticky;top:57px;z-index:20;background:repeating-linear-gradient(135deg,var(--syn1),var(--syn1) 12px,var(--syn2) 12px,var(--syn2) 24px);border:1px solid #e8c96a;color:#5a3d00;border-radius:10px;padding:9px 13px;font-size:12.5px;margin:0 0 14px;display:flex;gap:8px;align-items:baseline}
 .syn b{letter-spacing:.02em}
 .drop{border:2px dashed #b9c4cf;border-radius:14px;padding:34px 20px;text-align:center;background:#fbfdfd;transition:.12s}
 .drop.on{border-color:var(--pri);background:#f0f9f8}
@@ -114,7 +114,7 @@ const statusWord=(s)=>({claimable:'Ready to claim',needs_review:'Check first',es
 const basisWord=(b)=>({observed:'from your own report',computed_from_rate_pack:'from a published rate',estimate:'an estimate'}[b]||'');
 const sureWord=(c)=>({high:'high',medium:'fairly sure',low:'rough'}[c]||String(c||''));
 
-const state={phase:'start',result:null,error:null,open:new Set(),busy:false,lastFiles:null};
+const state={phase:'start',result:null,error:null,open:new Set(),busy:false,lastFiles:null,fileCount:0};
 function render(){who.textContent=state.me||'';resetBtn.hidden=state.phase==='start';foot.hidden=state.phase!=='result';
  if(state.phase==='signin')return void app.replaceChildren(signInView());
  if(state.phase==='start')return void app.replaceChildren(startView());
@@ -173,17 +173,18 @@ async function sendFiles(list){
   const out=[];let bytes=0;
   for(const f of files){const text=await readOne(f);bytes+=text.length;out.push({name:f.name,text})}
   if(bytes>7.5e6){state.error={status:413,message:'about '+(bytes/1e6).toFixed(1)+' million characters'};state.phase='error';return render()}
+  state.fileCount=out.length;
   const r=await api('/api/platform/dataset/analyze',{files:out,synthetic:false});
   finish(r);
  }catch(e){state.error={status:e.status||0,message:e.message};state.phase='error';render()}}
 
 async function runSynthetic(){
- state.lastFiles=null;state.phase='loading';render();
+ state.lastFiles=null;state.fileCount=0;state.phase='loading';render();
  const seed=1+Math.floor(Math.random()*999998);
  try{const r=await api('/api/platform/dataset/analyze-synthetic',{seed});finish(r)}
  catch(e){state.error={status:e.status||0,message:e.message};state.phase='error';render()}}
 
-function finish(raw){state.result=normalize(raw);state.phase='result';state.open=new Set();render();window.scrollTo(0,0)}
+function finish(raw){state.result=normalize(raw);if(!state.result.dataset.fileCount&&state.fileCount)state.result.dataset.fileCount=state.fileCount;state.phase='result';state.open=new Set();render();window.scrollTo(0,0)}
 
 /* ---------- reading the answer, tolerantly ---------- */
 const M=(x,defCur)=>{if(x==null)return {amount:null,currency:defCur||null};if(typeof x==='object')return {amount:num(x.amount),currency:x.currency||defCur||null};return {amount:num(x),currency:defCur||null}};
@@ -343,7 +344,7 @@ function reconcileCard(r){
  if(r.nrIssues.length){
   kids.push(h('div',{class:'note',style:'margin-top:10px'},h('b',{},r.nrIssues.length===1?'One line we could not name':r.nrIssues.length+' lines we could not name'),
    h('ul',{class:'tight'},r.nrIssues.slice(0,4).map(i=>h('li',{},i.message||'A line uses a name this check does not know.',' ',(i.rows||[]).slice(0,2).map(x=>h('span',{class:'tiny mut'},(x.file||'')+(x.line?':'+x.line:'')+' · '+(x.excerpt||'')))))),
-   h('p',{class:'mut small',style:'margin:6px 0 0'},'These are kept and counted as other, never guessed into a fee.')));
+   null));
  }
  if(r.diffs.length){
   const byCode={};for(const d of r.diffs)byCode[d.code]=(byCode[d.code]||0)+1;
@@ -430,7 +431,8 @@ function findingCard(f,i){
    h('div',{class:'meta'},findingFacts(f)||'see the rows below')),
   h('div',{style:'text-align:right'},
    h('div',{class:'amount'},f.amount===null?'no amount':money(f.amount,f.currency)),
-   h('div',{style:'margin-top:4px'},h('span',{class:'pill '+dirPill(f.direction)},f.amount===null?'not settled':dirWord(f.direction)),' ',h('span',{class:'pill'},statusWord(f.status)))));
+   h('div',{style:'margin-top:4px'},h('span',{class:'pill '+dirPill(f.direction)},f.amount===null?'not settled':dirWord(f.direction)),' ',h('span',{class:'pill'},statusWord(f.status))),
+   state.result&&state.result.dataset.synthetic?h('div',{style:'margin-top:4px'},h('span',{class:'pill p-syn'},'generated data')):null));
  const body=open?h('div',{class:'body',id:'b-'+f.id},findingBody(f)):null;
  return h('div',{class:'finding',id:'f-'+f.id},head,body)}
 
