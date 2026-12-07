@@ -8,7 +8,8 @@
     "backup": "node tools/backup.mjs",
     "audit-anchor": "node tools/audit-anchor.mjs",
     "restore-check": "node tools/restore-check.mjs",
-    "restore-drill": "node tools/restore-drill.mjs"
+    "restore-drill": "node tools/restore-drill.mjs",
+    "test:sfa": "cd sfa && node tools/run-tests.mjs"
   },
   "dependencies": {
     "pdfkit": "^0.15.0"
