@@ -21,13 +21,15 @@ test('B01 every scenario has a golden that states either the figures or why they
 
 test('B02 no scenario differs from its golden, and the one the engine cannot hold says so', () => {
   const rows = runPeerBenchmark();
-  assert.equal(rows.length, 28);
+  const peerRows = rows.filter((r) => !r.scenario.startsWith('ours/'));
+  assert.equal(peerRows.length, 28, 'the third-party package keeps its own 28 rows');
+  assert.equal(rows.filter((r) => r.scenario.startsWith('ours/')).length, 9, 'our own scenarios are labelled and counted apart');
   const differing = rows.filter((r) => r.outcome === 'differs').map((r) => r.scenario + ': ' + JSON.stringify(r.differences || r.reason));
   assert.deepEqual(differing, [], 'a difference nobody has explained is a bug in the golden or in the engine');
   const notComparable = rows.filter((r) => r.outcome === 'not comparable');
   assert.deepEqual(notComparable.map((r) => r.scenario), ['s16_fx_conversion']);
   assert.match(notComparable[0].reason, /more than one currency/);
-  assert.equal(rows.filter((r) => r.outcome === 'matches').length, 27);
+  assert.equal(peerRows.filter((r) => r.outcome === 'matches').length, 27);
 });
 
 test('B03 the benchmark can come out false: a golden with a wrong figure is reported as a difference', () => {

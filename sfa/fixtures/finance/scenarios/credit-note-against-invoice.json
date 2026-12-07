@@ -1,0 +1,52 @@
+{
+  "id": "credit-note-against-invoice",
+  "why": "a credit note reduces what the invoice is owed. Ours: the package carries claims, never credit notes.",
+  "dataset": {
+    "currency": "EUR",
+    "invoices": [
+      {
+        "id": "I-1",
+        "grossMinor": 10000,
+        "netMinor": 10000,
+        "vatMinor": 0
+      }
+    ],
+    "creditNotes": [
+      {
+        "id": "CN-1",
+        "invoiceId": "I-1",
+        "amountMinor": 4000
+      }
+    ],
+    "payments": [
+      {
+        "id": "P-1",
+        "amountMinor": 6000,
+        "allocations": [
+          {
+            "invoiceId": "I-1",
+            "amountMinor": 6000
+          }
+        ]
+      }
+    ],
+    "settlements": [],
+    "payouts": [],
+    "bankTransactions": []
+  },
+  "expected": {
+    "invoices": 1,
+    "invoicedMinor": 10000,
+    "creditedMinor": 4000,
+    "receivedMinor": 6000,
+    "openMinor": 0,
+    "settlements": 0,
+    "settledMinor": 0,
+    "paidOutMinor": 0
+  },
+  "mustFind": [],
+  "mustNotFind": [
+    "CREDIT_NOTE_EXCEEDS_INVOICE",
+    "ALLOCATION_EXCEEDS_INVOICE"
+  ]
+}

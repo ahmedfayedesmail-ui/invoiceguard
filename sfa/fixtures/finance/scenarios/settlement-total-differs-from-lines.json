@@ -1,0 +1,48 @@
+{
+  "id": "settlement-total-differs-from-lines",
+  "why": "a settlement whose stated total differs from its lines is reported and the stated total is what was settled. Ours: every stated total in the package equals its line sum.",
+  "dataset": {
+    "currency": "EUR",
+    "invoices": [
+      {
+        "id": "I-1",
+        "grossMinor": 10000,
+        "netMinor": 10000,
+        "vatMinor": 0
+      }
+    ],
+    "settlements": [
+      {
+        "id": "S-1",
+        "totalMinor": 10000,
+        "lines": [
+          {
+            "id": "L-1",
+            "amountMinor": 9000
+          }
+        ]
+      }
+    ],
+    "payments": [],
+    "creditNotes": [],
+    "payouts": [],
+    "bankTransactions": []
+  },
+  "expected": {
+    "invoices": 1,
+    "invoicedMinor": 10000,
+    "creditedMinor": 0,
+    "receivedMinor": 0,
+    "openMinor": 10000,
+    "settlements": 1,
+    "settledMinor": 10000,
+    "paidOutMinor": 0
+  },
+  "mustFind": [
+    {
+      "code": "SETTLEMENT_LINES_NOT_TOTAL",
+      "amountMinor": -1000
+    }
+  ],
+  "mustNotFind": []
+}

@@ -7,12 +7,46 @@
 // outcomes only: matches, differs (with the field and both figures), or not comparable (with the reason). It exits 1 if
 // any row differs and is not listed in the goldens' `explainedDifferences`, because a difference nobody has explained is a
 // bug in one of the two.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { datasetFromPeerEntities, reconcile } from '../src/process/finance/index.js';
 
 const FIELDS = ['invoices', 'invoicedMinor', 'creditedMinor', 'receivedMinor', 'openMinor', 'settlements', 'settledMinor', 'paidOutMinor'];
 const goldens = JSON.parse(readFileSync(new URL('../fixtures/third-party/peer-goldens.json', import.meta.url), 'utf8'));
 const entitiesOf = (name) => JSON.parse(readFileSync(new URL('../fixtures/third-party/peer-fixtures/' + name + '/entities.json', import.meta.url), 'utf8'));
+
+/* Our own scenarios: the conditions the third-party package does not carry, each with its expected answer written in the
+   file itself and labelled ours. They exist because a mutation the package cannot catch is a hole in the benchmark. */
+export function runOwnScenarios(reconcileWith) {
+  const dir = new URL('../fixtures/finance/scenarios/', import.meta.url);
+  const rows = [];
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    const spec = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    const r = reconcileWith(spec.dataset);
+    const engine = {
+      invoices: r.invoices.length,
+      invoicedMinor: r.totals ? r.totals.invoicedMinor : null,
+      creditedMinor: r.totals ? r.totals.creditedMinor : null,
+      receivedMinor: r.totals ? r.totals.allocatedMinor : null,
+      openMinor: r.totals ? r.totals.openMinor : null,
+      settlements: r.settlements.length,
+      settledMinor: r.totals ? r.totals.settledMinor : null,
+      paidOutMinor: r.totals ? r.totals.paidOutMinor : null
+    };
+    const differences = FIELDS.filter((f) => spec.expected[f] !== null && engine[f] !== spec.expected[f]).map((f) => ({ field: f, golden: spec.expected[f], engine: engine[f] }));
+    for (const [id, want] of Object.entries(spec.invoiceOpenMinor || {})) {
+      const inv = r.invoices.find((i) => i.id === id);
+      const got = inv ? inv.openMinor : null;
+      if (got !== want) differences.push({ field: 'openMinor[' + id + ']', golden: want, engine: got });
+    }
+    const want = (spec.mustFind || []).map((m) => (typeof m === 'string' ? { code: m, amountMinor: null } : m));
+    const missingFindings = want.filter((m) => !r.findings.some((f) => f.code === m.code && (m.amountMinor === null || f.differenceMinor === m.amountMinor)))
+      .map((m) => m.code + (m.amountMinor === null ? '' : ' ' + (m.amountMinor / 100).toFixed(2)));
+    const forbiddenFindings = (spec.mustNotFind || []).filter((c) => r.findings.some((f) => f.code === c));
+    if (!differences.length && !missingFindings.length && !forbiddenFindings.length) rows.push({ scenario: 'ours/' + spec.id, outcome: 'matches', engine: engine, findings: r.findings.map((f) => f.code) });
+    else rows.push({ scenario: 'ours/' + spec.id, outcome: 'differs', differences: differences, missingFindings: missingFindings, forbiddenFindings: forbiddenFindings, engine: engine, findings: r.findings.map((f) => f.code) });
+  }
+  return rows;
+}
 
 export function runPeerBenchmark(overrides = {}) {
   const reconcileWith = overrides.reconcile || reconcile;
@@ -50,6 +84,7 @@ export function runPeerBenchmark(overrides = {}) {
     if (!differences.length && !missingFindings.length && !forbiddenFindings.length) rows.push({ scenario: g.scenario, outcome: 'matches', engine: engine, findings: codes });
     else rows.push({ scenario: g.scenario, outcome: 'differs', differences: differences, missingFindings: missingFindings, forbiddenFindings: forbiddenFindings, engine: engine, findings: codes });
   }
+  rows.push(...runOwnScenarios(overrides.reconcile || reconcile));
   return rows;
 }
 
@@ -71,7 +106,12 @@ if (process.argv[1] && process.argv[1].endsWith('peer-benchmark.mjs')) {
   }
   const counts = { matches: 0, differs: 0, 'not comparable': 0 };
   for (const row of rows) counts[row.outcome]++;
+  const peer = rows.filter((r) => !r.scenario.startsWith('ours/'));
+  const ours = rows.filter((r) => r.scenario.startsWith('ours/'));
+  const tally = (list) => list.filter((r) => r.outcome === 'matches').length + ' match, ' + list.filter((r) => r.outcome === 'differs').length + ' differ, ' + list.filter((r) => r.outcome === 'not comparable').length + ' not comparable';
   console.log('');
-  console.log('rows ' + rows.length + ': ' + counts.matches + ' match, ' + counts.differs + ' differ, ' + counts['not comparable'] + ' not comparable');
+  console.log('third-party package (28 scenarios, their data): ' + tally(peer));
+  console.log('our own scenarios (conditions the package does not carry): ' + tally(ours));
+  console.log('all rows ' + rows.length + ': ' + counts.matches + ' match, ' + counts.differs + ' differ, ' + counts['not comparable'] + ' not comparable');
   process.exit(counts.differs ? 1 : 0);
 }

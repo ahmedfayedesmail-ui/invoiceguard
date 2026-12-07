@@ -1,0 +1,48 @@
+{
+  "id": "allocation-over-invoice",
+  "why": "more money allocated than the invoice is for is reported and kept, not capped. Ours: no scenario in the package over-allocates.",
+  "dataset": {
+    "currency": "EUR",
+    "invoices": [
+      {
+        "id": "I-1",
+        "grossMinor": 10000,
+        "netMinor": 10000,
+        "vatMinor": 0
+      }
+    ],
+    "payments": [
+      {
+        "id": "P-1",
+        "amountMinor": 15000,
+        "allocations": [
+          {
+            "invoiceId": "I-1",
+            "amountMinor": 15000
+          }
+        ]
+      }
+    ],
+    "creditNotes": [],
+    "settlements": [],
+    "payouts": [],
+    "bankTransactions": []
+  },
+  "expected": {
+    "invoices": 1,
+    "invoicedMinor": 10000,
+    "creditedMinor": 0,
+    "receivedMinor": 15000,
+    "openMinor": -5000,
+    "settlements": 0,
+    "settledMinor": 0,
+    "paidOutMinor": 0
+  },
+  "mustFind": [
+    {
+      "code": "ALLOCATION_EXCEEDS_INVOICE",
+      "amountMinor": 5000
+    }
+  ],
+  "mustNotFind": []
+}

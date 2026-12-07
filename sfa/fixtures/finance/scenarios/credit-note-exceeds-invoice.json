@@ -1,0 +1,43 @@
+{
+  "id": "credit-note-exceeds-invoice",
+  "why": "a credit larger than the invoice is reported rather than absorbed. Ours.",
+  "dataset": {
+    "currency": "EUR",
+    "invoices": [
+      {
+        "id": "I-1",
+        "grossMinor": 10000,
+        "netMinor": 10000,
+        "vatMinor": 0
+      }
+    ],
+    "creditNotes": [
+      {
+        "id": "CN-1",
+        "invoiceId": "I-1",
+        "amountMinor": 12000
+      }
+    ],
+    "payments": [],
+    "settlements": [],
+    "payouts": [],
+    "bankTransactions": []
+  },
+  "expected": {
+    "invoices": 1,
+    "invoicedMinor": 10000,
+    "creditedMinor": 12000,
+    "receivedMinor": 0,
+    "openMinor": -2000,
+    "settlements": 0,
+    "settledMinor": 0,
+    "paidOutMinor": 0
+  },
+  "mustFind": [
+    {
+      "code": "CREDIT_NOTE_EXCEEDS_INVOICE",
+      "amountMinor": 2000
+    }
+  ],
+  "mustNotFind": []
+}

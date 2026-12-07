@@ -1,0 +1,37 @@
+{
+  "id": "amount-not-exact",
+  "why": "an amount that is not an exact number of minor units is refused rather than rounded. Ours: every amount in the package is exact.",
+  "dataset": {
+    "currency": "EUR",
+    "invoices": [
+      {
+        "id": "I-1",
+        "grossMinor": 100.5,
+        "netMinor": 100.5,
+        "vatMinor": 0
+      }
+    ],
+    "payments": [],
+    "creditNotes": [],
+    "settlements": [],
+    "payouts": [],
+    "bankTransactions": []
+  },
+  "expected": {
+    "invoices": 1,
+    "invoicedMinor": null,
+    "creditedMinor": 0,
+    "receivedMinor": 0,
+    "openMinor": null,
+    "settlements": 0,
+    "settledMinor": 0,
+    "paidOutMinor": 0
+  },
+  "mustFind": [
+    {
+      "code": "AMOUNT_NOT_AN_INTEGER",
+      "amountMinor": null
+    }
+  ],
+  "mustNotFind": []
+}
