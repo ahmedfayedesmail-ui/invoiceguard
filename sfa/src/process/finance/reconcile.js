@@ -29,6 +29,13 @@ export const CHECK_CODES = Object.freeze([
   'SETTLEMENT_INVOICE_UNKNOWN',
   'PAYOUT_SETTLEMENT_UNKNOWN',
   'PAYOUT_WITHOUT_BACKING',
+  'PAYMENT_WITHOUT_ALLOCATION',
+  'ALLOCATION_SPLIT_NOT_STATED',
+  'BANK_TRANSACTION_AMBIGUOUS_REFERENCE',
+  'DUPLICATE_OBJECT_ID_COLLAPSED',
+  'DUPLICATE_OBJECT_ID_CONFLICT',
+  'CONFLICTING_INVOICE_FOR_ORDER',
+  'CONFLICTING_PAYMENT_FOR_BANK_TRANSACTION',
   'SETTLEMENT_NAMED_BY_TWO_PAYOUTS'
 ]);
 
@@ -58,6 +65,56 @@ export function reconcile(dataset) {
   }
   const pick = (key) => (Array.isArray(dataset[key]) ? dataset[key] : []);
 
+  /* Identity before arithmetic.
+     A row's id is the only thing in the data that says two rows are the same object. A dataset that repeats an id either
+     says the same thing twice, in which case it is one object seen twice and is counted once, or says two different things
+     under one name, in which case there is no non-arbitrary way to choose which one the object is and the dataset is
+     refused. Adding both is the one outcome never allowed here: it invents money, and it invents it in the direction of
+     looking settled. Amount, currency and date equality are never identity: two separate payments can share all three. */
+  const stable = (v) => {
+    if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  };
+  const identityPass = (rows, kind) => {
+    const byId = new Map();
+    for (const row of rows) {
+      const id = String(row.id);
+      if (!byId.has(id)) byId.set(id, []);
+      byId.get(id).push(row);
+    }
+    const unique = [];
+    const collapsed = [];
+    const conflicts = [];
+    for (const [id, group] of [...byId].sort((a, b) => cmpStr(a[0], b[0]))) {
+      if (group.length === 1) { unique.push(group[0]); continue; }
+      if (new Set(group.map(stable)).size === 1) {
+        unique.push(group[0]);
+        collapsed.push({ kind: kind, id: id, count: group.length });
+        findings.push(finding('DUPLICATE_OBJECT_ID_COLLAPSED', 'The dataset carries ' + group.length + ' identical ' + kind + ' rows with id ' + id + '; that is one object seen ' + group.length + ' times, and it is counted once.', { kind: kind, id: id, count: group.length }));
+      } else {
+        conflicts.push({ kind: kind, id: id, count: group.length, distinct: new Set(group.map(stable)).size });
+      }
+    }
+    return { unique: unique, collapsed: collapsed, conflicts: conflicts };
+  };
+  const identity = {
+    invoices: identityPass(pick('invoices'), 'invoice'),
+    payments: identityPass(pick('payments'), 'payment'),
+    settlements: identityPass(pick('settlements'), 'settlement'),
+    payouts: identityPass(pick('payouts'), 'payout'),
+    bankTransactions: identityPass(pick('bankTransactions'), 'bank transaction')
+  };
+  const identityConflicts = Object.values(identity).flatMap((x) => x.conflicts);
+  if (identityConflicts.length) {
+    for (const c of identityConflicts) {
+      findings.push(finding('DUPLICATE_OBJECT_ID_CONFLICT', 'The dataset carries ' + c.count + ' ' + c.kind + ' rows with id ' + c.id + ' that are ' + c.distinct + ' different records, so which one the object is cannot be established; the dataset is refused rather than one of them chosen.', { kind: c.kind, id: c.id, count: c.count, distinctRecords: c.distinct }));
+    }
+    findings.sort((a, b) => cmpStr(a.code, b.code) || cmpStr(stable(a.subject), stable(b.subject)));
+    return { ok: false, findings: findings, invoices: [], payments: [], settlements: [], payouts: [], totals: null, identity: null };
+  }
+  const duplicatesCollapsed = Object.values(identity).flatMap((x) => x.collapsed);
+
   /* Every amount has to be an integer number of minor units. A dataset that hands over a decimal has already lost the
      exact figure, and reconciling it would produce a confident answer about the wrong number. */
   const checkAmounts = (rows, label, fields) => {
@@ -71,11 +128,11 @@ export function reconcile(dataset) {
       }
     }
   };
-  const invoicesIn = pick('invoices');
-  const paymentsIn = pick('payments');
-  const settlementsIn = pick('settlements');
-  const payoutsIn = pick('payouts');
-  const bankIn = pick('bankTransactions');
+  const invoicesIn = identity.invoices.unique;
+  const paymentsIn = identity.payments.unique;
+  const settlementsIn = identity.settlements.unique;
+  const payoutsIn = identity.payouts.unique;
+  const bankIn = identity.bankTransactions.unique;
   checkAmounts(invoicesIn, 'invoice', ['grossMinor', 'netMinor', 'vatMinor']);
   checkAmounts(paymentsIn, 'payment', ['amountMinor']);
   checkAmounts(settlementsIn, 'settlement', ['totalMinor']);
@@ -100,6 +157,41 @@ export function reconcile(dataset) {
   }
   const invoiceById = new Map(invoices.map((i) => [i.id, i]));
 
+  /* Two records that claim the same thing and disagree. Both are kept: the disagreement is the finding, and choosing one
+     of them here would hide exactly what the dataset is telling us. */
+  const byOrder = new Map();
+  for (const inv of invoicesIn) {
+    for (const oid of Array.isArray(inv.orderIds) ? inv.orderIds.map(String) : []) {
+      if (!byOrder.has(oid)) byOrder.set(oid, []);
+      byOrder.get(oid).push(inv);
+    }
+  }
+  for (const [oid, group] of [...byOrder].sort((a, b) => cmpStr(a[0], b[0]))) {
+    if (group.length < 2) continue;
+    const amounts = group.map((i) => i.grossMinor).filter((m) => minorOf(m) !== null);
+    if (amounts.length > 1 && Math.min(...amounts) !== Math.max(...amounts)) {
+      findings.push(finding('CONFLICTING_INVOICE_FOR_ORDER', 'Order ' + oid + ' is billed by ' + group.length + ' invoices that disagree about what it is worth; both are kept.', { orderId: oid, invoiceIds: group.map((i) => String(i.id)).sort(cmpStr), amountsMinor: amounts.slice().sort((a, b) => a - b) }, Math.max(...amounts) - Math.min(...amounts)));
+    }
+    const states = [...new Set(group.map((i) => (i.status === undefined ? null : String(i.status))))];
+    if (states.length > 1) {
+      findings.push(finding('CONFLICTING_INVOICE_FOR_ORDER', 'Order ' + oid + ' is billed by invoices that disagree about the invoice status (' + states.map((x) => String(x)).join(', ') + '); both are kept.', { orderId: oid, invoiceIds: group.map((i) => String(i.id)).sort(cmpStr), statuses: states.map((x) => String(x)) }));
+    }
+  }
+  const byBankTxn = new Map();
+  for (const p of paymentsIn) {
+    if (p.bankTransactionId === undefined || p.bankTransactionId === null) continue;
+    const k = String(p.bankTransactionId);
+    if (!byBankTxn.has(k)) byBankTxn.set(k, []);
+    byBankTxn.get(k).push(p);
+  }
+  for (const [k, group] of [...byBankTxn].sort((a, b) => cmpStr(a[0], b[0]))) {
+    if (group.length < 2) continue;
+    const amounts = group.map((p) => p.amountMinor).filter((m) => minorOf(m) !== null);
+    if (amounts.length > 1 && Math.min(...amounts) !== Math.max(...amounts)) {
+      findings.push(finding('CONFLICTING_PAYMENT_FOR_BANK_TRANSACTION', group.length + ' payments claim bank transaction ' + k + ' and disagree about how much it was; both are kept.', { bankTransactionId: k, paymentIds: group.map((p) => String(p.id)).sort(cmpStr), amountsMinor: amounts.slice().sort((a, b) => a - b) }, Math.max(...amounts) - Math.min(...amounts)));
+    }
+  }
+
   // payments: allocations add to at most what was paid, and land on an invoice that exists
   const payments = [];
   let paidTotal = 0;
@@ -108,8 +200,22 @@ export function reconcile(dataset) {
     const amount = p.amountMinor;
     const allocations = Array.isArray(p.allocations) ? p.allocations : [];
     const allocated = sum(allocations.map((a) => a.amountMinor));
-    if (amount !== undefined && allocated > amount) {
-      findings.push(finding('ALLOCATION_EXCEEDS_PAYMENT', 'Payment ' + p.id + ' allocates more than it paid.', { paymentId: String(p.id) }, allocated - amount));
+    /* A negative amount is a reversal: it takes money back, so it may carry no allocation, but a positive one on it is
+       wrong. A positive payment is held to its own amount. */
+    if (amount !== undefined && (amount > 0 ? allocated > amount : allocated > 0)) {
+      findings.push(finding('ALLOCATION_EXCEEDS_PAYMENT', (amount > 0 ? 'Payment ' : 'Reversal ') + p.id + (amount > 0 ? ' allocates more than it paid.' : ' carries an allocation, which a reversal cannot.'), { paymentId: String(p.id) }, allocated - Math.max(amount, 0)));
+    }
+    for (const id of Array.isArray(p.unknownInvoiceIds) ? p.unknownInvoiceIds.map(String) : []) {
+      findings.push(finding('ALLOCATION_TARGET_UNKNOWN', 'Payment ' + p.id + ' names invoice ' + id + ', which is not in the dataset.', { paymentId: String(p.id), invoiceId: id }));
+    }
+    /* Money that arrived and says nothing about what it paid. Overpayments are not this case: they allocate and leave a
+       remainder. This is a payment with no attribution at all, next to invoices that are still open. */
+    if (minorOf(amount) !== null && amount > 0 && allocations.length === 0 && invoices.length) {
+      if (p.splitUnstated === true) {
+        findings.push(finding('ALLOCATION_SPLIT_NOT_STATED', 'Payment ' + p.id + ' covers several invoices and the source never says how the money was split, so no invoice is credited with it.', { paymentId: String(p.id), namedInvoiceIds: (Array.isArray(p.namedInvoiceIds) ? p.namedInvoiceIds.map(String) : []) }, amount));
+      } else {
+        findings.push(finding('PAYMENT_WITHOUT_ALLOCATION', 'Payment ' + p.id + ' is allocated to no invoice, so nothing in the dataset says what it paid.', { paymentId: String(p.id) }, amount));
+      }
     }
     for (const a of allocations) {
       const inv = invoiceById.get(String(a.invoiceId));
@@ -196,14 +302,27 @@ export function reconcile(dataset) {
     if (p.amountMinor !== undefined && !unknown && named.length && namedTotal !== p.amountMinor) {
       findings.push(finding('PAYOUT_NOT_SETTLEMENTS', 'The settlements named by payout ' + p.id + ' do not add up to what it paid.', { payoutId: String(p.id) }, namedTotal - p.amountMinor));
     }
-    /* Money leaving with nothing behind it: a payout that names no settlement and no bank transaction has no evidence in
-       this dataset that it corresponds to anything. That is the case this engine exists to catch, so it is a finding and
-       not a quiet default. */
-    if (!named.length && p.amountMinor !== undefined && p.bankTransactionId === undefined) {
-      findings.push(finding('PAYOUT_WITHOUT_BACKING', 'Payout ' + p.id + ' names no settlement and no bank transaction, so nothing in the dataset says what it paid.', { payoutId: String(p.id) }, p.amountMinor));
-    }
     let bankStatus = 'no bank transaction named';
-    if (p.bankTransactionId !== undefined) {
+    /* The package sometimes leaves the payout's pointer null and lets the bank transaction carry the payout id as its
+       reference. Matching on that reference is a convention, not a proof, so it is labelled as a reference match in the
+       output rather than presented as a named link. */
+    let byReference = null;
+    if (p.bankTransactionId === undefined) {
+      const candidates = bankIn.filter((b) => b.reference !== undefined && String(b.reference) === String(p.id));
+      if (candidates.length === 1) byReference = candidates[0];
+      if (candidates.length > 1) {
+        findings.push(finding('BANK_TRANSACTION_AMBIGUOUS_REFERENCE', 'Payout ' + p.id + ' names no bank transaction and ' + candidates.length + ' bank transactions carry its id as a reference, so which one paid it is not established.', { payoutId: String(p.id), candidates: candidates.map((b) => String(b.id)).sort(cmpStr) }));
+        bankStatus = 'ambiguous by reference';
+      }
+    }
+    if (byReference) {
+      if (byReference.amountMinor !== undefined && p.amountMinor !== undefined && byReference.amountMinor !== p.amountMinor) {
+        findings.push(finding('BANK_TRANSACTION_NOT_PAYOUT', 'The bank transaction whose reference is payout ' + p.id + ' carries a different amount.', { payoutId: String(p.id), bankTransactionId: String(byReference.id) }, byReference.amountMinor - p.amountMinor));
+        bankStatus = 'amount differs, matched by reference';
+      } else {
+        bankStatus = 'agrees by reference';
+      }
+    } else if (p.bankTransactionId !== undefined) {
       const b = bankById.get(String(p.bankTransactionId));
       if (!b) {
         findings.push(finding('PAYOUT_WITHOUT_BANK_TRANSACTION', 'Payout ' + p.id + ' names bank transaction ' + p.bankTransactionId + ', which is not in the dataset.', { payoutId: String(p.id), bankTransactionId: String(p.bankTransactionId) }));
@@ -215,7 +334,15 @@ export function reconcile(dataset) {
         bankStatus = 'agrees';
       }
     }
-    payouts.push({ id: String(p.id), amountMinor: p.amountMinor === undefined ? null : p.amountMinor, settlementsMinor: namedTotal, bankTransaction: bankStatus });
+    /* Money leaving with nothing behind it: a payout that names no settlement and whose bank transaction is nowhere in
+       the dataset has no evidence here that it corresponds to anything. That is the case this engine exists to catch, so
+       it is a finding and not a quiet default. */
+    if (!named.length && p.amountMinor !== undefined && bankStatus === 'no bank transaction named') {
+      findings.push(finding('PAYOUT_WITHOUT_BACKING', 'Payout ' + p.id + ' names no settlement and no bank transaction, so nothing in the dataset says what it paid.', { payoutId: String(p.id) }, p.amountMinor));
+    }
+    let relation = 'no settlements named';
+    if (named.length) relation = unknown ? 'names unknown settlements' : (p.amountMinor !== undefined && namedTotal !== p.amountMinor ? 'differs' : 'matches');
+    payouts.push({ id: String(p.id), amountMinor: p.amountMinor === undefined ? null : p.amountMinor, settlementsMinor: namedTotal, relation: relation, bankTransaction: bankStatus });
   }
 
   const invoicedTotal = sum(invoices.map((i) => (i.grossMinor === null ? 0 : i.grossMinor)));
@@ -234,9 +361,15 @@ export function reconcile(dataset) {
   }
   const checks = {
     allocationsWithinInvoices: invoices.every((i) => i.grossMinor === null || i.allocatedMinor <= i.grossMinor),
-    allocationsWithinPayments: payments.every((p) => p.amountMinor === null || p.allocatedMinor <= p.amountMinor),
-    payoutsWithinSettlements: payoutTotal <= settledTotal,
-    noSettlementPaidTwice: [...namedByPayouts.values()].every((n) => n <= 1)
+    /* A negative payment is a reversal: it takes money back, so it may carry no allocation, but it must not carry a
+       positive one. A payment is held to its own amount. */
+    allocationsWithinPayments: payments.every((p) => p.amountMinor === null || (p.amountMinor > 0 ? p.allocatedMinor <= p.amountMinor : p.allocatedMinor <= 0)),
+    /* False exactly when a payout's named settlements do not add up to what it paid, the same fact the
+       PAYOUT_NOT_SETTLEMENTS finding carries. Stated as a boolean as well because a caller reading only the totals should
+       not have to notice an empty findings list to know whether the payout leg closed. */
+    payoutsMatchSettlements: payouts.every((p) => p.relation === 'matches' || p.relation === 'no settlements named'),
+    noSettlementPaidTwice: [...namedByPayouts.values()].every((n) => n <= 1),
+    noDuplicateObjectIds: duplicatesCollapsed.length === 0
   };
   const totals = {
     currency: currency,
@@ -248,7 +381,12 @@ export function reconcile(dataset) {
     settledMinor: settledTotal,
     paidOutMinor: payoutTotal,
     unsettledMinor: settledTotal - payoutTotal,
-    checks: checks
+    checks: checks,
+    /* What made two rows one object or two, stated so nobody has to infer it from equal amounts. */
+    identity: {
+      basis: 'object id: identical repeats collapse to one object, records that share an id and differ are refused, and equal amounts, currencies or dates are never identity',
+      collapsed: duplicatesCollapsed.map((c) => ({ kind: c.kind, id: c.id, count: c.count }))
+    }
   };
   findings.sort((a, b) => cmpStr(a.code, b.code) || cmpStr(JSON.stringify(a.subject), JSON.stringify(b.subject)));
   return {

@@ -98,7 +98,7 @@ export function datasetFromSettlement(parsed) {
 
   const invoices = [];
   for (const inv of [...byOrder.values()].sort((a, b) => cmpStr(a.id, b.id))) {
-    invoices.push({ id: inv.id, netMinor: inv.netMinor, vatMinor: inv.vatMinor, grossMinor: inv.netMinor + inv.vatMinor, lines: inv.lines });
+    invoices.push({ id: inv.id, netMinor: inv.netMinor, vatMinor: inv.vatMinor, grossMinor: inv.netMinor + inv.vatMinor, lines: inv.lines, orderIds: [inv.id] });
   }
 
   const settlements = [];

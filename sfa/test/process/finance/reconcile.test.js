@@ -23,7 +23,7 @@ test('F09 a dataset whose money closes reconciles clean, and each invoice carrie
     { id: 'INV-1', grossMinor: 11900, allocatedMinor: 11900, openMinor: 0, status: 'paid' },
     { id: 'INV-2', grossMinor: 5950, allocatedMinor: 0, openMinor: 5950, status: 'unpaid' }
   ]);
-  assert.deepEqual(r.totals.checks, { allocationsWithinInvoices: true, allocationsWithinPayments: true, payoutsWithinSettlements: true, noSettlementPaidTwice: true });
+  assert.deepEqual(r.totals.checks, { allocationsWithinInvoices: true, allocationsWithinPayments: true, payoutsMatchSettlements: true, noSettlementPaidTwice: true, noDuplicateObjectIds: true });
   assert.equal(r.totals.openMinor, 5950);
   assert.equal(r.payouts[0].bankTransaction, 'agrees');
 });
@@ -164,7 +164,7 @@ test('F38 a payout with no settlement and no bank transaction behind it is a fin
 
 test('F39 every conservation statement in the totals can come out false', () => {
   const clean = reconcile(dataset()).totals.checks;
-  assert.deepEqual(Object.values(clean), [true, true, true, true]);
+  assert.deepEqual(Object.values(clean), [true, true, true, true, true]);
 
   const overInvoice = dataset();
   overInvoice.payments[0].allocations = [{ invoiceId: 'INV-1', amountMinor: 12000 }];
@@ -178,11 +178,176 @@ test('F39 every conservation statement in the totals can come out false', () => 
   const overPaidOut = dataset();
   overPaidOut.payouts[0].amountMinor = 20000;
   overPaidOut.bankTransactions[0].amountMinor = 20000;
-  assert.equal(reconcile(overPaidOut).totals.checks.payoutsWithinSettlements, false);
+  assert.equal(reconcile(overPaidOut).totals.checks.payoutsMatchSettlements, false, 'a payout that does not match the settlements it names');
+  assert.equal(one(reconcile(overPaidOut), 'PAYOUT_NOT_SETTLEMENTS').length, 1);
 
   const twice = dataset();
   twice.payouts = [{ id: 'PO-1', amountMinor: 11900, settlementIds: ['STL-1'] }, { id: 'PO-2', amountMinor: 11900, settlementIds: ['STL-1'] }];
   const r = reconcile(twice);
   assert.equal(r.totals.checks.noSettlementPaidTwice, false);
   assert.equal(one(r, 'SETTLEMENT_NAMED_BY_TWO_PAYOUTS').length, 1);
+});
+
+test('F47 the same payment ingested twice is one payment: a 50.00 payment against a 100.00 invoice does not read as settled', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000, netMinor: 10000, vatMinor: 0 }],
+    payments: [
+      { id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }] },
+      { id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }] }
+    ],
+    settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.equal(r.totals.paidMinor, 5000, 'the money that arrived, once');
+  assert.equal(r.totals.allocatedMinor, 5000);
+  assert.equal(r.invoices[0].status, 'partial');
+  assert.equal(r.invoices[0].openMinor, 5000, 'the invoice is not paid');
+  assert.equal(r.totals.checks.noDuplicateObjectIds, false);
+  const f = r.findings.filter((x) => x.code === 'DUPLICATE_OBJECT_ID_COLLAPSED');
+  assert.deepEqual(f.map((x) => [x.subject.kind, x.subject.id, x.subject.count]), [['payment', 'PAY-1', 2]]);
+  assert.deepEqual(r.totals.identity.collapsed, [{ kind: 'payment', id: 'PAY-1', count: 2 }]);
+  assert.equal(r.ok, false, 'a dataset that repeated an object says so rather than reading clean');
+});
+
+test('F48 the same settlement ingested twice settles once, and the totals and the payout check cannot disagree', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    payments: [],
+    settlements: [
+      { id: 'SET-1', totalMinor: 10000, lines: [{ id: 'L1', amountMinor: 10000 }] },
+      { id: 'SET-1', totalMinor: 10000, lines: [{ id: 'L1', amountMinor: 10000 }] }
+    ],
+    payouts: [{ id: 'PO-1', amountMinor: 10000, settlementIds: ['SET-1'], bankTransactionId: 'BTX-1' }],
+    bankTransactions: [{ id: 'BTX-1', amountMinor: 10000 }]
+  });
+  assert.equal(r.totals.settledMinor, 10000, 'not 20000');
+  assert.equal(r.totals.unsettledMinor, 0);
+  assert.equal(r.settlements.length, 1);
+  assert.equal(r.totals.checks.noSettlementPaidTwice, true);
+  assert.equal(r.totals.checks.noDuplicateObjectIds, false);
+  assert.equal(r.payouts[0].relation, 'matches');
+});
+
+test('F49 two rows that share an id and are not the same record are refused, not resolved by choosing one', () => {
+  const r = reconcile({ currency: 'EUR', invoices: [{ id: 'INV-1', grossMinor: 100 }, { id: 'INV-1', grossMinor: 200 }] });
+  assert.equal(r.ok, false);
+  assert.equal(r.totals, null, 'no totals are offered for a dataset whose objects are not identified');
+  assert.deepEqual(r.findings.map((f) => f.code), ['DUPLICATE_OBJECT_ID_CONFLICT']);
+  assert.equal(r.findings[0].subject.distinctRecords, 2);
+  assert.equal(r.findings[0].subject.kind, 'invoice');
+});
+
+test('F50 two separate transactions that look identical both count, and the basis for calling them separate is stated', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }, { id: 'INV-2', grossMinor: 10000 }],
+    payments: [
+      { id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }], paidAt: '2026-01-09T10:00:00Z', bankTransactionId: 'BTX-1' },
+      { id: 'PAY-2', amountMinor: 5000, allocations: [{ invoiceId: 'INV-2', amountMinor: 5000 }], paidAt: '2026-01-09T10:00:00Z', bankTransactionId: 'BTX-2' }
+    ],
+    settlements: [], payouts: [],
+    bankTransactions: [{ id: 'BTX-1', amountMinor: 5000 }, { id: 'BTX-2', amountMinor: 5000 }]
+  });
+  assert.equal(r.ok, true, JSON.stringify(r.findings));
+  assert.equal(r.totals.paidMinor, 10000, 'same amount, same currency, same date, two different objects: both are money');
+  assert.equal(r.payments.length, 2);
+  assert.match(r.totals.identity.basis, /equal amounts, currencies or dates are never identity/);
+  // and the exact repeat of one of those rows is not a second payment
+  const repeated = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    payments: [
+      { id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }], paidAt: '2026-01-09T10:00:00Z', bankTransactionId: 'BTX-1' },
+      { id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }], paidAt: '2026-01-09T10:00:00Z', bankTransactionId: 'BTX-1' }
+    ],
+    settlements: [], payouts: [], bankTransactions: [{ id: 'BTX-1', amountMinor: 5000 }]
+  });
+  assert.equal(repeated.totals.paidMinor, 5000);
+  assert.equal(repeated.payments.length, 1);
+});
+
+test('F51 two invoices that bill the same order and disagree are both kept, with the disagreement named', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [
+      { id: 'INV-1', grossMinor: 10000, orderIds: ['ORD-1'], status: 'issued' },
+      { id: 'INV-2', grossMinor: 12000, orderIds: ['ORD-1'], status: 'paid' }
+    ],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  const amount = r.findings.filter((f) => f.code === 'CONFLICTING_INVOICE_FOR_ORDER' && f.differenceMinor !== undefined);
+  assert.equal(amount.length, 1);
+  assert.deepEqual(amount[0].subject.invoiceIds, ['INV-1', 'INV-2']);
+  assert.deepEqual(amount[0].subject.amountsMinor, [10000, 12000]);
+  assert.equal(amount[0].differenceMinor, 2000);
+  const status = r.findings.filter((f) => f.code === 'CONFLICTING_INVOICE_FOR_ORDER' && f.subject.statuses !== undefined);
+  assert.equal(status.length, 1);
+  assert.deepEqual(status[0].subject.statuses, ['issued', 'paid']);
+  assert.equal(r.invoices.length, 2, 'both records are kept');
+  assert.equal(r.totals.invoicedMinor, 22000, 'and both are counted, because both are in the data');
+});
+
+test('F52 two payments claiming one bank transaction and disagreeing are both kept', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    payments: [
+      { id: 'PAY-1', amountMinor: 5000, allocations: [{ invoiceId: 'INV-1', amountMinor: 5000 }], bankTransactionId: 'BTX-1' },
+      { id: 'PAY-2', amountMinor: 4000, allocations: [{ invoiceId: 'INV-1', amountMinor: 4000 }], bankTransactionId: 'BTX-1' }
+    ],
+    settlements: [], payouts: [], bankTransactions: [{ id: 'BTX-1', amountMinor: 5000 }]
+  });
+  const f = r.findings.filter((x) => x.code === 'CONFLICTING_PAYMENT_FOR_BANK_TRANSACTION');
+  assert.equal(f.length, 1);
+  assert.deepEqual(f[0].subject.paymentIds, ['PAY-1', 'PAY-2']);
+  assert.equal(f[0].differenceMinor, 1000);
+  assert.equal(r.payments.length, 2);
+});
+
+test('F53 an empty dataset reconciles to zero and says so, rather than failing or inventing an object', () => {
+  const r = reconcile({ currency: 'EUR' });
+  assert.equal(r.ok, true, JSON.stringify(r.findings));
+  assert.deepEqual(r.invoices, []);
+  assert.equal(r.totals.invoicedMinor, 0);
+  assert.equal(r.totals.paidMinor, 0);
+  assert.equal(r.totals.checks.allocationsWithinInvoices, true);
+  assert.equal(r.totals.checks.noDuplicateObjectIds, true);
+  assert.deepEqual(r.totals.identity.collapsed, []);
+});
+
+test('F54 an incomplete record is reported for what it does not say, and the checks it cannot support stay out of the way', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000 }],
+    payments: [],
+    settlements: [{ id: 'SET-1' }],
+    payouts: [],
+    bankTransactions: []
+  });
+  assert.equal(r.ok, true, JSON.stringify(r.findings));
+  assert.equal(r.invoices[0].openMinor, 10000);
+  assert.equal(r.settlements[0].totalMinor, 0, 'no lines and no total is zero, and the row says it came from its lines');
+  assert.equal(r.totals.checks.allocationsWithinInvoices, true);
+});
+
+test('F55 twenty thousand invoices and twenty thousand payments reconcile in one pass, correctly and quickly', () => {
+  const N = 20000;
+  const invoices = [];
+  const payments = [];
+  for (let i = 0; i < N; i++) {
+    const id = 'INV-' + i;
+    invoices.push({ id: id, netMinor: 10000, vatMinor: 1900, grossMinor: 11900 });
+    payments.push({ id: 'PAY-' + i, amountMinor: 11900, allocations: [{ invoiceId: id, amountMinor: 11900 }] });
+  }
+  const started = process.hrtime.bigint();
+  const r = reconcile({ currency: 'EUR', invoices: invoices, payments: payments, settlements: [], payouts: [], bankTransactions: [] });
+  const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+  assert.equal(r.ok, true, JSON.stringify(r.findings.slice(0, 3)));
+  assert.equal(r.totals.invoicedMinor, N * 11900);
+  assert.equal(r.totals.allocatedMinor, N * 11900);
+  assert.equal(r.totals.openMinor, 0);
+  assert.equal(r.invoices.filter((i) => i.status === 'paid').length, N);
+  assert.ok(elapsedMs < 5000, 'reconcile took ' + elapsedMs.toFixed(0) + ' ms for ' + (2 * N) + ' objects');
+  assert.equal(typeof elapsedMs, 'number');
 });
