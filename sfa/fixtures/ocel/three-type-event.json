@@ -1,0 +1,22 @@
+{
+  "provenance": {
+    "authored": "hand",
+    "synthetic": true,
+    "note": "Hand-authored to exercise an event that holds three object types at once. No file, reader or generator in this tree produces one: the settlement files carry at most two types in an event, and the planted log one. The orders, invoices, settlement and timestamps here are invented for this test and are not evidence that any source produces a three-type event."
+  },
+  "objects": [
+    { "id": "ORD-1", "type": "Order" },
+    { "id": "INV-1", "type": "Invoice" },
+    { "id": "STL-1", "type": "Settlement" },
+    { "id": "ORD-2", "type": "Order" },
+    { "id": "INV-2", "type": "Invoice" }
+  ],
+  "events": [
+    { "id": "E1", "activity": "Order placed", "timestamp": "2026-05-01T09:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }] },
+    { "id": "E2", "activity": "Invoice issued", "timestamp": "2026-05-01T10:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }, { "id": "INV-1", "type": "Invoice", "role": "subject" }] },
+    { "id": "E3", "activity": "Settled", "timestamp": "2026-05-02T10:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }, { "id": "INV-1", "type": "Invoice", "role": "subject" }, { "id": "STL-1", "type": "Settlement", "role": "source" }] },
+    { "id": "E4", "activity": "Order placed", "timestamp": "2026-05-01T09:30:00Z", "objects": [{ "id": "ORD-2", "type": "Order", "role": "subject" }] },
+    { "id": "E5", "activity": "Invoice issued", "timestamp": "2026-05-01T11:00:00Z", "objects": [{ "id": "ORD-2", "type": "Order", "role": "subject" }, { "id": "INV-2", "type": "Invoice", "role": "subject" }] }
+  ],
+  "relations": []
+}

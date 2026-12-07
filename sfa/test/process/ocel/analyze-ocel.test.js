@@ -604,6 +604,24 @@ test('T28 a role missing from every link is one finding with a sample, not one f
   assert.deepEqual(rm.map((d) => d.detail.eventId).sort(), ['E1', 'E2']);
   assert.equal(rm.every((d) => d.detail.collapsed === undefined), true, 'a mixed input keeps per-link detail');
 });
+test('T29 an event that holds three object types yields every ordered type pair as its own handoff, with the direction in the fields', async () => {
+  const { discoverObjectCentric } = await import('../../../src/process/ocel/index.js');
+  const input = JSON.parse(readFileSync(new URL('../../../fixtures/ocel/three-type-event.json', import.meta.url), 'utf8'));
+  const r = analyzeOCEL(input);
+  assert.equal(r.metrics.multiObjectEvents.maxObjectsInOneEvent, 3, 'one event holds three objects of three types');
+  assert.equal(r.metrics.multiObjectEvents.eventsWithMoreThanOneObject, 3);
+  const d = discoverObjectCentric(r);
+  const settled = d.crossType.edges.filter((e) => e.viaActivity === 'Settled');
+  assert.deepEqual(settled.map((e) => e.fromType + ' -> ' + e.toType).sort(), ['Invoice -> Order', 'Invoice -> Settlement', 'Order -> Invoice', 'Order -> Settlement', 'Settlement -> Invoice', 'Settlement -> Order'], 'three types in one event are six ordered handoffs, not three pairs');
+  assert.ok(settled.every((e) => e.count === 1 && e.seenOnce === true));
+  assert.ok(settled.every((e) => e.pair.split(' | ').length === 2), 'each handoff keeps its unordered pair for grouping');
+  const forward = settled.find((e) => e.fromType === 'Order' && e.toType === 'Settlement');
+  const back = settled.find((e) => e.fromType === 'Settlement' && e.toType === 'Order');
+  assert.equal(forward.fromActivity, 'Invoice issued', 'the order had reached its invoice before the settlement closed');
+  assert.equal(back.fromActivity, '(start)', 'the settlement has no earlier activity, so the opposite direction is a different step');
+  assert.equal(Object.values(d.objectTypes).reduce((n, o) => n + o.ties.pairs, 0), 0, 'every ordering here comes from the timestamps');
+  assert.equal(Object.values(d.objectTypes).every((o) => o.tieVerdict.allEdgesDependOnTie === false), true);
+});
 test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
   const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
   assert.equal(REPO_SOURCES.length, 5, 'every source wired in the tree is listed');

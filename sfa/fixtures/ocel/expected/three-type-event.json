@@ -1,0 +1,529 @@
+{
+  "objectSummaries": [
+    {
+      "objectKey": "Invoice:INV-1",
+      "id": "INV-1",
+      "type": "Invoice",
+      "eventCount": 2,
+      "relationCount": 0,
+      "firstEventAt": "2026-05-01T10:00:00Z",
+      "lastEventAt": "2026-05-02T10:00:00Z",
+      "firstEventMs": 1777629600000,
+      "lastEventMs": 1777716000000,
+      "durationMs": 86400000,
+      "waitMs": 86400000,
+      "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 86400000,
+          "maxMs": 86400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Invoice issued",
+        "Settled"
+      ],
+      "variantKey": "Invoice issued > Settled",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Invoice:INV-2",
+      "id": "INV-2",
+      "type": "Invoice",
+      "eventCount": 1,
+      "relationCount": 0,
+      "firstEventAt": "2026-05-01T11:00:00Z",
+      "lastEventAt": "2026-05-01T11:00:00Z",
+      "firstEventMs": 1777633200000,
+      "lastEventMs": 1777633200000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Invoice issued"
+      ],
+      "variantKey": "Invoice issued",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": true,
+      "reasons": [
+        "single_event_no_relation"
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-1",
+      "id": "ORD-1",
+      "type": "Order",
+      "eventCount": 3,
+      "relationCount": 0,
+      "firstEventAt": "2026-05-01T09:00:00Z",
+      "lastEventAt": "2026-05-02T10:00:00Z",
+      "firstEventMs": 1777626000000,
+      "lastEventMs": 1777716000000,
+      "durationMs": 90000000,
+      "waitMs": 90000000,
+      "waitSamples": 2,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 2,
+          "totalMs": 90000000,
+          "maxMs": 86400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Order placed",
+        "Invoice issued",
+        "Settled"
+      ],
+      "variantKey": "Order placed > Invoice issued > Settled",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": [
+        "no_shared_events_or_relations"
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-2",
+      "id": "ORD-2",
+      "type": "Order",
+      "eventCount": 2,
+      "relationCount": 0,
+      "firstEventAt": "2026-05-01T09:30:00Z",
+      "lastEventAt": "2026-05-01T11:00:00Z",
+      "firstEventMs": 1777627800000,
+      "lastEventMs": 1777633200000,
+      "durationMs": 5400000,
+      "waitMs": 5400000,
+      "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 5400000,
+          "maxMs": 5400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Order placed",
+        "Invoice issued"
+      ],
+      "variantKey": "Order placed > Invoice issued",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": [
+        "no_shared_events_or_relations"
+      ]
+    },
+    {
+      "objectKey": "Settlement:STL-1",
+      "id": "STL-1",
+      "type": "Settlement",
+      "eventCount": 1,
+      "relationCount": 0,
+      "firstEventAt": "2026-05-02T10:00:00Z",
+      "lastEventAt": "2026-05-02T10:00:00Z",
+      "firstEventMs": 1777716000000,
+      "lastEventMs": 1777716000000,
+      "durationMs": 0,
+      "waitMs": 0,
+      "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Settled"
+      ],
+      "variantKey": "Settled",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": true,
+      "reasons": [
+        "single_event_no_relation"
+      ]
+    }
+  ],
+  "objectTraces": [
+    {
+      "objectKey": "Invoice:INV-1",
+      "id": "INV-1",
+      "type": "Invoice",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "E2",
+          "activity": "Invoice issued",
+          "timestamp": "2026-05-01T10:00:00Z",
+          "timestampMs": 1777629600000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Order:ORD-1"
+          ]
+        },
+        {
+          "eventId": "E3",
+          "activity": "Settled",
+          "timestamp": "2026-05-02T10:00:00Z",
+          "timestampMs": 1777716000000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Order:ORD-1",
+            "Settlement:STL-1"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Invoice:INV-2",
+      "id": "INV-2",
+      "type": "Invoice",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "E5",
+          "activity": "Invoice issued",
+          "timestamp": "2026-05-01T11:00:00Z",
+          "timestampMs": 1777633200000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Order:ORD-2"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-1",
+      "id": "ORD-1",
+      "type": "Order",
+      "eventCount": 3,
+      "events": [
+        {
+          "eventId": "E1",
+          "activity": "Order placed",
+          "timestamp": "2026-05-01T09:00:00Z",
+          "timestampMs": 1777626000000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        },
+        {
+          "eventId": "E2",
+          "activity": "Invoice issued",
+          "timestamp": "2026-05-01T10:00:00Z",
+          "timestampMs": 1777629600000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Invoice:INV-1"
+          ]
+        },
+        {
+          "eventId": "E3",
+          "activity": "Settled",
+          "timestamp": "2026-05-02T10:00:00Z",
+          "timestampMs": 1777716000000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Invoice:INV-1",
+            "Settlement:STL-1"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-2",
+      "id": "ORD-2",
+      "type": "Order",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "E4",
+          "activity": "Order placed",
+          "timestamp": "2026-05-01T09:30:00Z",
+          "timestampMs": 1777627800000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        },
+        {
+          "eventId": "E5",
+          "activity": "Invoice issued",
+          "timestamp": "2026-05-01T11:00:00Z",
+          "timestampMs": 1777633200000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Invoice:INV-2"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Settlement:STL-1",
+      "id": "STL-1",
+      "type": "Settlement",
+      "eventCount": 1,
+      "events": [
+        {
+          "eventId": "E3",
+          "activity": "Settled",
+          "timestamp": "2026-05-02T10:00:00Z",
+          "timestampMs": 1777716000000,
+          "precision": "time",
+          "role": "source",
+          "sharedWith": [
+            "Invoice:INV-1",
+            "Order:ORD-1"
+          ]
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "key": "Invoice issued",
+      "activities": [
+        "Invoice issued"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Invoice:INV-2"
+      ],
+      "objectTypes": [
+        "Invoice"
+      ]
+    },
+    {
+      "key": "Invoice issued > Settled",
+      "activities": [
+        "Invoice issued",
+        "Settled"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Invoice:INV-1"
+      ],
+      "objectTypes": [
+        "Invoice"
+      ]
+    },
+    {
+      "key": "Order placed > Invoice issued",
+      "activities": [
+        "Order placed",
+        "Invoice issued"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-2"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "Order placed > Invoice issued > Settled",
+      "activities": [
+        "Order placed",
+        "Invoice issued",
+        "Settled"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-1"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "Settled",
+      "activities": [
+        "Settled"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Settlement:STL-1"
+      ],
+      "objectTypes": [
+        "Settlement"
+      ]
+    }
+  ],
+  "eventCoverage": {
+    "totalEvents": 5,
+    "eventsWithResolvedObjects": 5,
+    "eventsWithNoResolvedObjects": 0,
+    "objectReferences": 9,
+    "resolvedReferences": 9,
+    "unknownReferences": 0,
+    "ambiguousReferences": 0,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 5,
+    "objectsWithoutEvents": 0,
+    "sharedEvents": 3,
+    "referenceCoverageRatio": 1
+  },
+  "metrics": {
+    "objectCount": 5,
+    "eventCount": 5,
+    "relationCount": 0,
+    "brokenRelationCount": 0,
+    "activityCount": 3,
+    "variantCount": 5,
+    "objectTypeCounts": {
+      "Invoice": 2,
+      "Order": 2,
+      "Settlement": 1
+    },
+    "activityCounts": {
+      "Invoice issued": 2,
+      "Order placed": 2,
+      "Settled": 1
+    },
+    "relationTypeCounts": {},
+    "variantCountByObjectType": {
+      "Invoice": 2,
+      "Order": 2,
+      "Settlement": 1
+    },
+    "eventsPerObject": {
+      "min": 1,
+      "max": 3,
+      "mean": 1.8
+    },
+    "sharedEventCount": 3,
+    "multiObjectEvents": {
+      "eventsWithMoreThanOneObject": 3,
+      "shareOfEvents": 0.6,
+      "maxObjectsInOneEvent": 3
+    },
+    "waitingTime": {
+      "sampleCount": 4,
+      "objectsWithWait": 3,
+      "byPrecision": {
+        "time": {
+          "samples": 4,
+          "totalMs": 181800000,
+          "meanMs": 45450000,
+          "maxMs": 86400000,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 0,
+        "mixedPrecision": 0,
+        "unknownPrecision": 0
+      },
+      "totalMs": 181800000,
+      "meanMs": 45450000,
+      "maxMs": 86400000
+    },
+    "repetition": {
+      "objectsWithRepeatedActivity": 0,
+      "repeatCount": 0,
+      "byActivity": []
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
+    },
+    "lateEventCount": 0,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [
+    {
+      "code": "ISOLATED_OBJECT",
+      "severity": "info",
+      "message": "Object has one event and no typed relation.",
+      "detail": {
+        "objectKey": "Invoice:INV-2"
+      },
+      "count": 1
+    },
+    {
+      "code": "ISOLATED_OBJECT",
+      "severity": "info",
+      "message": "Object has one event and no typed relation.",
+      "detail": {
+        "objectKey": "Settlement:STL-1"
+      },
+      "count": 1
+    }
+  ],
+  "refusals": []
+}
