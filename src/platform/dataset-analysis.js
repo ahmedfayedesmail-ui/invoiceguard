@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { parseSettlement, runAudit, toMinor, exponentOf } from '../../sfa/src/index.js';
 import { importOcel2Json } from '../../sfa/process/ocel/process-ocel2-adapter.js';
 import { generate } from '../../sfa/gen/generate.js';
+import { computeNetRevenue, auditFinances, generateDataset as generateFinanceDataset } from '../../sfa/process/finance/index.js';
 
 export const DATASET_SCHEMA = 'invoiceguard.analysis-result.v1';
 export const DATASET_FILE_LIMIT = 8;
@@ -66,7 +67,6 @@ function eventsFromRows(rows) {
   };
 }
 
-function loadNetRevenue() { return import('../../sfa/process/finance/index.js').then((m) => (typeof m.computeNetRevenue === 'function' ? m.computeNetRevenue : null), () => null); }
 
 /** @param {{files:{name?:string,text:string}[], synthetic?:boolean, feePreview?:any, declared?:any, caseObjectType?:string}} input */
 export async function analyzeDataset(input, { syntheticOverride } = {}) {
@@ -87,10 +87,11 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     process: { ran: false, comparable: false },
     findings: []
   };
+  const refuse = (r, why) => { r.settlementAudit = { ran: false, notRun: [{ rule: 'all', reason: why }] }; r.netRevenue = { ran: false, reason: why }; r.process = { ran: false, comparable: false, reason: why }; r.findings = []; return r; };
   if (!rows.length) {
     result.integrity.push({ code: 'NO_READABLE_ROWS', severity: 'blocking', handling: 'refused', ids: [], message: 'No settlement rows could be read from the file(s). Nothing was analysed.' });
     result.refused = { code: 'NO_READABLE_ROWS' };
-    return result;
+    return refuse(result, 'refused: NO_READABLE_ROWS');
   }
   if (rows.length > DATASET_EVENT_LIMIT) fail(`Dataset exceeds ${DATASET_EVENT_LIMIT} rows.`, 413);
   const doc = eventsFromRows(rows);
@@ -101,18 +102,28 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     if (n > 0) result.integrity.push({ code: 'DUPLICATE_EVENT_ID', severity: 'warning', handling: 'flagged_and_excluded', ids: [files[i].name ?? `file-${i}.txt`], message: `${n} line${n === 1 ? ' is' : 's are'} an exact repeat of another line in ${files[i].name ?? `file ${i + 1}`}. Each was counted once, because the settlement adds up to its stated total only without the repeat${n === 1 ? '' : 's'}. Check that it was not a real second movement.` });
   }
   const blocking = guard.issues.find((i) => i.severity === 'blocking');
-  if (blocking) {
-    result.refused = { code: blocking.code };
-    const why = `refused: ${blocking.code}`;
-    result.settlementAudit = { ran: false, notRun: [{ rule: 'all', reason: why }] };
-    result.netRevenue = { ran: false, reason: why };
-    result.process = { ran: false, comparable: false, reason: why };
-    return result;
-  }
+  if (blocking) { result.refused = { code: blocking.code }; return refuse(result, `refused: ${blocking.code}`); }
   if (guard.dangling.length) { // exclude the dangling links, keep the events
     const bad = new Set(guard.dangling.map((d) => d.eventId + '\u0000' + d.objectId));
     for (const e of doc.events) e.relationships = e.relationships.filter((r) => !bad.has(e.id + '\u0000' + r.objectId));
     doc.events = doc.events.filter((e) => e.relationships.length);
+  }
+  // Financial-document checks (allocation, reconciliation, duplicates, dangling): only when the caller supplies the documents.
+  // The finance lane's checks run on generated data only, so a dataset that is not flagged synthetic is refused here, explicitly.
+  const fin = input.financeDataset;
+  if (fin) {
+    if (!synthetic) {
+      result.integrity.push({ code: 'NOT_SYNTHETIC', severity: 'blocking', handling: 'refused', ids: [], message: 'Invoice, payment and bank checks are only available on generated sample data so far. This dataset is not flagged as synthetic, so nothing was analysed.' });
+      result.refused = { code: 'NOT_SYNTHETIC' };
+      return refuse(result, 'refused: NOT_SYNTHETIC');
+    }
+    const fa = auditFinances({ ...fin, meta: { ...(fin.meta ?? {}), synthetic: true } }, { parsedSettlements: parsed });
+    result.integrity.push(...fa.integrity);
+    const fblock = fa.integrity.find((i) => i.severity === 'blocking');
+    if (fblock) { result.refused = { code: fblock.code }; return refuse(result, `refused: ${fblock.code}`); }
+    Object.assign(result, { totals: fa.totals, allocation: fa.allocation, reconciliation: fa.reconciliation });
+    result.findings.push(...fa.findings);
+    result.financeNotRun = fa.settlementAudit?.notRun ?? [];
   }
   const audit = runAudit({ settlements: files.map((f, i) => ({ name: f.name ?? `file-${i}.txt`, text: f.text })), feePreview: input.feePreview, declared: input.declared });
   if (!audit.ok) {
@@ -121,11 +132,17 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     result.settlementAudit = { ran: true, notRun: audit.health?.rulesNotRun ?? [] };
     result.findings = (audit.findings ?? []).map((f) => toFinding(f, rows));
   }
-  const computeNetRevenue = await loadNetRevenue();
-  if (computeNetRevenue) {
-    const nr = computeNetRevenue(parsed);
-    result.netRevenue = { ran: true, total: nr.total, byOrder: nr.byOrder, residual: nr.residual, reconciles: nr.residual === '0.00' || nr.residual === 0 || nr.residual === '0', issues: nr.issues ?? [] };
-  }
+  const nr = computeNetRevenue(parsed);
+  const multi = nr.total?.amount === null || nr.total?.amount === undefined;
+  result.netRevenue = {
+    ran: true,
+    total: nr.total, // Money { amount, currency } as the finance lane returns it; amount is null for several currencies, with totalByCurrency
+    residual: nr.residual, reconciles: nr.reconciles === true,
+    multiCurrency: multi,
+    ...(multi ? { note: 'The file(s) contain more than one currency. Currencies are never added together, so no single total is given; see totalByCurrency.' } : {}),
+    issues: nr.issues ?? []
+  };
+  result.netRevenueDetail = nr;
   try {
     const oc = importOcel2Json(doc, { caseObjectType: null, maxEvents: DATASET_EVENT_LIMIT, maxObjects: 50_000, maxRelationships: 200_000, maxAttributes: 400_000 });
     result.process = { ran: true, comparable: false, status: oc.status, eventCount: doc.events.length, objectCount: doc.objects.length, reason: 'Object-centric view only; no case notion is guessed.', objectCentric: { status: oc.status, summary: oc.summary ?? null } };
@@ -156,8 +173,14 @@ function toFinding(f, rows) {
   };
 }
 
-/** Synthetic dataset from the product's own seeded generator. Always labelled synthetic. */
-export function generateSyntheticDataset({ seed = 1, withFault = true } = {}) {
+/** Synthetic dataset from the product's own seeded generators. Always labelled synthetic.
+ *  source 'finance' (default): settlement files + invoices, payments, bank transactions, events from one finance dataset.
+ *  source 'audit': settlement files with an injected fee step, to exercise the fee audit. */
+export function generateSyntheticDataset({ seed = 1, withFault = true, source = 'finance' } = {}) {
+  if (source === 'finance') {
+    const f = generateFinanceDataset({ seed });
+    return { files: f.settlementFiles.map((x) => ({ name: x.name, text: x.text })), financeDataset: f, synthetic: true };
+  }
   const base = generate({ seed });
   const sku = 'SYN-SKU-002';
   const g = withFault && base.cfg?.[sku] ? generate({ seed, faults: [{ kind: 'fee_step', sku, day: 20, newFee: Math.round(base.cfg[sku].fee * 1.5) }] }) : base;

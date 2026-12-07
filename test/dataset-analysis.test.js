@@ -4,7 +4,7 @@ import { analyzeDataset, checkOcelIntegrity, generateSyntheticDataset } from '..
 import { hasPlatformPermission } from '../src/platform/access.js';
 
 test('synthetic dataset: labelled synthetic from the flag, audit and process view run, finding follows the contract', async () => {
-  const r = await analyzeDataset(generateSyntheticDataset({ seed: 1 }), { syntheticOverride: true });
+  const r = await analyzeDataset(generateSyntheticDataset({ seed: 1, source: 'audit' }), { syntheticOverride: true });
   assert.equal(r.dataset.synthetic, true);
   assert.equal(r.dataset.label, 'SYNTHETIC generated data');
   assert.equal(r.refused, null);
@@ -16,18 +16,19 @@ test('synthetic dataset: labelled synthetic from the flag, audit and process vie
   assert.ok(f.evidence.rows.length > 0 && f.evidence.calculation && f.evidence.limits.length);
   assert.match(f.money.amount, /^\d+\.\d\d$/);
   assert.notEqual(f.status, 'claimable');
-  // net revenue is unavailable until the finance engine lands; never filled by this module
-  assert.equal(r.netRevenue.ran, false);
+  assert.equal(r.netRevenue.ran, true);
+  assert.match(r.netRevenue.total.amount, /^-?\d+\.\d\d$/);
+  assert.equal(r.netRevenue.residual.amount, '0.00');
 });
 
 test('a dataset is only synthetic when its flag says so', async () => {
-  const d = generateSyntheticDataset({ seed: 2 });
+  const d = generateSyntheticDataset({ seed: 2, source: 'audit' });
   assert.equal((await analyzeDataset({ ...d, synthetic: false })).dataset.label, 'SELLER SUPPLIED');
   assert.equal((await analyzeDataset({ ...d, synthetic: true })).dataset.synthetic, true);
 });
 
 test('a repeated money movement is refused before audit, net revenue and process view, with the code in the response', async () => {
-  const d = generateSyntheticDataset({ seed: 1 });
+  const d = generateSyntheticDataset({ seed: 1, source: 'audit' });
   const lines = d.files[0].text.split('\n');
   // total in the summary row is wrong, so the repeat cannot be proven to be a double listing: refuse
   const broken = d.files[0].text.replace(/3839\.71/g, '3000.00') + '\n' + lines[3];
@@ -51,7 +52,7 @@ test('guard: duplicate event ids and dangling links in an OCEL document are dete
 });
 
 test('a dangling refund link is flagged and excluded while the money rows are kept', async () => {
-  const d = generateSyntheticDataset({ seed: 1, withFault: false });
+  const d = generateSyntheticDataset({ seed: 1, withFault: false, source: 'audit' });
   const hdr = d.files[0].text.split('\n')[0].split('\t');
   const row = Object.fromEntries(hdr.map((h) => [h, '']));
   Object.assign(row, { 'settlement-id': 'SYN-SET-100000', 'settlement-start-date': '2026-09-01', 'settlement-end-date': '2026-09-15', 'deposit-date': '2026-09-16', currency: 'EUR', 'transaction-type': 'Refund', 'order-id': 'SYN-GHOST-9', 'marketplace-name': 'Amazon.es (SYNTHETIC)', 'amount-type': 'ItemPrice', 'amount-description': 'Principal', amount: '-5.00', 'posted-date': '2026-09-03', 'posted-date-time': '2026-09-03T10:00:00+00:00', sku: 'SYN-SKU-001', 'quantity-purchased': '1' });
@@ -71,7 +72,7 @@ test('dataset:analyze is deny-by-default for viewer and operator', () => {
 });
 
 test('an exact repeated line that the settlement total proves is a double listing is counted once and flagged, not silent', async () => {
-  const d = generateSyntheticDataset({ seed: 1 });
+  const d = generateSyntheticDataset({ seed: 1, source: 'audit' });
   const lines = d.files[0].text.split('\n');
   const r = await analyzeDataset({ ...d, files: [{ ...d.files[0], text: d.files[0].text + '\n' + lines[3] }, ...d.files.slice(1)] });
   const issue = r.integrity.find((i) => i.code === 'DUPLICATE_EVENT_ID');

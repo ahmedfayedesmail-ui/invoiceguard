@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/app.js';
+import { generateSyntheticDataset, analyzeDataset } from '../src/platform/dataset-analysis.js';
+
+const validate = async (v) => ({ status: 'valid', vat: v });
+async function boot() {
+  const { server } = createApp({ validate, secret: 'test' }); await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`; let sid = '';
+  const call = async (path, body) => {
+    const r = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', cookie: sid }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const c = r.headers.get('set-cookie'); if (c) sid = c.split(';')[0];
+    return { status: r.status, body: await r.json() };
+  };
+  return { server, call, anon: async (path, body) => (await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).status };
+}
+const stop = (server) => { server.closeAllConnections(); server.close(); };
+
+test('HTTP: analyze-synthetic returns the contract envelope labelled synthetic; anonymous is rejected', async () => {
+  const { server, call, anon } = await boot();
+  assert.ok([401, 403].includes(await anon('/api/platform/dataset/analyze-synthetic', { seed: 1 })));
+  await call('/api/signup', { email: 'a@b.es', password: 'Long-Enough-Pw-42!' });
+  await call('/api/seller', { name: 'Demo SL', nif: 'b11111111', address: 'Calle Falsa 1', marketplaces: ['ES'], country: 'ES' });
+  const r = await call('/api/platform/dataset/analyze-synthetic', { seed: 3 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.schema, 'invoiceguard.analysis-result.v1');
+  assert.equal(r.body.dataset.synthetic, true);
+  assert.match(r.body.dataset.label, /SYNTHETIC/);
+  assert.equal(r.body.refused, null);
+  for (const k of ['integrity', 'settlementAudit', 'netRevenue', 'process', 'findings', 'totals', 'allocation', 'reconciliation', 'netRevenueDetail']) assert.ok(k in r.body, k);
+  assert.equal(r.body.netRevenue.ran, true);
+  assert.equal(typeof r.body.netRevenue.total.amount, 'string');
+  stop(server);
+});
+
+test('HTTP: a refused dataset is legible: 200 with refused.code, integrity code and a plain message, nothing analysed', async () => {
+  const { server, call } = await boot();
+  await call('/api/signup', { email: 'a@b.es', password: 'Long-Enough-Pw-42!' });
+  await call('/api/seller', { name: 'Demo SL', nif: 'b11111111', address: 'Calle Falsa 1', marketplaces: ['ES'], country: 'ES' });
+  const d = generateSyntheticDataset({ seed: 1, source: 'audit' });
+  const lines = d.files[0].text.split('\n');
+  const broken = d.files[0].text.replace(/3839\.71/g, '3000.00') + '\n' + lines[3];
+  const r = await call('/api/platform/dataset/analyze', { files: [{ name: 'a.tsv', text: broken }], synthetic: false });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.refused.code, 'DUPLICATE_EVENT_ID');
+  assert.equal(r.body.dataset.label, 'SELLER SUPPLIED');
+  assert.equal(r.body.integrity[0].severity, 'blocking');
+  assert.ok(r.body.integrity[0].message.length > 40);
+  assert.equal(r.body.findings.length, 0);
+  assert.equal(r.body.settlementAudit.ran, false);
+  assert.equal(r.body.netRevenue.ran, false);
+  const bad = await call('/api/platform/dataset/analyze', { files: [] });
+  assert.equal(bad.status, 400);
+  stop(server);
+});
+
+test('invoice/payment checks on a dataset not flagged synthetic are refused with NOT_SYNTHETIC', async () => {
+  const d = generateSyntheticDataset({ seed: 1 });
+  const r = await analyzeDataset({ ...d, synthetic: false });
+  assert.equal(r.refused.code, 'NOT_SYNTHETIC');
+  assert.equal(r.dataset.label, 'SELLER SUPPLIED');
+});
+
+test('two currencies: no single total is printed, null is not read as zero', async () => {
+  const d = generateSyntheticDataset({ seed: 1, source: 'audit' });
+  const lines = d.files[0].text.split('\n');
+  const hdr = lines[0].split('\t'); const ci = hdr.indexOf('currency');
+  const other = lines.slice(1).filter((l) => l.split('\t')[hdr.indexOf('transaction-type')] === 'Order').slice(0, 3).map((l) => { const c = l.split('\t'); c[ci] = 'USD'; c[hdr.indexOf('settlement-id')] = 'SYN-SET-USD'; c[hdr.indexOf('order-id')] = 'SYN-USD-' + c[hdr.indexOf('amount-description')]; return c.join('\t'); });
+  const r = await analyzeDataset({ files: [{ name: 'a.tsv', text: d.files[0].text }, { name: 'b.tsv', text: [lines[0], ...other].join('\n') }], synthetic: true });
+  if (r.refused) return assert.fail('refused: ' + JSON.stringify(r.integrity));
+  assert.equal(r.netRevenue.multiCurrency, true);
+  assert.equal(r.netRevenue.total.amount, null);
+  assert.ok(r.netRevenue.note);
+});

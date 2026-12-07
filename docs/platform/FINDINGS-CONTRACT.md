@@ -1,4 +1,6 @@
-# Findings response contract (v1, proposal)
+# Findings response contract (v1.1)
+
+v1.1 changes: (1) objects[].type adds payment, invoice, bank_transaction; (2) a multi-currency total is amount null + totalByCurrency + an issue, never a summed number; (3) the envelope gains four additive sections: totals, allocation, reconciliation, netRevenueDetail (a consumer may ignore them; they are present when the audit produces them).
 
 One submitted dataset returns one result envelope. Every number is a decimal string in the dataset currency, never a float.
 
@@ -8,7 +10,12 @@ Result {
   dataset: { id, synthetic: boolean, label: "SYNTHETIC generated data" | "SELLER SUPPLIED", currency, periodStart, periodEnd, rowCount, sha256 },
   integrity: IntegrityIssue[],          // see below. Non-empty with severity "blocking" means no findings are produced.
   settlementAudit: { ran: boolean, notRun: [{ rule, reason }] },
-  netRevenue: { ran: boolean, total: Money, byOrder?: [...] , reconciles: boolean, residual: Money },
+  netRevenue: { ran: boolean, total: Money, residual: Money, reconciles: boolean, multiCurrency: boolean, note?: string, issues: [] },   // total/residual are { amount: string|null, currency, totalByCurrency? }; amount is null when several currencies are present
+  totals?: { [currency]: { invoiced, paid, outstanding, unapplied, countedTwice } },
+  allocation?: { invoices, payments, totals },
+  reconciliation?: { status, matched, differences, totals } | null,
+  netRevenueDetail?: { total, byOrder, residual, admin, reconciles, issues },
+  refused: null | { code },   // set when integrity refused the dataset; then no audit, net revenue or process ran
   process: { ran: boolean, comparable: boolean, reason?: string },   // OCEL view of the same events
   findings: Finding[]
 }
@@ -20,7 +27,7 @@ Finding {
   action: string,              // one plain next step for a non-specialist, no numbers or jargon
   status: "claimable" | "needs_review" | "estimate_only" | "info",
   money: { amount: Money, currency, direction: "owed_to_seller" | "owed_by_seller" | "unknown", basis: "observed" | "computed_from_rate_pack" | "estimate" },
-  objects: [{ type: "order" | "settlement" | "sku" | "adjustment" | "shipment", id }],
+  objects: [{ type: "order" | "settlement" | "sku" | "adjustment" | "shipment" | "payment" | "invoice" | "bank_transaction", id }],
   events:  [{ eventId, type, time, objectIds: string[], amount?: Money }],
   evidence: {
     rows: [{ file, line, excerpt }],        // source rows that produced it, verbatim
@@ -39,7 +46,11 @@ IntegrityIssue {
   handling: "refused" | "flagged_and_excluded" | "flagged_and_kept"
 }
 
-Money = string   // "123.45", currency's own minor-unit precision
+Money (inside findings and events) = string   // "123.45", currency's own minor-unit precision
+MoneyObject (netRevenue.total/residual) = { amount: string | null, currency: string, totalByCurrency?: { [currency]: string } }
+// A multi-currency dataset: amount is null, totalByCurrency carries one figure per currency, and an issue says so. Null is never zero.
 ```
 
 Rules: no finding without evidence.rows and evidence.calculation; money.basis "computed_from_rate_pack" or "estimate" can never be status "claimable"; a result with synthetic:true must show the label in every UI surface.
+
+Refusal over HTTP: status 200 with refused: { code }, integrity[] holding the code, severity "blocking", handling "refused" and a plain message a screen can show as is. Malformed requests (no files, too many files) are 400.
