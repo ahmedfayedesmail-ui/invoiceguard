@@ -167,6 +167,7 @@ export const HELD_UNTIL = {
   HELD_OVERLAP: 'the overlapping lines are checked',
   HELD_REPORT_DATE_UNREADABLE: 'the report carries a readable build date, so the window you entered can be checked',
   HELD_CURRENCY_UNKNOWN: 'the file states a currency for these lines',
+  HELD_MISSING_KEY: 'the file states the settlement id, marketplace, period or currency that these lines leave blank',
   HELD_CONFIDENCE_UNSPECIFIED: 'the audit states how sure it is of this finding',
   HELD_UNLINKED_REVERSAL: 'the positive fee lines are matched to the charges they reverse',
   HELD_PACK_DERIVED: 'the figure is backed by your own files',

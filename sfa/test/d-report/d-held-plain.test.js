@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, GEN_AT } from './d-helpers.js';
 import { claimStateOf, buildBundle, readZip } from '../../src/report/index.js';
+import { heldUntilText, HELD_UNTIL, HELD_UNTIL_GENERIC } from '../../src/report/state.js';
+import { GATE_REASON_CODES } from '../../src/gate/apply.js';
 import { summaryOf } from '../../src/report/summary.js';
 
 const dec = (ents, n) => new TextDecoder().decode(ents.find((e) => e.name === n).bytes);
@@ -24,6 +26,18 @@ async function surfaces(code) {
   for (const n of names) out[n] = dec(ents, n);
   return out;
 }
+
+// A held finding whose only hold is a blank key used to fall to the generic "the hold named on each finding is cleared",
+// which tells the seller nothing about what the file is missing. The sentence names the fields the gate can find blank,
+// and every hold code the gate can emit has words of its own, so a new hold cannot land on the generic sentence again.
+test('a finding held only for a blank key says what the file leaves blank, and no hold code falls back to the generic words', () => {
+  const text = heldUntilText(['HELD_MISSING_KEY']);
+  assert.notEqual(text, HELD_UNTIL_GENERIC, 'the blank-key hold falls back to the generic sentence');
+  assert.match(text, /settlement id/, 'the words do not name the fields the file leaves blank: ' + text);
+  assert.match(text, /currency/);
+  const missing = Object.values(GATE_REASON_CODES).filter((c) => c.startsWith('HELD_') && !Object.hasOwn(HELD_UNTIL, c));
+  assert.deepEqual(missing, [], 'these hold codes the gate can emit have no words of their own: ' + missing.join(', '));
+});
 
 for (const code of CODES) {
   test(`held code ${code} is never printed on the summary, report.md or evidence`, async () => {
