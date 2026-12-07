@@ -19,5 +19,6 @@ export {
   financialProcess,
   runFinancePipeline,
   RESULT_KEYS,
-  SOURCE_KINDS
+  SOURCE_KINDS,
+  SOURCE_FIELDS
 } from './finance/index.js';

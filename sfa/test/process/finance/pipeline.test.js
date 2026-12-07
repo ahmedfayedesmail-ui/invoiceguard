@@ -138,3 +138,23 @@ test('P08 every refusal path returns the full documented result, with status ref
   assert.equal(notReconcilable.findings[0].source, 'reconcile');
   assert.equal(notReconcilable.counts, null, 'nothing was counted, so no count is stated');
 });
+
+test('P09 a field this source kind does not read is named, not ignored', () => {
+  const r = runFinancePipeline({ kind: 'settlement', text: settlementText(), fileName: 'x.txt', origin: 'synthetic', decimal: 'comma', quantity: 3 });
+  assert.ok(r.notEstablished.some((s) => s.includes('"decimal"')), 'decimal is not read for a settlement');
+  assert.ok(r.notEstablished.some((s) => s.includes('"quantity"')), 'a field the pipeline has never heard of is named too');
+  assert.ok(!r.notEstablished.some((s) => s.includes('"text"')), 'a field it did read is not named');
+  assert.equal(r.status, 'ready');
+  const exportRead = runFinancePipeline({ kind: 'vendor-csv', text: vendorText(), fileName: 'v.csv', origin: 'synthetic', decimal: 'comma' });
+  assert.ok(!exportRead.notEstablished.some((s) => s.includes('"decimal"')), 'decimal is read for an export');
+});
+
+test('P10 a source that stops in the middle is reported with its findings, not smoothed over and not refused', () => {
+  const text = settlementText();
+  const r = runFinancePipeline({ kind: 'settlement', text: text.slice(0, Math.floor(text.length / 2)), fileName: 'settlement-cut-in-half.txt', origin: 'synthetic' });
+  assert.deepEqual(Object.keys(r), [...RESULT_KEYS]);
+  assert.equal(r.status, 'findings');
+  assert.equal(r.ok, false);
+  assert.ok(r.findings.some((f) => f.code === 'SETTLEMENT_LINES_NOT_TOTAL'), JSON.stringify(r.findings.map((f) => f.code)));
+  assert.ok(r.counts.invoices > 0, 'the rows it did read are still read');
+});

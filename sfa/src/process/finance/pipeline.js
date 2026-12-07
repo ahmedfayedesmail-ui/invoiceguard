@@ -28,6 +28,15 @@ export const RESULT_KEYS = Object.freeze([
 
 export const SOURCE_KINDS = Object.freeze(['settlement', 'vendor-csv', 'peer-entities', 'dataset']);
 
+/* The fields each source kind reads. A field the pipeline does not read is named in notEstablished rather than ignored,
+   the same discipline the engine applies to an event or object field it does not carry. */
+export const SOURCE_FIELDS = Object.freeze({
+  settlement: Object.freeze(['kind', 'id', 'label', 'text', 'fileName', 'origin']),
+  'vendor-csv': Object.freeze(['kind', 'id', 'label', 'text', 'fileName', 'origin', 'decimal']),
+  'peer-entities': Object.freeze(['kind', 'id', 'label', 'entities', 'origin']),
+  dataset: Object.freeze(['kind', 'id', 'label', 'dataset', 'origin'])
+});
+
 const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const money = (m, c) => (m === null || m === undefined ? 'nothing' : formatMinor(m, c));
 
@@ -74,6 +83,10 @@ export function runFinancePipeline(input, options = {}) {
   let built = null;
   let processResult = null;
   const notEstablished = [];
+  const readFields = SOURCE_FIELDS[kind] || [];
+  for (const field of Object.keys(input).sort()) {
+    if (readFields.indexOf(field) === -1) notEstablished.push('the input field "' + field + '" is not one this source kind reads, so it was not used');
+  }
 
   if (kind === 'settlement') {
     if (origin !== 'uploaded' && origin !== 'synthetic') {
