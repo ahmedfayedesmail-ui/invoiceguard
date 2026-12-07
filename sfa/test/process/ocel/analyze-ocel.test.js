@@ -604,10 +604,10 @@ test('T21 the settlement source proves Order and Settlement only, and its relati
 });
 
 test('T22 the differential surface and the OCEL 2.0 export are defined here, and Ocelescope is never claimed as run', async () => {
-  const { comparisonSurface, toOCEL2 } = await import('../../../tools/ocel-diff-ocelescope.mjs');
+  const { comparisonSurface, toOCEL2 } = await import('../../../tools/ocel-diff.mjs');
   const a = ocelFromRepoSource('vendor-invoices-2026-11');
   const s = comparisonSurface(a.input);
-  assert.deepEqual(Object.keys(s).sort(), ['eventToObjectLinks', 'eventTypes', 'events', 'multiObjectEvents', 'objectToObjectRelations', 'objectTypes', 'objects', 'variantsByObjectType']);
+  assert.deepEqual(Object.keys(s).sort(), ['deliveredEvents', 'diagnostics', 'distinctEvents', 'eventToObjectLinks', 'eventTypes', 'multiObjectEvents', 'objectToObjectRelations', 'objectTypes', 'refusals', 'variantsByObjectType']);
   assert.deepEqual(s.objectTypes, { Order: 5 });
   assert.deepEqual(s.objectToObjectRelations, {});
   assert.equal(s.multiObjectEvents.eventsWithMoreThanOneObject, 0, 'one object per event is not object-centric, and the surface says so instead of implying otherwise');
@@ -616,4 +616,24 @@ test('T22 the differential surface and the OCEL 2.0 export are defined here, and
   assert.deepEqual(o.objectTypes, [{ name: 'Order', attributes: [] }]);
   assert.equal(o.events[0].relationships.length, 1);
   assert.ok(o.events.every((e) => typeof e.time === 'string' && e.time.endsWith('Z')), 'every exported time carries a zone');
+});
+
+test('T23 one harness for any second implementation: a surface agrees with itself, and a wrong relationship is caught', async () => {
+  const { comparisonSurface, compareSurfaces, surfaceFromOCEL2, toOCEL2 } = await import('../../../tools/ocel-diff.mjs');
+  const a = ocelFromRepoSource('settlement-synthetic-2026-01');
+  const ours = comparisonSurface(a.input);
+  assert.deepEqual(compareSurfaces(ours, ours), [], 'a surface agrees with itself, so a difference is never the harness talking');
+
+  const doc = toOCEL2(a.input);
+  const settlement = doc.objects.find((o) => o.type === 'Settlement');
+  const victim = doc.events.find((e) => e.relationships.length === 2);
+  victim.relationships = victim.relationships.filter((r) => r.objectId !== settlement.id);
+  const diffs = compareSurfaces(ours, surfaceFromOCEL2(doc));
+  assert.ok(diffs.some((d) => d.path === 'eventToObjectLinks.source_settlement:Settlement'), 'the missing settlement link is caught: ' + JSON.stringify(diffs.map((d) => d.path)));
+  assert.ok(diffs.some((d) => d.path.startsWith('multiObjectEvents')), 'and the object-centric share moves with it');
+
+  /* An OCEL 2.0 export carries structure, not conclusions: the variant signatures and the distinct-event count are that
+     engine's own analysis and have to come from it, so the harness reports them as differences rather than inventing them. */
+  const roundTrip = compareSurfaces(ours, surfaceFromOCEL2(toOCEL2(a.input)));
+  assert.deepEqual(Array.from(new Set(roundTrip.map((d) => d.path.split('.')[0]))).sort(), ['distinctEvents', 'multiObjectEvents', 'variantsByObjectType'], 'the structure round-trips exactly; only what an export cannot carry differs');
 });
