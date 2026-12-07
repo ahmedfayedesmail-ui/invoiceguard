@@ -5,6 +5,9 @@ import { runAudit } from '../../src/index.js';
 import { synth } from '../../tools/bench/synth.js';
 import { generate } from '../../gen/generate.js';
 import { transferList } from '../../src/runtime/protocol.js';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { BUDGET } from '../../src/runtime/budget.js';
 
 const collect = async (input, opts) => { const m = []; await runJob(1, input, (x) => m.push(x), opts); return m; };
 test('bytes in, report out: identical to calling runAudit on the text, with progress stages in order', async () => {
@@ -71,12 +74,25 @@ test('createRunner refuses a worker URL that is not same-origin http(s): remote,
   assert.doesNotThrow(() => createRunner({ workerUrl: 'worker/audit.worker.js', WorkerCtor: null, originOverride: ctx }));
 });
 
-test('AT the declared limit (a real file just under 60 MB) the whole job completes and returns a report; one byte-padded file over it is refused without decoding', { timeout: 180000 }, async () => {
-  const { synth } = await import('../../tools/bench/synth.js'); const { BUDGET } = await import('../../src/runtime/budget.js');
-  let rows = 420_000, bytes = Buffer.from(synth(rows, 'mixed')); assert.ok(bytes.length <= BUDGET.maxTotalBytes && bytes.length > 0.95 * BUDGET.maxTotalBytes, 'fixture is at the limit: ' + bytes.length);
-  const m = await collect({ settlements: [{ name: 'at-limit.txt', bytes }] }); assert.equal(m.at(-1).type, 'result', JSON.stringify(m.at(-1)).slice(0, 200)); assert.equal(m.at(-1).report.ok, true);
-  assert.ok(m.some((x) => x.type === 'notice' && /run out of memory/.test(x.message)), 'above 100k rows the memory advisory is shown');
-  const over = Buffer.concat([bytes, Buffer.alloc(BUDGET.maxTotalBytes - bytes.length + 1, 32)]); bytes = null;
+test('AT the declared limit (a real file just under 60 MB) the whole job completes and returns a report; one byte-padded file over it is refused without decoding', { timeout: 180000 }, async (t) => {
+  // The at-limit half runs in a child with a declared heap (parent ruling, 02:37). Old shape: built and run inside the runner's
+  // process, so on a default ~950 MB heap the engine's pre-flight estimate (about 1,179 MB for 420,000 rows of 59.5 MB) refused
+  // the file and the test failed on "false !== true" - it measured the runner's heap, not the promise. What the old shape still
+  // covers: nothing is lost, because the child runs the same runJob/collect path on the same 420,000-row fixture, and the
+  // over-limit half below still runs in this process. Kill-check: the same child at --max-old-space-size=950 reports the
+  // refusal (code MEMORY_ESTIMATE_TOO_HIGH, reportOk null), so the declared heap is what makes it pass.
+  const child = spawnSync(process.execPath, ['--max-old-space-size=1300', fileURLToPath(new URL('./at-limit-child.mjs', import.meta.url))], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const lastLine = String(child.stdout ?? '').trim().split('\n').pop() ?? '';
+  let out = null; try { out = JSON.parse(lastLine); } catch { /* reported below */ }
+  assert.ok(out, `the at-limit child printed no result (exit ${child.status}). stderr: ${String(child.stderr ?? '').slice(-400)}`);
+  assert.ok(out.ok, `the at-limit child failed: ${out.name}: ${out.message}`);
+  assert.ok(out.withinLimit, 'the fixture is not at the declared limit: ' + out.bytes);
+  assert.equal(out.lastType, 'result', JSON.stringify(out).slice(0, 300));
+  assert.equal(out.reportOk, true, 'the run at the declared limit did not produce a good report: ' + JSON.stringify(out).slice(0, 300));
+  assert.ok(out.notice, 'above 100k rows the memory advisory is shown');
+  assert.ok(out.stages.includes('rules') && out.stages.includes('gate'), 'the run did not reach the rules and gate stages: ' + out.stages.join(','));
+  const bytes = Buffer.from(synth(420_000, 'mixed'));
+  const over = Buffer.concat([bytes, Buffer.alloc(BUDGET.maxTotalBytes - bytes.length + 1, 32)]);
   const m2 = await collect({ settlements: [{ name: 'over.txt', bytes: over }] }); assert.equal(m2.at(-1).code, 'TOO_LARGE'); assert.ok(!m2.some((x) => x.type === 'progress' && x.stage === 'decode'));
 });
 
