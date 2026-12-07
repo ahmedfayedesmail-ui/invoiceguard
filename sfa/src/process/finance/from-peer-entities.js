@@ -104,7 +104,7 @@ export function datasetFromPeerEntities(entities) {
     for (const line of Array.isArray(s.lines) ? s.lines : []) {
       const m = readMinor(line.amount, 'settlement line ' + (line.line_id || '?'));
       if (m === null) continue;
-      lines.push({ id: String(line.line_id || (s.settlement_id + ':' + lines.length)), amountMinor: m, type: String(line.type || ''), orderId: line.order_id ? String(line.order_id) : null });
+      lines.push({ id: String(line.line_id || (s.settlement_id + ':' + lines.length)), amountMinor: m, type: String(line.type || ''), orderId: line.order_id ? String(line.order_id) : null, sku: line.sku ? String(line.sku) : null });
     }
     settlements.push({ id: String(s.settlement_id), totalMinor: lines.reduce((n, l) => n + l.amountMinor, 0), totalSource: 'sum of lines', lines: lines });
   }
@@ -142,11 +142,27 @@ export function datasetFromPeerEntities(entities) {
     claims.push({ id: String(c.claim_id), amountMinor: readMinor(c.amount, 'claim ' + c.claim_id), state: String(c.state || ''), invoiceIds: invoiceIds, settlementLineIds: lineIds, unresolvedReferences: unknownInvoices.length + unknownLines.length });
   }
 
+  /* Orders are what an invoice and a settlement line both claim to be about, so they are carried with what they are worth
+     and which items they contain. That is what lets a line naming the wrong item for its order be caught. */
+  const orders = [];
+  for (const o of list('orders')) {
+    let value = 0;
+    let complete = true;
+    for (const line of Array.isArray(o.lines) ? o.lines : []) {
+      const unit = minorOf(line.unit_price, currency);
+      const qty = Number.isInteger(line.qty) ? line.qty : null;
+      if (unit === null || qty === null) { complete = false; continue; }
+      value += unit * qty;
+    }
+    orders.push({ id: String(o.order_id), valueMinor: complete ? value : null, skus: (Array.isArray(o.lines) ? o.lines : []).map((l) => String(l.sku)).filter(Boolean) });
+  }
+
   const dataset = {
     currency: currency,
+    orders: orders,
     invoices: invoices.map((i) => ({ id: i.id, grossMinor: i.grossMinor, netMinor: i.netMinor, vatMinor: i.vatMinor, orderIds: i.orderIds, status: i.status })),
     payments: payments.map((p) => ({ id: p.id, amountMinor: p.amountMinor, allocations: p.allocations, namedInvoiceIds: p.namedInvoiceIds, unknownInvoiceIds: p.unknownInvoiceIds, splitUnstated: p.splitUnstated, bankTransactionId: p.bankTransactionId })),
-    settlements: settlements.map((s) => ({ id: s.id, totalMinor: s.totalMinor, lines: s.lines.map((l) => ({ id: l.id, amountMinor: l.amountMinor })) })),
+    settlements: settlements.map((s) => ({ id: s.id, totalMinor: s.totalMinor, lines: s.lines.map((l) => ({ id: l.id, amountMinor: l.amountMinor, orderId: l.orderId, sku: l.sku })) })),
     payouts: payouts,
     bankTransactions: bankTransactions.map((b) => ({ id: b.id, amountMinor: b.amountMinor, reference: b.reference }))
   };
@@ -158,7 +174,7 @@ export function datasetFromPeerEntities(entities) {
     payouts: payouts.length,
     bankTransactions: bankTransactions.length,
     claims: claims.length,
-    orders: list('orders').length,
+    orders: orders.length,
     amountsRefused: refused.amount,
     paymentsWithUnstatedSplit: splitUnstated.length
   };

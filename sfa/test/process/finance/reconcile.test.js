@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reconcile } from '../../../src/process/finance/index.js';
+import { readFileSync } from 'node:fs';
+import { reconcile, datasetFromPeerEntities } from '../../../src/process/finance/index.js';
 
 const dataset = () => ({
   currency: 'EUR',
@@ -20,8 +21,8 @@ test('F09 a dataset whose money closes reconciles clean, and each invoice carrie
   const r = reconcile(dataset());
   assert.equal(r.ok, true, JSON.stringify(r.findings));
   assert.deepEqual(r.invoices, [
-    { id: 'INV-1', grossMinor: 11900, creditedMinor: 0, allocatedMinor: 11900, openMinor: 0, status: 'paid' },
-    { id: 'INV-2', grossMinor: 5950, creditedMinor: 0, allocatedMinor: 0, openMinor: 5950, status: 'unpaid' }
+    { id: 'INV-1', grossMinor: 11900, creditedMinor: 0, allocatedMinor: 11900, openMinor: 0, status: 'paid', statedStatus: null },
+    { id: 'INV-2', grossMinor: 5950, creditedMinor: 0, allocatedMinor: 0, openMinor: 5950, status: 'unpaid', statedStatus: null }
   ]);
   assert.deepEqual(r.totals.checks, {
     allocationsWithinInvoices: true,
@@ -31,7 +32,9 @@ test('F09 a dataset whose money closes reconciles clean, and each invoice carrie
     noDuplicateObjectIds: true,
     creditsWithinInvoices: true,
     refundsWithinCreditNotes: true,
-    everyFigureHasEvidence: true
+    everyFigureHasEvidence: true,
+    ordersBilledWithinValue: true,
+    settlementLinesMatchOrderItems: true
   });
   assert.equal(r.totals.openMinor, 5950);
   assert.equal(r.payouts[0].bankTransaction, 'agrees');
@@ -461,4 +464,105 @@ test('F62 a dataset with credit notes and refunds reconciles to the same answer 
   assert.equal(JSON.stringify(reconcile(build())), JSON.stringify(reconcile(build())));
   const r = reconcile(build());
   assert.deepEqual(r.invoices.map((i) => [i.id, i.openMinor, i.status]), [['INV-1', 2500, 'partial'], ['INV-2', 0, 'credited']]);
+});
+
+test('F63 a stated payment status that the money contradicts is reported with both values, and a document status is not treated as a payment claim', () => {
+  const statedPaid = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000, netMinor: 10000, vatMinor: 0, status: 'paid' }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  const f = statedPaid.findings.filter((x) => x.code === 'STATUS_CONTRADICTED_BY_MONEY');
+  assert.equal(f.length, 1);
+  assert.deepEqual([f[0].subject.statedStatus, f[0].subject.statedMeans, f[0].subject.derivedFromMoney], ['paid', 'paid', 'unpaid']);
+  assert.equal(statedPaid.invoices[0].status, 'unpaid', 'the money is reported as it is');
+  assert.equal(statedPaid.invoices[0].statedStatus, 'paid', 'and what the source said is kept beside it');
+
+  const statedOpen = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000, status: 'open' }],
+    payments: [{ id: 'PAY-1', amountMinor: 10000, allocations: [{ invoiceId: 'INV-1', amountMinor: 10000 }] }],
+    settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.deepEqual(statedOpen.findings.filter((x) => x.code === 'STATUS_CONTRADICTED_BY_MONEY').map((x) => [x.subject.statedStatus, x.subject.derivedFromMoney]), [['open', 'paid']]);
+
+  const documentStatus = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000, status: 'issued' }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.equal(documentStatus.findings.filter((x) => x.code === 'STATUS_CONTRADICTED_BY_MONEY').length, 0, 'issued says where the paperwork got to, not whether it was paid');
+  assert.equal(documentStatus.invoices[0].statedStatusKind, 'document');
+  assert.equal(documentStatus.invoices[0].statedStatus, 'issued');
+
+  const unknownWord = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000, status: 'provisionally_fine' }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  assert.deepEqual(unknownWord.findings.filter((x) => x.code === 'STATUS_NOT_UNDERSTOOD').map((x) => x.subject.statedStatus), ['provisionally_fine']);
+});
+
+test('F64 a field this engine does not read is named, because a value nobody reads can hide the conflict the row is about', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    invoices: [{ id: 'INV-1', grossMinor: 10000, orderId: 'ORD-1' }, { id: 'INV-2', grossMinor: 10000, orderIds: ['ORD-1'] }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  const f = r.findings.filter((x) => x.code === 'UNRECOGNISED_FIELD');
+  assert.equal(f.length, 1);
+  assert.deepEqual(f[0].subject.fields, ['orderId']);
+  assert.deepEqual(f[0].subject.counts, { orderId: 1 });
+  assert.equal(f[0].subject.kind, 'invoice');
+  const clean = reconcile({ currency: 'EUR', invoices: [{ id: 'INV-1', grossMinor: 10000, orderIds: ['ORD-1'] }], payments: [], settlements: [], payouts: [], bankTransactions: [] });
+  assert.equal(clean.findings.filter((x) => x.code === 'UNRECOGNISED_FIELD').length, 0);
+});
+
+test('F65 an order billed for more than it is worth is caught even when every total balances', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    orders: [{ id: 'ORD-1', valueMinor: 7450, skus: ['PH-DOCK-1'] }],
+    invoices: [{ id: 'INV-1', grossMinor: 7450, orderIds: ['ORD-1'] }, { id: 'INV-2', grossMinor: 7450, orderIds: ['ORD-1'] }],
+    payments: [], settlements: [], payouts: [], bankTransactions: []
+  });
+  const f = r.findings.filter((x) => x.code === 'ORDER_BILLED_MORE_THAN_ORDERED');
+  assert.equal(f.length, 1);
+  assert.equal(f[0].differenceMinor, 7450);
+  assert.deepEqual([f[0].subject.billedMinor, f[0].subject.orderValueMinor], [14900, 7450]);
+  assert.equal(r.totals.checks.ordersBilledWithinValue, false);
+});
+
+test('F66 a settlement line naming an item its order does not contain, or an order that is not there, is caught', () => {
+  const r = reconcile({
+    currency: 'EUR',
+    orders: [{ id: 'ORD-1', valueMinor: 7450, skus: ['PH-DOCK-1'] }, { id: 'ORD-2', valueMinor: 7450, skus: ['PH-CASE-1'] }],
+    invoices: [],
+    payments: [],
+    settlements: [{ id: 'S1', totalMinor: 14900, lines: [
+      { id: 'L1', amountMinor: 7450, orderId: 'ORD-1', sku: 'PH-CASE-1' },
+      { id: 'L2', amountMinor: 7450, orderId: 'ORD-9', sku: 'PH-CASE-1' }
+    ] }],
+    payouts: [], bankTransactions: []
+  });
+  const sku = r.findings.filter((x) => x.code === 'SETTLEMENT_LINE_SKU_NOT_IN_ORDER');
+  assert.equal(sku.length, 1);
+  assert.deepEqual([sku[0].subject.lineId, sku[0].subject.orderId, sku[0].subject.sku, sku[0].subject.orderSkus], ['L1', 'ORD-1', 'PH-CASE-1', ['PH-DOCK-1']]);
+  assert.deepEqual(r.findings.filter((x) => x.code === 'SETTLEMENT_LINE_UNKNOWN_ORDER').map((x) => x.subject.orderId), ['ORD-9']);
+  assert.equal(r.totals.checks.settlementLinesMatchOrderItems, false);
+});
+
+test('F67 the two peer scenarios the engine used to call clean are now answered from their own data', () => {
+  const read = (name) => JSON.parse(readFileSync(new URL('../../../fixtures/third-party/peer-fixtures/' + name + '/entities.json', import.meta.url), 'utf8'));
+
+  const wrong = datasetFromPeerEntities(read('s25_balanced_but_wrong'));
+  const rw = reconcile(wrong.dataset);
+  assert.deepEqual([...new Set(rw.findings.map((f) => f.code))].sort(), ['ORDER_BILLED_MORE_THAN_ORDERED', 'SETTLEMENT_LINE_SKU_NOT_IN_ORDER']);
+  assert.equal(rw.totals.checks.ordersBilledWithinValue, false);
+  assert.equal(rw.totals.checks.settlementLinesMatchOrderItems, false);
+
+  const status = datasetFromPeerEntities(read('s18_conflicting_status'));
+  const rs = reconcile(status.dataset);
+  assert.equal(rs.invoices[0].statedStatus, 'issued');
+  assert.equal(rs.invoices[0].statedStatusKind, 'document');
+  assert.equal(rs.findings.filter((f) => f.code === 'STATUS_CONTRADICTED_BY_MONEY').length, 0, 'the only status word in this scenario is a document state, so nothing in the data contradicts the money');
 });

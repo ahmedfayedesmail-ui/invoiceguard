@@ -41,6 +41,12 @@ export const CHECK_CODES = Object.freeze([
   'REFUND_EXCEEDS_CREDIT_NOTE',
   'REFUND_UNKNOWN_CREDIT_NOTE',
   'EVIDENCE_MISSING',
+  'STATUS_CONTRADICTED_BY_MONEY',
+  'STATUS_NOT_UNDERSTOOD',
+  'UNRECOGNISED_FIELD',
+  'ORDER_BILLED_MORE_THAN_ORDERED',
+  'SETTLEMENT_LINE_SKU_NOT_IN_ORDER',
+  'SETTLEMENT_LINE_UNKNOWN_ORDER',
   'SETTLEMENT_NAMED_BY_TWO_PAYOUTS'
 ]);
 
@@ -110,7 +116,8 @@ export function reconcile(dataset) {
     payouts: identityPass(pick('payouts'), 'payout'),
     bankTransactions: identityPass(pick('bankTransactions'), 'bank transaction'),
     creditNotes: identityPass(pick('creditNotes'), 'credit note'),
-    refunds: identityPass(pick('refunds'), 'refund')
+    refunds: identityPass(pick('refunds'), 'refund'),
+    orders: identityPass(pick('orders'), 'order')
   };
   const identityConflicts = Object.values(identity).flatMap((x) => x.conflicts);
   if (identityConflicts.length) {
@@ -142,6 +149,40 @@ export function reconcile(dataset) {
   const bankIn = identity.bankTransactions.unique;
   const creditNotesIn = identity.creditNotes.unique;
   const refundsIn = identity.refunds.unique;
+  const ordersIn = identity.orders.unique;
+  /* Fields we do not read are named rather than ignored. A caller who spells orderIds as orderId would otherwise get a
+     clean answer from a row whose conflict was invisible, which is the worst kind of clean answer. */
+  const KNOWN_FIELDS = {
+    invoice: ['id', 'grossMinor', 'netMinor', 'vatMinor', 'lines', 'currency', 'orderIds', 'status', 'evidence'],
+    payment: ['id', 'amountMinor', 'allocations', 'currency', 'namedInvoiceIds', 'unknownInvoiceIds', 'splitUnstated', 'bankTransactionId', 'evidence', 'paidAt', 'method'],
+    settlement: ['id', 'totalMinor', 'lines', 'currency', 'invoiceIds', 'chargesMinor', 'unattributedMinor', 'unattributedLines', 'evidence', 'periodStart', 'periodEnd'],
+    payout: ['id', 'amountMinor', 'settlementIds', 'bankTransactionId', 'currency', 'evidence', 'paidAt'],
+    'bank transaction': ['id', 'amountMinor', 'reference', 'currency', 'evidence'],
+    'credit note': ['id', 'invoiceId', 'amountMinor', 'currency', 'evidence', 'reason'],
+    refund: ['id', 'creditNoteId', 'amountMinor', 'currency', 'evidence'],
+    order: ['id', 'valueMinor', 'skus', 'currency', 'evidence']
+  };
+  const unrecognised = (rows, kind) => {
+    const allowed = KNOWN_FIELDS[kind] || ['id'];
+    const seen = new Map();
+    for (const row of rows) {
+      for (const key of Object.keys(row)) {
+        if (allowed.indexOf(key) === -1) seen.set(key, (seen.get(key) || 0) + 1);
+      }
+    }
+    if (seen.size) {
+      findings.push(finding('UNRECOGNISED_FIELD', 'The dataset carries ' + kind + ' fields this engine does not read: ' + [...seen.keys()].sort(cmpStr).join(', ') + '. They are named here rather than ignored, because a value in a field nobody reads can hide the very conflict the row is about.', { kind: kind, fields: [...seen.keys()].sort(cmpStr), counts: Object.fromEntries([...seen].sort((a, b) => cmpStr(a[0], b[0]))) }));
+    }
+  };
+  unrecognised(invoicesIn, 'invoice');
+  unrecognised(paymentsIn, 'payment');
+  unrecognised(settlementsIn, 'settlement');
+  unrecognised(payoutsIn, 'payout');
+  unrecognised(bankIn, 'bank transaction');
+  unrecognised(creditNotesIn, 'credit note');
+  unrecognised(refundsIn, 'refund');
+  unrecognised(ordersIn, 'order');
+
   checkAmounts(invoicesIn, 'invoice', ['grossMinor', 'netMinor', 'vatMinor']);
   checkAmounts(paymentsIn, 'payment', ['amountMinor']);
   checkAmounts(settlementsIn, 'settlement', ['totalMinor']);
@@ -164,7 +205,7 @@ export function reconcile(dataset) {
     if (gross !== undefined && net !== undefined && vat !== undefined && net + vat !== gross) {
       findings.push(finding('INVOICE_NET_TAX_NOT_GROSS', 'Net plus tax does not add up to the gross of invoice ' + inv.id + '.', { invoiceId: inv.id }, net + vat - gross));
     }
-    invoices.push({ id: String(inv.id), grossMinor: gross === undefined ? null : gross, creditedMinor: 0, allocatedMinor: 0, openMinor: gross === undefined ? null : gross, status: 'unpaid' });
+    invoices.push({ id: String(inv.id), grossMinor: gross === undefined ? null : gross, creditedMinor: 0, allocatedMinor: 0, openMinor: gross === undefined ? null : gross, status: 'unpaid', statedStatus: inv.status === undefined ? null : String(inv.status) });
   }
   const invoiceById = new Map(invoices.map((i) => [i.id, i]));
 
@@ -257,10 +298,37 @@ export function reconcile(dataset) {
       findings.push(finding('CREDIT_NOTE_EXCEEDS_INVOICE', 'Invoice ' + inv.id + ' is credited and paid for more than it is for.', { invoiceId: inv.id }, inv.creditedMinor + inv.allocatedMinor - inv.grossMinor));
     }
   }
+  /* What the money says, next to what the source said. The source's word is never overwritten: when the two disagree the
+     disagreement is the finding, and both values stay in the output for a person to settle. A status word this engine does
+     not know is not compared against anything, because comparing it would mean guessing what it means. */
+  /* Two vocabularies, kept apart on purpose. A payment state says something about the money and can be checked against it.
+     A document state says where the paperwork got to ('issued', 'sent') and is not a claim about payment at all, so
+     comparing it to the money would manufacture a conflict out of a word that never spoke about money. */
+  const PAYMENT_STATUS = {
+    paid: 'paid', closed: 'paid', settled: 'paid', completed: 'paid',
+    unpaid: 'unpaid', open: 'unpaid', partial: 'partial', partially_paid: 'partial', part_paid: 'partial',
+    credited: 'credited', credit_note: 'credited',
+    void: 'void', cancelled: 'void', canceled: 'void', written_off: 'void'
+  };
+  const DOCUMENT_STATUS = ['issued', 'sent', 'draft', 'pending', 'disputed', 'finalised', 'finalized', 'in_review'];
   for (const inv of invoices) {
     if (inv.grossMinor === null) continue;
     inv.openMinor = inv.grossMinor - inv.creditedMinor - inv.allocatedMinor;
     inv.status = inv.openMinor === 0 ? (inv.allocatedMinor > 0 ? 'paid' : 'credited') : inv.allocatedMinor === 0 && inv.creditedMinor === 0 ? 'unpaid' : 'partial';
+    if (inv.statedStatus === null) continue;
+    const key = String(inv.statedStatus).trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const word = PAYMENT_STATUS[key];
+    if (word === undefined) {
+      if (DOCUMENT_STATUS.indexOf(key) === -1) {
+        findings.push(finding('STATUS_NOT_UNDERSTOOD', 'Invoice ' + inv.id + ' states the status "' + inv.statedStatus + '", which this engine does not know, so it is carried without being compared to the money.', { invoiceId: inv.id, statedStatus: inv.statedStatus }));
+      }
+      inv.statedStatusKind = 'document';
+      continue;
+    }
+    inv.statedStatusKind = 'payment';
+    if (word !== inv.status) {
+      findings.push(finding('STATUS_CONTRADICTED_BY_MONEY', 'Invoice ' + inv.id + ' is stated as "' + inv.statedStatus + '" (' + word + ') and the money puts it at ' + inv.status + '. Both are kept.', { invoiceId: inv.id, statedStatus: inv.statedStatus, statedMeans: word, derivedFromMoney: inv.status, openMinor: inv.openMinor }));
+    }
   }
 
   // settlements: their own lines add to the total the file states
@@ -370,6 +438,41 @@ export function reconcile(dataset) {
     payouts.push({ id: String(p.id), amountMinor: p.amountMinor === undefined ? null : p.amountMinor, settlementsMinor: namedTotal, relation: relation, bankTransaction: bankStatus });
   }
 
+  const orderById = new Map();
+  for (const order of ordersIn) {
+    const value = minorOf(order.valueMinor);
+    orderById.set(String(order.id), { id: String(order.id), valueMinor: value, skus: Array.isArray(order.skus) ? order.skus.map(String) : [] });
+  }
+  if (ordersIn.length) {
+    const billedByOrder = new Map();
+    for (const inv of invoicesIn) {
+      for (const oid of Array.isArray(inv.orderIds) ? inv.orderIds.map(String) : []) {
+        if (minorOf(inv.grossMinor) === null) continue;
+        billedByOrder.set(oid, (billedByOrder.get(oid) || 0) + inv.grossMinor);
+      }
+    }
+    for (const [oid, billed] of [...billedByOrder].sort((a, b) => cmpStr(a[0], b[0]))) {
+      const order = orderById.get(oid);
+      if (!order || order.valueMinor === null) continue;
+      if (billed > order.valueMinor) {
+        findings.push(finding('ORDER_BILLED_MORE_THAN_ORDERED', 'Order ' + oid + ' is worth ' + order.valueMinor + ' in minor units and is billed for ' + billed + '.', { orderId: oid, billedMinor: billed, orderValueMinor: order.valueMinor }, billed - order.valueMinor));
+      }
+    }
+    for (const st of settlementsIn) {
+      for (const line of Array.isArray(st.lines) ? st.lines : []) {
+        if (!line.orderId) continue;
+        const order = orderById.get(String(line.orderId));
+        if (!order) {
+          findings.push(finding('SETTLEMENT_LINE_UNKNOWN_ORDER', 'Settlement line ' + String(line.id) + ' is for order ' + String(line.orderId) + ', which is not in the dataset.', { settlementId: String(st.id), lineId: String(line.id), orderId: String(line.orderId) }));
+          continue;
+        }
+        if (line.sku && order.skus.length && order.skus.indexOf(String(line.sku)) === -1) {
+          findings.push(finding('SETTLEMENT_LINE_SKU_NOT_IN_ORDER', 'Settlement line ' + String(line.id) + ' is for order ' + order.id + ' and names item ' + String(line.sku) + ', which that order does not contain.', { settlementId: String(st.id), lineId: String(line.id), orderId: order.id, sku: String(line.sku), orderSkus: order.skus.slice().sort(cmpStr) }));
+        }
+      }
+    }
+  }
+
   const creditedByNote = new Map();
   for (const note of creditNotesIn) creditedByNote.set(String(note.id), minorOf(note.amountMinor) === null ? 0 : note.amountMinor);
   const refundedByNote = new Map();
@@ -427,7 +530,11 @@ export function reconcile(dataset) {
     /* Each of these can come out false on a dataset that is otherwise arithmetically consistent. */
     creditsWithinInvoices: invoices.every((i) => i.grossMinor === null || i.creditedMinor + i.allocatedMinor <= i.grossMinor),
     refundsWithinCreditNotes: [...refundedByNote].every(([id, total]) => total <= (creditedByNote.get(id) || 0)),
-    everyFigureHasEvidence: withEvidence === 0 || evidenceCoverage.without === 0
+    everyFigureHasEvidence: withEvidence === 0 || evidenceCoverage.without === 0,
+    /* False when an order is billed for more than it is worth, or when a settlement line names an item its order does not
+       contain. Both can be false on a dataset where every total balances. */
+    ordersBilledWithinValue: findings.every((f) => f.code !== 'ORDER_BILLED_MORE_THAN_ORDERED'),
+    settlementLinesMatchOrderItems: findings.every((f) => f.code !== 'SETTLEMENT_LINE_SKU_NOT_IN_ORDER' && f.code !== 'SETTLEMENT_LINE_UNKNOWN_ORDER')
   };
   const totals = {
     currency: currency,
