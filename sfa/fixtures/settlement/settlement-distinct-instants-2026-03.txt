@@ -1,0 +1,20 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+SYN-SET-300000	2026-03-02	2026-03-11	2026-03-12	252.03	AFN																		
+SYN-SET-300000					AFN	Order	SYN-000-0000301				Amazon.es (SYNTHETIC)	ItemPrice	Principal	43.50	AFN	2026-03-02	2026-03-02T10:00:00+00:00	OIC0301					
+SYN-SET-300000					AFN	Order	SYN-000-0000301				Amazon.es (SYNTHETIC)	ItemFees	Commission	-6.52	AFN	2026-03-02	2026-03-02T10:01:00+00:00	OIC0301					
+SYN-SET-300000					AFN	Order	SYN-000-0000301				Amazon.es (SYNTHETIC)	ItemFees	FBAPerUnitFulfillmentFee	-2.41	AFN	2026-03-02	2026-03-02T10:02:00+00:00	OIC0301					
+SYN-SET-300000					AFN	Order	SYN-000-0000302				Amazon.es (SYNTHETIC)	ItemPrice	Principal	47.00	AFN	2026-03-02	2026-03-02T10:03:00+00:00	OIC0302					
+SYN-SET-300000					AFN	Order	SYN-000-0000302				Amazon.es (SYNTHETIC)	ItemFees	Commission	-7.05	AFN	2026-03-02	2026-03-02T10:04:00+00:00	OIC0302					
+SYN-SET-300000					AFN	Order	SYN-000-0000302				Amazon.es (SYNTHETIC)	ItemFees	FBAPerUnitFulfillmentFee	-2.41	AFN	2026-03-02	2026-03-02T10:05:00+00:00	OIC0302					
+SYN-SET-300000					AFN	Order	SYN-000-0000303				Amazon.es (SYNTHETIC)	ItemPrice	Principal	50.50	AFN	2026-03-02	2026-03-02T10:06:00+00:00	OIC0303					
+SYN-SET-300000					AFN	Order	SYN-000-0000303				Amazon.es (SYNTHETIC)	ItemFees	Commission	-7.57	AFN	2026-03-02	2026-03-02T10:07:00+00:00	OIC0303					
+SYN-SET-300000					AFN	Order	SYN-000-0000303				Amazon.es (SYNTHETIC)	ItemFees	FBAPerUnitFulfillmentFee	-2.41	AFN	2026-03-02	2026-03-02T10:08:00+00:00	OIC0303					
+SYN-SET-300000					AFN	Order	SYN-000-0000304				Amazon.es (SYNTHETIC)	ItemPrice	Principal	54.00	AFN	2026-03-02	2026-03-02T10:09:00+00:00	OIC0304					
+SYN-SET-300000					AFN	Order	SYN-000-0000304				Amazon.es (SYNTHETIC)	ItemFees	Commission	-8.10	AFN	2026-03-02	2026-03-02T10:10:00+00:00	OIC0304					
+SYN-SET-300000					AFN	Order	SYN-000-0000304				Amazon.es (SYNTHETIC)	ItemFees	FBAPerUnitFulfillmentFee	-2.41	AFN	2026-03-02	2026-03-02T10:11:00+00:00	OIC0304					
+SYN-SET-300000					AFN	Order	SYN-000-0000305				Amazon.es (SYNTHETIC)	ItemPrice	Principal	57.50	AFN	2026-03-02	2026-03-02T10:12:00+00:00	OIC0305					
+SYN-SET-300000					AFN	Order	SYN-000-0000305				Amazon.es (SYNTHETIC)	ItemFees	Commission	-8.62	AFN	2026-03-02	2026-03-02T10:13:00+00:00	OIC0305					
+SYN-SET-300000					AFN	Order	SYN-000-0000305				Amazon.es (SYNTHETIC)	ItemFees	FBAPerUnitFulfillmentFee	-2.41	AFN	2026-03-02	2026-03-02T10:14:00+00:00	OIC0305					
+SYN-SET-300000					AFN	Order	SYN-000-0000306				Amazon.es (SYNTHETIC)	ItemPrice	Principal	61.00	AFN	2026-03-02	2026-03-02T10:15:00+00:00	OIC0306					
+SYN-SET-300000					AFN	Order	SYN-000-0000306				Amazon.es (SYNTHETIC)	ItemFees	Commission	-9.15	AFN	2026-03-02	2026-03-02T10:16:00+00:00	OIC0306					
+SYN-SET-300000					AFN	Order	SYN-000-0000306				Amazon.es (SYNTHETIC)	ItemFees	FBAPerUnitFulfillmentFee	-2.41	AFN	2026-03-02	2026-03-02T10:17:00+00:00	OIC0306					

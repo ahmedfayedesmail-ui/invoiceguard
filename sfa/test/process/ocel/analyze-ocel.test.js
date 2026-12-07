@@ -482,9 +482,35 @@ test('T17 the default result is independent of input order over every committed 
   }
 });
 
+test('T25 a fixture whose rows carry their own instants yields a graph carried by time, and the same-instant fixture says the opposite at reader level', async () => {
+  const { discoverObjectCentric } = await import('../../../src/process/ocel/index.js');
+  const a = ocelFromRepoSource('settlement-distinct-instants-2026-03');
+  assert.equal(a.ok, true, a.reason);
+  const d = discoverObjectCentric(analyzeOCEL(a.input));
+  const order = d.objectTypes.Order;
+  assert.equal(order.objects, 6);
+  assert.equal(order.ties.pairs, 0, 'no two rows of an order share an instant in this fixture');
+  assert.equal(order.edgesDependingOnTie, 0);
+  assert.deepEqual(Object.keys(order.edges).sort(), ['Sale -> Selling fee', 'Selling fee -> Fulfilment fee'], 'the sequence is the one the timestamps carry, with no wrap edge');
+  assert.equal(order.edges['Sale -> Selling fee'].count, 6, 'the count is the objects that ran that step, and every order ran it');
+  assert.equal(order.edges['Selling fee -> Fulfilment fee'].count, 6);
+  assert.deepEqual(order.starts, { Sale: 6 });
+  assert.deepEqual(order.ends, { 'Fulfilment fee': 6 });
+  assert.equal(order.tieVerdict.allEdgesDependOnTie, false);
+  assert.match(order.tieVerdict.statement, /carried by the timestamps/);
+
+  // the same-instant fixture is now the negative case, and the verdict is a sentence a reader sees, not only a per-edge flag
+  const tied = discoverObjectCentric(analyzeOCEL(ocelFromRepoSource('settlement-synthetic-2026-01').input)).objectTypes.Order;
+  assert.equal(tied.tieVerdict.allEdgesDependOnTie, true);
+  assert.equal(tied.tieVerdict.edges, 3);
+  assert.equal(tied.tieVerdict.edgesDependingOnTie, 3);
+  assert.match(tied.tieVerdict.statement, /Every edge of this graph rests on ordering events the data does not order/);
+  assert.match(tied.tieVerdict.statement, /artifact of that identifier/);
+});
+
 test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
   const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
-  assert.equal(REPO_SOURCES.length, 4, 'every source wired in the tree is listed');
+  assert.equal(REPO_SOURCES.length, 5, 'every source wired in the tree is listed');
   for (const s of REPO_SOURCES) {
     const a = ocelFromRepoSource(s.id);
     assert.equal(a.ok, true, s.id + ' runs: ' + (a.reason ?? ''));

@@ -36,6 +36,13 @@ export const PROVEN_OBJECT_TYPES = Object.freeze({
 /** Every source of this kind that exists in the tree. A source not listed here is not wired, and says so rather than being guessed at. */
 export const REPO_SOURCES = Object.freeze([
   Object.freeze({
+    id: 'settlement-distinct-instants-2026-03',
+    kind: 'settlement',
+    path: 'fixtures/settlement/settlement-distinct-instants-2026-03.txt',
+    synthetic: true,
+    what: 'A settlement file in the same reader shape, hand-authored so that every row of an order carries its own instant. No file, reader or generator in this tree produces distinct instants: the generated files stamp every row of an order with one moment. It exists to show the graph that rests on time instead of on an event id.'
+  }),
+  Object.freeze({
     id: 'settlement-synthetic-2026-01',
     kind: 'settlement',
     path: 'fixtures/settlement/settlement-synthetic-2026-01.txt',

@@ -15,6 +15,20 @@ const toObj = (map) => {
   return out;
 };
 
+/** What a reader needs before reading any edge: whether the ordering in this graph exists in the data at all. */
+function tieVerdictFor(edges) {
+  const total = Object.keys(edges).length;
+  const tied = Object.keys(edges).filter(function (k) {
+    return edges[k].dependsOnTie;
+  }).length;
+  let statement;
+  if (!total) statement = 'No edges: this type has no ordering to show.';
+  else if (!tied) statement = 'Every ordering in this graph is carried by the timestamps; no edge rests on a tie.';
+  else if (tied === total) statement = 'Every edge of this graph rests on ordering events the data does not order: rows that share one instant are sequenced by event id. The whole sequence shown is an artifact of that identifier, not evidence of process order.';
+  else statement = tied + ' of ' + total + ' edges rest on a tie, where events sharing one instant are sequenced by event id; the other ' + (total - tied) + (total - tied === 1 ? ' is carried' : ' are carried') + ' by the timestamps.';
+  return { edgesDependingOnTie: tied, tieVerdict: { edges: total, edgesDependingOnTie: tied, allEdgesDependOnTie: total > 0 && tied === total, statement: statement } };
+}
+
 /** Per object type: the directly-follows graph over that type's own objects, with start and end activities. */
 export function discoverObjectCentric(result) {
   const byType = new Map();
@@ -66,7 +80,7 @@ export function discoverObjectCentric(result) {
       ends: toObj(t.ends),
       edgeCount: Object.keys(edges).length,
       edgesSeenOnce: single,
-      edgesDependingOnTie: Object.keys(edges).filter((k) => edges[k].dependsOnTie).length,
+      ...tieVerdictFor(edges),
       ties: {
         pairs: t.tiePairs,
         objects: t.tieObjects.slice().sort(cmpStr),
