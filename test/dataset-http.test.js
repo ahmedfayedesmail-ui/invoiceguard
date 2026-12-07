@@ -54,11 +54,42 @@ test('HTTP: a refused dataset is legible: 200 with refused.code, integrity code 
   stop(server);
 });
 
-test('invoice/payment checks on a dataset not flagged synthetic are refused with NOT_SYNTHETIC', async () => {
+test('a real (not flagged synthetic) dataset is analysed, labelled not yet validated, and nothing is claimable', async () => {
   const d = generateSyntheticDataset({ seed: 1 });
   const r = await analyzeDataset({ ...d, synthetic: false });
-  assert.equal(r.refused.code, 'NOT_SYNTHETIC');
+  assert.equal(r.refused, null, JSON.stringify(r.integrity));
   assert.equal(r.dataset.label, 'SELLER SUPPLIED');
+  assert.equal(r.dataset.validated, 'not yet validated on real-world files');
+  assert.ok(r.findings.length > 0, 'the checks still run on real data');
+  assert.ok(r.findings.every((f) => f.status !== 'claimable'), 'a real-data finding is never claimable');
+});
+
+test('envelope: dataset.files lists each upload with its row count, and settlement totals are present', async () => {
+  const d = generateSyntheticDataset({ seed: 1 });
+  const r = await analyzeDataset(d);
+  assert.equal(r.dataset.files.length, d.files.length);
+  for (const f of r.dataset.files) { assert.equal(typeof f.name, 'string'); assert.ok(Number.isInteger(f.rowCount) && f.rowCount > 0); }
+  assert.ok(r.settlementAudit.settlements.length >= 1);
+  const t = r.settlementAudit.settlements[0];
+  for (const k of ['settlementId', 'currency', 'gross', 'fees', 'refunds', 'net']) assert.ok(k in t, k);
+  assert.match(t.net, /^-?\d+\.\d\d$/);
+  assert.match(t.fees, /^-/);
+});
+
+test('envelope: the action is the finding kind own next step, not one sentence for everything', async () => {
+  const a = await analyzeDataset(generateSyntheticDataset({ seed: 1, source: 'audit' }));
+  const b = await analyzeDataset(generateSyntheticDataset({ seed: 1 }));
+  const byKind = new Map([...a.findings, ...b.findings].map((f) => [f.kind, f.action]));
+  assert.ok(byKind.size >= 2, 'different kinds must not share one hardcoded action');
+  assert.equal(new Set(byKind.values()).size, byKind.size, 'distinct kinds get distinct advice');
+  assert.ok([...byKind.values()].every((x) => /[.!]$/.test(x) && x.length < 200));
+});
+
+test('envelope: a finding events start at the settlement object', async () => {
+  const r = await analyzeDataset(generateSyntheticDataset({ seed: 1, source: 'audit' }));
+  const withEvents = r.findings.find((f) => f.events.length);
+  assert.ok(withEvents, 'a finding with events');
+  assert.ok(withEvents.events.every((e) => e.objectIds.some((id) => id.startsWith('settlement:'))));
 });
 
 test('two currencies: no single total is printed, null is not read as zero', async () => {

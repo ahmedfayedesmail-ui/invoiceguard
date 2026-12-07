@@ -80,15 +80,21 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
   const days = rows.map((r) => r.day).filter(Boolean).sort();
   const result = {
     schema: DATASET_SCHEMA,
-    dataset: { id: sha256.slice(0, 16), synthetic, label: synthetic ? 'SYNTHETIC generated data' : 'SELLER SUPPLIED', currency: currencies.length === 1 ? currencies[0] : null, currencies, periodStart: days[0] ?? null, periodEnd: days.at(-1) ?? null, rowCount: rows.length, sha256 },
+    dataset: {
+      id: sha256.slice(0, 16), synthetic, label: synthetic ? 'SYNTHETIC generated data' : 'SELLER SUPPLIED',
+      validated: synthetic ? 'generated sample data' : 'not yet validated on real-world files',
+      currency: currencies.length === 1 ? currencies[0] : null, currencies,
+      periodStart: days[0] ?? null, periodEnd: days.at(-1) ?? null, rowCount: rows.length, sha256,
+      files: files.map((f, i) => ({ name: f.name ?? `file-${i + 1}.txt`, rowCount: parsed[i]?.rows?.length ?? 0 }))
+    },
     integrity: [], refused: null,
     settlementAudit: { ran: false, notRun: [] },
     netRevenue: { ran: false, reason: 'Net revenue was not calculated for this file.' },
     process: { ran: false, comparable: false },
     findings: []
   };
-  const REFUSAL_TEXT = { DUPLICATE_EVENT_ID: 'A money movement appears more than once and the file does not prove it is a double listing.', DANGLING_OBJECT_REF: 'Some lines point to orders or documents that the file does not contain.', NOT_SYNTHETIC: 'Invoice, payment and bank checks only run on generated sample data so far.', NO_READABLE_ROWS: 'No settlement lines could be read from the file.' };
-  const UNLOCK_TEXT = { DUPLICATE_EVENT_ID: 'Remove the repeated lines, or download a fresh copy of the settlement report from Seller Central, and submit it again.', DANGLING_OBJECT_REF: 'Include the missing orders or documents in the file and submit it again.', NOT_SYNTHETIC: 'Use the sample data, or wait until checks on your own invoices and payments are available.', NO_READABLE_ROWS: 'Submit a Flat File V2 settlement report as a tab-separated text file.' };
+  const REFUSAL_TEXT = { DUPLICATE_EVENT_ID: 'A money movement appears more than once and the file does not prove it is a double listing.', DANGLING_OBJECT_REF: 'Some lines point to orders or documents that the file does not contain.', NO_READABLE_ROWS: 'No settlement lines could be read from the file.' };
+  const UNLOCK_TEXT = { DUPLICATE_EVENT_ID: 'Remove the repeated lines, or download a fresh copy of the settlement report from Seller Central, and submit it again.', DANGLING_OBJECT_REF: 'Include the missing orders or documents in the file and submit it again.', NO_READABLE_ROWS: 'Submit a Flat File V2 settlement report as a tab-separated text file.' };
   const refuse = (r, why) => { const code = String(why).replace(/^refused: /, ''); const reason = REFUSAL_TEXT[code] ?? 'The file was refused before any check ran.';
     r.settlementAudit = { ran: false, notRun: [{ rules: ['all'], reason, whatWouldUnlockIt: UNLOCK_TEXT[code] ?? 'Fix the problem named above and submit the file again.' }] };
     r.netRevenue = { ran: false, reason: 'Net revenue was not calculated because the file was refused. ' + (UNLOCK_TEXT[code] ?? '') };
@@ -113,27 +119,27 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
     for (const e of doc.events) e.relationships = e.relationships.filter((r) => !bad.has(e.id + '\u0000' + r.objectId));
     doc.events = doc.events.filter((e) => e.relationships.length);
   }
-  // Financial-document checks (allocation, reconciliation, duplicates, dangling): only when the caller supplies the documents.
-  // The finance lane's checks run on generated data only, so a dataset that is not flagged synthetic is refused here, explicitly.
+  // Financial-document checks (allocation, reconciliation, duplicates, dangling) when the caller supplies the documents.
+  // They run on a seller's own data too: the result carries the "not yet validated on real-world files" label, and no
+  // finding from a real dataset can come back claimable.
   const fin = input.financeDataset;
   if (fin) {
-    if (!synthetic) {
-      result.integrity.push({ code: 'NOT_SYNTHETIC', severity: 'blocking', handling: 'refused', ids: [], message: 'Invoice, payment and bank checks are only available on generated sample data so far. This dataset is not flagged as synthetic, so nothing was analysed.' });
-      result.refused = { code: 'NOT_SYNTHETIC' };
-      return refuse(result, 'refused: NOT_SYNTHETIC');
-    }
-    const fa = auditFinances({ ...fin, meta: { ...(fin.meta ?? {}), synthetic: true } }, { parsedSettlements: parsed });
-    result.integrity.push(...fa.integrity);
+    const fa = auditFinances(
+      { ...fin, meta: { ...(fin.meta ?? {}), synthetic: true, label: synthetic ? 'SYNTHETIC generated data' : 'SELLER SUPPLIED' } },
+      { parsedSettlements: parsed, allowUnlabelled: !synthetic }
+    );
+    result.integrity.push(...fa.integrity.map((i) => ({ code: i.code, severity: i.severity, message: i.message, ids: i.ids ?? [], handling: i.handling })));
     const fblock = fa.integrity.find((i) => i.severity === 'blocking');
     if (fblock) { result.refused = { code: fblock.code }; return refuse(result, `refused: ${fblock.code}`); }
     Object.assign(result, { totals: fa.totals, allocation: fa.allocation, reconciliation: fa.reconciliation });
-    result.findings.push(...fa.findings);
+    result.findings.push(...fa.findings.map((f) => (synthetic ? f : { ...f, status: f.status === 'claimable' ? 'needs_review' : f.status })));
   }
   const audit = runAudit({ settlements: files.map((f, i) => ({ name: f.name ?? `file-${i}.txt`, text: f.text })), feePreview: input.feePreview, declared: input.declared });
+  const settlements = settlementTotals(rows);
   if (!audit.ok) {
-    result.settlementAudit = { ran: false, notRun: [{ rules: ['all'], reason: String(audit.message ?? 'The fee audit could not run on this file.'), whatWouldUnlockIt: 'Submit a Flat File V2 settlement report as a tab-separated text file.' }] };
+    result.settlementAudit = { ran: false, settlements, notRun: [{ rules: ['all'], reason: String(audit.message ?? 'The fee audit could not run on this file.'), whatWouldUnlockIt: 'Submit a Flat V2 settlement report as a tab-separated text file.' }] };
   } else {
-    result.settlementAudit = { ran: true, notRun: audit.health?.rulesNotRun ?? [] };
+    result.settlementAudit = { ran: true, settlements, notRun: audit.health?.rulesNotRun ?? [] };
     result.findings = (audit.findings ?? []).map((f) => toFinding(f, rows));
   }
   const nr = computeNetRevenue(parsed);
@@ -154,6 +160,65 @@ export async function analyzeDataset(input, { syntheticOverride } = {}) {
   return result;
 }
 
+/**
+ * What the settlement itself says, per settlement id, as the report writes it: money in (gross), fees and refunds
+ * (negative), and the net the rows add up to.
+ */
+export function settlementTotals(rows) {
+  const byId = new Map();
+  for (const r of rows) {
+    const id = r.settlementId ?? 'unknown';
+    let t = byId.get(id);
+    if (!t) { t = { settlementId: id, currency: r.currency ?? null, periodStart: null, periodEnd: null, grossMinor: 0, feesMinor: 0, refundsMinor: 0, rowCount: 0 }; byId.set(id, t); }
+    const cur = r.currency ?? t.currency ?? 'EUR';
+    const minor = toMinor(Number(r.amount) || 0, cur);
+    if (r.type === 'Refund') t.refundsMinor += minor;
+    else if (minor < 0) t.feesMinor += minor;
+    else t.grossMinor += minor;
+    if (r.day && (!t.periodStart || r.day < t.periodStart)) t.periodStart = r.day;
+    if (r.day && (!t.periodEnd || r.day > t.periodEnd)) t.periodEnd = r.day;
+    t.rowCount += 1;
+  }
+  return [...byId.values()].map((t) => {
+    const cur = t.currency ?? 'EUR';
+    const net = t.grossMinor + t.feesMinor + t.refundsMinor;
+    return {
+      settlementId: t.settlementId, currency: t.currency, periodStart: t.periodStart, periodEnd: t.periodEnd, rowCount: t.rowCount,
+      gross: fmt(t.grossMinor / 10 ** exponentOf(cur), cur), fees: fmt(t.feesMinor / 10 ** exponentOf(cur), cur),
+      refunds: fmt(t.refundsMinor / 10 ** exponentOf(cur), cur), net: fmt(net / 10 ** exponentOf(cur), cur)
+    };
+  });
+}
+
+// One plain next step per finding kind. Written for the person who has to act, not for an engineer.
+const ACTION_BY_KIND = {
+  sku_fee_step: 'Check Seller Central for an announced fee change on these dates; if there is none, ask Amazon to review the difference.',
+  referral_rate_step: 'Check whether Amazon announced a commission change for this category on this date, and ask for a review if it did not.',
+  schedule_change: 'Check the fee schedule for this date; if the change was not announced, ask Amazon to review it.',
+  surcharge_mismatch: 'Compare the surcharge with the rate and source you entered, and ask Amazon to review the difference if it does not match.',
+  fee_reversal: 'Check that the fee reversal belongs to this order line before counting it, and keep the report with the reversal.',
+  refund_fee_not_refunded: 'Ask Amazon to refund the fee that was charged on the returned order.',
+  refund_charge: 'Check the refund against the order it names before acting on it.',
+  unclassified_lines: 'Look at these lines yourself: the amount name is not one this tool recognises, so nothing was concluded about them.',
+  tier_crossing: 'Measure the item and confirm the size tier before acting; this figure is an estimate only.',
+  dimension_mismatch: 'Check the dimensions and weight you entered against the product, then ask Amazon to review the fee.',
+  charged_vs_preview: 'Compare the fee charged with the fee preview for this period and ask Amazon to review the difference.',
+  identical_lines: 'Confirm whether the repeated lines are one movement listed twice or two real movements before acting.',
+  duplicate_event_id: 'Remove the repeated line, or confirm it is a real second movement, and submit the file again.',
+  duplicate_movement: 'Check the bank statement or settlement for one movement listed twice before acting.',
+  dangling_reference: 'Find the missing order, invoice or bank line this refers to, then run the check again.',
+  invoice_not_in_settlement: 'Check whether this invoice was settled in another period before treating it as unpaid.',
+  invoice_overpaid: 'Check the payments applied to this invoice and refund or credit the extra if it is real.',
+  payment_target_missing: 'Find the invoice this payment was for, or record it as money received but not yet applied.',
+  payment_split_exceeds_payment: 'Correct the payment amounts so they do not add up to more than the payment itself.',
+  payment_currency_mismatch: 'Check the currency of this payment against the invoice; nothing was converted or applied.',
+  settlement_line_without_invoice: 'Check whether this line needs an invoice before filing it.',
+  movement_invoice: 'Check whether this movement is the same one recorded elsewhere before counting it.',
+  movement_settlement: 'Check whether this movement is the same one recorded elsewhere before counting it.',
+  line_settlement: 'Check the settlement line this refers to; it is missing from the file.'
+};
+const actionFor = (kind) => ACTION_BY_KIND[kind] ?? 'Open the rows listed as evidence, check them against your own records, and ask Amazon to review if they do not match.';
+
 const fmt = (n, cur) => (toMinor(n, cur) / 10 ** exponentOf(cur)).toFixed(exponentOf(cur));
 const CONF = { consistent: 'medium', strong: 'high', weak: 'low' };
 function toFinding(f, rows) {
@@ -168,11 +233,11 @@ function toFinding(f, rows) {
     id: createHash('sha256').update(String(f.id ?? f.rule ?? '') + orderIds.join(',')).digest('hex').slice(0, 16),
     kind: String(f.kind ?? f.rule ?? 'finding'),
     title: String(f.title ?? 'Finding'),
-    action: 'Check Seller Central for an announced fee change on these dates. If there is none, ask Amazon to review and refund the difference shown here.',
+    action: actionFor(String(f.kind ?? f.rule ?? '')),
     status: 'needs_review', // file-internal evidence only; never claimable without a published-rate comparison
     money: { amount: amount === null ? null : fmt(Math.abs(amount), cur), currency: cur, direction: amount === null ? 'unknown' : (amount >= 0 ? 'owed_to_seller' : 'owed_by_seller'), basis: 'observed' },
     objects: [...orderIds.map((id) => ({ type: 'order', id })), ...(f.sku ? [{ type: 'sku', id: String(f.sku) }] : [])],
-    events: refs.map((r) => byRef.get(`${r.file}:${r.line}`)).filter(Boolean).map((row) => ({ eventId: 'ev-' + createHash('sha256').update([row.settlementId, row.orderId, row.orderItemCode, row.adjustmentItemId, row.shipmentId, row.sku, row.amountType, row.desc, row.amount, row.t].join('|')).digest('hex').slice(0, 20), type: `${row.amountType}:${row.desc}`, time: row.t ? new Date(row.t).toISOString() : null, objectIds: [row.orderId && `order:${row.orderId}`, row.sku && `sku:${row.sku}`].filter(Boolean), amount: fmt(row.amount, cur) })),
+    events: refs.map((r) => byRef.get(`${r.file}:${r.line}`)).filter(Boolean).map((row) => ({ eventId: 'ev-' + createHash('sha256').update([row.settlementId, row.orderId, row.orderItemCode, row.adjustmentItemId, row.shipmentId, row.sku, row.amountType, row.desc, row.amount, row.t].join('|')).digest('hex').slice(0, 20), type: `${row.amountType}:${row.desc}`, time: row.t ? new Date(row.t).toISOString() : null, objectIds: [row.settlementId && `settlement:${row.settlementId}`, row.orderId && `order:${row.orderId}`, row.sku && `sku:${row.sku}`].filter(Boolean), amount: fmt(row.amount, cur) })),
     evidence: { rows: evRows, rowsTotal: f.refsTotal ?? evRows.length, rule: { id: String(f.rule ?? ''), version: null, source: null }, calculation: String(f.formula ?? ''), confidence: CONF[f.confidence] ?? 'low', limits: [f.doesNotProve, ...(f.assumptions ?? [])].filter(Boolean).map(String) }
   };
 }
