@@ -147,6 +147,7 @@ test('every difference is a finding in the contract shape and the summary only p
   assert.equal(r.differences.length, r.findings.length);
   for (const d of r.differences) {
     assert.ok(d.findingId, 'the summary carries the finding id: ' + d.code);
+    assert.equal(d.finding, undefined, 'the summary is not a second copy of the finding: ' + d.code);
     const f = byId.get(d.findingId);
     assert.ok(f, 'and that finding is in the same result: ' + d.code);
     assert.ok(f.title && /[.!?]$/.test(f.title), d.code);

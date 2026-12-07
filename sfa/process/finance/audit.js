@@ -114,7 +114,7 @@ export function auditFinances(dataset, options = {}) {
     findings,
     totals,
     allocation: { invoices: allocation.invoices, payments: allocation.payments, totals: allocation.totals },
-    reconciliation: reconciliation ? { status: reconciliation.status, matched: reconciliation.matched, differences: reconciliation.differences.map((d) => ({ ...d, findingId: d.finding.id })), totals: reconciliation.totals } : null,
+    reconciliation: reconciliation ? { status: reconciliation.status, matched: reconciliation.matched, differences: reconciliation.differences, totals: reconciliation.totals } : null,
     netRevenueDetail: netRevenue,
   };
 }

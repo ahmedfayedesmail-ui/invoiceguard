@@ -121,6 +121,7 @@ test('a reconciliation difference is a finding, and the summary only points at i
   const byId = new Map(r.findings.map((f) => [f.id, f]));
   for (const d of r.reconciliation.differences) {
     assert.ok(d.findingId, 'every difference names its finding: ' + d.code);
+    assert.equal(d.finding, undefined, 'the summary is not a second copy of the finding: ' + d.code);
     const f = byId.get(d.findingId);
     assert.ok(f, 'the finding the summary points at is in the same result: ' + d.code);
     assert.ok(f.title && /[.!?]$/.test(f.title));

@@ -167,8 +167,9 @@ export function reconcileSettlement({ settlement = {}, invoices = [] } = {}) {
     if (known.action !== d.finding.action || !known.titles.includes(d.finding.title)) {
       throw new MoneyError('DIFFERENCE_CODE_DRIFT', 'The wording for "' + d.code + '" in DIFFERENCE_CODES does not match the finding it produced.');
     }
-    d.findingId = d.finding.id;
-    differences.push(d); findings.push(d.finding);
+    const { finding, ...summary } = d;
+    summary.findingId = finding.id;
+    differences.push(summary); findings.push(finding);
   };
 
   for (const l of orphans) {
