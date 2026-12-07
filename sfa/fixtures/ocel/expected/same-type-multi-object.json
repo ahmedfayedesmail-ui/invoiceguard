@@ -1,0 +1,264 @@
+{
+  "objectSummaries": [
+    {
+      "objectKey": "Order:ORD-1",
+      "id": "ORD-1",
+      "type": "Order",
+      "eventCount": 2,
+      "relationCount": 0,
+      "firstEventAt": "2026-06-01T09:00:00Z",
+      "lastEventAt": "2026-06-01T10:00:00Z",
+      "firstEventMs": 1780304400000,
+      "lastEventMs": 1780308000000,
+      "durationMs": 3600000,
+      "waitMs": 3600000,
+      "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 3600000,
+          "maxMs": 3600000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Order placed",
+        "Merged"
+      ],
+      "variantKey": "Order placed > Merged",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": [
+        "no_shared_events_or_relations"
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-2",
+      "id": "ORD-2",
+      "type": "Order",
+      "eventCount": 2,
+      "relationCount": 0,
+      "firstEventAt": "2026-06-01T10:00:00Z",
+      "lastEventAt": "2026-06-02T09:00:00Z",
+      "firstEventMs": 1780308000000,
+      "lastEventMs": 1780390800000,
+      "durationMs": 82800000,
+      "waitMs": 82800000,
+      "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 82800000,
+          "maxMs": 82800000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Merged",
+        "Shipped"
+      ],
+      "variantKey": "Merged > Shipped",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    }
+  ],
+  "objectTraces": [
+    {
+      "objectKey": "Order:ORD-1",
+      "id": "ORD-1",
+      "type": "Order",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "E1",
+          "activity": "Order placed",
+          "timestamp": "2026-06-01T09:00:00Z",
+          "timestampMs": 1780304400000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        },
+        {
+          "eventId": "E2",
+          "activity": "Merged",
+          "timestamp": "2026-06-01T10:00:00Z",
+          "timestampMs": 1780308000000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Order:ORD-2"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:ORD-2",
+      "id": "ORD-2",
+      "type": "Order",
+      "eventCount": 2,
+      "events": [
+        {
+          "eventId": "E2",
+          "activity": "Merged",
+          "timestamp": "2026-06-01T10:00:00Z",
+          "timestampMs": 1780308000000,
+          "precision": "time",
+          "role": "merged_into",
+          "sharedWith": [
+            "Order:ORD-1"
+          ]
+        },
+        {
+          "eventId": "E3",
+          "activity": "Shipped",
+          "timestamp": "2026-06-02T09:00:00Z",
+          "timestampMs": 1780390800000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "key": "Merged > Shipped",
+      "activities": [
+        "Merged",
+        "Shipped"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-2"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "Order placed > Merged",
+      "activities": [
+        "Order placed",
+        "Merged"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-1"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    }
+  ],
+  "eventCoverage": {
+    "totalEvents": 3,
+    "eventsWithResolvedObjects": 3,
+    "eventsWithNoResolvedObjects": 0,
+    "objectReferences": 4,
+    "resolvedReferences": 4,
+    "unknownReferences": 0,
+    "ambiguousReferences": 0,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 2,
+    "objectsWithoutEvents": 0,
+    "sharedEvents": 1,
+    "referenceCoverageRatio": 1
+  },
+  "metrics": {
+    "objectCount": 2,
+    "eventCount": 3,
+    "relationCount": 0,
+    "brokenRelationCount": 0,
+    "activityCount": 3,
+    "variantCount": 2,
+    "objectTypeCounts": {
+      "Order": 2
+    },
+    "activityCounts": {
+      "Merged": 1,
+      "Order placed": 1,
+      "Shipped": 1
+    },
+    "relationTypeCounts": {},
+    "variantCountByObjectType": {
+      "Order": 2
+    },
+    "eventsPerObject": {
+      "min": 2,
+      "max": 2,
+      "mean": 2
+    },
+    "sharedEventCount": 1,
+    "multiObjectEvents": {
+      "eventsWithMoreThanOneObject": 1,
+      "shareOfEvents": 0.333333,
+      "maxObjectsInOneEvent": 2
+    },
+    "waitingTime": {
+      "sampleCount": 2,
+      "objectsWithWait": 2,
+      "byPrecision": {
+        "time": {
+          "samples": 2,
+          "totalMs": 86400000,
+          "meanMs": 43200000,
+          "maxMs": 82800000,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 0,
+        "mixedPrecision": 0,
+        "unknownPrecision": 0
+      },
+      "totalMs": 86400000,
+      "meanMs": 43200000,
+      "maxMs": 82800000
+    },
+    "repetition": {
+      "objectsWithRepeatedActivity": 0,
+      "repeatCount": 0,
+      "byActivity": []
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
+    },
+    "lateEventCount": 0,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [],
+  "refusals": []
+}

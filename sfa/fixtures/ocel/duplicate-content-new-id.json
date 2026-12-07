@@ -1,0 +1,14 @@
+{
+  "provenance": {
+    "authored": "hand",
+    "synthetic": true,
+    "note": "Hand-authored to reproduce the other duplicate shape: identical content under a new id. No source in this tree produces one; the file is invented so the engine's answer is pinned by a test, and so the difference from the same-id shape is visible in one place."
+  },
+  "objects": [{ "id": "ORD-1", "type": "Order" }],
+  "events": [
+    { "id": "E1", "activity": "Order placed", "timestamp": "2026-07-01T09:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }] },
+    { "id": "E2", "activity": "Shipped", "timestamp": "2026-07-02T09:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }] },
+    { "id": "E3", "activity": "Shipped", "timestamp": "2026-07-02T09:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }] }
+  ],
+  "relations": []
+}

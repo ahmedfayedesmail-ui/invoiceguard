@@ -178,6 +178,13 @@ export function ocelFromPeerScenario(id, opts = {}) {
     objects: objects.map(function (o) {
       return { id: o.id, type: o.type };
     }),
+    /* The entity table, passed separately so the engine can say which objects the file declares and which exist only
+       because an event named them. Without this the invention would be invisible in the result. */
+    declarations: objects.filter(function (o) {
+      return o.declaredInEntities;
+    }).map(function (o) {
+      return { id: o.id, type: o.type };
+    }),
     events: outEvents,
     relations: []
   };

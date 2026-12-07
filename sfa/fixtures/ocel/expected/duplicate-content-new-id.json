@@ -1,0 +1,220 @@
+{
+  "objectSummaries": [
+    {
+      "objectKey": "Order:ORD-1",
+      "id": "ORD-1",
+      "type": "Order",
+      "eventCount": 3,
+      "relationCount": 0,
+      "firstEventAt": "2026-07-01T09:00:00Z",
+      "lastEventAt": "2026-07-02T09:00:00Z",
+      "firstEventMs": 1782896400000,
+      "lastEventMs": 1782982800000,
+      "durationMs": 86400000,
+      "waitMs": 86400000,
+      "waitSamples": 2,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 2,
+          "totalMs": 86400000,
+          "maxMs": 86400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
+      "activities": [
+        "Order placed",
+        "Shipped",
+        "Shipped"
+      ],
+      "variantKey": "Order placed > Shipped > Shipped",
+      "repetitions": [
+        {
+          "activity": "Shipped",
+          "count": 2
+        }
+      ],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": [
+        "no_shared_events_or_relations"
+      ]
+    }
+  ],
+  "objectTraces": [
+    {
+      "objectKey": "Order:ORD-1",
+      "id": "ORD-1",
+      "type": "Order",
+      "eventCount": 3,
+      "events": [
+        {
+          "eventId": "E1",
+          "activity": "Order placed",
+          "timestamp": "2026-07-01T09:00:00Z",
+          "timestampMs": 1782896400000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        },
+        {
+          "eventId": "E2",
+          "activity": "Shipped",
+          "timestamp": "2026-07-02T09:00:00Z",
+          "timestampMs": 1782982800000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        },
+        {
+          "eventId": "E3",
+          "activity": "Shipped",
+          "timestamp": "2026-07-02T09:00:00Z",
+          "timestampMs": 1782982800000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": []
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "key": "Order placed > Shipped > Shipped",
+      "activities": [
+        "Order placed",
+        "Shipped",
+        "Shipped"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Order:ORD-1"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    }
+  ],
+  "eventCoverage": {
+    "totalEvents": 3,
+    "eventsWithResolvedObjects": 3,
+    "eventsWithNoResolvedObjects": 0,
+    "objectReferences": 3,
+    "resolvedReferences": 3,
+    "unknownReferences": 0,
+    "ambiguousReferences": 0,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 1,
+    "objectsWithoutEvents": 0,
+    "sharedEvents": 0,
+    "referenceCoverageRatio": 1
+  },
+  "metrics": {
+    "objectCount": 1,
+    "eventCount": 3,
+    "relationCount": 0,
+    "brokenRelationCount": 0,
+    "activityCount": 2,
+    "variantCount": 1,
+    "objectTypeCounts": {
+      "Order": 1
+    },
+    "activityCounts": {
+      "Order placed": 1,
+      "Shipped": 2
+    },
+    "relationTypeCounts": {},
+    "variantCountByObjectType": {
+      "Order": 1
+    },
+    "eventsPerObject": {
+      "min": 3,
+      "max": 3,
+      "mean": 3
+    },
+    "sharedEventCount": 0,
+    "multiObjectEvents": {
+      "eventsWithMoreThanOneObject": 0,
+      "shareOfEvents": 0,
+      "maxObjectsInOneEvent": 1
+    },
+    "waitingTime": {
+      "sampleCount": 2,
+      "objectsWithWait": 1,
+      "byPrecision": {
+        "time": {
+          "samples": 2,
+          "totalMs": 86400000,
+          "meanMs": 43200000,
+          "maxMs": 86400000,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 0,
+        "mixedPrecision": 0,
+        "unknownPrecision": 0
+      },
+      "totalMs": 86400000,
+      "meanMs": 43200000,
+      "maxMs": 86400000
+    },
+    "repetition": {
+      "objectsWithRepeatedActivity": 1,
+      "repeatCount": 1,
+      "byActivity": [
+        {
+          "activity": "Shipped",
+          "repeatCount": 1,
+          "objects": [
+            "Order:ORD-1"
+          ]
+        }
+      ]
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
+    },
+    "lateEventCount": 0,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Shipped",
+        "eventIds": [
+          "E2",
+          "E3"
+        ],
+        "instant": "2026-07-02T09:00:00Z"
+      },
+      "count": 2
+    }
+  ],
+  "refusals": []
+}

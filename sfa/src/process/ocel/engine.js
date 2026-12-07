@@ -89,7 +89,7 @@ function placeTimestamp(ts) {
   return { ms: null, reason: 'TIMESTAMP_WITHOUT_ZONE' };
 }
 
-const INPUT_FIELDS = Object.freeze(['objects', 'events', 'relations', 'provenance']);
+const INPUT_FIELDS = Object.freeze(['objects', 'events', 'relations', 'provenance', 'declarations']);
 const EVENT_FIELDS = Object.freeze(['id', 'activity', 'timestamp', 'precision', 'objects']);
 const OBJECT_FIELDS = Object.freeze(['id', 'type']);
 const EVENT_OBJECT_FIELDS = Object.freeze(['id', 'type', 'role']);
@@ -257,7 +257,7 @@ export class OCELGraph {
     return out;
   }
 
-  _diag(code, severity, message, detail) {
+  _diag(code, severity, message, detail, count) {
     const clean = OCELGraph._stableDetail(detail);
     const sortKey = code + '\u0000' + JSON.stringify(clean);
     const existing = this._diagIndex.get(sortKey);
@@ -265,7 +265,7 @@ export class OCELGraph {
       existing.count += 1;
       return;
     }
-    const entry = { code: code, severity: severity, message: message, detail: clean, count: 1, sortKey: sortKey };
+    const entry = { code: code, severity: severity, message: message, detail: clean, count: count === undefined ? 1 : count, sortKey: sortKey };
     this._diagIndex.set(sortKey, entry);
     this.diagnostics.push(entry);
   }
@@ -327,6 +327,49 @@ export class OCELGraph {
        asks for it, and metrics.orderDependence says when it was asked for. Everything else is order-independent by
        construction. */
     if (this.options.detectLateArrivals === true) this._detectLateArrivals();
+
+    /* A declaration list is optional and most inputs do not carry one: our own sources derive their objects from the
+       events, so every object is both declared and referenced and nothing here fires. When an input does carry one, both
+       directions of the mismatch are named, object by object. */
+    if (Array.isArray(this.input.declarations)) {
+      const declared = new Set();
+      for (const d of this.input.declarations) {
+        if (!d || typeof d.id !== 'string' || typeof d.type !== 'string') continue;
+        declared.add(ObjectRegistry.keyOf(d.type, d.id));
+        this.registry.add(d.id, d.type, -1);
+      }
+      const referenced = new Set();
+      for (const ev of this.events.values()) {
+        for (const l of ev.links) referenced.add(l.objectKey);
+      }
+      for (const key of Array.from(this.registry.byKey.keys()).sort(cmpStr)) {
+        if (declared.has(key) && !referenced.has(key)) {
+          this._diag('OBJECT_DECLARED_NOT_REFERENCED', 'warning', 'Object is declared by the input and no event references it.', { objectKey: key });
+        } else if (!declared.has(key) && referenced.has(key)) {
+          this._diag('OBJECT_REFERENCED_NOT_DECLARED', 'warning', 'An event references this object and the input does not declare it; the object exists only because an event named it.', { objectKey: key });
+        }
+      }
+    }
+
+    /* Identical content under different ids cannot be told apart from a re-delivery and two real events, so this is a
+       finding and never a refusal, and it carries every id in the group. An event whose id is reused is a different case:
+       it is dropped before it reaches here, with DUPLICATE_EVENT_DROPPED, so nothing is raised twice for one duplicate. */
+    const byContent = new Map();
+    for (const ev of this.events.values()) {
+      const links = ev.links.map(function (l) {
+        return l.objectKey;
+      }).sort(cmpStr);
+      const sig = JSON.stringify([ev.activity, ev.ms, ev.precision, links]);
+      const list = byContent.get(sig) || [];
+      list.push(ev.id);
+      byContent.set(sig, list);
+    }
+    for (const ids of byContent.values()) {
+      if (ids.length < 2) continue;
+      const sortedIds = ids.slice().sort(cmpStr);
+      const first = this.events.get(sortedIds[0]);
+      this._diag('CONTENT_IDENTICAL_EVENTS', 'warning', 'Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.', { eventIds: sortedIds, activity: first.activity, instant: first.timestamp }, sortedIds.length);
+    }
   }
 
   _parseObjects(objects) {

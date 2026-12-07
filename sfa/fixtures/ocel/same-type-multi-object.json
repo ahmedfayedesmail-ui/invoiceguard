@@ -1,0 +1,17 @@
+{
+  "provenance": {
+    "authored": "hand",
+    "synthetic": true,
+    "note": "Hand-authored to exercise one event holding two objects of the same type, which no source in this tree produces: the settlement files pair an order with a settlement, the planted log links one order per event. The orders and times here are invented for this test and are not evidence that any source produces a same-type multi-object event."
+  },
+  "objects": [
+    { "id": "ORD-1", "type": "Order" },
+    { "id": "ORD-2", "type": "Order" }
+  ],
+  "events": [
+    { "id": "E1", "activity": "Order placed", "timestamp": "2026-06-01T09:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }] },
+    { "id": "E2", "activity": "Merged", "timestamp": "2026-06-01T10:00:00Z", "objects": [{ "id": "ORD-1", "type": "Order", "role": "subject" }, { "id": "ORD-2", "type": "Order", "role": "merged_into" }] },
+    { "id": "E3", "activity": "Shipped", "timestamp": "2026-06-02T09:00:00Z", "objects": [{ "id": "ORD-2", "type": "Order", "role": "subject" }] }
+  ],
+  "relations": []
+}

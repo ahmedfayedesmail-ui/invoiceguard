@@ -6,15 +6,17 @@ the clean set and in the variant, and every diagnostic or refusal code that appe
 its count. Nothing here says which answer is right: it says what our engine did.
 
 - Archives received 2026-12-07. `duplicates` sha256 `042a17ef6272922e1a70230552a14596d20c4488db359608a503cdfdda0e61b1`, 19853 bytes. `missing_references` sha256 `afcce14d4a49d378611202a97019564c16560716c61372ccce88ff2b74f521a1`, 19872 bytes. Each extracts to 85 files: the 28 scenario triples plus `VARIANT.json`.
-- Re-verified on receipt by hashing every file against the clean package: `duplicates` differs in exactly four files, the `events.json` of s01, s03, s11 and s13. `missing_references` differs in exactly five: the `entities.json` of s01, s02 and s03, and the `events.json` of s04 and s05. That matches the sender's own account.
+- Re-verified on receipt by hashing every file against the clean package: `duplicates` differs in exactly four files, the `events.json` of s01, s03, s11 and s13. `missing_references` differs in exactly five: the `entities.json` of s01, s02 and s03, and the `events.json` of s04 and s05.
 - `manifest.json` and `VARIANT.json` were not opened. The variant name is taken from the archive and directory name, and the only files read are `entities.json` and `events.json`.
-- **Not blind:** `s01_partial_payment` and `s18_conflicting_status` are marked NOT BLIND. Prose in their manifests refers to what the other side's expected answers record, so their comparison cannot be called blind on our side, and any conclusion drawn from them is weaker than the rest.
+- **Not blind:** `s01_partial_payment` and `s18_conflicting_status` are marked NOT BLIND. Prose in their manifests refers to what the other side's expected answers record, so their comparison cannot be called blind on our side.
+- Two diagnostics were added after the first run of this table, and this table is the second run: `CONTENT_IDENTICAL_EVENTS` (identical activity, instant, precision and object links under different ids) and the declaration pair `OBJECT_DECLARED_NOT_REFERENCED` / `OBJECT_REFERENCED_NOT_DECLARED`, which fires only for an input that carries a declaration list.
 
-Rows that moved: 75, of which 41 in `duplicates` and 34 in `missing_references`. Scenarios whose numbers did not move at all are absent from the table: that is the majority, and it is the point of the exercise.
+Rows that moved: 79, of which 43 in `duplicates` and 36 in `missing_references`. Scenarios absent from the table did not move at all, and that is the majority.
 
 | scenario | variant | key | clean | variant |
 | --- | --- | --- | --- | --- |
 | `s01_partial_payment` **(not blind)** | duplicates | `diagnostics.DUPLICATE_EVENT_DROPPED` | (absent) | 1 |
+| `s03_multi_settlement_payout` | duplicates | `diagnostics.CONTENT_IDENTICAL_EVENTS` | (absent) | 2 |
 | `s03_multi_settlement_payout` | duplicates | `diagnostics.ROLE_MISSING` | 38 | 40 |
 | `s03_multi_settlement_payout` | duplicates | `eventCoverage.eventsWithResolvedObjects` | 18 | 19 |
 | `s03_multi_settlement_payout` | duplicates | `eventCoverage.objectReferences` | 38 | 40 |
@@ -32,6 +34,7 @@ Rows that moved: 75, of which 41 in `duplicates` and 34 in `missing_references`.
 | `s03_multi_settlement_payout` | duplicates | `metrics.waitingTime.meanMs` | 190554285.714 | 173984347.826 |
 | `s03_multi_settlement_payout` | duplicates | `metrics.waitingTime.sampleCount` | 21 | 23 |
 | `s04_fees_and_discounts` | missing_references | `diagnostics.ISOLATED_OBJECT` | 3 | 4 |
+| `s04_fees_and_discounts` | missing_references | `diagnostics.OBJECT_REFERENCED_NOT_DECLARED` | (absent) | 1 |
 | `s04_fees_and_discounts` | missing_references | `diagnostics.ROLE_MISSING` | 31 | 32 |
 | `s04_fees_and_discounts` | missing_references | `eventCoverage.eventsWithResolvedObjects` | 15 | 16 |
 | `s04_fees_and_discounts` | missing_references | `eventCoverage.objectReferences` | 31 | 32 |
@@ -51,6 +54,7 @@ Rows that moved: 75, of which 41 in `duplicates` and 34 in `missing_references`.
 | `s04_fees_and_discounts` | missing_references | `variants.length` | 8 | 9 |
 | `s05_chargeback_after_settlement` | missing_references | `diagnostics.ISOLATED_OBJECT` | 3 | 4 |
 | `s05_chargeback_after_settlement` | missing_references | `diagnostics.NON_CANONICAL_OBJECT_TYPE` | 4 | 5 |
+| `s05_chargeback_after_settlement` | missing_references | `diagnostics.OBJECT_REFERENCED_NOT_DECLARED` | (absent) | 1 |
 | `s05_chargeback_after_settlement` | missing_references | `diagnostics.ROLE_MISSING` | 29 | 30 |
 | `s05_chargeback_after_settlement` | missing_references | `eventCoverage.eventsWithResolvedObjects` | 14 | 15 |
 | `s05_chargeback_after_settlement` | missing_references | `eventCoverage.objectReferences` | 29 | 30 |
@@ -65,6 +69,7 @@ Rows that moved: 75, of which 41 in `duplicates` and 34 in `missing_references`.
 | `s05_chargeback_after_settlement` | missing_references | `metrics.objectTypeCounts.SettlementLine` | 4 | 5 |
 | `s05_chargeback_after_settlement` | missing_references | `objectSummaries.length` | 11 | 12 |
 | `s05_chargeback_after_settlement` | missing_references | `objectTraces.length` | 11 | 12 |
+| `s11_coincident_amount` | duplicates | `diagnostics.CONTENT_IDENTICAL_EVENTS` | (absent) | 2 |
 | `s11_coincident_amount` | duplicates | `diagnostics.ISOLATED_OBJECT` | 2 | 1 |
 | `s11_coincident_amount` | duplicates | `diagnostics.ROLE_MISSING` | 10 | 12 |
 | `s11_coincident_amount` | duplicates | `eventCoverage.eventsWithResolvedObjects` | 6 | 7 |

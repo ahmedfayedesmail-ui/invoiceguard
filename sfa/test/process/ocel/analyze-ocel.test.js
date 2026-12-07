@@ -622,6 +622,62 @@ test('T29 an event that holds three object types yields every ordered type pair 
   assert.equal(Object.values(d.objectTypes).reduce((n, o) => n + o.ties.pairs, 0), 0, 'every ordering here comes from the timestamps');
   assert.equal(Object.values(d.objectTypes).every((o) => o.tieVerdict.allEdgesDependOnTie === false), true);
 });
+test('T30 two objects of one type in one event is a multi-object event and not a cross-type handoff', async () => {
+  const { discoverObjectCentric } = await import('../../../src/process/ocel/index.js');
+  const input = JSON.parse(readFileSync(new URL('../../../fixtures/ocel/same-type-multi-object.json', import.meta.url), 'utf8'));
+  const r = analyzeOCEL(input);
+  assert.equal(r.metrics.multiObjectEvents.eventsWithMoreThanOneObject, 1);
+  assert.equal(r.metrics.multiObjectEvents.maxObjectsInOneEvent, 2);
+  const d = discoverObjectCentric(r);
+  assert.deepEqual(d.crossType.edges, [], 'a handoff needs two types; the same type twice is not one');
+  assert.deepEqual(Object.keys(d.objectTypes.Order.edges).sort(), ['Merged -> Shipped', 'Order placed -> Merged']);
+  assert.equal(d.objectTypes.Order.objects, 2);
+  const traces = r.objectTraces.map((t) => [t.objectKey, t.events.map((e) => e.activity).join(' > ')]).sort();
+  assert.deepEqual(traces, [['Order:ORD-1', 'Order placed > Merged'], ['Order:ORD-2', 'Merged > Shipped']], 'the merge is carried across two objects rather than invented inside one');
+  assert.equal(r.diagnostics.length, 0, 'the input is well formed, so nothing is reported');
+});
+test('T31 a declaration list is optional, and when it is there both mismatches are named object by object', async () => {
+  const { ocelFromPeerScenario } = await import('../../../src/process/ocel/from-peer-fixtures.js');
+  const own = ocelFromRepoSource('settlement-synthetic-2026-01');
+  assert.equal(own.input.declarations, undefined, 'a source without an entity table declares nothing');
+  assert.deepEqual(analyzeOCEL(own.input).diagnostics.filter((d) => /DECLARED|REFERENCED/.test(d.code)), [], 'and gains no diagnostic for a thing it cannot express');
+
+  const orphan = analyzeOCEL(ocelFromPeerScenario('s19_orphan_reference').input);
+  const declared = orphan.diagnostics.filter((d) => d.code === 'OBJECT_DECLARED_NOT_REFERENCED').map((d) => d.detail.objectKey);
+  const referenced = orphan.diagnostics.filter((d) => d.code === 'OBJECT_REFERENCED_NOT_DECLARED').map((d) => d.detail.objectKey).sort();
+  assert.deepEqual(declared, ['BankTransaction:BTX-0001'], 'an entity declared and never referenced is named');
+  assert.deepEqual(referenced, ['Invoice:INV-DE-2026-0099', 'SettlementLine:SLL-9001'], 'an object that exists only because an event named it is named too');
+
+  const hand = {
+    objects: [{ id: 'O1', type: 'Order' }, { id: 'O2', type: 'Order' }],
+    declarations: [{ id: 'O1', type: 'Order' }, { id: 'O3', type: 'Order' }],
+    events: [{ id: 'E1', activity: 'A', timestamp: '2026-01-01T00:00:00Z', objects: [{ id: 'O1', type: 'Order', role: 'subject' }, { id: 'O2', type: 'Order', role: 'merged_into' }] }],
+    relations: []
+  };
+  const r = analyzeOCEL(hand);
+  assert.deepEqual(r.diagnostics.filter((d) => d.code === 'OBJECT_DECLARED_NOT_REFERENCED').map((d) => d.detail.objectKey), ['Order:O3']);
+  assert.deepEqual(r.diagnostics.filter((d) => d.code === 'OBJECT_REFERENCED_NOT_DECLARED').map((d) => d.detail.objectKey), ['Order:O2']);
+});
+
+test('T32 an event re-delivered under the same id is dropped, and identical content under a new id is counted twice and named', () => {
+  const same = JSON.parse(readFileSync(new URL('../../../fixtures/ocel/duplicate-same-id.json', import.meta.url), 'utf8'));
+  const rs = analyzeOCEL(same);
+  assert.equal(rs.metrics.eventCount, 2, 'the re-delivered event does not become a second event');
+  assert.equal(rs.diagnostics.filter((d) => d.code === 'DUPLICATE_EVENT_DROPPED').length, 1);
+  assert.deepEqual(rs.diagnostics.filter((d) => d.code === 'CONTENT_IDENTICAL_EVENTS'), [], 'the same id is not raised a second time as identical content');
+  assert.deepEqual(rs.refusals, [], 'nothing is refused');
+
+  const twin = JSON.parse(readFileSync(new URL('../../../fixtures/ocel/duplicate-content-new-id.json', import.meta.url), 'utf8'));
+  const rt = analyzeOCEL(twin);
+  assert.equal(rt.metrics.eventCount, 3, 'identical content under a new id is counted as its own event');
+  const named = rt.diagnostics.filter((d) => d.code === 'CONTENT_IDENTICAL_EVENTS');
+  assert.equal(named.length, 1);
+  assert.deepEqual(named[0].detail.eventIds, ['E2', 'E3'], 'both ids are carried');
+  assert.equal(named[0].count, 2);
+  assert.equal(named[0].severity, 'warning', 'it is a finding, not a refusal: the data cannot say which it is');
+  assert.match(named[0].message, /cannot be told from the data/);
+  assert.deepEqual(rt.refusals, [], 'nothing is refused here either');
+});
 test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
   const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
   assert.equal(REPO_SOURCES.length, 5, 'every source wired in the tree is listed');

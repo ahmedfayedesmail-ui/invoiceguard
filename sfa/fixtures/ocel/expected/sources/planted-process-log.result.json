@@ -32914,6 +32914,427 @@
     "lateEventCount": 0,
     "diagnosticsTruncated": false
   },
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1009",
+          "F0L1010"
+        ],
+        "instant": "2026-01-05T18:42:02.295Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1070",
+          "F0L1071"
+        ],
+        "instant": "2026-01-05T18:59:51.962Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1132",
+          "F0L1133"
+        ],
+        "instant": "2026-01-05T19:44:39.184Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1193",
+          "F0L1194"
+        ],
+        "instant": "2026-01-05T20:49:55.150Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1254",
+          "F0L1255"
+        ],
+        "instant": "2026-01-05T21:11:23.303Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1316",
+          "F0L1317"
+        ],
+        "instant": "2026-01-05T22:10:31.764Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1377",
+          "F0L1378"
+        ],
+        "instant": "2026-01-05T22:48:14.759Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1439",
+          "F0L1440"
+        ],
+        "instant": "2026-01-05T23:12:37.303Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L149",
+          "F0L150"
+        ],
+        "instant": "2026-01-05T09:34:17.213Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1500",
+          "F0L1501"
+        ],
+        "instant": "2026-01-05T23:24:17.211Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1561",
+          "F0L1562"
+        ],
+        "instant": "2026-01-06T00:04:11.155Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1623",
+          "F0L1624"
+        ],
+        "instant": "2026-01-06T00:23:47.076Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1684",
+          "F0L1685"
+        ],
+        "instant": "2026-01-06T01:40:37.668Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1746",
+          "F0L1747"
+        ],
+        "instant": "2026-01-06T01:25:20.427Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L1807",
+          "F0L1808"
+        ],
+        "instant": "2026-01-06T02:31:04.173Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L211",
+          "F0L212"
+        ],
+        "instant": "2026-01-05T09:59:41.582Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L26",
+          "F0L27"
+        ],
+        "instant": "2026-01-05T08:32:59.644Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L272",
+          "F0L273"
+        ],
+        "instant": "2026-01-05T11:27:21.842Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L333",
+          "F0L334"
+        ],
+        "instant": "2026-01-05T11:34:06.045Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L395",
+          "F0L396"
+        ],
+        "instant": "2026-01-05T12:38:39.059Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L456",
+          "F0L457"
+        ],
+        "instant": "2026-01-05T13:01:03.826Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L518",
+          "F0L519"
+        ],
+        "instant": "2026-01-05T13:37:50.793Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L579",
+          "F0L580"
+        ],
+        "instant": "2026-01-05T14:04:57.213Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L640",
+          "F0L641"
+        ],
+        "instant": "2026-01-05T14:23:07.144Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L702",
+          "F0L703"
+        ],
+        "instant": "2026-01-05T15:16:25.358Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L763",
+          "F0L764"
+        ],
+        "instant": "2026-01-05T16:14:29.513Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L825",
+          "F0L826"
+        ],
+        "instant": "2026-01-05T16:24:51.926Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L88",
+          "F0L89"
+        ],
+        "instant": "2026-01-05T09:01:31.504Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L886",
+          "F0L887"
+        ],
+        "instant": "2026-01-05T17:36:16.257Z"
+      },
+      "count": 2
+    },
+    {
+      "code": "CONTENT_IDENTICAL_EVENTS",
+      "severity": "warning",
+      "message": "Events carry identical content under different ids: same activity, same instant and precision, same object links. Whether this is a re-delivery or two real events cannot be told from the data.",
+      "detail": {
+        "activity": "Approved",
+        "eventIds": [
+          "F0L947",
+          "F0L948"
+        ],
+        "instant": "2026-01-05T17:28:56.458Z"
+      },
+      "count": 2
+    }
+  ],
   "refusals": []
 }
