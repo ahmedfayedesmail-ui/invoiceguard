@@ -1,0 +1,19 @@
+{
+  "objectTypes": [{ "name": "order" }, { "name": "invoice" }, { "name": "settlement" }],
+  "eventTypes": [{ "name": "order_placed" }, { "name": "invoice_issued" }, { "name": "settlement_posted" }],
+  "objects": [
+    { "id": "demo::order:O-1", "type": "order", "attributes": [{ "name": "amount", "time": "1970-01-01T00:00:00Z", "value": 100.0 }], "relationships": [] },
+    { "id": "demo::order:O-2", "type": "order", "attributes": [{ "name": "amount", "time": "1970-01-01T00:00:00Z", "value": 50.0 }], "relationships": [] },
+    { "id": "demo::invoice:INV-1", "type": "invoice", "attributes": [{ "name": "amount", "time": "1970-01-01T00:00:00Z", "value": 100.0 }], "relationships": [{ "objectId": "demo::order:O-1", "qualifier": "order_ids" }] },
+    { "id": "demo::invoice:INV-2", "type": "invoice", "attributes": [{ "name": "amount", "time": "1970-01-01T00:00:00Z", "value": 50.0 }], "relationships": [{ "objectId": "demo::order:O-2" }] },
+    { "id": "demo::settlement:SET-1", "type": "settlement", "attributes": [{ "name": "amount", "time": "1970-01-01T00:00:00Z", "value": 150.0 }], "relationships": [{ "objectId": "demo::invoice:INV-1", "qualifier": "invoice_ids" }, { "objectId": "demo::invoice:INV-2", "qualifier": "invoice_ids" }] }
+  ],
+  "events": [
+    { "id": "EV-1", "type": "order_placed", "time": "2026-01-03T09:12:00+01:00", "attributes": [{ "name": "scenario", "value": "demo" }], "relationships": [{ "objectId": "demo::order:O-1", "qualifier": "" }] },
+    { "id": "EV-2", "type": "order_placed", "time": "2026-01-04T09:12:00+01:00", "attributes": [{ "name": "scenario", "value": "demo" }], "relationships": [{ "objectId": "demo::order:O-2", "qualifier": "" }] },
+    { "id": "EV-3", "type": "invoice_issued", "time": "2026-01-05T09:12:00+01:00", "attributes": [{ "name": "scenario", "value": "demo" }], "relationships": [{ "objectId": "demo::invoice:INV-1", "qualifier": "" }, { "objectId": "demo::order:O-1", "qualifier": "" }] },
+    { "id": "EV-4", "type": "invoice_issued", "time": "2026-01-06T09:12:00+01:00", "attributes": [{ "name": "scenario", "value": "demo" }], "relationships": [{ "objectId": "demo::invoice:INV-2", "qualifier": "" }, { "objectId": "demo::order:O-2", "qualifier": "" }] },
+    { "id": "EV-5", "type": "settlement_posted", "time": "2026-01-10T09:12:00+01:00", "attributes": [{ "name": "scenario", "value": "demo" }], "relationships": [{ "objectId": "demo::settlement:SET-1", "qualifier": "" }, { "objectId": "demo::invoice:INV-1", "qualifier": "" }, { "objectId": "demo::invoice:INV-2", "qualifier": "" }] },
+    { "id": "EV-6", "type": "settlement_posted", "time": "2026-01-11T09:12:00+01:00", "attributes": [{ "name": "scenario", "value": "demo" }], "relationships": [{ "objectId": "demo::settlement:SET-1", "qualifier": "" }, { "objectId": "demo::settlement_line:SL-ABSENT", "qualifier": "" }] }
+  ]
+}
