@@ -12,7 +12,8 @@ test('M01 the harness catches a one-unit drift, catches the currency mutant, and
   const out = String(run.stdout || '') + String(run.stderr || '');
   assert.match(out, /CONTROL-open-off-by-one\s+caught by/, 'the control was not caught, so the harness proves nothing');
   assert.match(out, /currencies-summed-together\s+caught by 1 row/);
+  assert.match(out, /split-allocated-oldest-first\s+caught by 6 row/);
   const survivors = out.split('\n').filter((l) => l.includes('SURVIVED')).map((l) => l.trim().split(/\s+/)[0]).sort();
   assert.deepEqual(survivors, [], 'a mutation survived: that is a hole in the benchmark, not in the engine');
-  assert.match(out, /mutations 10: 10 caught, 0 survived/);
+  assert.match(out, /mutations 11: 11 caught, 0 survived/);
 });

@@ -23,7 +23,7 @@ test('B02 no scenario differs from its golden, and the one the engine cannot hol
   const rows = runPeerBenchmark();
   const peerRows = rows.filter((r) => !r.scenario.startsWith('ours/'));
   assert.equal(peerRows.length, 28, 'the third-party package keeps its own 28 rows');
-  assert.equal(rows.filter((r) => r.scenario.startsWith('ours/')).length, 9, 'our own scenarios are labelled and counted apart');
+  assert.equal(rows.filter((r) => r.scenario.startsWith('ours/')).length, 10, 'our own scenarios are labelled and counted apart');
   const differing = rows.filter((r) => r.outcome === 'differs').map((r) => r.scenario + ': ' + JSON.stringify(r.differences || r.reason));
   assert.deepEqual(differing, [], 'a difference nobody has explained is a bug in the golden or in the engine');
   const notComparable = rows.filter((r) => r.outcome === 'not comparable');

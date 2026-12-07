@@ -1,0 +1,61 @@
+{
+  "id": "split-payment-larger-than-both",
+  "why": "a payment larger than every invoice it names, with no stated split, is credited to none of them and the abstention is reported with the amount; an engine that will not abstain pays the invoices oldest-first and hides both the remainder and the fact that the split was never stated. Ours.",
+  "dataset": {
+    "currency": "EUR",
+    "invoices": [
+      {
+        "id": "I-1",
+        "grossMinor": 10000,
+        "netMinor": 10000,
+        "vatMinor": 0
+      },
+      {
+        "id": "I-2",
+        "grossMinor": 10000,
+        "netMinor": 10000,
+        "vatMinor": 0
+      }
+    ],
+    "payments": [
+      {
+        "id": "P-1",
+        "amountMinor": 30000,
+        "namedInvoiceIds": [
+          "I-1",
+          "I-2"
+        ],
+        "allocations": [],
+        "splitUnstated": true
+      }
+    ],
+    "creditNotes": [],
+    "settlements": [],
+    "payouts": [],
+    "bankTransactions": []
+  },
+  "expected": {
+    "invoices": 2,
+    "invoicedMinor": 20000,
+    "creditedMinor": 0,
+    "receivedMinor": 0,
+    "openMinor": 20000,
+    "settlements": 0,
+    "settledMinor": 0,
+    "paidOutMinor": 0
+  },
+  "invoiceOpenMinor": {
+    "I-1": 10000,
+    "I-2": 10000
+  },
+  "mustFind": [
+    {
+      "code": "ALLOCATION_SPLIT_NOT_STATED",
+      "amountMinor": 30000
+    }
+  ],
+  "mustNotFind": [
+    "ALLOCATION_EXCEEDS_INVOICE",
+    "ALLOCATION_EXCEEDS_PAYMENT"
+  ]
+}
