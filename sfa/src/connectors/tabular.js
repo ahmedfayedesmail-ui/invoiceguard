@@ -158,7 +158,10 @@ export function readTable({ name, text, mapping, locale = 'eu', dateFormat = 'YY
       if (key === 'currency') { rec.values.currency = cell.trim() || null; continue; }
       if (key === 'amount') {
         const cur = rec.values.currency ?? currency;
-        if (ambiguousAmount.has(cell.trim())) { refusals.push({ row: r + 1, key, value: cell, reason: `this file writes ${cell.trim()}, where the dot could be a decimal point or a thousands separator. It is held rather than guessed: 1.234 could be 1,234.00 or 1.23` }); refused = true; continue; }
+        if (ambiguousAmount.has(cell.trim())) { // quote the cell the file actually wrote, and the two readings of it, never a fixed example: a message that names a value the seller's file does not contain is worse than none
+          const v = cell.trim(); const amb = /^(\d{1,3})([.,])(\d{3})$/.exec(v);
+          const why = amb ? `the ${amb[2] === '.' ? 'dot' : 'comma'} could be a decimal point or a thousands separator. It is held rather than guessed: the same digits read one way are ${v}, and read the other way they are ${amb[1]}${amb[3]}` : 'the amounts in this column are not all written the same way, so this one cannot be read with certainty';
+          refusals.push({ row: r + 1, key, value: cell, reason: `this file writes ${v}, where ${why}.` }); refused = true; continue; }
         const m = toMinor(cell, cur, amountLocale);
         if (m.refused) { refusals.push({ row: r + 1, key, value: cell, reason: m.refused }); refused = true; continue; }
         rec.values.amountMinor = m.empty ? null : m.minor;

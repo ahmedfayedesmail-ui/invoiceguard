@@ -33,6 +33,18 @@ test('dates: a declared format, and an ambiguous date is refused rather than ass
   assert.deepEqual(toDay('23/11/2026', 'DD/MM/YYYY'), { day: '2026-11-23' });
 });
 
+test('an ambiguous amount quotes the cell the file actually wrote, and both readings of that cell', () => {
+  // A column that votes both ways settles nothing, so every value with a separator is held. The message must name the cell
+  // in front of the seller, not a fixed example: it used to say "1.234 could be 1,234.00 or 1.23" whatever the file said.
+  const text = 'Invoice date\tAmount\tCurrency\tInvoice no\tVendor\n2026-11-03\t10.00\tEUR\tA-1\tNorthwind\n2026-11-04\t10,00\tEUR\tA-2\tNorthwind\n2026-11-05\t12.345\tEUR\tA-3\tNorthwind\n';
+  const out = readTable({ name: 'mixed-separators.csv', text, mapping: MAP, locale: 'eu', dateFormat: 'YYYY-MM-DD' });
+  const amb = out.refusals.find((x) => x.value === '12.345');
+  assert.ok(amb, 'the ambiguous cell was not held: ' + JSON.stringify(out.refusals));
+  assert.match(amb.reason, /12\.345/, 'the message does not quote the cell: ' + amb.reason);
+  assert.ok(!/1\.234/.test(amb.reason), 'the message names a value the file does not contain: ' + amb.reason);
+  assert.match(amb.reason, /12345/, 'the message does not state the other reading of the cell: ' + amb.reason);
+});
+
 test('the reader reads the invoice list and refuses only what it cannot read', () => {
   const out = readTable({ name: 'vendor-invoices-2026-11.csv', text: TEXT, mapping: MAP, locale: 'eu', dateFormat: 'YYYY-MM-DD' });
   assert.equal(out.ok, true, out.reason);
