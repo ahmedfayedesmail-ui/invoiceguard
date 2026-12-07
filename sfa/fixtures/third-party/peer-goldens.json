@@ -25,7 +25,9 @@
           "closes": "line sum only"
         }
       ],
-      "mustFind": [],
+      "mustFind": [
+        "ALLOCATION_SPLIT_NOT_STATED"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -46,7 +48,10 @@
         "paidOutMinor": 0
       },
       "settlementRows": [],
-      "mustFind": [],
+      "mustFind": [
+        "ALLOCATION_SPLIT_NOT_STATED",
+        "ALLOCATION_TARGET_UNKNOWN"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -88,7 +93,9 @@
         "paidOutMinor": 0
       },
       "settlementRows": [],
-      "mustFind": [],
+      "mustFind": [
+        "ALLOCATION_SPLIT_NOT_STATED"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -340,7 +347,9 @@
           "closes": "line sum only"
         }
       ],
-      "mustFind": [],
+      "mustFind": [
+        "SETTLEMENT_LINE_UNKNOWN_ORDER"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -382,7 +391,9 @@
         "paidOutMinor": 0
       },
       "settlementRows": [],
-      "mustFind": [],
+      "mustFind": [
+        "CONFLICTING_INVOICE_FOR_ORDER"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -551,7 +562,10 @@
         "paidOutMinor": 0
       },
       "settlementRows": [],
-      "mustFind": [],
+      "mustFind": [
+        "ALLOCATION_SPLIT_NOT_STATED",
+        "ALLOCATION_TARGET_UNKNOWN"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 1,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -572,7 +586,9 @@
         "paidOutMinor": 0
       },
       "settlementRows": [],
-      "mustFind": [],
+      "mustFind": [
+        "PAYMENT_WITHOUT_ALLOCATION"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
@@ -630,7 +646,9 @@
           "closes": "line sum only"
         }
       ],
-      "mustFind": [],
+      "mustFind": [
+        "BANK_TRANSACTION_AMBIGUOUS_REFERENCE"
+      ],
       "mustNotFind": [],
       "paymentsWithSplitUnstated": 0,
       "basis": "plain arithmetic over this scenario's own entities: invoiced is the sum of stated invoice gross, credited the sum of stated claim amounts, received the amount of a payment that names exactly one invoice (capped at that invoice), open is invoiced minus credited minus received (a claim is carried and never subtracted, because the package states no rule for how it meets a total), settled the stated settlement total or the sum of its lines, paid out the sum of stated payout amounts"
