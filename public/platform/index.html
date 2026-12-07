@@ -341,9 +341,13 @@ function answerCard(r){
   r.dataset.periodStart?h('p',{class:'mut tiny',style:'margin:12px 0 0'},'Report period '+range(r.dataset.periodStart,r.dataset.periodEnd)+' · '+r.dataset.label):null);
 }
 
+// One dated claim, in one place. If the invoice and payment matching is ever exercised on a real
+// seller file, change the date and the sentence here, or let the envelope carry the sentence itself.
+const PROVEN_ON='7 December 2026';
+const REAL_DATA_CAVEAT='The fee checks and the settlement arithmetic ran on your own rows. The invoice and payment matching has only been exercised on generated data so far, as of '+PROVEN_ON+', so treat each match below as a question to check, not a conclusion.';
 function realDataNote(r){
  if(!r.realData||!r.financeRan)return null;
- const body=r.validation||'The fee checks and the settlement arithmetic ran on your own rows. The invoice and payment matching has been proven on generated data so far, so treat each match below as a question to check, not a conclusion.';
+ const body=r.validation||REAL_DATA_CAVEAT;
  return h('div',{class:'note realdata'},h('div',{class:'t'},'This is your own data.'),h('div',{},body),
   h('div',{class:'mut small',style:'margin-top:6px'},'Every match shows the invoice and the settlement rows side by side, so you can judge it yourself before you act on it.'))}
 
