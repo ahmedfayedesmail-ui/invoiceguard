@@ -8,7 +8,7 @@
 // any row differs and is not listed in the goldens' `explainedDifferences`, because a difference nobody has explained is a
 // bug in one of the two.
 import { readFileSync, readdirSync } from 'node:fs';
-import { datasetFromPeerEntities, reconcile } from '../src/process/finance/index.js';
+import { datasetFromPeerEntities, reconcile, runFinancePipeline } from '../src/process/finance/index.js';
 
 /* The codes where the engine declines to decide rather than reporting that something is wrong: it says what it cannot
    establish, and states no figure for it. Counted and printed apart from the findings that are disagreements. */
@@ -16,6 +16,41 @@ const ABSTENTION_CODES = ['ALLOCATION_SPLIT_NOT_STATED', 'PAYMENT_WITHOUT_ALLOCA
 const FIELDS = ['invoices', 'invoicedMinor', 'creditedMinor', 'receivedMinor', 'openMinor', 'settlements', 'settledMinor', 'paidOutMinor'];
 const goldens = JSON.parse(readFileSync(new URL('../fixtures/third-party/peer-goldens.json', import.meta.url), 'utf8'));
 const entitiesOf = (name) => JSON.parse(readFileSync(new URL('../fixtures/third-party/peer-fixtures/' + name + '/entities.json', import.meta.url), 'utf8'));
+
+
+/* The same rows through the product's own interface. The pipeline is where a source says what it could not settle, so each
+   row carries status and notEstablished as well as the figures, and a row that abstains through the pipeline has to abstain
+   for the same reason it does through reconcile. A difference here is a defect in the pipeline, not a rounding difference. */
+export function runPipelineBenchmark() {
+  const rows = [];
+  const figuresOf = (result) => {
+    const r = result.reconcile;
+    return {
+      status: result.status,
+      invoices: r ? r.invoices.length : null,
+      invoicedMinor: r && r.totals ? r.totals.invoicedMinor : null,
+      creditedMinor: r && r.totals ? r.totals.creditedMinor : null,
+      receivedMinor: r && r.totals ? r.totals.allocatedMinor : null,
+      openMinor: r && r.totals ? r.totals.openMinor : null,
+      settlements: r ? r.settlements.length : null,
+      settledMinor: r && r.totals ? r.totals.settledMinor : null,
+      paidOutMinor: r && r.totals ? r.totals.paidOutMinor : null,
+      findings: r ? r.findings.map((f) => f.code) : result.findings.map((f) => f.code),
+      notEstablished: result.notEstablished
+    };
+  };
+  for (const g of goldens.goldens) {
+    const result = runFinancePipeline({ kind: 'peer-entities', label: g.scenario, entities: entitiesOf(g.scenario) });
+    rows.push(Object.assign({ scenario: g.scenario, golden: g }, figuresOf(result)));
+  }
+  const dir = new URL('../fixtures/finance/scenarios/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    const spec = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    const result = runFinancePipeline({ kind: 'dataset', label: spec.id, dataset: spec.dataset });
+    rows.push(Object.assign({ scenario: 'ours/' + spec.id, golden: spec }, figuresOf(result)));
+  }
+  return rows;
+}
 
 /* Our own scenarios: the conditions the third-party package does not carry, each with its expected answer written in the
    file itself and labelled ours. They exist because a mutation the package cannot catch is a hole in the benchmark. */
@@ -89,6 +124,27 @@ export function runPeerBenchmark(overrides = {}) {
   }
   rows.push(...runOwnScenarios(overrides.reconcile || reconcile));
   return rows;
+}
+
+if (process.argv[1] && process.argv[1].endsWith('peer-benchmark.mjs') && process.argv[2] === '--pipeline') {
+  const direct = new Map(runPeerBenchmark().map((r) => [r.scenario, r]));
+  const rows = runPipelineBenchmark();
+  const money = (m) => (m === null ? 'null' : (m / 100).toFixed(2));
+  let differing = 0;
+  for (const row of rows) {
+    const g = row.golden;
+    const peer = !row.scenario.startsWith('ours/');
+    const expected = peer ? g.expected : g.expected;
+    const diffs = [];
+    if (expected) for (const f of FIELDS) if (expected[f] !== null && expected[f] !== undefined && row[f] !== expected[f]) diffs.push(f + ' golden ' + money(expected[f]) + ' pipeline ' + money(row[f]));
+    const directRow = direct.get(row.scenario);
+    if (directRow && directRow.outcome === 'matches' && (row.findings || []).join() !== (directRow.findings || []).join()) diffs.push('findings differ from the direct table: ' + (row.findings || []).join(',') + ' against ' + (directRow.findings || []).join(','));
+    if (diffs.length) differing++;
+    console.log(row.scenario.padEnd(42) + ' ' + row.status.padEnd(9) + (expected ? '' : 'not comparable  ') + 'notEstablished ' + row.notEstablished.length + (diffs.length ? '  DIFFERS: ' + diffs.join('; ') : ''));
+  }
+  console.log('');
+  console.log('pipeline rows ' + rows.length + ': ' + (rows.length - differing) + ' agree with their golden and the direct table, ' + differing + ' differ');
+  process.exit(differing ? 1 : 0);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('peer-benchmark.mjs')) {

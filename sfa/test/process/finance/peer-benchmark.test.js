@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { runPeerBenchmark } from '../../../tools/peer-benchmark.mjs';
+import { runPeerBenchmark, runPipelineBenchmark } from '../../../tools/peer-benchmark.mjs';
 
 const goldens = JSON.parse(readFileSync(new URL('../../../fixtures/third-party/peer-goldens.json', import.meta.url), 'utf8'));
 
@@ -41,4 +41,25 @@ test('B03 the benchmark can come out false: a golden with a wrong figure is repo
   const differences = ['invoices', 'invoicedMinor', 'creditedMinor', 'receivedMinor', 'openMinor', 'settlements', 'settledMinor', 'paidOutMinor']
     .filter((f) => wrong[f] !== row.engine[f]);
   assert.deepEqual(differences, ['openMinor']);
+});
+
+test('B04 the same rows through runFinancePipeline agree with the goldens and with the direct table', () => {
+  const direct = new Map(runPeerBenchmark().map((r) => [r.scenario, r]));
+  const rows = runPipelineBenchmark();
+  assert.equal(rows.length, 38);
+  const differing = [];
+  for (const row of rows) {
+    const expected = row.golden.expected;
+    if (expected) for (const f of ['invoices', 'invoicedMinor', 'creditedMinor', 'receivedMinor', 'openMinor', 'settlements', 'settledMinor', 'paidOutMinor']) {
+      if (expected[f] !== null && expected[f] !== undefined && row[f] !== expected[f]) differing.push(row.scenario + ' ' + f + ': golden ' + expected[f] + ' pipeline ' + row[f]);
+    }
+    const d = direct.get(row.scenario);
+    if (d && d.outcome === 'matches' && row.findings.join() !== d.findings.join()) differing.push(row.scenario + ' findings: ' + row.findings.join(',') + ' against ' + d.findings.join(','));
+    assert.ok(Array.isArray(row.notEstablished), row.scenario + ' states no notEstablished');
+    assert.ok(['ready', 'findings', 'refused'].indexOf(row.status) !== -1, row.scenario + ' has no status');
+  }
+  assert.deepEqual(differing, [], 'the pipeline disagrees with a golden or with the direct table');
+  const s16 = rows.find((r) => r.scenario === 's16_fx_conversion');
+  assert.equal(s16.status, 'refused', 'a scenario in two currencies is refused by the pipeline, not reconciled');
+  assert.equal(s16.invoicedMinor, null);
 });
