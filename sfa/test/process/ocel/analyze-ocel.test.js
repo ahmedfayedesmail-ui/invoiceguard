@@ -649,22 +649,33 @@ test('T24 object-centric discovery, conformance and cross-type handoffs, per obj
   const order = d.objectTypes.Order;
   assert.equal(order.objects, 30);
   assert.equal(order.objectsWithEdges, 30);
-  assert.deepEqual(order.edges['Selling fee -> Fulfilment fee'], { from: 'Selling fee', to: 'Fulfilment fee', count: 30, seenOnce: false });
-  /* Two rows of one order share a moment, and a tie inside a moment is ordered by event id, so that order opens on its
-     fee line. The graph shows it instead of hiding it: 29 orders open on Sale, one on Selling fee, and the wrap edge that
-     only that tie produces is flagged as resting on a single observation. */
-  assert.deepEqual(order.edges['Sale -> Selling fee'], { from: 'Sale', to: 'Selling fee', count: 29, seenOnce: false });
-  assert.deepEqual(order.edges['Fulfilment fee -> Sale'], { from: 'Fulfilment fee', to: 'Sale', count: 1, seenOnce: true });
+  assert.deepEqual(order.edges['Selling fee -> Fulfilment fee'], { from: 'Selling fee', to: 'Fulfilment fee', count: 30, seenOnce: false, dependsOnTie: true, tieCount: 30 });
+  /* Every row of an order carries the same instant in this fixture, so the order's internal sequence has no order in the
+     data at all: it is decided by event id, which is deterministic and arbitrary. The graph says so per edge instead of
+     presenting the order as a process, and 29 orders open on Sale while one opens on its fee line for exactly that reason. */
+  assert.deepEqual(order.edges['Sale -> Selling fee'], { from: 'Sale', to: 'Selling fee', count: 29, seenOnce: false, dependsOnTie: true, tieCount: 29 });
+  assert.deepEqual(order.edges['Fulfilment fee -> Sale'], { from: 'Fulfilment fee', to: 'Sale', count: 1, seenOnce: true, dependsOnTie: true, tieCount: 1 });
   assert.deepEqual(order.starts, { Sale: 29, 'Selling fee': 1 });
   assert.deepEqual(order.ends, { 'Fulfilment fee': 29, Sale: 1 });
   assert.equal(order.edgesSeenOnce, 1, 'the edge that rests on one observation says so');
+
+  // ties are counted, named per object type, and every edge that rests on one is flagged
+  assert.equal(order.ties.pairs, 60, 'two shared moments per order, three rows each');
+  assert.equal(order.ties.objects.length, 30, 'every order has rows that share a moment');
+  assert.equal(order.edgesDependingOnTie, 3, 'all three of the order graph edges rest on an event id rather than on time');
+  assert.deepEqual(order.ties.byEdge, { 'Fulfilment fee -> Sale': 1, 'Sale -> Selling fee': 29, 'Selling fee -> Fulfilment fee': 30 });
+  assert.match(order.ties.note, /ordered by event id/);
+  assert.equal(order.ties.note.indexOf('arbitrary') > 0, true, 'the note says the choice is arbitrary, not just deterministic');
 
   // the settlement is its own type and its own graph: every row of the file in posting order, ties included
   const set = d.objectTypes.Settlement;
   assert.equal(set.objects, 1);
   assert.equal(set.edgeCount, 4);
-  assert.deepEqual(set.edges['Fulfilment fee -> Sale'], { from: 'Fulfilment fee', to: 'Sale', count: 29, seenOnce: false });
-  assert.deepEqual(set.edges['Sale -> Sale'], { from: 'Sale', to: 'Sale', count: 1, seenOnce: true });
+  assert.deepEqual(set.edges['Fulfilment fee -> Sale'], { from: 'Fulfilment fee', to: 'Sale', count: 29, seenOnce: false, dependsOnTie: true, tieCount: 21 });
+  assert.deepEqual(set.edges['Sale -> Sale'], { from: 'Sale', to: 'Sale', count: 1, seenOnce: true, dependsOnTie: false, tieCount: 0 });
+  assert.equal(set.ties.pairs, 80, '90 rows in posting order, 80 shared moments');
+  assert.equal(set.edges['Sale -> Sale'].dependsOnTie, false, 'an edge that does not rest on a tie is marked as not resting on one');
+  assert.equal(set.edgesDependingOnTie, 3);
 
   // conformance: every object replayed against its own type's graph
   const c = checkConformance(r, d);
@@ -673,10 +684,13 @@ test('T24 object-centric discovery, conformance and cross-type handoffs, per obj
 
   // cross-type handoffs are measured edges, not a claim
   assert.equal(d.crossType.sharedEvents, 90);
-  const handoffs = d.crossType.edges.filter((e) => e.fromType === 'Order' && e.viaActivity === 'Sale');
-  assert.ok(handoffs.length >= 2, JSON.stringify(d.crossType.edges.slice(0, 3)));
-  assert.ok(handoffs.some((e) => e.fromActivity === '(start)'), 'an order that has not started hands off from (start)');
-  assert.ok(d.crossType.edges.every((e) => e.count > 0 && e.seenOnce === (e.count === 1)), 'every handoff edge carries its count and says whether it rests on one observation');
+  const handoffs = d.crossType.edges.filter((e) => e.fromType === 'Order' && e.toType === 'Settlement' && e.viaActivity === 'Sale');
+  assert.ok(handoffs.length, JSON.stringify(d.crossType.edges.slice(0, 3)));
+  assert.deepEqual(handoffs.map((e) => [e.fromActivity, e.count]).sort(), [['(start)', 29], ['Fulfilment fee', 1]], 'the direction is the type fields, and the one tie shows up in the edge');
+  assert.equal(handoffs[0].pair, 'Order | Settlement', 'the unordered pair is separate from the direction');
+  const back = d.crossType.edges.filter((e) => e.fromType === 'Settlement' && e.toType === 'Order' && e.viaActivity === 'Sale');
+  assert.ok(back.length, 'the opposite direction is its own edge, not the same row read backwards');
+  assert.deepEqual(back.map((e) => [e.fromActivity, e.toActivity, e.count]).sort(), [['Fulfilment fee', '(end)', 1], ['Fulfilment fee', 'Selling fee', 28], ['Sale', 'Selling fee', 1]], 'the order moves on to its fee line after the handoff, in its own direction');
 
   // conformance against a model discovered from the same log can only catch impossible replay, so the deviation case below
   // discovers the model on one order and replays a second one against it

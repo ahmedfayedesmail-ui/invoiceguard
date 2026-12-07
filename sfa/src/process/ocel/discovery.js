@@ -22,7 +22,7 @@ export function discoverObjectCentric(result) {
     const activities = trace.events.map((e) => e.activity);
     let t = byType.get(trace.type);
     if (!t) {
-      t = { objects: 0, objectsWithEdges: 0, events: 0, edges: new Map(), starts: new Map(), ends: new Map(), activities: new Map() };
+      t = { objects: 0, objectsWithEdges: 0, events: 0, edges: new Map(), starts: new Map(), ends: new Map(), activities: new Map(), ties: new Map(), tiePairs: 0, tieObjects: [] };
       byType.set(trace.type, t);
     }
     t.objects += 1;
@@ -32,7 +32,18 @@ export function discoverObjectCentric(result) {
     bump(t.starts, activities[0]);
     bump(t.ends, activities[activities.length - 1]);
     for (const a of activities) bump(t.activities, a);
-    for (let i = 1; i < activities.length; i++) bump(t.edges, activities[i - 1] + ' -> ' + activities[i]);
+    for (let i = 1; i < activities.length; i++) {
+      const key = activities[i - 1] + ' -> ' + activities[i];
+      bump(t.edges, key);
+      /* Two events of one object at the very same moment have no order in the data. Something has to order them, and it is
+         the event id, which is deterministic and arbitrary. An edge that exists only because of that tie is weaker than one
+         that does not, so it is counted and marked rather than quietly trusted. */
+      if (trace.events[i - 1].timestampMs === trace.events[i].timestampMs) {
+        bump(t.ties, key);
+        t.tiePairs += 1;
+        if (t.tieObjects.indexOf(trace.objectKey) === -1) t.tieObjects.push(trace.objectKey);
+      }
+    }
   }
   const objectTypes = {};
   for (const type of Array.from(byType.keys()).sort(cmpStr)) {
@@ -41,7 +52,8 @@ export function discoverObjectCentric(result) {
     let single = 0;
     for (const [k, n] of Array.from(t.edges.entries()).sort((a, b) => cmpStr(a[0], b[0]))) {
       const [from, to] = k.split(' -> ');
-      edges[k] = { from: from, to: to, count: n, seenOnce: n === 1 };
+      const ties = t.ties.get(k) || 0;
+      edges[k] = { from: from, to: to, count: n, seenOnce: n === 1, dependsOnTie: ties > 0, tieCount: ties };
       if (n === 1) single += 1;
     }
     objectTypes[type] = {
@@ -53,7 +65,14 @@ export function discoverObjectCentric(result) {
       starts: toObj(t.starts),
       ends: toObj(t.ends),
       edgeCount: Object.keys(edges).length,
-      edgesSeenOnce: single
+      edgesSeenOnce: single,
+      edgesDependingOnTie: Object.keys(edges).filter((k) => edges[k].dependsOnTie).length,
+      ties: {
+        pairs: t.tiePairs,
+        objects: t.tieObjects.slice().sort(cmpStr),
+        byEdge: toObj(t.ties),
+        note: 'Events of one object at the very same moment have no order in the data. They are ordered by event id: deterministic, and arbitrary. An edge with dependsOnTie true exists only because of such a tie, so it rests on an identifier rather than on time.'
+      }
     };
   }
   return { objectTypes: objectTypes, crossType: crossTypeHandoffs(result) };
@@ -63,7 +82,8 @@ export function discoverObjectCentric(result) {
  * Cross-type handoffs: an event that holds objects of more than one type is where one type's process hands work to
  * another's. For each such event and each ordered pair of types in it, the edge records the activity that ended on the
  * first object and the activity that came next on the second, so "settlement closes, order ships next" is a measured edge
- * rather than a claim. Direction is the order the two types are named in the output, not a causal claim.
+ * rather than a claim. fromType and toType carry the direction of the edge; pair is the unordered type pair, for grouping
+ * only, so nothing has to be inferred from an activity name to know which way the edge runs.
  */
 export function crossTypeHandoffs(result) {
   const traces = new Map(result.objectTraces.map((t) => [t.objectKey, t]));
@@ -85,9 +105,9 @@ export function crossTypeHandoffs(result) {
           if (a.key === b.key || a.type === b.type) continue;
           const fromActivity = a.index > 0 ? traces.get(a.key).events[a.index - 1].activity : '(start)';
           const toActivity = b.index >= 0 && b.index + 1 < traces.get(b.key).events.length ? traces.get(b.key).events[b.index + 1].activity : '(end)';
-          const types = [a.type, b.type].sort(cmpStr);
-          const key = types[0] + ' | ' + fromActivity + ' -> ' + toActivity + ' | via ' + ev.activity;
-          const row = edges.get(key) || { fromType: types[0], toType: types[1], fromActivity: fromActivity, toActivity: toActivity, viaActivity: ev.activity, count: 0 };
+          const pair = [a.type, b.type].sort(cmpStr).join(' | ');
+          const key = a.type + ' -> ' + b.type + ' | ' + fromActivity + ' -> ' + toActivity + ' | via ' + ev.activity;
+          const row = edges.get(key) || { fromType: a.type, toType: b.type, pair: pair, fromActivity: fromActivity, toActivity: toActivity, viaActivity: ev.activity, count: 0 };
           row.count += 1;
           edges.set(key, row);
         }
