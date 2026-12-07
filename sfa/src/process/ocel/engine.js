@@ -70,6 +70,20 @@ function toMs(ts) {
   return Number.isFinite(t) ? t : null;
 }
 
+const PRECISIONS = Object.freeze(['time', 'day']);
+
+/* A timestamp known only to the day is not a moment. Declared precision wins; a bare 'YYYY-MM-DD' is a day;
+   anything else with a readable timestamp is a moment. A declaration the engine does not know is not guessed
+   at: it stays null, and every wait that touches it is refused. */
+function precisionOf(declared, ts) {
+  if (declared === 'time' || declared === 'day') return { precision: declared, problem: null };
+  if (declared === undefined || declared === null || declared === '') {
+    const isDay = typeof ts === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ts.trim());
+    return { precision: isDay ? 'day' : 'time', problem: null };
+  }
+  return { precision: null, problem: 'unreadable_precision' };
+}
+
 function round(n, places) {
   if (!Number.isFinite(n)) return null;
   const f = Math.pow(10, places === undefined ? 3 : places);
@@ -366,9 +380,12 @@ export class OCELGraph {
       }
       if (bad) continue;
 
+      const prec = precisionOf(raw.precision, raw.timestamp);
+
       const fingerprint = JSON.stringify({
         activity: activity,
         ms: ms,
+        precision: prec.precision,
         links: entries
           .map(function (e) {
             return [e.id, e.type || '', e.role || ''];
@@ -402,6 +419,7 @@ export class OCELGraph {
         activity: activity,
         timestamp: raw.timestamp,
         ms: ms,
+        precision: prec.precision,
         entries: entries,
         inputIndex: i,
         links: [],
@@ -419,6 +437,11 @@ export class OCELGraph {
 
     for (const ev of this.rawEvents) {
       this.events.set(ev.id, ev);
+      if (ev.precision === null) {
+        this._diag('EVENT_PRECISION_UNREADABLE', 'warning', 'Event declares a precision the engine does not know; waits that touch it are refused rather than assumed.', {
+          eventId: ev.id
+        });
+      }
     }
   }
 
@@ -801,9 +824,9 @@ export class OCELGraph {
     const reworkByActivity = new Map();
     let objectsWithRework = 0;
     let repeatTotal = 0;
-    let waitSamples = 0;
-    let waitTotal = 0;
-    let waitMax = 0;
+    const waitTotals = { time: { samples: 0, totalMs: 0, maxMs: 0 }, day: { samples: 0, totalMs: 0, maxMs: 0 } };
+    let mixedPrecisionRefused = 0;
+    let unknownPrecisionRefused = 0;
     let objectsWithWait = 0;
     let eventCountsPerObjectSum = 0;
     let eventCountsPerObjectMin = Infinity;
@@ -829,6 +852,7 @@ export class OCELGraph {
             activity: ev.activity,
             timestamp: ev.timestamp,
             timestampMs: ev.ms,
+            precision: ev.precision,
             role: link ? link.role : null,
             sharedWith: ev.links
               .filter(function (l) {
@@ -875,19 +899,47 @@ export class OCELGraph {
         repeatTotal += objectRepeats;
       }
 
-      /* waiting time, only where both source timestamps parse */
-      let objectWait = 0;
-      let objectWaitSamples = 0;
+      /* Waiting time. A wait is computed only between two moments of the same precision. A timestamp known only to
+         the day is not a moment, so a wait that touches one is refused and counted: it is never coarsened into an
+         exact duration and never quietly dropped. This is the rule sfa/src/process/analysis.js already applies. */
+      const objectWaits = { time: { samples: 0, totalMs: 0, maxMs: 0 }, day: { samples: 0, totalMs: 0, maxMs: 0 } };
+      let objectRefusedWaits = 0;
       for (let i = 1; i < trace.events.length; i++) {
-        const delta = trace.events[i].timestampMs - trace.events[i - 1].timestampMs;
+        const before = trace.events[i - 1];
+        const after = trace.events[i];
+        const delta = after.timestampMs - before.timestampMs;
         if (!Number.isFinite(delta) || delta < 0) continue;
-        objectWait += delta;
-        objectWaitSamples += 1;
-        waitSamples += 1;
-        waitTotal += delta;
-        if (delta > waitMax) waitMax = delta;
+        if (before.precision === null || after.precision === null) {
+          objectRefusedWaits += 1;
+          unknownPrecisionRefused += 1;
+          this._diag('WAIT_REFUSED_UNKNOWN_PRECISION', 'warning', 'A wait touches an event whose precision is unknown; it was refused, not assumed.', {
+            objectKey: obj.key
+          });
+          continue;
+        }
+        if (before.precision !== after.precision) {
+          objectRefusedWaits += 1;
+          mixedPrecisionRefused += 1;
+          this._diag('WAIT_REFUSED_MIXED_PRECISION', 'warning', 'A wait runs between a moment and a day; it was refused rather than reported as an exact duration.', {
+            objectKey: obj.key
+          });
+          continue;
+        }
+        const bucket = objectWaits[before.precision];
+        bucket.samples += 1;
+        bucket.totalMs += delta;
+        if (delta > bucket.maxMs) bucket.maxMs = delta;
       }
-      if (objectWaitSamples > 0) objectsWithWait += 1;
+      for (const p of PRECISIONS) {
+        waitTotals[p].samples += objectWaits[p].samples;
+        waitTotals[p].totalMs += objectWaits[p].totalMs;
+        if (objectWaits[p].maxMs > waitTotals[p].maxMs) waitTotals[p].maxMs = objectWaits[p].maxMs;
+      }
+      const objectWaitKinds = PRECISIONS.filter(function (p) {
+        return objectWaits[p].samples > 0;
+      });
+      if (objectWaitKinds.length) objectsWithWait += 1;
+      const tracePrecisions = new Set(trace.events.map(function (e) { return e.precision === null ? 'unknown' : e.precision; }));
 
       const reasons = [];
       if (ids.length === 0) reasons.push('no_events');
@@ -909,8 +961,15 @@ export class OCELGraph {
         firstEventMs: ids.length ? trace.events[0].timestampMs : null,
         lastEventMs: ids.length ? trace.events[trace.events.length - 1].timestampMs : null,
         durationMs: ids.length ? trace.events[trace.events.length - 1].timestampMs - trace.events[0].timestampMs : null,
-        waitMs: objectWait,
-        waitSamples: objectWaitSamples,
+        waitMs: objectWaitKinds.length === 1 ? objectWaits[objectWaitKinds[0]].totalMs : objectWaitKinds.length === 0 ? 0 : null,
+        waitSamples: objectWaits.time.samples + objectWaits.day.samples,
+        waitPrecision: objectWaitKinds.length === 1 ? objectWaitKinds[0] : null,
+        waitsByPrecision: {
+          time: { samples: objectWaits.time.samples, totalMs: objectWaits.time.totalMs, maxMs: objectWaits.time.samples ? objectWaits.time.maxMs : null },
+          day: { samples: objectWaits.day.samples, totalMs: objectWaits.day.totalMs, maxMs: objectWaits.day.samples ? objectWaits.day.maxMs : null }
+        },
+        refusedWaits: objectRefusedWaits,
+        durationPrecision: tracePrecisions.size === 1 ? Array.from(tracePrecisions)[0] : 'mixed',
         activities: activities,
         variantKey: ids.length ? variantKey : null,
         rework: repeated,
@@ -1046,13 +1105,36 @@ export class OCELGraph {
         mean: objectList.length ? round(eventCountsPerObjectSum / objectList.length, 3) : 0
       },
       sharedEventCount: sharedEvents,
-      waitingTime: {
-        sampleCount: waitSamples,
-        objectsWithWait: objectsWithWait,
-        totalMs: waitTotal,
-        meanMs: waitSamples ? round(waitTotal / waitSamples, 3) : null,
-        maxMs: waitSamples ? waitMax : null
-      },
+      waitingTime: (function () {
+        const kinds = PRECISIONS.filter(function (p) {
+          return waitTotals[p].samples > 0;
+        });
+        const single = kinds.length === 1 ? waitTotals[kinds[0]] : null;
+        const byPrecision = {};
+        for (const p of PRECISIONS) {
+          const b = waitTotals[p];
+          byPrecision[p] = {
+            samples: b.samples,
+            totalMs: b.samples ? b.totalMs : null,
+            meanMs: b.samples ? round(b.totalMs / b.samples, 3) : null,
+            maxMs: b.samples ? b.maxMs : null,
+            resolution: p === 'time' ? 'second' : 'day'
+          };
+        }
+        return {
+          sampleCount: waitTotals.time.samples + waitTotals.day.samples,
+          objectsWithWait: objectsWithWait,
+          byPrecision: byPrecision,
+          refusedWaits: {
+            count: mixedPrecisionRefused + unknownPrecisionRefused,
+            mixedPrecision: mixedPrecisionRefused,
+            unknownPrecision: unknownPrecisionRefused
+          },
+          totalMs: single ? single.totalMs : null,
+          meanMs: single ? round(single.totalMs / single.samples, 3) : null,
+          maxMs: single ? single.maxMs : null
+        };
+      })(),
       rework: {
         objectsWithRework: objectsWithRework,
         repeatCount: repeatTotal,
@@ -1162,7 +1244,18 @@ export class OCELGraph {
         variantCountByObjectType: {},
         eventsPerObject: { min: 0, max: 0, mean: 0 },
         sharedEventCount: 0,
-        waitingTime: { sampleCount: 0, objectsWithWait: 0, totalMs: 0, meanMs: null, maxMs: null },
+        waitingTime: {
+          sampleCount: 0,
+          objectsWithWait: 0,
+          byPrecision: {
+            time: { samples: 0, totalMs: null, meanMs: null, maxMs: null, resolution: 'second' },
+            day: { samples: 0, totalMs: null, meanMs: null, maxMs: null, resolution: 'day' }
+          },
+          refusedWaits: { count: 0, mixedPrecision: 0, unknownPrecision: 0 },
+          totalMs: null,
+          meanMs: null,
+          maxMs: null
+        },
         rework: { objectsWithRework: 0, repeatCount: 0, byActivity: {} },
         lateEventCount: 0,
         diagnosticsTruncated: false

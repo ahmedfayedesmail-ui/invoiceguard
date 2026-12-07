@@ -36,7 +36,28 @@
     "waitingTime": {
       "sampleCount": 0,
       "objectsWithWait": 0,
-      "totalMs": 0,
+      "byPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 0,
+        "mixedPrecision": 0,
+        "unknownPrecision": 0
+      },
+      "totalMs": null,
       "meanMs": null,
       "maxMs": null
     },

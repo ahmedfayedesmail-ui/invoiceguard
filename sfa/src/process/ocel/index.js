@@ -6,8 +6,10 @@
 //
 // INPUT
 //   objects:   [{ id, type }]                 type is free text; CANONICAL_OBJECT_TYPES lists the seven registry types.
-//   events:    [{ id, activity, timestamp, objects: [{ id, type?, role? }] }]
-//             timestamp is any string Date.parse reads. Event ids are unique.
+//   events:    [{ id, activity, timestamp, precision?, objects: [{ id, type?, role? }] }]
+//             timestamp is any string Date.parse reads. Event ids are unique. precision is 'time' or 'day'; when it is
+//             absent a bare 'YYYY-MM-DD' timestamp is a day and anything else is a moment. A precision the engine does
+//             not know is kept as null and every wait that touches it is refused.
 //             An event is not tied to one case: it lists every object it touched, with the role each object played.
 //             A bare { id } link is resolved only when exactly one registered object carries that id; otherwise the
 //             link is reported as unknown or ambiguous and is not made. No type is ever guessed.
@@ -24,9 +26,13 @@
 //   eventCoverage    totals and reference accounting: resolved, unknown, ambiguous and type-mismatched references,
 //                    events with no resolvable object, objects with and without events, shared events, coverage ratio.
 //   metrics          counts (objects, events, relations, activities, variants), per-type and per-activity counts,
-//                    events per object, waiting time where both source timestamps parse, rework (repeated activities
-//                    inside one object's own trace), late event count.
-//   diagnostics      [{ code, severity, message, detail, count }] findings that do not stop the analysis.
+//                    events per object, waiting time, rework (repeated activities inside one object's own trace), late
+//                    event count. Waiting time obeys one rule: a wait is computed only between two events of the same
+//                    precision. A wait that runs between a moment and a day, or touches an unknown precision, is refused
+//                    and counted in waitingTime.refusedWaits, never coarsened into an exact duration. A day-precision
+//                    wait is reported under byPrecision.day with resolution 'day'.
+//   diagnostics      [{ code, severity, message, detail, count }] findings that do not stop the analysis, including
+//                    WAIT_REFUSED_MIXED_PRECISION, WAIT_REFUSED_UNKNOWN_PRECISION and EVENT_PRECISION_UNREADABLE.
 //   refusals         [{ code, message, subject, count }] input the engine declined to process, and why. Refused input
 //                    is excluded from every number above rather than repaired.
 //
@@ -41,6 +47,10 @@
 //   getEventObjects(eventId)           the objects connected to one event, with their roles
 //   traverseRelations(ref, { types, direction: 'out'|'in'|'both', depth })   typed traversal, deterministic order
 //   findIncompletePaths()              objects that are disconnected, isolated or end on a broken relation
+//
+// from-log.js adapts the existing case-centric event log (sfa/src/process/from-settlement.js) into this input: one case id
+// becomes an Order, the settlement a row came from becomes a Settlement, and each event keeps the precision the reader
+// gave it. sfa/tools/ocel-from-settlement.mjs runs that path on a settlement file.
 //
 // This module is experimental and is imported by nothing in src/ or sfa/src/. It changes no production behaviour.
 export {

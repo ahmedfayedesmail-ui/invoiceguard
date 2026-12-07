@@ -13,6 +13,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "PaymentReceived"
       ],
@@ -37,6 +52,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "ClaimOpened"
       ],
@@ -59,6 +89,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "OrderPlaced"
       ],
@@ -81,6 +126,21 @@
       "durationMs": null,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "mixed",
       "activities": [],
       "variantKey": null,
       "rework": [],
@@ -103,6 +163,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "SettlementPosted"
       ],
@@ -127,6 +202,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-02T11:00:00Z",
           "timestampMs": 1796209200000,
+          "precision": "time",
           "role": "invoice",
           "sharedWith": []
         }
@@ -143,6 +219,7 @@
           "activity": "ClaimOpened",
           "timestamp": "2026-12-02T15:00:00Z",
           "timestampMs": 1796223600000,
+          "precision": "time",
           "role": null,
           "sharedWith": []
         }
@@ -159,6 +236,7 @@
           "activity": "OrderPlaced",
           "timestamp": "2026-12-02T09:00:00Z",
           "timestampMs": 1796202000000,
+          "precision": "time",
           "role": "order",
           "sharedWith": []
         }
@@ -182,6 +260,7 @@
           "activity": "SettlementPosted",
           "timestamp": "2026-12-02T13:00:00Z",
           "timestampMs": 1796216400000,
+          "precision": "time",
           "role": "settlement",
           "sharedWith": []
         }
@@ -294,7 +373,28 @@
     "waitingTime": {
       "sampleCount": 0,
       "objectsWithWait": 0,
-      "totalMs": 0,
+      "byPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 0,
+        "mixedPrecision": 0,
+        "unknownPrecision": 0
+      },
+      "totalMs": null,
       "meanMs": null,
       "maxMs": null
     },

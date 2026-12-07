@@ -1,0 +1,136 @@
+{
+  "objects": [
+    {
+      "id": "SYN-D-001",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-D-002",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-D-003",
+      "type": "Order"
+    }
+  ],
+  "events": [
+    {
+      "id": "F0L2",
+      "activity": "Sale",
+      "timestamp": "2026-02-01T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-001",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L3",
+      "activity": "Selling fee",
+      "timestamp": "2026-02-01T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-001",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L4",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-02-05T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-001",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L5",
+      "activity": "Sale",
+      "timestamp": "2026-02-01T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-D-002",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L6",
+      "activity": "Selling fee",
+      "timestamp": "2026-02-01T11:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-D-002",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L7",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-02-05T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-002",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L8",
+      "activity": "Sale",
+      "timestamp": "2026-02-02T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-003",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L9",
+      "activity": "Selling fee",
+      "timestamp": "2026-02-02T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-003",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L10",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-02-09T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "SYN-D-003",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    }
+  ],
+  "relations": []
+}

@@ -13,6 +13,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "BankCredit"
       ],
@@ -35,6 +50,21 @@
       "durationMs": 172800000,
       "waitMs": 172800000,
       "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 172800000,
+          "maxMs": 172800000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "ClaimOpened",
         "ClaimResolved"
@@ -58,6 +88,21 @@
       "durationMs": 482400000,
       "waitMs": 482400000,
       "waitSamples": 3,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 3,
+          "totalMs": 482400000,
+          "maxMs": 172800000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "InvoiceIssued",
         "PaymentReceived",
@@ -88,6 +133,21 @@
       "durationMs": 482100000,
       "waitMs": 482100000,
       "waitSamples": 3,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 3,
+          "totalMs": 482100000,
+          "maxMs": 255300000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "InvoiceIssued",
         "PaymentReceived",
@@ -118,6 +178,21 @@
       "durationMs": 827400000,
       "waitMs": 827400000,
       "waitSamples": 4,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 4,
+          "totalMs": 827400000,
+          "maxMs": 427800000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "InvoiceIssued",
         "PaymentReceived",
@@ -144,6 +219,21 @@
       "durationMs": 3900000,
       "waitMs": 3900000,
       "waitSamples": 2,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 2,
+          "totalMs": 3900000,
+          "maxMs": 3600000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "OrderPlaced",
         "InvoiceIssued",
@@ -173,6 +263,21 @@
       "durationMs": 2400000,
       "waitMs": 2400000,
       "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 2400000,
+          "maxMs": 2400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "OrderPlaced",
         "InvoiceIssued"
@@ -196,6 +301,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "PaymentReceived"
       ],
@@ -218,6 +338,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "PaymentReceived"
       ],
@@ -240,6 +375,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "PaymentReceived"
       ],
@@ -262,6 +412,21 @@
       "durationMs": 0,
       "waitMs": 0,
       "waitSamples": 0,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "PaymentReceived"
       ],
@@ -284,6 +449,21 @@
       "durationMs": 21600000,
       "waitMs": 21600000,
       "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 21600000,
+          "maxMs": 21600000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "PayoutPaid",
         "BankCredit"
@@ -307,6 +487,21 @@
       "durationMs": 86400000,
       "waitMs": 86400000,
       "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 86400000,
+          "maxMs": 86400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "SettlementPosted",
         "PayoutPaid"
@@ -330,6 +525,21 @@
       "durationMs": 86400000,
       "waitMs": 86400000,
       "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 86400000,
+          "maxMs": 86400000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "time",
       "activities": [
         "SettlementPosted",
         "PayoutPaid"
@@ -353,6 +563,7 @@
           "activity": "BankCredit",
           "timestamp": "2026-12-08T06:00:00Z",
           "timestampMs": 1796709600000,
+          "precision": "time",
           "role": "bank_transaction",
           "sharedWith": [
             "Payout:PO-5001"
@@ -371,6 +582,7 @@
           "activity": "ClaimOpened",
           "timestamp": "2026-12-09T00:00:00Z",
           "timestampMs": 1796774400000,
+          "precision": "time",
           "role": "claim",
           "sharedWith": [
             "Invoice:INV-2003"
@@ -381,6 +593,7 @@
           "activity": "ClaimResolved",
           "timestamp": "2026-12-11T00:00:00Z",
           "timestampMs": 1796947200000,
+          "precision": "time",
           "role": "claim",
           "sharedWith": [
             "Invoice:INV-2003"
@@ -399,6 +612,7 @@
           "activity": "InvoiceIssued",
           "timestamp": "2026-12-01T10:00:00Z",
           "timestampMs": 1796119200000,
+          "precision": "time",
           "role": "invoice",
           "sharedWith": [
             "Order:ORD-1001"
@@ -409,6 +623,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-03T08:00:00Z",
           "timestampMs": 1796284800000,
+          "precision": "time",
           "role": "paid_invoice",
           "sharedWith": [
             "Payment:PAY-3001"
@@ -419,6 +634,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-05T08:00:00Z",
           "timestampMs": 1796457600000,
+          "precision": "time",
           "role": "paid_invoice",
           "sharedWith": [
             "Payment:PAY-3002"
@@ -429,6 +645,7 @@
           "activity": "SettlementPosted",
           "timestamp": "2026-12-07T00:00:00Z",
           "timestampMs": 1796601600000,
+          "precision": "time",
           "role": "settled_invoice",
           "sharedWith": [
             "Settlement:SET-4001"
@@ -447,6 +664,7 @@
           "activity": "InvoiceIssued",
           "timestamp": "2026-12-01T10:05:00Z",
           "timestampMs": 1796119500000,
+          "precision": "time",
           "role": "invoice",
           "sharedWith": [
             "Order:ORD-1001"
@@ -457,6 +675,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-04T09:00:00Z",
           "timestampMs": 1796374800000,
+          "precision": "time",
           "role": "paid_invoice",
           "sharedWith": [
             "Payment:PAY-3003"
@@ -467,6 +686,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-06T09:00:00Z",
           "timestampMs": 1796547600000,
+          "precision": "time",
           "role": "paid_invoice",
           "sharedWith": [
             "Invoice:INV-2003",
@@ -478,6 +698,7 @@
           "activity": "SettlementPosted",
           "timestamp": "2026-12-07T00:00:00Z",
           "timestampMs": 1796601600000,
+          "precision": "time",
           "role": "settled_invoice",
           "sharedWith": [
             "Invoice:INV-2003",
@@ -497,6 +718,7 @@
           "activity": "InvoiceIssued",
           "timestamp": "2026-12-01T10:10:00Z",
           "timestampMs": 1796119800000,
+          "precision": "time",
           "role": "invoice",
           "sharedWith": [
             "Order:ORD-1002"
@@ -507,6 +729,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-06T09:00:00Z",
           "timestampMs": 1796547600000,
+          "precision": "time",
           "role": "paid_invoice",
           "sharedWith": [
             "Invoice:INV-2002",
@@ -518,6 +741,7 @@
           "activity": "SettlementPosted",
           "timestamp": "2026-12-07T00:00:00Z",
           "timestampMs": 1796601600000,
+          "precision": "time",
           "role": "settled_invoice",
           "sharedWith": [
             "Invoice:INV-2002",
@@ -529,6 +753,7 @@
           "activity": "ClaimOpened",
           "timestamp": "2026-12-09T00:00:00Z",
           "timestampMs": 1796774400000,
+          "precision": "time",
           "role": "disputed_invoice",
           "sharedWith": [
             "Claim:CLM-7001"
@@ -539,6 +764,7 @@
           "activity": "ClaimResolved",
           "timestamp": "2026-12-11T00:00:00Z",
           "timestampMs": 1796947200000,
+          "precision": "time",
           "role": "disputed_invoice",
           "sharedWith": [
             "Claim:CLM-7001"
@@ -557,6 +783,7 @@
           "activity": "OrderPlaced",
           "timestamp": "2026-12-01T09:00:00Z",
           "timestampMs": 1796115600000,
+          "precision": "time",
           "role": "order",
           "sharedWith": []
         },
@@ -565,6 +792,7 @@
           "activity": "InvoiceIssued",
           "timestamp": "2026-12-01T10:00:00Z",
           "timestampMs": 1796119200000,
+          "precision": "time",
           "role": "billed_order",
           "sharedWith": [
             "Invoice:INV-2001"
@@ -575,6 +803,7 @@
           "activity": "InvoiceIssued",
           "timestamp": "2026-12-01T10:05:00Z",
           "timestampMs": 1796119500000,
+          "precision": "time",
           "role": "billed_order",
           "sharedWith": [
             "Invoice:INV-2002"
@@ -593,6 +822,7 @@
           "activity": "OrderPlaced",
           "timestamp": "2026-12-01T09:30:00Z",
           "timestampMs": 1796117400000,
+          "precision": "time",
           "role": "order",
           "sharedWith": []
         },
@@ -601,6 +831,7 @@
           "activity": "InvoiceIssued",
           "timestamp": "2026-12-01T10:10:00Z",
           "timestampMs": 1796119800000,
+          "precision": "time",
           "role": "billed_order",
           "sharedWith": [
             "Invoice:INV-2003"
@@ -619,6 +850,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-03T08:00:00Z",
           "timestampMs": 1796284800000,
+          "precision": "time",
           "role": "payment",
           "sharedWith": [
             "Invoice:INV-2001"
@@ -637,6 +869,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-05T08:00:00Z",
           "timestampMs": 1796457600000,
+          "precision": "time",
           "role": "payment",
           "sharedWith": [
             "Invoice:INV-2001"
@@ -655,6 +888,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-04T09:00:00Z",
           "timestampMs": 1796374800000,
+          "precision": "time",
           "role": "payment",
           "sharedWith": [
             "Invoice:INV-2002"
@@ -673,6 +907,7 @@
           "activity": "PaymentReceived",
           "timestamp": "2026-12-06T09:00:00Z",
           "timestampMs": 1796547600000,
+          "precision": "time",
           "role": "payment",
           "sharedWith": [
             "Invoice:INV-2002",
@@ -692,6 +927,7 @@
           "activity": "PayoutPaid",
           "timestamp": "2026-12-08T00:00:00Z",
           "timestampMs": 1796688000000,
+          "precision": "time",
           "role": "payout",
           "sharedWith": [
             "Settlement:SET-4001",
@@ -703,6 +939,7 @@
           "activity": "BankCredit",
           "timestamp": "2026-12-08T06:00:00Z",
           "timestampMs": 1796709600000,
+          "precision": "time",
           "role": "credited_payout",
           "sharedWith": [
             "BankTransaction:BT-6001"
@@ -721,6 +958,7 @@
           "activity": "SettlementPosted",
           "timestamp": "2026-12-07T00:00:00Z",
           "timestampMs": 1796601600000,
+          "precision": "time",
           "role": "settlement",
           "sharedWith": [
             "Invoice:INV-2001"
@@ -731,6 +969,7 @@
           "activity": "PayoutPaid",
           "timestamp": "2026-12-08T00:00:00Z",
           "timestampMs": 1796688000000,
+          "precision": "time",
           "role": "settled",
           "sharedWith": [
             "Payout:PO-5001",
@@ -750,6 +989,7 @@
           "activity": "SettlementPosted",
           "timestamp": "2026-12-07T00:00:00Z",
           "timestampMs": 1796601600000,
+          "precision": "time",
           "role": "settlement",
           "sharedWith": [
             "Invoice:INV-2002",
@@ -761,6 +1001,7 @@
           "activity": "PayoutPaid",
           "timestamp": "2026-12-08T00:00:00Z",
           "timestampMs": 1796688000000,
+          "precision": "time",
           "role": "settled",
           "sharedWith": [
             "Payout:PO-5001",
@@ -973,6 +1214,27 @@
     "waitingTime": {
       "sampleCount": 17,
       "objectsWithWait": 9,
+      "byPrecision": {
+        "time": {
+          "samples": 17,
+          "totalMs": 2165400000,
+          "meanMs": 127376470.588,
+          "maxMs": 427800000,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": null,
+          "meanMs": null,
+          "maxMs": null,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 0,
+        "mixedPrecision": 0,
+        "unknownPrecision": 0
+      },
       "totalMs": 2165400000,
       "meanMs": 127376470.588,
       "maxMs": 427800000

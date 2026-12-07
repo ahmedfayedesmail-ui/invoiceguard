@@ -4,6 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { analyzeOCEL, createOCELGraph, OUTPUT_KEYS } from '../../../src/process/ocel/index.js';
+import { logToOCEL } from '../../../src/process/ocel/from-log.js';
+import { SYNTHETIC_LABEL } from '../../../src/process/event-log.js';
+import { logFromSettlementText } from '../../../src/process/index.js';
 
 const at = (hhmm) => '2026-12-01T' + hhmm + ':00Z';
 const traceOf = (r, key) => r.objectTraces.find((t) => t.objectKey === key);
@@ -316,5 +319,95 @@ test('T13 the committed sample runs replay byte for byte', () => {
     const input = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
     const expected = readFileSync(new URL('expected/' + f, dir), 'utf8');
     assert.equal(JSON.stringify(analyzeOCEL(input), null, 2) + '\n', expected, f + ' matches its committed output');
+  }
+});
+
+test('T14 the settlement log adapter: a case becomes an Order, its rows a Settlement, and the engine runs on it', () => {
+  const ev = (line, caseId, activity, t) => ({ caseId, activity, timestamp: t, precision: 'time', actor: null, amountCents: 1000, currency: 'EUR', source: { file: 0, line, settlementId: 'SYN-SET-1' }, synthetic: true });
+  const log = {
+    meta: { origin: 'synthetic', label: SYNTHETIC_LABEL },
+    events: [ev(3, 'SYN-1', 'Sale', Date.UTC(2026, 0, 5, 10)), ev(4, 'SYN-1', 'Selling fee', Date.UTC(2026, 0, 5, 11)), ev(5, 'SYN-2', 'Sale', Date.UTC(2026, 0, 6, 10))]
+  };
+  const a = logToOCEL(log);
+  assert.equal(a.ok, true);
+  assert.deepEqual(a.input.objects.map((o) => o.type + ':' + o.id).sort(), ['Order:SYN-1', 'Order:SYN-2', 'Settlement:SYN-SET-1']);
+  assert.deepEqual(a.input.events.map((e) => e.id), ['F0L3', 'F0L4', 'F0L5'], 'every event id points at the row it came from');
+  assert.equal(a.input.relations.length, 0, 'no relation is invented from co-occurrence');
+  assert.equal(a.mapping.eventsWithoutSettlement, 0);
+
+  const r = analyzeOCEL(a.input);
+  assert.equal(r.metrics.objectCount, 3);
+  assert.equal(r.eventCoverage.sharedEvents, 3, 'every row is shared between its order and its settlement');
+  assert.equal(summaryOf(r, 'Order:SYN-1').eventCount, 2);
+  assert.deepEqual(traceOf(r, 'Order:SYN-1').events.map((e) => e.role), ['subject', 'subject']);
+
+  const ordersOnly = logToOCEL(log, { settlementObjects: false });
+  assert.equal(ordersOnly.input.objects.length, 2);
+  assert.equal(ordersOnly.mapping.eventsWithoutSettlement, 3);
+  assert.equal(analyzeOCEL(ordersOnly.input).eventCoverage.sharedEvents, 0);
+
+  assert.equal(logToOCEL({ events: [] }).ok, false, 'an invalid log is refused, never adapted');
+});
+
+test('T15 a wait is never measured between a moment and a day, and a day wait is labelled, not exact', () => {
+  const mixed = analyzeOCEL({
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [
+      { id: 'E1', activity: 'A', timestamp: '2026-02-01T10:00:00Z', objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'E2', activity: 'B', timestamp: '2026-02-01T11:00:00Z', objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'E3', activity: 'C', timestamp: '2026-02-05', objects: [{ id: 'INV-1', role: 'invoice' }] }
+    ],
+    relations: []
+  });
+  const s = summaryOf(mixed, 'Invoice:INV-1');
+  assert.deepEqual(s.waitsByPrecision.time, { samples: 1, totalMs: 3600000, maxMs: 3600000 });
+  assert.equal(s.waitsByPrecision.day.samples, 0);
+  assert.equal(s.refusedWaits, 1, 'the wait into the day-precision event is refused, not coarsened');
+  assert.equal(s.waitMs, 3600000);
+  assert.equal(s.waitPrecision, 'time');
+  assert.equal(s.durationPrecision, 'mixed');
+  assert.equal(mixed.metrics.waitingTime.refusedWaits.mixedPrecision, 1);
+  const d = mixed.diagnostics.find((x) => x.code === 'WAIT_REFUSED_MIXED_PRECISION');
+  assert.ok(d);
+  assert.equal(d.count, 1);
+
+  const allDays = analyzeOCEL({
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [
+      { id: 'E1', activity: 'A', timestamp: '2026-02-01', objects: [{ id: 'INV-1', role: 'invoice' }] },
+      { id: 'E2', activity: 'B', timestamp: '2026-02-06', objects: [{ id: 'INV-1', role: 'invoice' }] }
+    ],
+    relations: []
+  });
+  const ds = summaryOf(allDays, 'Invoice:INV-1');
+  assert.equal(ds.waitMs, 5 * 86400000);
+  assert.equal(ds.waitPrecision, 'day', 'the duration is there, and it says what it is good to');
+  assert.equal(allDays.metrics.waitingTime.byPrecision.day.resolution, 'day');
+  assert.equal(allDays.metrics.waitingTime.byPrecision.day.samples, 1);
+  assert.equal(allDays.metrics.waitingTime.refusedWaits.count, 0);
+
+  const declared = analyzeOCEL({
+    objects: [{ id: 'INV-1', type: 'Invoice' }],
+    events: [{ id: 'E1', activity: 'A', timestamp: '2026-02-01T10:00:00Z', precision: 'day', objects: [{ id: 'INV-1', role: 'invoice' }] }],
+    relations: []
+  });
+  assert.equal(traceOf(declared, 'Invoice:INV-1').events[0].precision, 'day', 'a declared precision wins over the shape of the string');
+});
+
+test('T16 the committed settlement runs replay byte for byte, through the repository reader', () => {
+  const base = new URL('../../../fixtures/settlement/', import.meta.url);
+  const shapes = [['orders-only', { settlementObjects: false }], ['with-settlements', {}]];
+  for (const [dir, opts] of shapes) {
+    const files = readdirSync(new URL('expected/' + dir + '/', base)).filter((f) => f.endsWith('.result.json')).sort();
+    assert.equal(files.length, 2, dir + ' holds the two committed runs');
+    for (const f of files) {
+      const name = f.replace(/\.result\.json$/, '');
+      const read = logFromSettlementText(readFileSync(new URL(name + '.txt', base), 'utf8'), { origin: 'synthetic' });
+      assert.equal(read.ok, true, name + ' reads');
+      const adapted = logToOCEL(read.log, opts);
+      assert.equal(adapted.ok, true, name + ' adapts');
+      assert.equal(JSON.stringify(adapted.input, null, 2) + '\n', readFileSync(new URL('expected/' + dir + '/' + name + '.ocel.json', base), 'utf8'), name + ' input matches its committed copy');
+      assert.equal(JSON.stringify(analyzeOCEL(adapted.input), null, 2) + '\n', readFileSync(new URL('expected/' + dir + '/' + f, base), 'utf8'), name + ' result matches its committed copy');
+    }
   }
 });

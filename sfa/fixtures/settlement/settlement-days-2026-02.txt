@@ -1,0 +1,10 @@
+settlement-id	settlement-start-date	settlement-end-date	total-amount	currency	transaction-type	order-id	amount-type	amount-description	amount	posted-date	posted-date-time	fulfillment-id	sku
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-001	ItemPrice	Principal	10.00	2026-02-01		AFN	SYN-SKU-001
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-001	ItemFees	Commission	-1.50	2026-02-01		AFN	SYN-SKU-001
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-001	ItemFees	FBAPerUnitFulfillmentFee	-3.00	2026-02-05		AFN	SYN-SKU-001
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-002	ItemPrice	Principal	10.00	2026-02-01	2026-02-01T10:00:00Z	AFN	SYN-SKU-002
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-002	ItemFees	Commission	-1.50	2026-02-01	2026-02-01T11:00:00Z	AFN	SYN-SKU-002
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-002	ItemFees	FBAPerUnitFulfillmentFee	-3.00	2026-02-05		AFN	SYN-SKU-002
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-003	ItemPrice	Principal	10.00	2026-02-02		AFN	SYN-SKU-003
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-003	ItemFees	Commission	-1.50	2026-02-02		AFN	SYN-SKU-003
+SYN-SET-900001	2026-02-01	2026-02-28	9.00	EUR	Order	SYN-D-003	ItemFees	FBAPerUnitFulfillmentFee	-3.00	2026-02-09		AFN	SYN-SKU-003

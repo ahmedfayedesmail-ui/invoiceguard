@@ -11,4 +11,10 @@ needs no package.json change.
     node sfa/tools/ocel-demo.mjs                                            # run the sample datasets and print what it found
     node sfa/tools/ocel-demo.mjs --write-expected                           # regenerate sfa/fixtures/ocel/expected/
 
-Input and output are documented in `index.js`. Sample datasets are in `sfa/fixtures/ocel/`.
+`from-log.js` adapts the existing case-centric log into this engine's input, and `sfa/tools/ocel-from-settlement.mjs` runs
+the repository's own settlement reader through it:
+
+    node sfa/tools/ocel-from-settlement.mjs sfa/fixtures/settlement/settlement-days-2026-02.txt
+    node sfa/tools/ocel-from-settlement.mjs sfa/fixtures/settlement/settlement-synthetic-2026-01.txt --no-settlement-objects
+
+Input and output are documented in `index.js`. Sample datasets are in `sfa/fixtures/ocel/` and `sfa/fixtures/settlement/`.
