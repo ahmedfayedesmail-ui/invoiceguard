@@ -1,0 +1,9 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+10000001	01.10.2024 00:00:00 UTC	15.10.2024 00:00:00 UTC	17.10.2024	1.084,17	EUR																		
+10000001					EUR	Order	171-1				Amazon.es	ItemPrice	Principal	29,99		10.10.2024	10.10.2024 08:01:02 UTC				ES-ABC-001	1	
+10000001					EUR	Order	171-1				Amazon.es	ItemPrice	Tax	5,70		10.10.2024	10.10.2024 08:01:02 UTC				ES-ABC-001	1	
+10000001					EUR	Order	171-1				Amazon.es	ItemFees	Commission	-4,50		10.10.2024	10.10.2024 08:01:02 UTC				ES-ABC-001	1	
+10000001					EUR	Order	171-1				Amazon.es	ItemFees	FBAPerUnitFulfillmentFee	-3,12		10.10.2024	10.10.2024 08:01:02 UTC				ES-ABC-001	1	
+10000001					EUR	Order	171-2				Amazon.es	ItemPrice	Principal	1.250,00		10.10.2024	10.10.2024 08:01:02 UTC				ES-DEF-002	2	
+10000001					EUR	Order	171-2				Amazon.es	ItemFees	Commission	-187,50		10.10.2024	10.10.2024 08:01:02 UTC				ES-DEF-002	2	
+10000001					EUR	Order	171-2				Amazon.es	ItemFees	FBAperOrderFulfillmentFee	-6,40		10.10.2024	10.10.2024 08:01:02 UTC				ES-DEF-002	2	

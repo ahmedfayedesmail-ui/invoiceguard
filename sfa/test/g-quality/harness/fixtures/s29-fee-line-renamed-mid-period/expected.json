@@ -1,0 +1,13 @@
+{
+ "id": "s29-fee-line-renamed-mid-period",
+ "synthetic": true,
+ "complaint": "Amazon renamed the fee line half way through, so the history looks like two products.",
+ "expect": {
+  "ok": true,
+  "dq": [
+   {
+    "re": "fee line \"FBAPerUnitFulfillmentFee\" last appears"
+   }
+  ]
+ }
+}

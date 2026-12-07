@@ -1,0 +1,17 @@
+{
+ "id": "s01-fee-step-one-sku",
+ "synthetic": true,
+ "complaint": "My per-unit fulfilment fee went up on one product mid-month with no notice.",
+ "expect": {
+  "ok": true,
+  "reliable": true,
+  "findings": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true,
+    "money": "ledger"
+   }
+  ]
+ }
+}

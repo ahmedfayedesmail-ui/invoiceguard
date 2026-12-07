@@ -1,0 +1,5 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+93000000001	2026-07-01 08:00:00 UTC	2026-07-15 08:00:00 UTC	2026-07-17 08:00:00 UTC	-120.48	USD																		
+93000000001						FBAFees	FBA19CD9HGQ8				Amazon.com	Inbound Defect Fee	Base fee	-128.00		2026-07-03	2026-07-03 10:00:00 UTC						
+93000000001						other-transaction - Reversal				FBA19CD9HGQ8	Amazon.com	Inbound Defect Fee	Inbound Defect Fee - Shipments delivered to the wrong location	7.52		2026-07-04	2026-07-04 10:00:00 UTC				FC-CODE-1		
+93000000001						ServiceFee					Amazon.com	Storage fee	AWD storage fee	-0.00	Amazon	2026-07-05	2026-07-05 10:00:00 UTC						

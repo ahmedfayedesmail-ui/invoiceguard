@@ -1,0 +1,475 @@
+{
+ "schemaKind": "claim_window_candidates",
+ "accessedOn": "2026-11-29",
+ "status": "HELD_CLAIM_WINDOW_CONFLICT",
+ "rule": "NEVER pick one candidate. For a claim type and store, take every candidate whose shownFor includes the store. possiblyOpen if the as-of date is inside ANY candidate (minDays <= days since anchor <= maxDays, or maxMonths). possiblyExpired only if past EVERY candidate. A candidate with minDays > days since anchor means \"too early\" for that candidate: show it. If the anchor date cannot be found in the seller file, show the candidates and say the date is unknown.",
+ "anchors": {
+  "date_reported_lost_or_damaged": "ledger event date (not in a settlement)",
+  "date_customer_refunded_or_replaced": "refund posted-date in the settlement",
+  "refund_charged_date": "refund posted-date in the settlement",
+  "removal_shipment_creation_date": "removal order detail (not in a settlement)",
+  "removal_delivered_back_date": "removal order detail (not in a settlement)",
+  "verified_delivery_date_at_fulfilment_centre": "shipment events tab (not in a settlement)",
+  "later_of_return_delivered_or_refund_notice": "return scan date (not in a settlement)",
+  "event_date": "ledger event date (not in a settlement)",
+  "refund_date": "refund posted-date"
+ },
+ "notShown": "US candidates (US 60 days or 61 days, 18 months, 9 months inbound, 30 days SAFE-T) stay in claim-checklists.json and are never shown for EU stores.",
+ "notFound": {
+  "IT_inbound": "no IT page for inbound",
+  "ES_inbound": "no ES page for 2026; UK and DE candidates shown as other stores",
+  "FR_lost_damaged_returns_removal": "FR post not found",
+  "ES_safet_conflict": "60 days vs 7 days"
+ },
+ "candidates": [
+  {
+   "id": "lost-damaged.ES.2024-10-10",
+   "claimType": "lost-damaged",
+   "sourceStore": "ES",
+   "shownFor": [
+    "ES"
+   ],
+   "sourceDate": "2024-10-10",
+   "anchor": "date_reported_lost_or_damaged",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Within 60 days of the item being reported lost or damaged",
+   "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "customer-return.ES.2024-10-10",
+   "claimType": "customer-return",
+   "sourceStore": "ES",
+   "shownFor": [
+    "ES"
+   ],
+   "sourceDate": "2024-10-10",
+   "anchor": "date_customer_refunded_or_replaced",
+   "minDays": 45,
+   "maxDays": 105,
+   "maxMonths": null,
+   "text": "Between 45 and 105 days after the customer refund or replacement",
+   "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": true
+  },
+  {
+   "id": "removal-in-transit.ES.2024-10-10",
+   "claimType": "removal-in-transit",
+   "sourceStore": "ES",
+   "shownFor": [
+    "ES"
+   ],
+   "sourceDate": "2024-10-10",
+   "anchor": "removal_shipment_creation_date",
+   "minDays": 15,
+   "maxDays": 75,
+   "maxMonths": null,
+   "text": "Lost in transit: 15 to 75 days after the shipment creation date",
+   "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "removal-other.ES.2024-10-10",
+   "claimType": "removal-other",
+   "sourceStore": "ES",
+   "shownFor": [
+    "ES"
+   ],
+   "sourceDate": "2024-10-10",
+   "anchor": "removal_delivered_back_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
+   "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/8bc6ce8b-d765-411d-942a-fadca01873c2",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "lost-damaged.DE.2025-01-15",
+   "claimType": "lost-damaged",
+   "sourceStore": "DE",
+   "shownFor": [
+    "DE"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "date_reported_lost_or_damaged",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Within 60 days of the item being reported lost or damaged",
+   "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "customer-return.DE.2025-01-15",
+   "claimType": "customer-return",
+   "sourceStore": "DE",
+   "shownFor": [
+    "DE"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "date_customer_refunded_or_replaced",
+   "minDays": 45,
+   "maxDays": 105,
+   "maxMonths": null,
+   "text": "Between 45 and 105 days after the customer refund or replacement",
+   "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": true
+  },
+  {
+   "id": "removal-in-transit.DE.2025-01-15",
+   "claimType": "removal-in-transit",
+   "sourceStore": "DE",
+   "shownFor": [
+    "DE"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "removal_shipment_creation_date",
+   "minDays": 15,
+   "maxDays": 75,
+   "maxMonths": null,
+   "text": "Lost in transit: 15 to 75 days after the shipment creation date",
+   "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "removal-other.DE.2025-01-15",
+   "claimType": "removal-other",
+   "sourceStore": "DE",
+   "shownFor": [
+    "DE"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "removal_delivered_back_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
+   "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/1cebb79b-f41f-4806-a15c-bdad67aa160b",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "lost-damaged.IT.2025-01-15",
+   "claimType": "lost-damaged",
+   "sourceStore": "IT",
+   "shownFor": [
+    "IT"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "date_reported_lost_or_damaged",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Within 60 days of the item being reported lost or damaged",
+   "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "customer-return.IT.2025-01-15",
+   "claimType": "customer-return",
+   "sourceStore": "IT",
+   "shownFor": [
+    "IT"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "date_customer_refunded_or_replaced",
+   "minDays": 45,
+   "maxDays": 105,
+   "maxMonths": null,
+   "text": "Between 45 and 105 days after the customer refund or replacement",
+   "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": true
+  },
+  {
+   "id": "removal-in-transit.IT.2025-01-15",
+   "claimType": "removal-in-transit",
+   "sourceStore": "IT",
+   "shownFor": [
+    "IT"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "removal_shipment_creation_date",
+   "minDays": 15,
+   "maxDays": 75,
+   "maxMonths": null,
+   "text": "Lost in transit: 15 to 75 days after the shipment creation date",
+   "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "removal-other.IT.2025-01-15",
+   "claimType": "removal-other",
+   "sourceStore": "IT",
+   "shownFor": [
+    "IT"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "removal_delivered_back_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
+   "source": "https://sellercentral.amazon.it/seller-forums/discussions/t/6dffb6cd-de80-4091-b7d8-4319f48f27ce",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "lost-damaged.UK.2025-01-15",
+   "claimType": "lost-damaged",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "date_reported_lost_or_damaged",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Within 60 days of the item being reported lost or damaged",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "customer-return.UK.2025-01-15",
+   "claimType": "customer-return",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "date_customer_refunded_or_replaced",
+   "minDays": 45,
+   "maxDays": 105,
+   "maxMonths": null,
+   "text": "Between 45 and 105 days after the customer refund or replacement",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": true
+  },
+  {
+   "id": "removal-in-transit.UK.2025-01-15",
+   "claimType": "removal-in-transit",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "removal_shipment_creation_date",
+   "minDays": 15,
+   "maxDays": 75,
+   "maxMonths": null,
+   "text": "Lost in transit: 15 to 75 days after the shipment creation date",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "removal-other.UK.2025-01-15",
+   "claimType": "removal-other",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK"
+   ],
+   "sourceDate": "2025-01-15",
+   "anchor": "removal_delivered_back_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Other removal claims: within 60 days of the shipment being delivered back to you",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/9a92846d-41f8-4ad7-b59a-f946efdcc2b4",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "lost-damaged.UK.2026-04-06",
+   "claimType": "lost-damaged",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK",
+    "ES",
+    "DE",
+    "IT",
+    "FR"
+   ],
+   "sourceDate": "2026-04-06",
+   "anchor": "event_date",
+   "minDays": 0,
+   "maxDays": null,
+   "maxMonths": 18,
+   "text": "Lost items: within 18 months of the event",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": "Conflicts with the 60-day candidates. Shown for every EU store as a UK candidate.",
+   "anchorInSettlement": false
+  },
+  {
+   "id": "customer-return.UK.2026-04-06",
+   "claimType": "customer-return",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK",
+    "ES",
+    "DE",
+    "IT",
+    "FR"
+   ],
+   "sourceDate": "2026-04-06",
+   "anchor": "refund_date",
+   "minDays": 45,
+   "maxDays": null,
+   "maxMonths": 18,
+   "text": "No sooner than 45 days after the refund; lost items within 18 months",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/2f44617d-9e1c-413e-94b0-d427524ceb82",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": "End date conflicts with 105 days.",
+   "anchorInSettlement": true
+  },
+  {
+   "id": "inbound.UK.2026-11-17",
+   "claimType": "inbound",
+   "sourceStore": "UK",
+   "shownFor": [
+    "UK",
+    "ES",
+    "IT",
+    "FR"
+   ],
+   "sourceDate": "2026-11-17",
+   "anchor": "verified_delivery_date_at_fulfilment_centre",
+   "minDays": 0,
+   "maxDays": null,
+   "maxMonths": 6,
+   "text": "Within six months of the verified delivery date at the fulfilment centre",
+   "source": "https://sellercentral.amazon.co.uk/seller-forums/discussions/t/0f03ee18-6611-4f9e-9d0f-3a8784bae9e0",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": false
+  },
+  {
+   "id": "inbound.DE.2026-11-17",
+   "claimType": "inbound",
+   "sourceStore": "DE",
+   "shownFor": [
+    "DE",
+    "ES",
+    "IT",
+    "FR"
+   ],
+   "sourceDate": "2026-11-17",
+   "anchor": "verified_delivery_date_at_fulfilment_centre",
+   "minDays": 0,
+   "maxDays": null,
+   "maxMonths": 6,
+   "text": "Sechs Monate nach dem bestätigten Lieferdatum",
+   "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/ab2a44cd-8921-48e0-b5c4-c3fb6d2f5b03",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": "ES, IT, FR show the UK and DE candidates labelled as other stores.",
+   "anchorInSettlement": false
+  },
+  {
+   "id": "safet.ES.2025-09-23",
+   "claimType": "safet",
+   "sourceStore": "ES",
+   "shownFor": [
+    "ES"
+   ],
+   "sourceDate": "2025-09-23",
+   "anchor": "refund_charged_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "Within 60 calendar days after a refund was charged to your account",
+   "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/912f539b-cbf4-4dcb-ab19-5fb8814a5f14",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": true
+  },
+  {
+   "id": "safet.ES.2026-07-14",
+   "claimType": "safet",
+   "sourceStore": "ES",
+   "shownFor": [
+    "ES"
+   ],
+   "sourceDate": "2026-07-14",
+   "anchor": "later_of_return_delivered_or_refund_notice",
+   "minDays": 0,
+   "maxDays": 7,
+   "maxMonths": null,
+   "text": "Within 7 calendar days of the return being marked delivered to you or the refund notice, whichever is later",
+   "source": "https://sellercentral.amazon.es/seller-forums/discussions/t/93867111-e2ef-4ccb-b381-8378dd8e54bc",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": "Conflicts with 60 days.",
+   "anchorInSettlement": false
+  },
+  {
+   "id": "safet.DE.2025-09-25",
+   "claimType": "safet",
+   "sourceStore": "DE",
+   "shownFor": [
+    "DE",
+    "ES",
+    "IT"
+   ],
+   "sourceDate": "2025-09-25",
+   "anchor": "refund_charged_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "60 Kalendertage nach Belastung einer Rückerstattung",
+   "source": "https://sellercentral.amazon.de/seller-forums/discussions/t/030dd1aa-fa7b-474b-ba73-4d40b754f906",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": null,
+   "anchorInSettlement": true
+  },
+  {
+   "id": "safet.FR.2023-09-07",
+   "claimType": "safet",
+   "sourceStore": "FR",
+   "shownFor": [
+    "FR"
+   ],
+   "sourceDate": "2023-09-07",
+   "anchor": "refund_charged_date",
+   "minDays": 0,
+   "maxDays": 60,
+   "maxMonths": null,
+   "text": "60 jours calendaires",
+   "source": "https://sellercentral.amazon.fr/seller-forums/discussions/t/b0ba02c550f62dd0ea737211b50d9b71",
+   "sourceKind": "forum post under an Amazon-labelled handle, excerpt",
+   "note": "Old post, may be superseded.",
+   "anchorInSettlement": true
+  }
+ ],
+ "anchorNote": "anchorInSettlement on each candidate is the only source of truth: true when the anchor date is a posted-date that appears in a settlement row (refund posted-date), false when it comes from a ledger, order detail, shipment events or return scan. The anchors map below is descriptive text only and nothing branches on it. Every candidate with the same anchor carries the same value (checked by the file's check script)."
+}

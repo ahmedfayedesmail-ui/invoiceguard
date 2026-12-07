@@ -1,0 +1,16 @@
+{
+ "id": "s03-small-increase-below-threshold",
+ "synthetic": true,
+ "complaint": "The fee drifted by 3 percent. Is that worth a case? (the tool must stay quiet: a control, not a claim)",
+ "expect": {
+  "ok": true,
+  "noClaimable": true,
+  "absent": [
+   {
+    "rule": "D1",
+    "sku": "SYN-SKU-002",
+    "claimable": true
+   }
+  ]
+ }
+}

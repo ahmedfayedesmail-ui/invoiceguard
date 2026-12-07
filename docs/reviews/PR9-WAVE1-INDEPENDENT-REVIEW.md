@@ -44,7 +44,7 @@ The new role check is used for the new `/api/platform/*` endpoints. The source e
 
 ### P2 — WITNESS permission is limited to internal review until its exact commercial scope is documented
 
-**Paths:** `src/platform/vendor/witness/LICENSE`, `src/platform/vendor/witness/NOTICE.md`.
+**Paths:** `sfa/process/ocel/LICENSE`, `sfa/src/process/ocel/NOTICE.md`.
 
 The proprietary WITNESS license permits internal testing/evaluation, but Section 3 requires prior written permission for paid hosted/SaaS use and commercial distribution. The NOTICE records the copyright holder's 2026-12-06 project-conversation instruction to reuse selected files in InvoiceGuard. For this private repository review, treat that record as a narrow internal integration/evaluation permission only; it is not a general license for third-party redistribution or paid SaaS. Before WITNESS-derived code is exposed through a commercial product, prepare a separate explicit written grant identifying the exact modules, commercial/hosted scope, duration and distribution rights. The notice itself records a co-author in the source history; their contribution rights and any third-party portions must be separately checked before external redistribution. Keep this PR private and draft until rights are closed.
 

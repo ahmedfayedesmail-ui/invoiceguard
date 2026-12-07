@@ -1,0 +1,380 @@
+{
+ "schemaVersion": 2,
+ "schemaKind": "referral_rates",
+ "id": "it/referral-fee",
+ "label": "Amazon.it: referral fee by fee category",
+ "source": "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf (Amazon FBA Rate Card Europe, effective 2 November 2026), pages 28-30",
+ "sourceUrls": [
+  "https://m.media-amazon.com/images/G/02/sell/images/261014-FBA-Rate-Card-EN.pdf"
+ ],
+ "publishedOn": "2026-10-14 (PDF created 2026-10-15; card effective 2026-11-02)",
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": "2026-11-02",
+ "validTo": "2027-01-14",
+ "expiresOn": "2027-01-14",
+ "periodEndDate": "2027-01-14",
+ "periodEndSource": "ours",
+ "currency": "EUR",
+ "marketplacePattern": "amazon\\.it",
+ "confidence": "high",
+ "rateBasis": "percent of the total price (card says \"offer price that you provide\"; the store pricing page says total price includes item price, shipping and gift wrapping)",
+ "categories": {
+  "Amazon Device Accessories": {
+   "model": "flat",
+   "pct": 45
+  },
+  "Automotive and Powersports": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 50,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 9
+    }
+   ]
+  },
+  "Baby Products": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Baby Pushchairs and Safety Equipment": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Rucksacks and Handbags": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Beauty, Health and Personal Care; Personal care appliances": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Reusable Work and Safety Gloves": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Beer, Wine and Spirits": {
+   "model": "flat",
+   "pct": 10
+  },
+  "Books": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Business, Industrial and Scientific Supplies": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Compact Appliances": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Clothing and Accessories": {
+   "model": "threshold_bands_whole_price",
+   "bands": [
+    {
+     "upTo": 15,
+     "pct": 5
+    },
+    {
+     "upTo": 20,
+     "pct": 10
+    },
+    {
+     "upTo": null,
+     "pct": 15
+    }
+   ],
+   "variantFbaOrSellerFulfilledPrime": {
+    "condition": "total price above 45",
+    "model": "marginal",
+    "segments": [
+     {
+      "upTo": 45,
+      "pct": 15
+     },
+     {
+      "upTo": null,
+      "pct": 7
+     }
+    ],
+    "note": "Card page 28: \"For FBA and Seller Fulfilled Prime selection with total price above £40/€45\". How the engine tells a Prime selection is unknown."
+   }
+  },
+  "Commercial Electrical and Energy Supplies": {
+   "model": "flat",
+   "pct": 12
+  },
+  "Computers": {
+   "model": "flat",
+   "pct": 7
+  },
+  "Consumer Electronics": {
+   "model": "flat",
+   "pct": 7
+  },
+  "Cycling Accessories": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Electronic Accessories; Computer accessories": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 100,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 8
+    }
+   ]
+  },
+  "Printer and Scanner Accessories": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 100,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 8
+    }
+   ]
+  },
+  "Eyewear": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Eyewear Protection": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Footwear": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Full-Size Appliances": {
+   "model": "flat",
+   "pct": 7
+  },
+  "Furniture": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 200,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 10
+    }
+   ]
+  },
+  "Furniture Accessories": {
+   "model": "flat",
+   "pct": 13
+  },
+  "Grocery and Gourmet": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 5,
+   "pctAbove": 15
+  },
+  "Handmade": {
+   "model": "flat",
+   "pct": 12
+  },
+  "Home Products": {
+   "model": "threshold_whole_price",
+   "upTo": 20,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Kitchen": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Home Linen and Rugs": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Jewellery": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 250,
+     "pct": 20
+    },
+    {
+     "upTo": null,
+     "pct": 5
+    }
+   ]
+  },
+  "Lawn and Garden": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Luggage": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Luggage Accessories": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Mattresses": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Music, Video and DVD": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Musical Instruments and AV Production": {
+   "model": "flat",
+   "pct": 12
+  },
+  "Office Products": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Packing Materials": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Pet Supplies": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Pet Clothing and Food": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 5,
+   "pctAbove": 15
+  },
+  "Software": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Sports and Outdoors": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Tyres": {
+   "model": "flat",
+   "pct": 7
+  },
+  "Tools and Home Improvement": {
+   "model": "flat",
+   "pct": 13
+  },
+  "Door, Window and Shower Accessories": {
+   "model": "flat",
+   "pct": 13
+  },
+  "Home Adhesives and Cable Ties": {
+   "model": "flat",
+   "pct": 13
+  },
+  "Toys and Games": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Video Games and Gaming Accessories": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Video Game Consoles": {
+   "model": "flat",
+   "pct": 8
+  },
+  "Vitamins, Minerals and Supplements": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 5,
+   "pctAbove": 15
+  },
+  "Watches": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 250,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 5
+    }
+   ]
+  },
+  "Everything else": {
+   "model": "flat",
+   "pct": 15
+  }
+ },
+ "perItemMinimum": 0.3,
+ "mediaClosingFee": {
+  "Books": 1.01,
+  "Music": 0.81,
+  "DVD and Video": 0.81,
+  "Video Games (Games, Accessories and Consoles) and Software": 0.81
+ },
+ "heavyOversizeFbaMinimumReferralFee": 20,
+ "heavyBulkyFbaMinimumReferralFee": 25,
+ "notes": [
+  "Fee is the greater of the percentage amount and the per-item minimum.",
+  "Heavy oversize (unit weight above 23 kg up to 31.5 kg) and heavy bulky items fulfilled via FBA have a minimum referral fee of 20 (GBP or EUR) and 25 respectively (card footnotes 1 and 2); the minimum for FBA-heavy items is taken as stated: GBP for UK, EUR for others.",
+  "Several euro threshold categories use a different cut-off from the UK (£ vs €): Automotive 45/50, Furniture 175/200, Jewellery and Watches 225/250, Clothing Prime variant 40/45. This file holds the numbers for its own store only.",
+  "The fee category of a SKU is assigned by Amazon (fee category guidelines). A settlement has no category column and the Fee Preview has only product-group, so the engine cannot map a SKU to a row here without a seller-supplied mapping.",
+  "The card column heading reads UK/DE/FR/IT/ES; France has a media closing fee of EUR 0.61 per media item, the other euro stores use the per-type figures (card footnote 4).",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
+ ],
+ "categoriesNotInThisStoreColumn": [
+  "Cycling (shown as \"-\" for UK/DE/FR/IT/ES)"
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_single_document",
+  "readings": 2,
+  "independentSources": 1,
+  "checkedAt": "Amazon FBA Rate Card Europe PDF (261014-FBA-Rate-Card-EN.pdf, effective 2026-11-02), pages 28-30: all 52 category cells compared to the first-column text by row (separator lines) and number set; zero differences. Per-item minimum, media closing fees, heavy oversize 20 and heavy bulky 25 minimums re-read in footnotes 1 to 4: match.",
+  "caveat": "One Amazon document. The pack name \"Vitamins, Minerals and Supplements\" is spelled \"Vitamins, Minerals & Supplements\" on the card; match by meaning, not by string. \"Cycling\" is \"-\" in this column (not shipped, noted in the pack). The marginal and threshold pairings (which percentage applies below or above which price) were read by eye on each of the 15 banded rows; all correct.",
+  "categoryAssignment": {
+   "checkedOn": "2026-11-29",
+   "status": "category_per_sku_in_fee_preview_us_documented_mapping_and_eu_columns_unverified",
+   "finding": "Amazon assigns one fee category to each ASIN. We did not find a product-to-category list in the Amazon pages we read (Rate Card Europe pages 28 to 30 for the category names, US Fee Preview help page 201115050 read 2026-11-29). Amazon's fee category guidelines pages were not read, so we do not know whether such a list exists. We do not hold the mapping. The category per SKU is in the seller's own Fee Preview report (column current-fee-category), documented on Amazon's US help page 201115050 (read 2026-11-29). NOT verified: (1) that the UK, DE, ES, FR and IT Fee Preview reports carry that column (no EU page listing the columns could be read: the same help id returned an empty shell on es, de, fr and the UK page has no column table); (2) that the values in current-fee-category equal the category names in this pack. We found no value list for that column in the pages we read; its examples (Books, DVD) are not a list. Without a verified name match the engine must not map a Fee Preview category to a pack category by similarity. The settlement file has no category.",
+   "sources": [
+    "https://sellercentral.amazon.com/help/hub/reference/external/GNJSJ7GP26PD5XWJ?locale=en-US",
+    "https://sellercentral.amazon.com/help/hub/reference/external/TG4BAWSY39Z98Z3?locale=en-US",
+    "https://sellercentral.amazon.com/help/hub/reference/external/KT9YKCHXMSDVJKB?locale=en-US",
+    "https://sellercentral.amazon.com/help/hub/reference/external/G1661?locale=en-US",
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/5676ea0a25cbcbad55aa07a7b1c52cf8"
+   ],
+   "sourceKind": "Amazon help pages read as search excerpts, plus one forum post under an Amazon-labelled handle",
+   "recheck": "Search the Amazon fee category help pages for a published per-product or per-product-group list. If one appears, this limitation can be revisited.",
+   "feePreviewLead": "US only, verified from Amazon's Fee Preview report help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB, read 2026-11-29): the seller's own report has per-SKU columns asin, current-fee-category, future-fee-category, future-fee-category-effective-date, estimated-referral-fee-per-unit. So a trustworthy per-SKU category exists in a file the seller can download, but only when that file is uploaded, and only for the US as documented. Whether the EU Fee Preview carries these columns was not verified. We hold no static product-to-category map, and did not find one in the pages we read. The Fee Preview is a current-state estimate that may be up to 72 hours old.",
+   "nameMapping": {
+    "packCategoryNames": 52,
+    "nameSource": "Amazon fee card, Rate Card Europe pages 28 to 30, English names, one list for all five European stores",
+    "policy": "Exact string equality only, after trimming spaces. No case folding, no punctuation or ampersand rewriting, no similarity. Anything unmatched is held and shown to the seller with the Fee Preview's own value.",
+    "verifiedAgainstRealFile": false,
+    "note": "Spanish, German, French and Italian store interfaces may show localised names. We hold no bilingual category list and did not find one in the pages we read, so a Spanish value cannot be matched to these English names."
+   }
+  }
+ }
+}

@@ -1,11 +1,11 @@
-import { parseProcessCsv } from './vendor/witness/process-csv-adapter.js';
-import { parseProcessXes } from './vendor/witness/process-xes-adapter.js';
-import { importOcel2Json } from './vendor/witness/process-ocel2-adapter.js';
-import { analyzeProcessEventLog, PROCESS_EVENT_LOG_SCHEMA } from './vendor/witness/process-mining.js';
-import { discoverProcessModel } from './vendor/witness/process-model-discovery.js';
-import { checkProcessConformance } from './vendor/witness/process-conformance.js';
-import { compareProcessVariantDrift } from './vendor/witness/process-variant-drift.js';
-import { buildProcessInsights } from './vendor/witness/process-insights.js';
+import { parseProcessCsv } from '../../sfa/process/ocel/process-csv-adapter.js';
+import { parseProcessXes } from '../../sfa/process/ocel/process-xes-adapter.js';
+import { importOcel2Json } from '../../sfa/process/ocel/process-ocel2-adapter.js';
+import { analyzeProcessEventLog, PROCESS_EVENT_LOG_SCHEMA } from '../../sfa/process/ocel/process-mining.js';
+import { discoverProcessModel } from '../../sfa/process/ocel/process-model-discovery.js';
+import { checkProcessConformance } from '../../sfa/process/ocel/process-conformance.js';
+import { compareProcessVariantDrift } from '../../sfa/process/ocel/process-variant-drift.js';
+import { buildProcessInsights } from '../../sfa/process/ocel/process-insights.js';
 
 export const PLATFORM_PROCESS_INPUT_LIMIT_BYTES = 7 * 1024 * 1024;
 export const PLATFORM_PROCESS_EVENT_LIMIT = 50_000;

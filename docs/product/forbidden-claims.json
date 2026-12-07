@@ -1,0 +1,259 @@
+{
+ "purpose": "Strings that must never appear in seller-facing text. Assert against report, page, email and error text. Case-insensitive. See docs/product/what-we-claim.md for context and the checks that cannot be strings.",
+ "version": 2,
+ "rules": [
+  {
+   "id": "V1",
+   "refusal": 1,
+   "match": "substring",
+   "strings": [
+    "no errors found",
+    "no error found",
+    "your fees are correct",
+    "everything checks out",
+    "all fees verified",
+    "all fees are correct",
+    "fees verified",
+    "fees look correct",
+    "nothing wrong",
+    "no issues found",
+    "all clear",
+    "your fees are fine",
+    "no overcharges found",
+    "you were charged correctly",
+    "charged correctly"
+   ]
+  },
+  {
+   "id": "V2",
+   "refusal": 2,
+   "match": "substring",
+   "strings": [
+    "we recognise all",
+    "we recognize all",
+    "all fee types recognised",
+    "all fee types recognized",
+    "every fee type",
+    "all description",
+    "we know every"
+   ]
+  },
+  {
+   "id": "V4",
+   "refusal": 4,
+   "match": "substring",
+   "strings": [
+    "rates were unchanged",
+    "rates have not changed",
+    "rates never changed",
+    "rates stayed the same",
+    "rates were the same throughout",
+    "unchanged since",
+    "amazon did not change"
+   ],
+   "requireInSentence": [
+    "rate",
+    "rates",
+    "fee",
+    "fees",
+    "price",
+    "prices",
+    "rate card",
+    "schedule",
+    "tarifa",
+    "tarifas"
+   ],
+   "note": "About Amazon's rates or fees only. A sentence about files, hashes or our own data is not this claim."
+  },
+  {
+   "id": "V5",
+   "refusal": 5,
+   "match": "substring",
+   "marketplaces": [
+    "US",
+    "UK",
+    "ES",
+    "DE",
+    "FR",
+    "IT"
+   ],
+   "strings": [
+    "days left",
+    "days remaining",
+    "claim by",
+    "the deadline is",
+    "your deadline is",
+    "deadline is",
+    "expired",
+    "expires on",
+    "still within the window",
+    "outside the window"
+   ],
+   "note": "Scope widened deliberately from ES and DE to every marketplace (Main, 2026-11-29): no day count or countdown appears in any bundle for any store, so this entry is global. The forbidden form is an assertion of a window or deadline. A sentence that says it is unknown or unconfirmed is the required honest form and is never flagged.",
+   "exceptInSentence": [
+    "no deadline",
+    "not known",
+    "not yet known",
+    "does not know",
+    "do not know",
+    "unknown",
+    "not confirmed",
+    "unconfirmed",
+    "cannot confirm",
+    "can not confirm",
+    "have not confirmed",
+    "no claim window",
+    "was entered",
+    "check seller central",
+    "check the window"
+   ]
+  },
+  {
+   "id": "V6",
+   "refusal": 6,
+   "match": "substring",
+   "strings": [
+    "surcharge is correct",
+    "surcharge verified",
+    "surcharge to the cent",
+    "surcharge matches exactly",
+    "surcharge is its own line",
+    "surcharge appears as its own line",
+    "separate settlement line"
+   ]
+  },
+  {
+   "id": "V8",
+   "refusal": 8,
+   "match": "substring",
+   "strings": [
+    "referral fees verified",
+    "referral fees are correct",
+    "referral rate is correct",
+    "category rate is correct"
+   ]
+  },
+  {
+   "id": "V9",
+   "refusal": 9,
+   "match": "substring",
+   "strings": [
+    "amazon's threshold",
+    "amazon threshold",
+    "amazon allows a tolerance",
+    "within amazon's tolerance",
+    "immaterial",
+    "negligible"
+   ]
+  },
+  {
+   "id": "V0",
+   "refusal": "all",
+   "match": "substring",
+   "strings": [
+    "guaranteed",
+    "100% accurate",
+    "fully audited",
+    "complete audit",
+    "we checked everything",
+    "we checked all"
+   ]
+  },
+  {
+   "id": "V11",
+   "refusal": 12,
+   "match": "substring",
+   "strings": [
+    "not a published rate",
+    "isn't a published rate",
+    "is not a published rate",
+    "no published rate matches",
+    "not an amazon rate",
+    "not in amazon's schedule",
+    "not in amazon's fee schedule",
+    "not in amazon's rate card",
+    "not an official rate",
+    "unpublished rate",
+    "not a valid rate",
+    "invalid rate",
+    "amazon does not charge this",
+    "amazon doesn't charge this"
+   ],
+   "allowed": "matches no rate we hold",
+   "note": "Allowed form: 'matches no rate we hold'."
+  },
+  {
+   "id": "V12",
+   "refusal": 11,
+   "match": "substring",
+   "strings": [
+    "should have been charged",
+    "should have paid",
+    "you should have been charged",
+    "correct fee would be",
+    "correct tier",
+    "wrong tier",
+    "wrong size tier",
+    "misclassified",
+    "your tier is",
+    "your size tier is",
+    "expected rate is",
+    "overcharged by"
+   ],
+   "note": "Allowed only when dimensions or weight came from the file or the seller's own input, and the text says so. Otherwise forbidden.",
+   "exceptInSentence": [
+    "from your file",
+    "from the file",
+    "you entered",
+    "you provided",
+    "you declared",
+    "declared dimensions",
+    "from your fee preview",
+    "fee preview shows",
+    "dimensions you"
+   ]
+  },
+  {
+   "id": "V13",
+   "refusal": 13,
+   "match": "substring",
+   "strings": [
+    "amazon's fee name",
+    "amazon's fee names",
+    "amazon fee names",
+    "official fee name",
+    "official fee names",
+    "we recognise your fee names",
+    "we recognize your fee names",
+    "we recognise your settlement",
+    "we recognize your settlement",
+    "known amazon fee",
+    "spanish fee names"
+   ],
+   "allowed": "seen in other sellers' reports"
+  },
+  {
+   "id": "V14",
+   "refusal": 14,
+   "match": "substring",
+   "strings": [
+    "any settlement report",
+    "any settlement file",
+    "any flat file",
+    "xml settlement report is supported",
+    "upload your xml",
+    "upload the old flat file",
+    "v1 flat file is supported"
+   ]
+  }
+ ],
+ "semantics": {
+  "unit": "The text is split into sentences (at . ! ? and line breaks). Each rule is tested per sentence, case-insensitive.",
+  "strings": "A rule matches a sentence when the sentence contains any of the strings.",
+  "requireInSentence": "Optional. When present, the rule matches only if the same sentence also contains any of these. Use it to make the rule about a subject (rates, fees) instead of about a phrase.",
+  "exceptInSentence": "Optional. When present, a sentence containing any of these is the honest or denying form and is never flagged by this rule.",
+  "stableIds": "Rule ids never change meaning. A rule is narrowed or widened only by editing its fields, with a fixture added to forbidden-claims.fixtures.json that shows the change.",
+  "reference": "check-claims.mjs is the reference implementation; the fixtures file is the contract for any other implementation.",
+  "marketplaces": "Optional. Field name is `marketplaces`. Rule applies to text about these stores; if the store of the text is not known, apply it."
+ }
+}

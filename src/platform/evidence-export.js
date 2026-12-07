@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createEvidenceStore, verifyEvidenceBundle } from './vendor/witness/evidence.js';
-import { loadEvidencePublisherSigner, loadEvidencePublisherPublicKeys } from './vendor/witness/evidence-signing.js';
+import { createEvidenceStore, verifyEvidenceBundle } from '../../sfa/process/ocel/evidence.js';
+import { loadEvidencePublisherSigner, loadEvidencePublisherPublicKeys } from '../../sfa/process/ocel/evidence-signing.js';
 import { verifyAudit } from '../db.js';
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');

@@ -1,0 +1,29 @@
+{
+ "name": "settlement-fee-auditor-prototype",
+ "version": "0.0.1",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "test": "node tools/run-tests.mjs",
+  "eval": "node tools/eval.mjs",
+  "mutate": "node tools/mutate.mjs",
+  "golden": "node tools/golden.mjs",
+  "test:security": "node tools/run-tests.mjs test/f-safety test/contracts",
+  "test:a": "node tools/run-tests.mjs test/a-engine",
+  "test:b": "node tools/run-tests.mjs test/b-ingest",
+  "test:c": "node tools/run-tests.mjs test/c-runtime",
+  "test:d": "node tools/run-tests.mjs test/d-report",
+  "test:e": "node tools/run-tests.mjs test/e-web",
+  "test:f": "node tools/run-tests.mjs test/f-safety",
+  "test:g": "node tools/run-tests.mjs test/g-quality",
+  "test:v1": "node --test --no-warnings test/*.test.js",
+  "gate": "node tools/gate.mjs",
+  "bench": "node tools/bench/run.mjs"
+ },
+ "devDependencies": {
+  "puppeteer-core": "^25.19.0"
+ },
+ "engines": {
+  "node": ">=20"
+ }
+}

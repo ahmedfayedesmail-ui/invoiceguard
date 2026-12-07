@@ -1,0 +1,15 @@
+{
+ "id": "s17-rows-deleted-in-spreadsheet",
+ "synthetic": true,
+ "complaint": "I deleted some rows in Excel to tidy the file before uploading.",
+ "expect": {
+  "ok": true,
+  "reliable": false,
+  "dq": [
+   {
+    "re": "does? NOT add up"
+   }
+  ],
+  "totalsEUR": "noneFromBadFile"
+ }
+}

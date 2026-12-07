@@ -1,0 +1,1847 @@
+{
+  "ok": true,
+  "partial": false,
+  "rowsSkipped": 0,
+  "rowsSkippedByFile": [],
+  "blindSpots": [],
+  "encodings": [
+    {
+      "file": 0,
+      "encoding": null,
+      "guessed": null,
+      "bom": null,
+      "issues": []
+    },
+    {
+      "file": 1,
+      "encoding": null,
+      "guessed": null,
+      "bom": null,
+      "issues": []
+    },
+    {
+      "file": 2,
+      "encoding": null,
+      "guessed": null,
+      "bom": null,
+      "issues": []
+    },
+    {
+      "file": 3,
+      "encoding": null,
+      "guessed": null,
+      "bom": null,
+      "issues": []
+    }
+  ],
+  "ingestSummary": [
+    {
+      "file": 0,
+      "items": [
+        {
+          "code": "SUMMARY_ROWS",
+          "count": 1,
+          "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "file": 1,
+      "items": [
+        {
+          "code": "SUMMARY_ROWS",
+          "count": 1,
+          "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "file": 2,
+      "items": [
+        {
+          "code": "HELD_UNKNOWN_VALUE",
+          "count": 1,
+          "text": "1 line(s) use an amount-type and amount-description pair that is not in the list of values we have seen (1 kind(s), for example: pair 1). The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. These lines were counted in the totals. They were not treated as an error.",
+          "severity": "degraded"
+        },
+        {
+          "code": "SUMMARY_ROWS",
+          "count": 1,
+          "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "file": 3,
+      "items": [
+        {
+          "code": "SUMMARY_ROWS",
+          "count": 1,
+          "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+          "severity": "info"
+        }
+      ]
+    }
+  ],
+  "filesAudited": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "filesNotRead": [],
+  "reliable": true,
+  "completenessChecked": true,
+  "coverage": {
+    "filesRead": 4,
+    "rowsReadByFile": [
+      {
+        "file": 0,
+        "rows": 255
+      },
+      {
+        "file": 1,
+        "rows": 282
+      },
+      {
+        "file": 2,
+        "rows": 223
+      },
+      {
+        "file": 3,
+        "rows": 273
+      }
+    ],
+    "rowsRead": 1033,
+    "rowsSkipped": 0,
+    "rowsSkippedByFile": [],
+    "dateRange": {
+      "first": "2026-09-01",
+      "last": "2026-10-26",
+      "note": "earliest and latest posted day on the rows read"
+    },
+    "gateLimits": [
+      "Two findings are treated as counting the same charge when they cite the same row of your file. A second finding on the same charge that cites a different row would not be caught."
+    ],
+    "distinctSkus": 6,
+    "skusWithEnoughData": 6,
+    "distinctFeeTypes": 1,
+    "feeTypes": [
+      "FBAPerUnitFulfillmentFee"
+    ],
+    "rowsByClass": {
+      "item_price": 344,
+      "referral_fee": 344,
+      "fba_fee": 344,
+      "unclassified": 1
+    },
+    "perRule": [
+      {
+        "rule": "D1",
+        "label": "Per-unit fee changes on one SKU",
+        "ran": true,
+        "flagged": 1,
+        "flaggedByState": {
+          "claimable": 1
+        },
+        "examined": 336,
+        "unit": "fee lines with SKU, quantity and date",
+        "status": "flagged",
+        "cleanOrEmpty": null,
+        "limits": [
+          "A new fee level must last at least 3 rows to count, so a step across fewer rows would not show.",
+          "A SKU needs at least 3 earlier rows at its old level before a step can be seen.",
+          "A change under 5 percent or 0.1 per unit is not treated as a step.",
+          "A fee line that changes its name part way through is not compared with the line it replaced, so a change across the rename would not show.",
+          "Fee lines with no SKU are not followed over time. They are listed with their amount under unclassified lines."
+        ]
+      },
+      {
+        "rule": "D2",
+        "label": "Same-day fee changes across many SKUs",
+        "ran": true,
+        "flagged": 0,
+        "flaggedByState": {},
+        "examined": 336,
+        "unit": "fee lines with SKU, quantity and date",
+        "status": "nothing_flagged",
+        "cleanOrEmpty": "no difference found in the rows it could read",
+        "limits": [
+          "An account-wide change is only listed when at least 3 SKUs step by a similar percentage on the same day."
+        ]
+      },
+      {
+        "rule": "D3",
+        "label": "Dimensions and weight, Fee Preview against your declared values",
+        "ran": true,
+        "flagged": 1,
+        "flaggedByState": {
+          "needs_review": 1
+        },
+        "examined": 336,
+        "unit": "fee lines with SKU, quantity and date",
+        "status": "flagged",
+        "cleanOrEmpty": null,
+        "limits": [
+          "Only SKUs that appear in both the Fee Preview and your declared dimensions are compared.",
+          "A difference under 5 percent is not listed."
+        ]
+      },
+      {
+        "rule": "D4",
+        "label": "Charged fee against the Fee Preview estimate",
+        "ran": true,
+        "flagged": 1,
+        "flaggedByState": {
+          "estimate_only": 1
+        },
+        "examined": 336,
+        "unit": "fee lines with SKU, quantity and date",
+        "status": "flagged",
+        "cleanOrEmpty": null,
+        "limits": [
+          "Only SKUs that appear in the Fee Preview with an expected fee are compared.",
+          "A gap under 5 percent or 0.1 per unit is not listed.",
+          "A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared."
+        ]
+      },
+      {
+        "rule": "D5",
+        "label": "Referral rate at a similar price",
+        "ran": true,
+        "flagged": 1,
+        "flaggedByState": {
+          "needs_review": 1
+        },
+        "examined": 344,
+        "unit": "rows of the item-price class",
+        "status": "flagged",
+        "cleanOrEmpty": null,
+        "limits": [
+          "The referral category is not in a settlement file, so this check can only hold a change for review. It never clears a fee."
+        ]
+      },
+      {
+        "rule": "D6",
+        "label": "Surcharge recomputed from your inputs",
+        "ran": false,
+        "flagged": 0,
+        "flaggedByState": {},
+        "reasonNotRun": "No surcharge rate, start date and source were entered.",
+        "status": "not_run",
+        "cleanOrEmpty": null,
+        "limits": [
+          "Only the surcharge pattern, rate and start date you entered are checked. We have not verified that rate.",
+          "A gap under 0.011 per line is not listed."
+        ]
+      },
+      {
+        "rule": "D7",
+        "label": "Lines we could not classify or attribute",
+        "ran": true,
+        "flagged": 1,
+        "flaggedByState": {
+          "listing_only": 1
+        },
+        "examined": 1033,
+        "unit": "rows read",
+        "status": "flagged",
+        "cleanOrEmpty": null,
+        "limits": [
+          "Only the rows that could be read are listed. Rows a file could not read are counted separately under rows skipped."
+        ]
+      },
+      {
+        "rule": "D8",
+        "label": "Identical repeated lines",
+        "ran": true,
+        "flagged": 0,
+        "flaggedByState": {},
+        "examined": 1032,
+        "unit": "rows with an order id",
+        "status": "nothing_flagged",
+        "cleanOrEmpty": "no difference found in the rows it could read",
+        "limits": [
+          "Lines are called identical only when the order, item, shipment, SKU, type, description, amount, date, quantity and currency all match. Lines that differ in any of these are not matched."
+        ]
+      },
+      {
+        "rule": "D9",
+        "label": "Size tier crossing from a fee table you supplied",
+        "ran": false,
+        "flagged": 0,
+        "flaggedByState": {},
+        "reasonNotRun": "No dated, sourced size-tier table was loaded. No tier table is built in because none has been verified, so a tier change is not checked.",
+        "status": "not_run",
+        "cleanOrEmpty": null,
+        "limits": [
+          "This check needs a Fee Preview, your declared dimensions and a fee table you supplied. Its figure is an estimate from that table.",
+          "A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared."
+        ]
+      }
+    ],
+    "run": {
+      "marketplaces": [
+        "Amazon.es (SYNTHETIC)"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "dateRange": {
+        "first": "2026-09-01",
+        "last": "2026-10-26"
+      },
+      "packSelection": "seller_supplied_only",
+      "bundledFeeTablesConsulted": false
+    },
+    "packs": [],
+    "packsReached": []
+  },
+  "dataQuality": [],
+  "findings": [
+    {
+      "id": "D1:SYN-SKU-002:FBAPerUnitFulfillmentFee:EUR:Amazon.es (SYNTHETIC):2026-09-21",
+      "rule": "D1",
+      "kind": "sku_fee_step",
+      "sku": "SYN-SKU-002",
+      "firstDay": "2026-09-21",
+      "lastDay": "2026-10-23",
+      "currency": "EUR",
+      "feeLine": "FBAPerUnitFulfillmentFee",
+      "units": 72,
+      "orders": 38,
+      "baselinePerUnit": 3.95,
+      "newPerUnit": 11,
+      "deltaPerUnit": 7.05,
+      "money": 479.4,
+      "title": "SYN-SKU-002: FBAPerUnitFulfillmentFee per unit went from 3.95 to 11.00 on 2026-09-21",
+      "formula": "sum over 38 fee lines of units x (per-unit fee charged - earlier per-unit fee 3.95) = 479.40 EUR over 72 units. Fee reversals found in the file for 2 of these lines (44.00 EUR) were deducted (before deduction: 507.60 EUR).",
+      "confidence": "consistent",
+      "status": "still at the new level in the last row of the file",
+      "refs": [
+        {
+          "file": 1,
+          "line": 164
+        },
+        {
+          "file": 1,
+          "line": 182
+        },
+        {
+          "file": 1,
+          "line": 185
+        },
+        {
+          "file": 1,
+          "line": 203
+        },
+        {
+          "file": 1,
+          "line": 206
+        },
+        {
+          "file": 1,
+          "line": 209
+        },
+        {
+          "file": 1,
+          "line": 239
+        },
+        {
+          "file": 1,
+          "line": 254
+        },
+        {
+          "file": 1,
+          "line": 257
+        },
+        {
+          "file": 1,
+          "line": 260
+        },
+        {
+          "file": 1,
+          "line": 278
+        },
+        {
+          "file": 2,
+          "line": 8
+        },
+        {
+          "file": 2,
+          "line": 11
+        },
+        {
+          "file": 2,
+          "line": 26
+        },
+        {
+          "file": 2,
+          "line": 44
+        },
+        {
+          "file": 2,
+          "line": 57
+        },
+        {
+          "file": 2,
+          "line": 60
+        },
+        {
+          "file": 2,
+          "line": 81
+        },
+        {
+          "file": 2,
+          "line": 96
+        },
+        {
+          "file": 2,
+          "line": 99
+        },
+        {
+          "file": 2,
+          "line": 129
+        },
+        {
+          "file": 2,
+          "line": 195
+        },
+        {
+          "file": 2,
+          "line": 216
+        },
+        {
+          "file": 2,
+          "line": 219
+        },
+        {
+          "file": 3,
+          "line": 8
+        },
+        {
+          "file": 3,
+          "line": 35
+        },
+        {
+          "file": 3,
+          "line": 38
+        },
+        {
+          "file": 3,
+          "line": 56
+        },
+        {
+          "file": 3,
+          "line": 89
+        },
+        {
+          "file": 3,
+          "line": 101
+        },
+        {
+          "file": 3,
+          "line": 104
+        },
+        {
+          "file": 3,
+          "line": 107
+        },
+        {
+          "file": 3,
+          "line": 137
+        },
+        {
+          "file": 3,
+          "line": 164
+        },
+        {
+          "file": 3,
+          "line": 182
+        },
+        {
+          "file": 3,
+          "line": 197
+        },
+        {
+          "file": 3,
+          "line": 224
+        },
+        {
+          "file": 3,
+          "line": 227
+        }
+      ],
+      "refsTotal": 38,
+      "refsTruncated": false,
+      "refsFiles": [
+        0,
+        1
+      ],
+      "doesNotProve": "This compares the per-unit fee on each row of your file with the level before the change. It does not look at how Amazon measured or classified the item, or at the reason for the change. Fee reversals are only deducted when the same file shows them on the same order line under the same fee name; a reversal in another report or under another name is not seen. It shows what the rows in your file say.",
+      "assumptions": [
+        "Per-unit fee = fee amount / quantity from the line or its item line.",
+        "The earlier level is taken from at least 3 earlier lines.",
+        "Dates are the UTC calendar day of the posted time when the file gives a time with an offset, otherwise the posted-date column. A line posted late in the evening in your local time zone can show one day later here.",
+        "Credits are positive lines with the same order, item, SKU and fee description, whatever their transaction type is called. The amount actually credited is deducted from the excess of each line, never below 0."
+      ],
+      "refundRows": [
+        {
+          "file": 1,
+          "line": 240,
+          "amount": -39.98,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 241,
+          "amount": 4.8,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 242,
+          "amount": 22,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 279,
+          "amount": -39.98,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 280,
+          "amount": 4.8,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 281,
+          "amount": 22,
+          "kind": "refund",
+          "transactionType": "Refund"
+        }
+      ],
+      "refundRowsTotal": 6,
+      "refundRowsTruncated": false,
+      "baselineRefs": [
+        {
+          "file": 0,
+          "line": 20
+        },
+        {
+          "file": 0,
+          "line": 50
+        },
+        {
+          "file": 0,
+          "line": 62
+        },
+        {
+          "file": 0,
+          "line": 65
+        },
+        {
+          "file": 0,
+          "line": 89
+        },
+        {
+          "file": 0,
+          "line": 101
+        },
+        {
+          "file": 0,
+          "line": 104
+        },
+        {
+          "file": 0,
+          "line": 107
+        },
+        {
+          "file": 0,
+          "line": 110
+        },
+        {
+          "file": 0,
+          "line": 125
+        },
+        {
+          "file": 0,
+          "line": 155
+        },
+        {
+          "file": 0,
+          "line": 173
+        },
+        {
+          "file": 0,
+          "line": 176
+        },
+        {
+          "file": 0,
+          "line": 179
+        },
+        {
+          "file": 0,
+          "line": 200
+        },
+        {
+          "file": 0,
+          "line": 224
+        },
+        {
+          "file": 1,
+          "line": 11
+        },
+        {
+          "file": 1,
+          "line": 68
+        },
+        {
+          "file": 1,
+          "line": 86
+        },
+        {
+          "file": 1,
+          "line": 89
+        },
+        {
+          "file": 1,
+          "line": 107
+        },
+        {
+          "file": 1,
+          "line": 131
+        }
+      ],
+      "baselineRefsTotal": 22,
+      "baselineRefsTruncated": false,
+      "grossMoney": 507.6,
+      "refundLines": 2,
+      "reversalRows": [
+        {
+          "file": 1,
+          "line": 242,
+          "amount": 22,
+          "kind": "fee_reversal",
+          "amountType": "ItemFees"
+        },
+        {
+          "file": 1,
+          "line": 281,
+          "amount": 22,
+          "kind": "fee_reversal",
+          "amountType": "ItemFees"
+        }
+      ],
+      "reversalRowsTotal": 2,
+      "reversalRowsTruncated": false,
+      "reversalAmount": 44,
+      "reversalNetted": 28.2,
+      "window": {
+        "status": "not_researched",
+        "state": "noWindowKnown",
+        "text": "No claim window was researched for this kind of finding. No deadline is shown.",
+        "perMarketplace": []
+      },
+      "confidenceCode": "consistent",
+      "netAmount": -479.4,
+      "netDirection": "charged",
+      "claimState": "claimable",
+      "claimable": true,
+      "reasons": []
+    },
+    {
+      "id": "D5:SYN-SKU-004:2026-09-26",
+      "marketplace": "Amazon.es (SYNTHETIC)",
+      "rule": "D5",
+      "kind": "referral_rate_step",
+      "sku": "SYN-SKU-004",
+      "firstDay": "2026-09-26",
+      "lastDay": "2026-10-26",
+      "currency": "EUR",
+      "units": 74,
+      "orders": 34,
+      "baselineRatePct": 15.01,
+      "newRatePct": 25,
+      "deltaPerUnit": null,
+      "money": 294.99,
+      "title": "SYN-SKU-004: referral rate went from 15.01% to 25% on 2026-09-26 at a similar price",
+      "formula": "sum over 34 order lines of (commission charged - item price x 15.01%) = 294.99 EUR. Rate = commission / item price from the same order line (derived by this tool).",
+      "confidence": "consistent",
+      "refs": [
+        {
+          "file": 1,
+          "line": 243
+        },
+        {
+          "file": 1,
+          "line": 244
+        },
+        {
+          "file": 1,
+          "line": 264
+        },
+        {
+          "file": 1,
+          "line": 265
+        },
+        {
+          "file": 1,
+          "line": 267
+        },
+        {
+          "file": 1,
+          "line": 268
+        },
+        {
+          "file": 2,
+          "line": 12
+        },
+        {
+          "file": 2,
+          "line": 13
+        },
+        {
+          "file": 2,
+          "line": 15
+        },
+        {
+          "file": 2,
+          "line": 16
+        },
+        {
+          "file": 2,
+          "line": 27
+        },
+        {
+          "file": 2,
+          "line": 28
+        },
+        {
+          "file": 2,
+          "line": 30
+        },
+        {
+          "file": 2,
+          "line": 31
+        },
+        {
+          "file": 2,
+          "line": 61
+        },
+        {
+          "file": 2,
+          "line": 62
+        },
+        {
+          "file": 2,
+          "line": 64
+        },
+        {
+          "file": 2,
+          "line": 65
+        },
+        {
+          "file": 2,
+          "line": 67
+        },
+        {
+          "file": 2,
+          "line": 68
+        },
+        {
+          "file": 2,
+          "line": 106
+        },
+        {
+          "file": 2,
+          "line": 107
+        },
+        {
+          "file": 2,
+          "line": 121
+        },
+        {
+          "file": 2,
+          "line": 122
+        },
+        {
+          "file": 2,
+          "line": 124
+        },
+        {
+          "file": 2,
+          "line": 125
+        },
+        {
+          "file": 2,
+          "line": 130
+        },
+        {
+          "file": 2,
+          "line": 131
+        },
+        {
+          "file": 2,
+          "line": 157
+        },
+        {
+          "file": 2,
+          "line": 158
+        },
+        {
+          "file": 2,
+          "line": 160
+        },
+        {
+          "file": 2,
+          "line": 161
+        },
+        {
+          "file": 3,
+          "line": 12
+        },
+        {
+          "file": 3,
+          "line": 13
+        },
+        {
+          "file": 3,
+          "line": 15
+        },
+        {
+          "file": 3,
+          "line": 16
+        },
+        {
+          "file": 3,
+          "line": 42
+        },
+        {
+          "file": 3,
+          "line": 43
+        },
+        {
+          "file": 3,
+          "line": 57
+        },
+        {
+          "file": 3,
+          "line": 58
+        },
+        {
+          "file": 3,
+          "line": 60
+        },
+        {
+          "file": 3,
+          "line": 61
+        },
+        {
+          "file": 3,
+          "line": 63
+        },
+        {
+          "file": 3,
+          "line": 64
+        },
+        {
+          "file": 3,
+          "line": 78
+        },
+        {
+          "file": 3,
+          "line": 79
+        },
+        {
+          "file": 3,
+          "line": 108
+        },
+        {
+          "file": 3,
+          "line": 109
+        },
+        {
+          "file": 3,
+          "line": 111
+        },
+        {
+          "file": 3,
+          "line": 112
+        },
+        {
+          "file": 3,
+          "line": 114
+        },
+        {
+          "file": 3,
+          "line": 115
+        },
+        {
+          "file": 3,
+          "line": 117
+        },
+        {
+          "file": 3,
+          "line": 118
+        },
+        {
+          "file": 3,
+          "line": 144
+        },
+        {
+          "file": 3,
+          "line": 145
+        },
+        {
+          "file": 3,
+          "line": 168
+        },
+        {
+          "file": 3,
+          "line": 169
+        },
+        {
+          "file": 3,
+          "line": 213
+        },
+        {
+          "file": 3,
+          "line": 214
+        },
+        {
+          "file": 3,
+          "line": 228
+        },
+        {
+          "file": 3,
+          "line": 229
+        },
+        {
+          "file": 3,
+          "line": 234
+        },
+        {
+          "file": 3,
+          "line": 235
+        },
+        {
+          "file": 3,
+          "line": 243
+        },
+        {
+          "file": 3,
+          "line": 244
+        },
+        {
+          "file": 3,
+          "line": 267
+        },
+        {
+          "file": 3,
+          "line": 268
+        }
+      ],
+      "refsTotal": 68,
+      "refsTruncated": false,
+      "refsFiles": [
+        1,
+        2,
+        3
+      ],
+      "doesNotProve": "This looks at the price and commission in your file. It does not see the category or the price band that set the referral rate.",
+      "assumptions": [
+        "Item price = Principal line; promotions and taxes are not separated.",
+        "Item price in the two periods is within 10% (median unit price)."
+      ],
+      "referralCategoryStatus": "not_determinable",
+      "referralCategory": null,
+      "window": {
+        "status": "marketplace_undetermined",
+        "state": "noWindowKnown",
+        "text": "The marketplace of the cited rows could not be read, so no window can be looked up. No deadline is shown.",
+        "perMarketplace": []
+      },
+      "confidenceCode": "consistent",
+      "netAmount": -294.99,
+      "netDirection": "charged",
+      "claimState": "needs_review",
+      "claimable": false,
+      "reasons": [
+        {
+          "code": "HELD_REFERRAL_CATEGORY",
+          "text": "Referral rate changes cannot be assessed in this version: the fee category is set per ASIN and is not in your settlement file. The Fee Preview report may carry it, but we have not verified the column for your store or matched its names to published categories. Listed for your review."
+        }
+      ]
+    },
+    {
+      "id": "D3:SYN-SKU-005",
+      "marketplace": "Amazon.es",
+      "rule": "D3",
+      "kind": "dimension_mismatch",
+      "sku": "SYN-SKU-005",
+      "firstDay": null,
+      "currency": null,
+      "money": null,
+      "units": null,
+      "title": "SYN-SKU-005: Amazon's dimensions or weight differ from yours",
+      "formula": "longest side: Fee Preview 42 cm, yours 28 cm; median side: Fee Preview 30 cm, yours 20 cm; shortest side: Fee Preview 10.5 cm, yours 7 cm; weight: Fee Preview 1.2 kg, yours 0.8 kg. Tolerance 5%. Amazon's figures are from the Fee Preview row for Amazon.es.",
+      "confidence": "depends on your numbers",
+      "direction": "Amazon larger than yours (can raise the fee tier)",
+      "refs": [],
+      "refsTotal": 0,
+      "refsTruncated": false,
+      "doesNotProve": "This compares the dimensions or weight in Amazon's Fee Preview with the numbers you entered. It does not look at which value is right. If your numbers are wrong, so is this result.",
+      "assumptions": [
+        "Your declared values are taken as true.",
+        "A size tier or weight band can only be named if a dated tier table is loaded. None is loaded, so no money figure is given."
+      ],
+      "linkedFees": [],
+      "window": {
+        "status": "marketplace_undetermined",
+        "state": "noWindowKnown",
+        "text": "This finding cites no settlement rows, so the date the fee was charged and the marketplace are not known from your files. No deadline is shown.",
+        "perMarketplace": []
+      },
+      "confidenceCode": "own_numbers",
+      "netAmount": null,
+      "netDirection": "not_stated",
+      "claimState": "needs_review",
+      "claimable": false,
+      "reasons": [
+        {
+          "code": "NEEDS_REVIEW",
+          "text": "The dimensions comparison needs a person to check the listing and the Fee Preview."
+        }
+      ]
+    },
+    {
+      "id": "D4:SYN-SKU-002:2026-09-21",
+      "marketplace": "Amazon.es (SYNTHETIC)",
+      "rule": "D4",
+      "kind": "charged_vs_preview",
+      "sku": "SYN-SKU-002",
+      "firstDay": "2026-09-21",
+      "lastDay": "2026-10-23",
+      "currency": "EUR",
+      "feeLine": "FBAPerUnitFulfillmentFee",
+      "units": 72,
+      "orders": 38,
+      "baselinePerUnit": 3.95,
+      "newPerUnit": 11,
+      "deltaPerUnit": 7.05,
+      "money": null,
+      "title": "SYN-SKU-002: charged 11.00 per unit, Fee Preview expects 3.95",
+      "formula": "sum over 38 fee lines of units x (per-unit fee charged - Fee Preview expected-domestic-fulfilment-fee-per-unit 3.95) = 479.40 EUR",
+      "confidence": "estimate-based",
+      "refs": [
+        {
+          "file": 1,
+          "line": 164
+        },
+        {
+          "file": 1,
+          "line": 182
+        },
+        {
+          "file": 1,
+          "line": 185
+        },
+        {
+          "file": 1,
+          "line": 203
+        },
+        {
+          "file": 1,
+          "line": 206
+        },
+        {
+          "file": 1,
+          "line": 209
+        },
+        {
+          "file": 1,
+          "line": 239
+        },
+        {
+          "file": 1,
+          "line": 254
+        },
+        {
+          "file": 1,
+          "line": 257
+        },
+        {
+          "file": 1,
+          "line": 260
+        },
+        {
+          "file": 1,
+          "line": 278
+        },
+        {
+          "file": 2,
+          "line": 8
+        },
+        {
+          "file": 2,
+          "line": 11
+        },
+        {
+          "file": 2,
+          "line": 26
+        },
+        {
+          "file": 2,
+          "line": 44
+        },
+        {
+          "file": 2,
+          "line": 57
+        },
+        {
+          "file": 2,
+          "line": 60
+        },
+        {
+          "file": 2,
+          "line": 81
+        },
+        {
+          "file": 2,
+          "line": 96
+        },
+        {
+          "file": 2,
+          "line": 99
+        },
+        {
+          "file": 2,
+          "line": 129
+        },
+        {
+          "file": 2,
+          "line": 195
+        },
+        {
+          "file": 2,
+          "line": 216
+        },
+        {
+          "file": 2,
+          "line": 219
+        },
+        {
+          "file": 3,
+          "line": 8
+        },
+        {
+          "file": 3,
+          "line": 35
+        },
+        {
+          "file": 3,
+          "line": 38
+        },
+        {
+          "file": 3,
+          "line": 56
+        },
+        {
+          "file": 3,
+          "line": 89
+        },
+        {
+          "file": 3,
+          "line": 101
+        },
+        {
+          "file": 3,
+          "line": 104
+        },
+        {
+          "file": 3,
+          "line": 107
+        },
+        {
+          "file": 3,
+          "line": 137
+        },
+        {
+          "file": 3,
+          "line": 164
+        },
+        {
+          "file": 3,
+          "line": 182
+        },
+        {
+          "file": 3,
+          "line": 197
+        },
+        {
+          "file": 3,
+          "line": 224
+        },
+        {
+          "file": 3,
+          "line": 227
+        }
+      ],
+      "refsTotal": 38,
+      "refsTruncated": false,
+      "refsFiles": [
+        1,
+        2,
+        3
+      ],
+      "doesNotProve": "This compares the fee charged with the Fee Preview estimate. The Fee Preview is an estimate that can be up to 72 hours old and may use data different from what was applied when your orders were charged.",
+      "assumptions": [
+        "The Fee Preview is an estimate and can be up to 72 hours old (Amazon documentation).",
+        "Column used: expected-domestic-fulfilment-fee-per-unit. Fees for Pan-European or cross-border (EFN) sales are not compared."
+      ],
+      "refundRows": [
+        {
+          "file": 1,
+          "line": 240,
+          "amount": -39.98,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 241,
+          "amount": 4.8,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 242,
+          "amount": 22,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 279,
+          "amount": -39.98,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 280,
+          "amount": 4.8,
+          "kind": "refund",
+          "transactionType": "Refund"
+        },
+        {
+          "file": 1,
+          "line": 281,
+          "amount": 22,
+          "kind": "refund",
+          "transactionType": "Refund"
+        }
+      ],
+      "refundRowsTotal": 6,
+      "refundRowsTruncated": false,
+      "grossMoney": 507.6,
+      "refundLines": 2,
+      "reversalRows": [
+        {
+          "file": 1,
+          "line": 242,
+          "amount": 22,
+          "kind": "fee_reversal",
+          "amountType": "ItemFees"
+        },
+        {
+          "file": 1,
+          "line": 281,
+          "amount": 22,
+          "kind": "fee_reversal",
+          "amountType": "ItemFees"
+        }
+      ],
+      "reversalRowsTotal": 2,
+      "reversalRowsTruncated": false,
+      "reversalAmount": 44,
+      "reversalNetted": 28.2,
+      "window": {
+        "status": "not_researched",
+        "state": "noWindowKnown",
+        "text": "No claim window was researched for this kind of finding. No deadline is shown.",
+        "perMarketplace": []
+      },
+      "confidenceCode": "estimate_based",
+      "netAmount": -479.4,
+      "netDirection": "charged",
+      "extraMoney": 479.4,
+      "claimState": "estimate_only",
+      "claimable": false,
+      "reasons": [
+        {
+          "code": "ESTIMATE_ONLY",
+          "text": "This compares charged fees with the Fee Preview expectation. It is an estimate, not arithmetic on your own settlement rows."
+        }
+      ]
+    },
+    {
+      "id": "D7:Miscellaneous adjustment:2026-10-01",
+      "rule": "D7",
+      "amountType": "other-transaction",
+      "amountTypeLabel": "other-transaction",
+      "descriptionLabel": "description 1",
+      "descriptionSource": "seller_file",
+      "descriptionName": null,
+      "missingForCheck": null,
+      "lineCount": 1,
+      "linesWithoutOrderOrSku": 1,
+      "kind": "unclassified_lines",
+      "listingKind": "not_in_list",
+      "sku": null,
+      "firstDay": "2026-10-01",
+      "currency": "EUR",
+      "units": null,
+      "orders": null,
+      "money": null,
+      "netAmount": -42.5,
+      "title": "1 line \"description 1\" (other-transaction) total -42.50 EUR, 1 without an order or SKU",
+      "formula": "sum of 1 line = -42.50 EUR. Lines without order-id and SKU cannot be linked to an order.",
+      "confidence": "listing only",
+      "refs": [
+        {
+          "file": 2,
+          "line": 54
+        }
+      ],
+      "refsTotal": 1,
+      "refsTruncated": false,
+      "refsFiles": [
+        2
+      ],
+      "doesNotProve": "This lists lines it could not classify or could not link to an order or SKU.",
+      "assumptions": [
+        "The description is not in the observed list of values (not authoritative) or looks like a catch-all."
+      ],
+      "window": {
+        "status": "not_researched",
+        "state": "noWindowKnown",
+        "text": "No claim window was researched for this kind of finding. No deadline is shown.",
+        "perMarketplace": []
+      },
+      "confidenceCode": "listing_only",
+      "netDirection": "charged",
+      "extraMoney": 42.5,
+      "claimState": "listing_only",
+      "claimable": false,
+      "reasons": [
+        {
+          "code": "LISTING_ONLY",
+          "text": "This description is not one of the line types we know. That is a gap in our list. It is listed with its amount so you can look at it."
+        }
+      ]
+    }
+  ],
+  "explained": [],
+  "unchecked": [],
+  "health": {
+    "files": [
+      {
+        "file": 0,
+        "rows": 255,
+        "summaryRows": 1,
+        "skipped": {
+          "badAmount": 0,
+          "badDate": 0,
+          "ambiguousDate": 0,
+          "shortLine": 0,
+          "longLine": 0
+        },
+        "convention": "dot",
+        "truncated": false,
+        "settlementIds": [
+          "SYN-SET-100000"
+        ],
+        "reconcile": [
+          {
+            "settlementId": "SYN-SET-100000",
+            "status": "ok",
+            "expected": 4631.46,
+            "actual": 4631.46,
+            "line": 2
+          }
+        ],
+        "collapsedDuplicates": 0
+      },
+      {
+        "file": 1,
+        "rows": 282,
+        "summaryRows": 1,
+        "skipped": {
+          "badAmount": 0,
+          "badDate": 0,
+          "ambiguousDate": 0,
+          "shortLine": 0,
+          "longLine": 0
+        },
+        "convention": "dot",
+        "truncated": false,
+        "settlementIds": [
+          "SYN-SET-100001"
+        ],
+        "reconcile": [
+          {
+            "settlementId": "SYN-SET-100001",
+            "status": "ok",
+            "expected": 4772.06,
+            "actual": 4772.06,
+            "line": 2
+          }
+        ],
+        "collapsedDuplicates": 0
+      },
+      {
+        "file": 2,
+        "rows": 223,
+        "summaryRows": 1,
+        "skipped": {
+          "badAmount": 0,
+          "badDate": 0,
+          "ambiguousDate": 0,
+          "shortLine": 0,
+          "longLine": 0
+        },
+        "convention": "dot",
+        "truncated": false,
+        "settlementIds": [
+          "SYN-SET-100002"
+        ],
+        "reconcile": [
+          {
+            "settlementId": "SYN-SET-100002",
+            "status": "ok",
+            "expected": 3780.57,
+            "actual": 3780.57,
+            "line": 2
+          }
+        ],
+        "collapsedDuplicates": 0
+      },
+      {
+        "file": 3,
+        "rows": 273,
+        "summaryRows": 1,
+        "skipped": {
+          "badAmount": 0,
+          "badDate": 0,
+          "ambiguousDate": 0,
+          "shortLine": 0,
+          "longLine": 0
+        },
+        "convention": "dot",
+        "truncated": false,
+        "settlementIds": [
+          "SYN-SET-100003"
+        ],
+        "reconcile": [
+          {
+            "settlementId": "SYN-SET-100003",
+            "status": "ok",
+            "expected": 5255.98,
+            "actual": 5255.98,
+            "line": 2
+          }
+        ],
+        "collapsedDuplicates": 0
+      }
+    ],
+    "rejected": [],
+    "rulesRun": [
+      "D1",
+      "D2",
+      "D4",
+      "D3",
+      "D5",
+      "D7",
+      "D8"
+    ],
+    "rulesNotRun": [
+      {
+        "rules": [
+          "D9"
+        ],
+        "reason": "No dated, sourced size-tier table was loaded. No tier table is built in because none has been verified, so a tier change is not checked."
+      },
+      {
+        "rules": [
+          "D6"
+        ],
+        "reason": "No surcharge rate, start date and source were entered."
+      }
+    ],
+    "notes": [],
+    "dictionary": "Fee and amount names: this list is ours and incomplete. It comes from names seen in other sellers' reports. A name that is not in it is shown as unclassified and never guessed.",
+    "blindSpots": [],
+    "dataQuality": [],
+    "encodings": [
+      {
+        "file": 0,
+        "encoding": null,
+        "guessed": null,
+        "bom": null,
+        "issues": []
+      },
+      {
+        "file": 1,
+        "encoding": null,
+        "guessed": null,
+        "bom": null,
+        "issues": []
+      },
+      {
+        "file": 2,
+        "encoding": null,
+        "guessed": null,
+        "bom": null,
+        "issues": []
+      },
+      {
+        "file": 3,
+        "encoding": null,
+        "guessed": null,
+        "bom": null,
+        "issues": []
+      }
+    ],
+    "ingest": [
+      {
+        "file": 0,
+        "items": [
+          {
+            "code": "SUMMARY_ROWS",
+            "count": 1,
+            "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+            "severity": "info"
+          }
+        ]
+      },
+      {
+        "file": 1,
+        "items": [
+          {
+            "code": "SUMMARY_ROWS",
+            "count": 1,
+            "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+            "severity": "info"
+          }
+        ]
+      },
+      {
+        "file": 2,
+        "items": [
+          {
+            "code": "HELD_UNKNOWN_VALUE",
+            "count": 1,
+            "text": "1 line(s) use an amount-type and amount-description pair that is not in the list of values we have seen (1 kind(s), for example: pair 1). The list is ours and incomplete, so a name that is not in it is kept as unclassified and never guessed. These lines were counted in the totals. They were not treated as an error.",
+            "severity": "degraded"
+          },
+          {
+            "code": "SUMMARY_ROWS",
+            "count": 1,
+            "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+            "severity": "info"
+          }
+        ]
+      },
+      {
+        "file": 3,
+        "items": [
+          {
+            "code": "SUMMARY_ROWS",
+            "count": 1,
+            "text": "1 settlement summary line(s) were used for totals and are not fee lines.",
+            "severity": "info"
+          }
+        ]
+      }
+    ],
+    "coverage": {
+      "settlementSkus": 6,
+      "previewSkus": 6,
+      "settlementSkusMissingFromPreview": 0,
+      "rowsUsed": 1033,
+      "feeLinesUsed": 336,
+      "skusWithEnoughData": 6,
+      "marketplaces": [
+        "marketplace 1"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "filesRead": 4,
+      "rowsReadByFile": [
+        {
+          "file": 0,
+          "rows": 255
+        },
+        {
+          "file": 1,
+          "rows": 282
+        },
+        {
+          "file": 2,
+          "rows": 223
+        },
+        {
+          "file": 3,
+          "rows": 273
+        }
+      ],
+      "rowsRead": 1033,
+      "rowsSkipped": 0,
+      "rowsSkippedByFile": [],
+      "dateRange": {
+        "first": "2026-09-01",
+        "last": "2026-10-26",
+        "note": "earliest and latest posted day on the rows read"
+      },
+      "gateLimits": [
+        "Two findings are treated as counting the same charge when they cite the same row of your file. A second finding on the same charge that cites a different row would not be caught."
+      ],
+      "distinctSkus": 6,
+      "distinctFeeTypes": 1,
+      "feeTypes": [
+        "FBAPerUnitFulfillmentFee"
+      ],
+      "rowsByClass": {
+        "item_price": 344,
+        "referral_fee": 344,
+        "fba_fee": 344,
+        "unclassified": 1
+      },
+      "perRule": [
+        {
+          "rule": "D1",
+          "label": "Per-unit fee changes on one SKU",
+          "ran": true,
+          "flagged": 1,
+          "flaggedByState": {
+            "claimable": 1
+          },
+          "examined": 336,
+          "unit": "fee lines with SKU, quantity and date",
+          "status": "flagged",
+          "cleanOrEmpty": null,
+          "limits": [
+            "A new fee level must last at least 3 rows to count, so a step across fewer rows would not show.",
+            "A SKU needs at least 3 earlier rows at its old level before a step can be seen.",
+            "A change under 5 percent or 0.1 per unit is not treated as a step.",
+            "A fee line that changes its name part way through is not compared with the line it replaced, so a change across the rename would not show.",
+            "Fee lines with no SKU are not followed over time. They are listed with their amount under unclassified lines."
+          ]
+        },
+        {
+          "rule": "D2",
+          "label": "Same-day fee changes across many SKUs",
+          "ran": true,
+          "flagged": 0,
+          "flaggedByState": {},
+          "examined": 336,
+          "unit": "fee lines with SKU, quantity and date",
+          "status": "nothing_flagged",
+          "cleanOrEmpty": "no difference found in the rows it could read",
+          "limits": [
+            "An account-wide change is only listed when at least 3 SKUs step by a similar percentage on the same day."
+          ]
+        },
+        {
+          "rule": "D3",
+          "label": "Dimensions and weight, Fee Preview against your declared values",
+          "ran": true,
+          "flagged": 1,
+          "flaggedByState": {
+            "needs_review": 1
+          },
+          "examined": 336,
+          "unit": "fee lines with SKU, quantity and date",
+          "status": "flagged",
+          "cleanOrEmpty": null,
+          "limits": [
+            "Only SKUs that appear in both the Fee Preview and your declared dimensions are compared.",
+            "A difference under 5 percent is not listed."
+          ]
+        },
+        {
+          "rule": "D4",
+          "label": "Charged fee against the Fee Preview estimate",
+          "ran": true,
+          "flagged": 1,
+          "flaggedByState": {
+            "estimate_only": 1
+          },
+          "examined": 336,
+          "unit": "fee lines with SKU, quantity and date",
+          "status": "flagged",
+          "cleanOrEmpty": null,
+          "limits": [
+            "Only SKUs that appear in the Fee Preview with an expected fee are compared.",
+            "A gap under 5 percent or 0.1 per unit is not listed.",
+            "A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared."
+          ]
+        },
+        {
+          "rule": "D5",
+          "label": "Referral rate at a similar price",
+          "ran": true,
+          "flagged": 1,
+          "flaggedByState": {
+            "needs_review": 1
+          },
+          "examined": 344,
+          "unit": "rows of the item-price class",
+          "status": "flagged",
+          "cleanOrEmpty": null,
+          "limits": [
+            "The referral category is not in a settlement file, so this check can only hold a change for review. It never clears a fee."
+          ]
+        },
+        {
+          "rule": "D6",
+          "label": "Surcharge recomputed from your inputs",
+          "ran": false,
+          "flagged": 0,
+          "flaggedByState": {},
+          "reasonNotRun": "No surcharge rate, start date and source were entered.",
+          "status": "not_run",
+          "cleanOrEmpty": null,
+          "limits": [
+            "Only the surcharge pattern, rate and start date you entered are checked. We have not verified that rate.",
+            "A gap under 0.011 per line is not listed."
+          ]
+        },
+        {
+          "rule": "D7",
+          "label": "Lines we could not classify or attribute",
+          "ran": true,
+          "flagged": 1,
+          "flaggedByState": {
+            "listing_only": 1
+          },
+          "examined": 1033,
+          "unit": "rows read",
+          "status": "flagged",
+          "cleanOrEmpty": null,
+          "limits": [
+            "Only the rows that could be read are listed. Rows a file could not read are counted separately under rows skipped."
+          ]
+        },
+        {
+          "rule": "D8",
+          "label": "Identical repeated lines",
+          "ran": true,
+          "flagged": 0,
+          "flaggedByState": {},
+          "examined": 1032,
+          "unit": "rows with an order id",
+          "status": "nothing_flagged",
+          "cleanOrEmpty": "no difference found in the rows it could read",
+          "limits": [
+            "Lines are called identical only when the order, item, shipment, SKU, type, description, amount, date, quantity and currency all match. Lines that differ in any of these are not matched."
+          ]
+        },
+        {
+          "rule": "D9",
+          "label": "Size tier crossing from a fee table you supplied",
+          "ran": false,
+          "flagged": 0,
+          "flaggedByState": {},
+          "reasonNotRun": "No dated, sourced size-tier table was loaded. No tier table is built in because none has been verified, so a tier change is not checked.",
+          "status": "not_run",
+          "cleanOrEmpty": null,
+          "limits": [
+            "This check needs a Fee Preview, your declared dimensions and a fee table you supplied. Its figure is an estimate from that table.",
+            "A Fee Preview row is only compared with settlement lines of the same marketplace. A row for another marketplace is not compared."
+          ]
+        }
+      ],
+      "run": {
+        "marketplaces": [
+          "Amazon.es (SYNTHETIC)"
+        ],
+        "currencies": [
+          "EUR"
+        ],
+        "dateRange": {
+          "first": "2026-09-01",
+          "last": "2026-10-26"
+        },
+        "packSelection": "seller_supplied_only",
+        "bundledFeeTablesConsulted": false
+      },
+      "packs": [],
+      "packsReached": []
+    }
+  },
+  "params": {
+    "minBase": 3,
+    "minRun": 3,
+    "stepPct": 5,
+    "stepAbs": 0.1,
+    "levelTolPct": 1,
+    "levelTolAbs": 0.02,
+    "refStepPts": 1,
+    "priceBandPct": 10,
+    "dimTolPct": 5,
+    "previewTolPct": 5,
+    "previewTolAbs": 0.1,
+    "globalMinSkus": 3,
+    "globalSharePct": 50,
+    "globalSpreadPts": 5,
+    "maxRefs": 2000,
+    "baselineMinRatioPct": 10,
+    "renameMaxGapDays": 100,
+    "surchargeTolAbs": 0.011
+  },
+  "totalsByCurrency": {
+    "EUR": 479.4
+  },
+  "totals": {
+    "byCurrency": {
+      "EUR": {
+        "claimable": {
+          "money": 479.4,
+          "minor": 47940,
+          "count": 1
+        },
+        "needsReview": {
+          "money": 294.99,
+          "minor": 29499,
+          "count": 1
+        },
+        "estimate": {
+          "money": 479.4,
+          "minor": 47940,
+          "count": 1
+        }
+      }
+    },
+    "heldNoCurrency": {
+      "count": 0
+    },
+    "note": "This figure is money this tool can point to in your own files. Money that needs review, and estimates, are shown separately and are not counted in it. Nothing here is added together across those groups or across currencies."
+  },
+  "totalsNote": "Totals add findings by currency. Findings can overlap (for example a step and a preview gap on the same SKU), so the sum can double count. Use the list, not the sum, for a case."
+}
