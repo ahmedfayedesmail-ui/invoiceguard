@@ -1,7 +1,22 @@
 import PDFDocument from 'pdfkit';
 import { LABELS, legacyLangs, refLine } from './lang.js';
+import { moneyText, rateText, unitText, roundMoney } from './money-format.js';
 const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
-const eur = (n, c = 'EUR') => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c === 'EUR' ? '€' : c}`;
+
+// The exact strings the page prints, computed once: a test reads these instead of parsing the PDF, and
+// the page cannot drift from them. The header totals are the sum of the printed lines at the currency
+// scale, so what the reader adds up is what the header says.
+export function printedRows(inv) {
+  const currency = inv.currency ?? 'EUR';
+  const lines = (inv.lines ?? []).map(l => ({
+    description: l.description ?? '', qty: String(l.qty),
+    unit: unitText(l.excl, l.qty, currency), rate: rateText(l.rate),
+    base: moneyText(l.excl, currency), vat: moneyText(l.vat, currency),
+    baseValue: roundMoney(l.excl, currency), vatValue: roundMoney(l.vat, currency),
+  }));
+  const excl = lines.reduce((a, l) => a + l.baseValue, 0), vat = lines.reduce((a, l) => a + l.vatValue, 0);
+  return { lines, totals: { excl: moneyText(excl, currency), vat: moneyText(vat, currency), incl: moneyText(excl + vat, currency) } };
+}
 
 export function renderPdf(inv) {
   const langs = legacyLangs(inv), both = langs.length > 1;
@@ -13,7 +28,7 @@ export function renderPdf(inv) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: inv.number } });
     const chunks = []; doc.on('data', c => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
-    const rect = inv.type === 'rectificativa';
+    const rect = inv.type === 'rectificativa', P = printedRows(inv);
     doc.font('Helvetica-Bold').fontSize(both ? 13 : 18).text(T(rect ? 'FACTURA RECTIFICATIVA' : 'FACTURA'), 50, 50, { width: 285 });
     doc.font('Helvetica').fontSize(10).text(`${TL('Nº')} ${inv.number}`, 350, 52, { align: 'right', width: 195 }).text(`${TL('Fecha')} ${dmy(inv.issueDate)}`, 350, 66, { align: 'right', width: 195 });
     if (inv.operationDate) doc.text(`${TL('Fecha de operación')} ${dmy(inv.operationDate)}`, 250, 80, { align: 'right', width: 295 });
@@ -36,14 +51,14 @@ export function renderPdf(inv) {
     const cols = [50, 255, 310, 360, 410, 480];
     ['Descripción', 'Cant.', 'P. unit.', 'IVA %', 'Base', 'Cuota'].map(TH).forEach((h, i) => doc.text(h, cols[i], y, { width: i ? 50 : 200, align: i ? 'right' : 'left' }));
     y += both ? 28 : 16; doc.moveTo(50, y - 3).lineTo(545, y - 3).stroke('#999'); doc.font('Helvetica').fontSize(9);
-    for (const l of inv.lines) {
-      doc.text(l.description ?? '', cols[0], y, { width: 200 }); const h = doc.heightOfString(l.description ?? '', { width: 200 });
-      [String(l.qty), eur(l.unitExcl, inv.currency), `${Math.round(l.rate * 100)}%`, eur(l.excl, inv.currency), eur(l.vat, inv.currency)].forEach((v, i) => doc.text(v, cols[i + 1], y, { width: i === 4 ? 65 : 50, align: 'right' }));
+    for (const l of P.lines) {
+      doc.text(l.description, cols[0], y, { width: 200 }); const h = doc.heightOfString(l.description, { width: 200 });
+      [l.qty, l.unit, l.rate, l.base, l.vat].forEach((v, i) => doc.text(v, cols[i + 1], y, { width: i >= 3 ? 65 : 50, align: 'right' }));
       y += Math.max(h, 12) + 6; if (y > 700) { doc.addPage(); y = 50; }
     }
     y += 6; doc.moveTo(300, y).lineTo(545, y).stroke('#999'); y += 8;
-    [['Base imponible', inv.totals.excl], ['IVA', inv.totals.vat]].forEach(([k, v]) => { doc.font('Helvetica').text(T(k), 300, y, { width: 130 }).text(eur(v, inv.currency), 430, y, { width: 115, align: 'right' }); y += 14; });
-    doc.font('Helvetica-Bold').fontSize(11).text(T('TOTAL'), 300, y, { width: 130 }).text(eur(inv.totals.incl, inv.currency), 430, y, { width: 115, align: 'right' });
+    [['Base imponible', P.totals.excl], ['IVA', P.totals.vat]].forEach(([k, v]) => { doc.font('Helvetica').text(T(k), 300, y, { width: 130 }).text(v, 430, y, { width: 115, align: 'right' }); y += 14; });
+    doc.font('Helvetica-Bold').fontSize(11).text(T('TOTAL'), 300, y, { width: 130 }).text(P.totals.incl, 430, y, { width: 115, align: 'right' });
     y += 30; doc.font('Helvetica').fontSize(9);
     if (inv.vatNote) doc.text(inv.vatNote.text, 50, y, { width: 495 }), y += 24;
     if (inv.payment) {

@@ -1,7 +1,7 @@
 import { resolveLangs } from './lang.js';
 import { nextNumber } from './db.js';
-const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
-const sum = (a) => r2(a.reduce((x, y) => x + y, 0));
+import { roundMoney } from './money-format.js';
+const sum = (a, currency = 'EUR') => roundMoney(a.reduce((x, y) => x + y, 0), currency);
 
 export const EXTRA_LABEL = { shipping: 'Gastos de envío', 'gift-wrap': 'Envoltorio de regalo', 'item-promo': 'Promoción', 'shipping-promo': 'Promoción de envío', 'gift-promo': 'Promoción de regalo' };
 
@@ -21,9 +21,9 @@ export function linesFromShipment(s) {
   return lines;
 }
 
-export const totalsOf = (lines) => {
-  const excl = sum(lines.map(l => l.excl)), vat = sum(lines.map(l => l.vat));
-  return { excl, vat, incl: r2(excl + vat) };
+export const totalsOf = (lines, currency = 'EUR') => {
+  const excl = sum(lines.map(l => l.excl), currency), vat = sum(lines.map(l => l.vat), currency);
+  return { excl, vat, incl: roundMoney(excl + vat, currency) };
 };
 
 /** Legal wording for 0% VAT. Prefer Amazon's own citation text from the report. */
@@ -52,7 +52,7 @@ function paymentOf(pf, date) {
 export function buildInvoice(db, seller, s, { date = new Date(), number } = {}) {
   let pf = {}; try { pf = JSON.parse(seller.profile || '{}') || {}; } catch { pf = {}; }
   const lines = linesFromShipment(s);
-  const totals = totalsOf(lines);
+  const totals = totalsOf(lines, s.currency);
   return {
     type: 'invoice', langs: resolveLangs(seller.invoice_lang ?? 'auto', seller.country ?? 'ES', s.billing.country), buyerCountry: s.billing.country, series: 'A', number: number ?? nextNumber(db, seller.id, 'A', date), issueDate: date.toISOString().slice(0, 10),
     operationDate: s.shipmentDate ? s.shipmentDate.slice(0, 10) : null, orderId: s.orderId, shippingId: s.shippingId, currency: s.currency, poNumber: s.poNumber,
@@ -79,12 +79,12 @@ export function buildRectificativa(db, seller, original, { mode, reason, changes
     const n = Math.max(original.lines.length, corrected.lines.length);
     for (let i = 0; i < n; i++) {
       const a = original.lines[i], b = corrected.lines[i];
-      const d = { excl: r2((b?.excl ?? 0) - (a?.excl ?? 0)), vat: r2((b?.vat ?? 0) - (a?.vat ?? 0)) };
+      const d = { excl: roundMoney((b?.excl ?? 0) - (a?.excl ?? 0), original.currency), vat: roundMoney((b?.vat ?? 0) - (a?.vat ?? 0), original.currency) };
       if (d.excl || d.vat) delta.push({ description: (b ?? a).description, qty: 1, unitExcl: d.excl, rate: (b ?? a).rate, ...d });
     }
     lines = delta;
   }
-  const totals = totalsOf(lines);
+  const totals = totalsOf(lines, original.currency);
   const buyerChanged = JSON.stringify(corrected.buyer) !== JSON.stringify(original.buyer);
   return {
     type: 'rectificativa', langs: resolveLangs(seller.invoice_lang ?? 'auto', seller.country ?? 'ES', original.buyerCountry ?? countryCodeOf(original.buyer.address?.at?.(-1))), buyerCountry: original.buyerCountry ?? countryCodeOf(original.buyer.address?.at?.(-1)), mode, series: 'R', number: number ?? nextNumber(db, seller.id, 'R', date), issueDate: date.toISOString().slice(0, 10),
@@ -123,13 +123,13 @@ export function applyEdits(original, edits = {}) {
     const has = v => v !== undefined && v !== null && v !== '';
     const qty = has(e.qty) ? num(e.qty, 'Quantity') : l.qty, unit = has(e.unitExcl) ? num(e.unitExcl, 'Unit price') : l.unitExcl, rate = has(e.rate) ? num(e.rate, 'VAT rate') : l.rate;
     if (rate > 0.3) throw new Error('VAT rate is given as a fraction, for example 0.21');
-    if (qty !== l.qty || unit !== l.unitExcl || rate !== l.rate) { const excl = r2(qty * unit); lines[e.index] = { ...l, qty, unitExcl: unit, rate, excl, vat: r2(excl * rate) }; changed = true; }
+    if (qty !== l.qty || unit !== l.unitExcl || rate !== l.rate) { const excl = roundMoney(qty * unit, original.currency); lines[e.index] = { ...l, qty, unitExcl: unit, rate, excl, vat: roundMoney(excl * rate, original.currency) }; changed = true; }
   }
   lines = lines.filter((_, i) => keep[i]);
   for (const n of edits.newLines ?? []) {
     const d = String(n.description ?? '').trim(); if (!d) throw new Error('A new line needs a description');
     const qty = num(n.qty, 'Quantity'), unit = num(n.unitExcl, 'Unit price'), rate = num(n.rate, 'VAT rate'); if (rate > 0.3) throw new Error('VAT rate is given as a fraction, for example 0.21');
-    const excl = r2(qty * unit); lines.push({ description: d, qty, unitExcl: unit, rate, excl, vat: r2(excl * rate) }); changed = true;
+    const excl = roundMoney(qty * unit, original.currency); lines.push({ description: d, qty, unitExcl: unit, rate, excl, vat: roundMoney(excl * rate, original.currency) }); changed = true;
   }
   if (!lines.length) throw new Error('A corrected invoice needs at least one line. To cancel the whole invoice, correct every amount to zero or ask your gestor.');
   const amountChanged = JSON.stringify(lines) !== JSON.stringify(original.lines);

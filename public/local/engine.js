@@ -53,10 +53,10 @@ var require_base64_js = __commonJS({
     var lookup = [];
     var revLookup = [];
     var Arr = typeof Uint8Array !== "undefined" ? Uint8Array : Array;
-    var code = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    for (i2 = 0, len = code.length; i2 < len; ++i2) {
-      lookup[i2] = code[i2];
-      revLookup[code.charCodeAt(i2)] = i2;
+    var code2 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (i2 = 0, len = code2.length; i2 < len; ++i2) {
+      lookup[i2] = code2[i2];
+      revLookup[code2.charCodeAt(i2)] = i2;
     }
     var i2;
     var len;
@@ -1541,9 +1541,9 @@ var require_buffer = __commonJS({
           throw new TypeError("Unknown encoding: " + encoding);
         }
         if (val.length === 1) {
-          const code = val.charCodeAt(0);
-          if (encoding === "utf8" && code < 128 || encoding === "latin1") {
-            val = code;
+          const code2 = val.charCodeAt(0);
+          if (encoding === "utf8" && code2 < 128 || encoding === "latin1") {
+            val = code2;
           }
         }
       } else if (typeof val === "number") {
@@ -2809,11 +2809,11 @@ var require_pdfkit_standalone = __commonJS({
               const length = password.length;
               let index = 0;
               while (index < length && index < 32) {
-                const code = password.charCodeAt(index);
-                if (code > 255) {
+                const code2 = password.charCodeAt(index);
+                if (code2 > 255) {
                   throw new Error("Password contains one or more invalid characters.");
                 }
-                out[index] = code;
+                out[index] = code2;
                 index++;
               }
               while (index < 32) {
@@ -3027,7 +3027,7 @@ var require_pdfkit_standalone = __commonJS({
               }
             }
             class PDFRadialGradient extends PDFGradient {
-              constructor(doc, x1, y1, r1, x2, y2, r24) {
+              constructor(doc, x1, y1, r1, x2, y2, r22) {
                 super(doc);
                 this.doc = doc;
                 this.x1 = x1;
@@ -3035,7 +3035,7 @@ var require_pdfkit_standalone = __commonJS({
                 this.r1 = r1;
                 this.x2 = x2;
                 this.y2 = y2;
-                this.r2 = r24;
+                this.r2 = r22;
               }
               shader(fn) {
                 return this.doc.ref({
@@ -3252,8 +3252,8 @@ var require_pdfkit_standalone = __commonJS({
               linearGradient(x1, y1, x2, y2) {
                 return new PDFLinearGradient$1(this, x1, y1, x2, y2);
               },
-              radialGradient(x1, y1, r1, x2, y2, r24) {
-                return new PDFRadialGradient$1(this, x1, y1, r1, x2, y2, r24);
+              radialGradient(x1, y1, r1, x2, y2, r22) {
+                return new PDFRadialGradient$1(this, x1, y1, r1, x2, y2, r22);
               },
               pattern(bbox, xStep, yStep, stream2) {
                 return new PDFTilingPattern$1(this, bbox, xStep, yStep, stream2);
@@ -3837,18 +3837,18 @@ var require_pdfkit_standalone = __commonJS({
                 this.bezierCurveTo(x, y + c, x + c, y, x + r, y);
                 return this.closePath();
               },
-              ellipse(x, y, r1, r24) {
-                if (r24 == null) {
-                  r24 = r1;
+              ellipse(x, y, r1, r22) {
+                if (r22 == null) {
+                  r22 = r1;
                 }
                 x -= r1;
-                y -= r24;
+                y -= r22;
                 const ox = r1 * KAPPA;
-                const oy = r24 * KAPPA;
+                const oy = r22 * KAPPA;
                 const xe = x + r1 * 2;
-                const ye = y + r24 * 2;
+                const ye = y + r22 * 2;
                 const xm = x + r1;
-                const ym = y + r24;
+                const ym = y + r22;
                 this.moveTo(x, ym);
                 this.bezierCurveTo(x, ym - oy, xm - ox, y, xm, y);
                 this.bezierCurveTo(xm + ox, y, xe, ym - oy, xe, ym);
@@ -10035,10 +10035,10 @@ end`);
         var lookup = [];
         var revLookup = [];
         var Arr = typeof Uint8Array !== "undefined" ? Uint8Array : Array;
-        var code = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        for (var i2 = 0, len = code.length; i2 < len; ++i2) {
-          lookup[i2] = code[i2];
-          revLookup[code.charCodeAt(i2)] = i2;
+        var code2 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        for (var i2 = 0, len = code2.length; i2 < len; ++i2) {
+          lookup[i2] = code2[i2];
+          revLookup[code2.charCodeAt(i2)] = i2;
         }
         revLookup["-".charCodeAt(0)] = 62;
         revLookup["_".charCodeAt(0)] = 63;
@@ -12231,7 +12231,7 @@ end`);
           return table[index].value;
         }
         function ReadHuffmanCodeLengths(code_length_code_lengths, num_symbols, code_lengths, br) {
-          var symbol = 0;
+          var symbol2 = 0;
           var prev_code_len = kDefaultCodeLength;
           var repeat = 0;
           var repeat_code_len = 0;
@@ -12240,7 +12240,7 @@ end`);
           for (var i2 = 0; i2 < 32; i2++)
             table.push(new HuffmanCode(0, 0));
           BrotliBuildHuffmanTable(table, 0, 5, code_length_code_lengths, CODE_LENGTH_CODES);
-          while (symbol < num_symbols && space > 0) {
+          while (symbol2 < num_symbols && space > 0) {
             var p = 0;
             var code_len;
             br.readMoreInput();
@@ -12250,7 +12250,7 @@ end`);
             code_len = table[p].value & 255;
             if (code_len < kCodeLengthRepeatCode) {
               repeat = 0;
-              code_lengths[symbol++] = code_len;
+              code_lengths[symbol2++] = code_len;
               if (code_len !== 0) {
                 prev_code_len = code_len;
                 space -= 32768 >> code_len;
@@ -12274,12 +12274,12 @@ end`);
               }
               repeat += br.readBits(extra_bits) + 3;
               repeat_delta = repeat - old_repeat;
-              if (symbol + repeat_delta > num_symbols) {
+              if (symbol2 + repeat_delta > num_symbols) {
                 throw new Error("[ReadHuffmanCodeLengths] symbol + repeat_delta > num_symbols");
               }
               for (var x = 0; x < repeat_delta; x++)
-                code_lengths[symbol + x] = repeat_code_len;
-              symbol += repeat_delta;
+                code_lengths[symbol2 + x] = repeat_code_len;
+              symbol2 += repeat_delta;
               if (repeat_code_len !== 0) {
                 space -= repeat_delta << 15 - repeat_code_len;
               }
@@ -12288,8 +12288,8 @@ end`);
           if (space !== 0) {
             throw new Error("[ReadHuffmanCodeLengths] space = " + space);
           }
-          for (; symbol < num_symbols; symbol++)
-            code_lengths[symbol] = 0;
+          for (; symbol2 < num_symbols; symbol2++)
+            code_lengths[symbol2] = 0;
         }
         function ReadHuffmanCode(alphabet_size, tables, table, br) {
           var table_size = 0;
@@ -12386,20 +12386,20 @@ end`);
           return table_size;
         }
         function ReadBlockLength(table, index, br) {
-          var code;
+          var code2;
           var nbits;
-          code = ReadSymbol(table, index, br);
-          nbits = Prefix.kBlockLengthPrefixCode[code].nbits;
-          return Prefix.kBlockLengthPrefixCode[code].offset + br.readBits(nbits);
+          code2 = ReadSymbol(table, index, br);
+          nbits = Prefix.kBlockLengthPrefixCode[code2].nbits;
+          return Prefix.kBlockLengthPrefixCode[code2].offset + br.readBits(nbits);
         }
-        function TranslateShortCodes(code, ringbuffer, index) {
+        function TranslateShortCodes(code2, ringbuffer, index) {
           var val;
-          if (code < NUM_DISTANCE_SHORT_CODES) {
-            index += kDistanceShortCodeIndexOffset[code];
+          if (code2 < NUM_DISTANCE_SHORT_CODES) {
+            index += kDistanceShortCodeIndexOffset[code2];
             index &= 3;
-            val = ringbuffer[index] + kDistanceShortCodeValueOffset[code];
+            val = ringbuffer[index] + kDistanceShortCodeValueOffset[code2];
           } else {
-            val = code - NUM_DISTANCE_SHORT_CODES + 1;
+            val = code2 - NUM_DISTANCE_SHORT_CODES + 1;
           }
           return val;
         }
@@ -12459,14 +12459,14 @@ end`);
           }
           ReadHuffmanCode(num_htrees + max_run_length_prefix, table, 0, br);
           for (i2 = 0; i2 < context_map_size; ) {
-            var code;
+            var code2;
             br.readMoreInput();
-            code = ReadSymbol(table, 0, br);
-            if (code === 0) {
+            code2 = ReadSymbol(table, 0, br);
+            if (code2 === 0) {
               context_map[i2] = 0;
               ++i2;
-            } else if (code <= max_run_length_prefix) {
-              var reps = 1 + (1 << code) + br.readBits(code);
+            } else if (code2 <= max_run_length_prefix) {
+              var reps = 1 + (1 << code2) + br.readBits(code2);
               while (--reps) {
                 if (i2 >= context_map_size) {
                   throw new Error("[DecodeContextMap] i >= context_map_size");
@@ -12475,7 +12475,7 @@ end`);
                 ++i2;
               }
             } else {
-              context_map[i2] = code - max_run_length_prefix;
+              context_map[i2] = code2 - max_run_length_prefix;
               ++i2;
             }
           }
@@ -12975,10 +12975,10 @@ end`);
           }
           return (key & step - 1) + step;
         }
-        function ReplicateValue(table, i2, step, end, code) {
+        function ReplicateValue(table, i2, step, end, code2) {
           do {
             end -= step;
-            table[i2 + end] = new HuffmanCode(code.bits, code.value);
+            table[i2 + end] = new HuffmanCode(code2.bits, code2.value);
           } while (end > 0);
         }
         function NextTableBitSize(count, len, root_bits) {
@@ -12993,9 +12993,9 @@ end`);
         }
         exports3.BrotliBuildHuffmanTable = function(root_table, table, root_bits, code_lengths, code_lengths_size) {
           var start_table = table;
-          var code;
+          var code2;
           var len;
-          var symbol;
+          var symbol2;
           var key;
           var step;
           var low;
@@ -13007,16 +13007,16 @@ end`);
           var count = new Int32Array(MAX_LENGTH + 1);
           var offset = new Int32Array(MAX_LENGTH + 1);
           sorted = new Int32Array(code_lengths_size);
-          for (symbol = 0; symbol < code_lengths_size; symbol++) {
-            count[code_lengths[symbol]]++;
+          for (symbol2 = 0; symbol2 < code_lengths_size; symbol2++) {
+            count[code_lengths[symbol2]]++;
           }
           offset[1] = 0;
           for (len = 1; len < MAX_LENGTH; len++) {
             offset[len + 1] = offset[len] + count[len];
           }
-          for (symbol = 0; symbol < code_lengths_size; symbol++) {
-            if (code_lengths[symbol] !== 0) {
-              sorted[offset[code_lengths[symbol]]++] = symbol;
+          for (symbol2 = 0; symbol2 < code_lengths_size; symbol2++) {
+            if (code_lengths[symbol2] !== 0) {
+              sorted[offset[code_lengths[symbol2]]++] = symbol2;
             }
           }
           table_bits = root_bits;
@@ -13029,11 +13029,11 @@ end`);
             return total_size;
           }
           key = 0;
-          symbol = 0;
+          symbol2 = 0;
           for (len = 1, step = 2; len <= root_bits; ++len, step <<= 1) {
             for (; count[len] > 0; --count[len]) {
-              code = new HuffmanCode(len & 255, sorted[symbol++] & 65535);
-              ReplicateValue(root_table, table + key, step, table_size, code);
+              code2 = new HuffmanCode(len & 255, sorted[symbol2++] & 65535);
+              ReplicateValue(root_table, table + key, step, table_size, code2);
               key = GetNextKey(key, len);
             }
           }
@@ -13049,8 +13049,8 @@ end`);
                 low = key & mask;
                 root_table[start_table + low] = new HuffmanCode(table_bits + root_bits & 255, table - start_table - low & 65535);
               }
-              code = new HuffmanCode(len - root_bits & 255, sorted[symbol++] & 65535);
-              ReplicateValue(root_table, table + (key >> root_bits), step, table_size, code);
+              code2 = new HuffmanCode(len - root_bits & 255, sorted[symbol2++] & 65535);
+              ReplicateValue(root_table, table + (key >> root_bits), step, table_size, code2);
               key = GetNextKey(key, len);
             }
           }
@@ -17301,11 +17301,11 @@ end`);
             /*.Len*/
           );
         }
-        function bi_reverse(code, len) {
+        function bi_reverse(code2, len) {
           var res = 0;
           do {
-            res |= code & 1;
-            code >>>= 1;
+            res |= code2 & 1;
+            code2 >>>= 1;
             res <<= 1;
           } while (--len > 0);
           return res >>> 1;
@@ -17391,11 +17391,11 @@ end`);
         }
         function gen_codes(tree, max_code, bl_count) {
           var next_code = new Array(MAX_BITS + 1);
-          var code = 0;
+          var code2 = 0;
           var bits;
           var n;
           for (bits = 1; bits <= MAX_BITS; bits++) {
-            next_code[bits] = code = code + bl_count[bits - 1] << 1;
+            next_code[bits] = code2 = code2 + bl_count[bits - 1] << 1;
           }
           for (n = 0; n <= max_code; n++) {
             var len = tree[n * 2 + 1];
@@ -17409,29 +17409,29 @@ end`);
           var n;
           var bits;
           var length;
-          var code;
+          var code2;
           var dist;
           var bl_count = new Array(MAX_BITS + 1);
           length = 0;
-          for (code = 0; code < LENGTH_CODES - 1; code++) {
-            base_length[code] = length;
-            for (n = 0; n < 1 << extra_lbits[code]; n++) {
-              _length_code[length++] = code;
+          for (code2 = 0; code2 < LENGTH_CODES - 1; code2++) {
+            base_length[code2] = length;
+            for (n = 0; n < 1 << extra_lbits[code2]; n++) {
+              _length_code[length++] = code2;
             }
           }
-          _length_code[length - 1] = code;
+          _length_code[length - 1] = code2;
           dist = 0;
-          for (code = 0; code < 16; code++) {
-            base_dist[code] = dist;
-            for (n = 0; n < 1 << extra_dbits[code]; n++) {
-              _dist_code[dist++] = code;
+          for (code2 = 0; code2 < 16; code2++) {
+            base_dist[code2] = dist;
+            for (n = 0; n < 1 << extra_dbits[code2]; n++) {
+              _dist_code[dist++] = code2;
             }
           }
           dist >>= 7;
-          for (; code < D_CODES; code++) {
-            base_dist[code] = dist << 7;
-            for (n = 0; n < 1 << extra_dbits[code] - 7; n++) {
-              _dist_code[256 + dist++] = code;
+          for (; code2 < D_CODES; code2++) {
+            base_dist[code2] = dist << 7;
+            for (n = 0; n < 1 << extra_dbits[code2] - 7; n++) {
+              _dist_code[256 + dist++] = code2;
             }
           }
           for (bits = 0; bits <= MAX_BITS; bits++) {
@@ -17525,7 +17525,7 @@ end`);
           var dist;
           var lc;
           var lx = 0;
-          var code;
+          var code2;
           var extra;
           if (s.last_lit !== 0) {
             do {
@@ -17535,19 +17535,19 @@ end`);
               if (dist === 0) {
                 send_code(s, lc, ltree);
               } else {
-                code = _length_code[lc];
-                send_code(s, code + LITERALS + 1, ltree);
-                extra = extra_lbits[code];
+                code2 = _length_code[lc];
+                send_code(s, code2 + LITERALS + 1, ltree);
+                extra = extra_lbits[code2];
                 if (extra !== 0) {
-                  lc -= base_length[code];
+                  lc -= base_length[code2];
                   send_bits(s, lc, extra);
                 }
                 dist--;
-                code = d_code(dist);
-                send_code(s, code, dtree);
-                extra = extra_dbits[code];
+                code2 = d_code(dist);
+                send_code(s, code2, dtree);
+                extra = extra_dbits[code2];
                 if (extra !== 0) {
-                  dist -= base_dist[code];
+                  dist -= base_dist[code2];
                   send_bits(s, dist, extra);
                 }
               }
@@ -19065,9 +19065,9 @@ end`);
                   throw new TypeError("Unknown encoding: " + encoding);
                 }
                 if (val.length === 1) {
-                  var code = val.charCodeAt(0);
-                  if (encoding === "utf8" && code < 128 || encoding === "latin1") {
-                    val = code;
+                  var code2 = val.charCodeAt(0);
+                  if (encoding === "utf8" && code2 < 128 || encoding === "latin1") {
+                    val = code2;
                   }
                 }
               } else if (typeof val === "number") {
@@ -19378,14 +19378,14 @@ end`);
                   if (Object.getOwnPropertySymbols) {
                     var symbols = Object.getOwnPropertySymbols(parent2);
                     for (var i2 = 0; i2 < symbols.length; i2++) {
-                      var symbol = symbols[i2];
-                      var descriptor = Object.getOwnPropertyDescriptor(parent2, symbol);
+                      var symbol2 = symbols[i2];
+                      var descriptor = Object.getOwnPropertyDescriptor(parent2, symbol2);
                       if (descriptor && !descriptor.enumerable && !includeNonEnumerable) {
                         continue;
                       }
-                      child[symbol] = _clone(parent2[symbol], depth2 - 1);
+                      child[symbol2] = _clone(parent2[symbol2], depth2 - 1);
                       if (!descriptor.enumerable) {
-                        Object.defineProperty(child, symbol, {
+                        Object.defineProperty(child, symbol2, {
                           enumerable: false
                         });
                       }
@@ -32924,15 +32924,15 @@ end`);
               let len = string.length;
               let idx = 0;
               while (idx < len) {
-                let code = string.charCodeAt(idx++);
-                if (55296 <= code && code <= 56319 && idx < len) {
+                let code2 = string.charCodeAt(idx++);
+                if (55296 <= code2 && code2 <= 56319 && idx < len) {
                   let next = string.charCodeAt(idx);
                   if (56320 <= next && next <= 57343) {
                     idx++;
-                    code = ((code & 1023) << 10) + (next & 1023) + 65536;
+                    code2 = ((code2 & 1023) << 10) + (next & 1023) + 65536;
                   }
                 }
-                let script2 = $parcel$interopDefault($lzfo4$unicodeproperties).getScript(code);
+                let script2 = $parcel$interopDefault($lzfo4$unicodeproperties).getScript(code2);
                 if (script2 !== "Common" && script2 !== "Inherited" && script2 !== "Unknown") return $2e3a795a88d7e002$var$UNICODE_SCRIPTS[script2];
               }
               return $2e3a795a88d7e002$var$UNICODE_SCRIPTS.Unknown;
@@ -34924,12 +34924,12 @@ end`);
                 while (i2 < glyphs.length) {
                   let action;
                   let glyph = glyphs[i2];
-                  let code = glyph.codePoints[0];
-                  let type = $643b4d234d3e305f$var$getType(code);
+                  let code2 = glyph.codePoints[0];
+                  let type = $643b4d234d3e305f$var$getType(code2);
                   [action, state] = $643b4d234d3e305f$var$STATE_TABLE[state][type];
                   switch (action) {
                     case $643b4d234d3e305f$var$DECOMPOSE:
-                      if (!plan.font.hasGlyphForCodePoint(code)) i2 = $643b4d234d3e305f$var$decompose(glyphs, i2, plan.font);
+                      if (!plan.font.hasGlyphForCodePoint(code2)) i2 = $643b4d234d3e305f$var$decompose(glyphs, i2, plan.font);
                       break;
                     case $643b4d234d3e305f$var$COMPOSE:
                       i2 = $643b4d234d3e305f$var$compose(glyphs, i2, plan.font);
@@ -34959,15 +34959,15 @@ end`);
             const $643b4d234d3e305f$var$V_END = $643b4d234d3e305f$var$V_BASE + $643b4d234d3e305f$var$V_COUNT - 1;
             const $643b4d234d3e305f$var$T_END = $643b4d234d3e305f$var$T_BASE + $643b4d234d3e305f$var$T_COUNT - 1;
             const $643b4d234d3e305f$var$DOTTED_CIRCLE = 9676;
-            const $643b4d234d3e305f$var$isL = (code) => 4352 <= code && code <= 4447 || 43360 <= code && code <= 43388;
-            const $643b4d234d3e305f$var$isV = (code) => 4448 <= code && code <= 4519 || 55216 <= code && code <= 55238;
-            const $643b4d234d3e305f$var$isT = (code) => 4520 <= code && code <= 4607 || 55243 <= code && code <= 55291;
-            const $643b4d234d3e305f$var$isTone = (code) => 12334 <= code && code <= 12335;
-            const $643b4d234d3e305f$var$isLVT = (code) => $643b4d234d3e305f$var$HANGUL_BASE <= code && code <= $643b4d234d3e305f$var$HANGUL_END;
-            const $643b4d234d3e305f$var$isLV = (code) => code - $643b4d234d3e305f$var$HANGUL_BASE < $643b4d234d3e305f$var$HANGUL_COUNT && (code - $643b4d234d3e305f$var$HANGUL_BASE) % $643b4d234d3e305f$var$T_COUNT === 0;
-            const $643b4d234d3e305f$var$isCombiningL = (code) => $643b4d234d3e305f$var$L_BASE <= code && code <= $643b4d234d3e305f$var$L_END;
-            const $643b4d234d3e305f$var$isCombiningV = (code) => $643b4d234d3e305f$var$V_BASE <= code && code <= $643b4d234d3e305f$var$V_END;
-            const $643b4d234d3e305f$var$isCombiningT = (code) => $643b4d234d3e305f$var$T_BASE + 1 && 1 <= code && code <= $643b4d234d3e305f$var$T_END;
+            const $643b4d234d3e305f$var$isL = (code2) => 4352 <= code2 && code2 <= 4447 || 43360 <= code2 && code2 <= 43388;
+            const $643b4d234d3e305f$var$isV = (code2) => 4448 <= code2 && code2 <= 4519 || 55216 <= code2 && code2 <= 55238;
+            const $643b4d234d3e305f$var$isT = (code2) => 4520 <= code2 && code2 <= 4607 || 55243 <= code2 && code2 <= 55291;
+            const $643b4d234d3e305f$var$isTone = (code2) => 12334 <= code2 && code2 <= 12335;
+            const $643b4d234d3e305f$var$isLVT = (code2) => $643b4d234d3e305f$var$HANGUL_BASE <= code2 && code2 <= $643b4d234d3e305f$var$HANGUL_END;
+            const $643b4d234d3e305f$var$isLV = (code2) => code2 - $643b4d234d3e305f$var$HANGUL_BASE < $643b4d234d3e305f$var$HANGUL_COUNT && (code2 - $643b4d234d3e305f$var$HANGUL_BASE) % $643b4d234d3e305f$var$T_COUNT === 0;
+            const $643b4d234d3e305f$var$isCombiningL = (code2) => $643b4d234d3e305f$var$L_BASE <= code2 && code2 <= $643b4d234d3e305f$var$L_END;
+            const $643b4d234d3e305f$var$isCombiningV = (code2) => $643b4d234d3e305f$var$V_BASE <= code2 && code2 <= $643b4d234d3e305f$var$V_END;
+            const $643b4d234d3e305f$var$isCombiningT = (code2) => $643b4d234d3e305f$var$T_BASE + 1 && 1 <= code2 && code2 <= $643b4d234d3e305f$var$T_END;
             const $643b4d234d3e305f$var$X = 0;
             const $643b4d234d3e305f$var$L = 1;
             const $643b4d234d3e305f$var$V = 2;
@@ -34975,13 +34975,13 @@ end`);
             const $643b4d234d3e305f$var$LV = 4;
             const $643b4d234d3e305f$var$LVT = 5;
             const $643b4d234d3e305f$var$M = 6;
-            function $643b4d234d3e305f$var$getType(code) {
-              if ($643b4d234d3e305f$var$isL(code)) return $643b4d234d3e305f$var$L;
-              if ($643b4d234d3e305f$var$isV(code)) return $643b4d234d3e305f$var$V;
-              if ($643b4d234d3e305f$var$isT(code)) return $643b4d234d3e305f$var$T;
-              if ($643b4d234d3e305f$var$isLV(code)) return $643b4d234d3e305f$var$LV;
-              if ($643b4d234d3e305f$var$isLVT(code)) return $643b4d234d3e305f$var$LVT;
-              if ($643b4d234d3e305f$var$isTone(code)) return $643b4d234d3e305f$var$M;
+            function $643b4d234d3e305f$var$getType(code2) {
+              if ($643b4d234d3e305f$var$isL(code2)) return $643b4d234d3e305f$var$L;
+              if ($643b4d234d3e305f$var$isV(code2)) return $643b4d234d3e305f$var$V;
+              if ($643b4d234d3e305f$var$isT(code2)) return $643b4d234d3e305f$var$T;
+              if ($643b4d234d3e305f$var$isLV(code2)) return $643b4d234d3e305f$var$LV;
+              if ($643b4d234d3e305f$var$isLVT(code2)) return $643b4d234d3e305f$var$LVT;
+              if ($643b4d234d3e305f$var$isTone(code2)) return $643b4d234d3e305f$var$M;
               return $643b4d234d3e305f$var$X;
             }
             const $643b4d234d3e305f$var$NO_ACTION = 0;
@@ -35116,15 +35116,15 @@ end`);
                 ]
               ]
             ];
-            function $643b4d234d3e305f$var$getGlyph(font, code, features) {
-              return new $535fa31b81f74b90$export$2e2bcd8739ae039(font, font.glyphForCodePoint(code).id, [
-                code
+            function $643b4d234d3e305f$var$getGlyph(font, code2, features) {
+              return new $535fa31b81f74b90$export$2e2bcd8739ae039(font, font.glyphForCodePoint(code2).id, [
+                code2
               ], features);
             }
             function $643b4d234d3e305f$var$decompose(glyphs, i2, font) {
               let glyph = glyphs[i2];
-              let code = glyph.codePoints[0];
-              let s = code - $643b4d234d3e305f$var$HANGUL_BASE;
+              let code2 = glyph.codePoints[0];
+              let s = code2 - $643b4d234d3e305f$var$HANGUL_BASE;
               let t = $643b4d234d3e305f$var$T_BASE + s % $643b4d234d3e305f$var$T_COUNT;
               s = s / $643b4d234d3e305f$var$T_COUNT | 0;
               let l = $643b4d234d3e305f$var$L_BASE + s / $643b4d234d3e305f$var$V_COUNT | 0;
@@ -35148,8 +35148,8 @@ end`);
             }
             function $643b4d234d3e305f$var$compose(glyphs, i2, font) {
               let glyph = glyphs[i2];
-              let code = glyphs[i2].codePoints[0];
-              let type = $643b4d234d3e305f$var$getType(code);
+              let code2 = glyphs[i2].codePoints[0];
+              let type = $643b4d234d3e305f$var$getType(code2);
               let prev = glyphs[i2 - 1].codePoints[0];
               let prevType = $643b4d234d3e305f$var$getType(prev);
               let lv, ljmo, vjmo, tjmo;
@@ -35187,8 +35187,8 @@ end`);
               }
               return i2;
             }
-            function $643b4d234d3e305f$var$getLength(code) {
-              switch ($643b4d234d3e305f$var$getType(code)) {
+            function $643b4d234d3e305f$var$getLength(code2) {
+              switch ($643b4d234d3e305f$var$getType(code2)) {
                 case $643b4d234d3e305f$var$LV:
                 case $643b4d234d3e305f$var$LVT:
                   return 1;
@@ -35200,8 +35200,8 @@ end`);
             }
             function $643b4d234d3e305f$var$reorderToneMark(glyphs, i2, font) {
               let glyph = glyphs[i2];
-              let code = glyphs[i2].codePoints[0];
-              if (font.glyphForCodePoint(code).advanceWidth === 0) return;
+              let code2 = glyphs[i2].codePoints[0];
+              if (font.glyphForCodePoint(code2).advanceWidth === 0) return;
               let prev = glyphs[i2 - 1].codePoints[0];
               let len = $643b4d234d3e305f$var$getLength(prev);
               glyphs.splice(i2, 1);
@@ -35209,10 +35209,10 @@ end`);
             }
             function $643b4d234d3e305f$var$insertDottedCircle(glyphs, i2, font) {
               let glyph = glyphs[i2];
-              let code = glyphs[i2].codePoints[0];
+              let code2 = glyphs[i2].codePoints[0];
               if (font.hasGlyphForCodePoint($643b4d234d3e305f$var$DOTTED_CIRCLE)) {
                 let dottedCircle = $643b4d234d3e305f$var$getGlyph(font, $643b4d234d3e305f$var$DOTTED_CIRCLE, glyph.features);
-                let idx = font.glyphForCodePoint(code).advanceWidth === 0 ? i2 : i2 + 1;
+                let idx = font.glyphForCodePoint(code2).advanceWidth === 0 ? i2 : i2 + 1;
                 glyphs.splice(idx, 0, dottedCircle);
                 i2++;
               }
@@ -38822,27 +38822,27 @@ end`);
                 let last = -1;
                 let state = -1;
                 while (idx <= len) {
-                  let code = 0;
+                  let code2 = 0;
                   let nextState = 0;
                   if (idx < len) {
-                    code = string.charCodeAt(idx++);
-                    if (55296 <= code && code <= 56319 && idx < len) {
+                    code2 = string.charCodeAt(idx++);
+                    if (55296 <= code2 && code2 <= 56319 && idx < len) {
                       let next = string.charCodeAt(idx);
                       if (56320 <= next && next <= 57343) {
                         idx++;
-                        code = ((code & 1023) << 10) + (next & 1023) + 65536;
+                        code2 = ((code2 & 1023) << 10) + (next & 1023) + 65536;
                       }
                     }
-                    nextState = 65024 <= code && code <= 65039 || 917760 <= code && code <= 917999 ? 1 : 0;
+                    nextState = 65024 <= code2 && code2 <= 65039 || 917760 <= code2 && code2 <= 917999 ? 1 : 0;
                   } else idx++;
                   if (state === 0 && nextState === 1)
-                    glyphs.push(this.getGlyph(this._cmapProcessor.lookup(last, code), [
+                    glyphs.push(this.getGlyph(this._cmapProcessor.lookup(last, code2), [
                       last,
-                      code
+                      code2
                     ]));
                   else if (state === 0 && nextState === 0)
                     glyphs.push(this.glyphForCodePoint(last));
-                  last = code;
+                  last = code2;
                   state = nextState;
                 }
                 return glyphs;
@@ -39104,10 +39104,10 @@ end`);
                 ];
                 for (let j = 0; j < iterable.length; j++) {
                   let i2 = iterable[j];
-                  let code = stream.readUInt8();
+                  let code2 = stream.readUInt8();
                   if (result & 3758096384) throw new Error("Overflow");
-                  result = result << 7 | code & 127;
-                  if ((code & 128) === 0) return result;
+                  result = result << 7 | code2 & 127;
+                  if ((code2 & 128) === 0) return result;
                 }
                 throw new Error("Bad base 128 number");
               }
@@ -39325,11 +39325,11 @@ end`);
             const $442fd30f53d0bc2b$var$ONE_MORE_BYTE_CODE1 = 255;
             const $442fd30f53d0bc2b$var$LOWEST_U_CODE = 253;
             function $442fd30f53d0bc2b$var$read255UInt16(stream) {
-              let code = stream.readUInt8();
-              if (code === $442fd30f53d0bc2b$var$WORD_CODE) return stream.readUInt16BE();
-              if (code === $442fd30f53d0bc2b$var$ONE_MORE_BYTE_CODE1) return stream.readUInt8() + $442fd30f53d0bc2b$var$LOWEST_U_CODE;
-              if (code === $442fd30f53d0bc2b$var$ONE_MORE_BYTE_CODE2) return stream.readUInt8() + $442fd30f53d0bc2b$var$LOWEST_U_CODE * 2;
-              return code;
+              let code2 = stream.readUInt8();
+              if (code2 === $442fd30f53d0bc2b$var$WORD_CODE) return stream.readUInt16BE();
+              if (code2 === $442fd30f53d0bc2b$var$ONE_MORE_BYTE_CODE1) return stream.readUInt8() + $442fd30f53d0bc2b$var$LOWEST_U_CODE;
+              if (code2 === $442fd30f53d0bc2b$var$ONE_MORE_BYTE_CODE2) return stream.readUInt8() + $442fd30f53d0bc2b$var$LOWEST_U_CODE * 2;
+              return code2;
             }
             function $442fd30f53d0bc2b$var$withSign(flag, baseval) {
               return flag & 1 ? baseval : -baseval;
@@ -42417,13 +42417,13 @@ end`);
         }
         class $f898ea50f3b38ab8$var$LineBreaker {
           nextCodePoint() {
-            const code = this.string.charCodeAt(this.pos++);
+            const code2 = this.string.charCodeAt(this.pos++);
             const next = this.string.charCodeAt(this.pos);
-            if (55296 <= code && code <= 56319 && 56320 <= next && next <= 57343) {
+            if (55296 <= code2 && code2 <= 56319 && 56320 <= next && next <= 57343) {
               this.pos++;
-              return (code - 55296) * 1024 + (next - 56320) + 65536;
+              return (code2 - 55296) * 1024 + (next - 56320) + 65536;
             }
-            return code;
+            return code2;
           }
           nextCharClass() {
             return $f898ea50f3b38ab8$var$mapClass($f898ea50f3b38ab8$var$classTrie.get(this.nextCodePoint()));
@@ -42533,19 +42533,19 @@ end`);
           var PLUS_URL_SAFE = "-".charCodeAt(0);
           var SLASH_URL_SAFE = "_".charCodeAt(0);
           function decode(elt) {
-            var code = elt.charCodeAt(0);
-            if (code === PLUS || code === PLUS_URL_SAFE)
+            var code2 = elt.charCodeAt(0);
+            if (code2 === PLUS || code2 === PLUS_URL_SAFE)
               return 62;
-            if (code === SLASH || code === SLASH_URL_SAFE)
+            if (code2 === SLASH || code2 === SLASH_URL_SAFE)
               return 63;
-            if (code < NUMBER)
+            if (code2 < NUMBER)
               return -1;
-            if (code < NUMBER + 10)
-              return code - NUMBER + 26 + 26;
-            if (code < UPPER + 26)
-              return code - UPPER;
-            if (code < LOWER + 26)
-              return code - LOWER + 26;
+            if (code2 < NUMBER + 10)
+              return code2 - NUMBER + 26 + 26;
+            if (code2 < UPPER + 26)
+              return code2 - UPPER;
+            if (code2 < LOWER + 26)
+              return code2 - LOWER + 26;
           }
           function b64ToByteArray(b64) {
             var i2, j, l, tmp, placeHolders, arr;
@@ -48856,6 +48856,47 @@ function classifyTransactionId(id, type) {
   return { role: null, format: null, unknown: true, why: 'the id starts with "Correction" but matches none of the known shapes' };
 }
 
+// src/money-format.js
+init_buffer_shim();
+var CURRENCY_EXPONENT = Object.freeze({ JPY: 0, KRW: 0, ISK: 0, CLP: 0, VND: 0, KWD: 3, BHD: 3, OMR: 3, JOD: 3, TND: 3, LYD: 3, IQD: 3 });
+var code = (currency) => String(currency ?? "EUR").trim().toUpperCase() || "EUR";
+var exponentOf = (currency) => CURRENCY_EXPONENT[code(currency)] ?? 2;
+var symbol = (currency) => code(currency) === "EUR" ? "\u20AC" : code(currency);
+function roundDec(n, d) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return x;
+  const sign = x < 0 ? -1 : 1, a = Math.abs(x), r = Number(`${Math.round(Number(`${a}e${d}`))}e-${d}`);
+  return sign * r;
+}
+var r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+var roundMoney = (n, currency = "EUR") => {
+  const e = exponentOf(currency);
+  return e === 2 ? r2(Number(n)) : roundDec(Number(n), e);
+};
+var moneyText = (n, currency = "EUR") => {
+  const e = exponentOf(currency), v = roundMoney(n, currency);
+  if (!Number.isFinite(v)) return `\u2014 ${symbol(currency)}`;
+  return `${v.toLocaleString("es-ES", { minimumFractionDigits: e, maximumFractionDigits: e })} ${symbol(currency)}`;
+};
+var MAX_RATE_PERCENT = 30;
+var rateText = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new Error(`VAT rate is not a number: ${String(v)}`);
+  const p = roundDec(Math.abs(n) > 1 ? n : n * 100, 4);
+  if (!(Math.abs(p) <= MAX_RATE_PERCENT)) throw new Error(`VAT rate is outside the 0-${MAX_RATE_PERCENT}% range this product accepts: ${p}`);
+  return `${p}%`;
+};
+function unitText(base, qty, currency = "EUR") {
+  const e = exponentOf(currency), b = roundMoney(base, currency), q = Number(qty);
+  if (!Number.isFinite(q) || q <= 0) return moneyText(b, currency);
+  const exact = b / q;
+  for (let d = e; d <= e + 8; d++) {
+    const u = roundDec(exact, d);
+    if (roundMoney(u * q, currency) === b) return `${u.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })} ${symbol(currency)}`;
+  }
+  return `${exact.toLocaleString("es-ES", { maximumFractionDigits: 8 })} ${symbol(currency)}`;
+}
+
 // src/vidr.js
 var num = (x) => {
   let s = String(x ?? "").trim();
@@ -48867,7 +48908,6 @@ var num = (x) => {
   return Number.isFinite(n) ? n : 0;
 };
 var bool = (x) => String(x).toUpperCase() === "TRUE";
-var r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 function parseTsv(text) {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   if (!lines.length) return [];
@@ -48920,6 +48960,7 @@ function parseVidr(text) {
         excl: 0
       }).get(key);
     }
+    const cur = String(r.currency || "EUR");
     const inclSum = PARTS.reduce((a, p) => a + num(r[`${p}-vat-incl-amount`]), 0);
     const vatSum = PARTS.reduce((a, p) => a + num(r[`${p}-vat-amount`]), 0);
     s.incl += inclSum;
@@ -48930,14 +48971,15 @@ function parseVidr(text) {
       asin: r.asin,
       name: r["product-name"],
       qty: num(r["quantity-purchased"]) || 1,
-      unitExcl: r2(num(r["item-vat-excl-amount"]) / (num(r["quantity-purchased"]) || 1)),
+      // The unit price is Amazon's own amount over the quantity, kept exact: the base never moves to meet it.
+      unitExcl: num(r["item-vat-excl-amount"]) / (num(r["quantity-purchased"]) || 1),
       vatRate: num(r["item-vat-rate"]),
-      exclTotal: r2(num(r["item-vat-excl-amount"])),
-      vatTotal: r2(num(r["item-vat-amount"])),
-      extras: PARTS.slice(1).map((p) => ({ part: p, excl: r2(num(r[`${p}-vat-excl-amount`])), vat: r2(num(r[`${p}-vat-amount`])), rate: num(r[`${p}-vat-rate`]) })).filter((x) => x.excl || x.vat)
+      exclTotal: roundMoney(num(r["item-vat-excl-amount"]), cur),
+      vatTotal: roundMoney(num(r["item-vat-amount"]), cur),
+      extras: PARTS.slice(1).map((p) => ({ part: p, excl: roundMoney(num(r[`${p}-vat-excl-amount`]), cur), vat: roundMoney(num(r[`${p}-vat-amount`]), cur), rate: num(r[`${p}-vat-rate`]) })).filter((x) => x.excl || x.vat)
     });
   }
-  return [...map.values()].map((s) => ({ ...s, incl: r2(s.incl), vat: r2(s.vat), excl: r2(s.excl) }));
+  return [...map.values()].map((s) => ({ ...s, incl: roundMoney(s.incl, s.currency), vat: roundMoney(s.vat, s.currency), excl: roundMoney(s.excl, s.currency) }));
 }
 var needsInvoice = (s) => !s.unknownTxFormat && s.isBusiness && !s.isAmazonInvoiced && s.transactionType === "SHIPMENT" && !s.isCorrectedTx && !s.isCorrection && ["InvoicePending", "InvoiceRejected", "NoTaxCalculated", ""].includes(s.invoiceStatus || "");
 
@@ -48947,7 +48989,6 @@ var FORMATS = {
   order: "Order Report (with buyer VAT columns)",
   allorders: "All Orders Report"
 };
-var r22 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 var MAX_ROWS = 2e4;
 function parseTable(text) {
   text = String(text ?? "").replace(/^\uFEFF/, "");
@@ -48980,7 +49021,7 @@ function detectFormat(head) {
 var money = (v) => {
   v = String(v ?? "").trim();
   if (v === "") return 0;
-  if (!/^-?\d+([.,]\d{1,2})?$/.test(v)) return NaN;
+  if (!/^-?\d+([.,]\d{1,3})?$/.test(v)) return NaN;
   return parseFloat(v.replace(",", "."));
 };
 var COUNTRY_BY_DOMAIN = { "amazon.es": "ES", "amazon.fr": "FR", "amazon.de": "DE", "amazon.it": "IT", "amazon.nl": "NL", "amazon.pl": "PL", "amazon.se": "SE", "amazon.com.be": "BE", "amazon.ie": "IE", "amazon.co.uk": "GB" };
@@ -49029,6 +49070,7 @@ function parseOrderReport(rows, { useDeliveryAddress = false } = {}) {
     else if (useDeliveryAddress) billing = { name: company || f["recipient-name"] || f["buyer-name"], lines: [f["ship-address-1"], f["ship-address-2"], f["ship-address-3"]].filter(Boolean), city: f["ship-city"] || "", postal: f["ship-postal-code"] || "", country: (f["ship-country"] || "").toUpperCase() };
     const items = [];
     let bad = null, incl = 0, vat = 0;
+    const cur = String(f.currency || "EUR");
     for (const l of lines) {
       const q = parseInt(l["quantity-purchased"], 10), price = money(l["item-price"]), tax = money(l["item-tax"]), sp = money(l["shipping-price"]), st = money(l["shipping-tax"]);
       if ([price, tax, sp, st].some(Number.isNaN) || !(q > 0)) {
@@ -49039,7 +49081,7 @@ function parseOrderReport(rows, { useDeliveryAddress = false } = {}) {
         bad = "This order has a promotion discount. The report does not say how its VAT is split, so we did not guess.";
         break;
       }
-      const excl = r22(price - tax), rate = rateOf(excl, r22(tax)), sEx = r22(sp - st), sRate = sp ? rateOf(sEx, r22(st)) : 0;
+      const excl = roundMoney(price - tax, cur), rate = rateOf(excl, roundMoney(tax, cur)), sEx = roundMoney(sp - st, cur), sRate = sp ? rateOf(sEx, roundMoney(st, cur)) : 0;
       if (price < 0 || tax < 0 || rate === null || sRate === null) {
         bad = "The VAT rate cannot be read safely from the report amounts (price and tax). Check this order in Seller Central.";
         break;
@@ -49049,11 +49091,11 @@ function parseOrderReport(rows, { useDeliveryAddress = false } = {}) {
         asin: l.asin,
         name: l["product-name"],
         qty: q,
-        unitExcl: r22(excl / q),
-        vatRate: rate,
+        unitExcl: excl / q,
+        vatRate: rate === null ? null : rate / 100,
         exclTotal: excl,
-        vatTotal: r22(tax),
-        extras: sp ? [{ part: "shipping", excl: sEx, vat: r22(st), rate: sRate }] : []
+        vatTotal: roundMoney(tax, cur),
+        extras: sp ? [{ part: "shipping", excl: sEx, vat: roundMoney(st, cur), rate: sRate / 100 }] : []
       });
       incl += price + sp;
       vat += tax + st;
@@ -49086,9 +49128,9 @@ function parseOrderReport(rows, { useDeliveryAddress = false } = {}) {
       correctionDetails: null,
       citation: null,
       items,
-      incl: r22(incl),
-      vat: r22(vat),
-      excl: r22(incl - vat),
+      incl: roundMoney(incl, cur),
+      vat: roundMoney(vat, cur),
+      excl: roundMoney(incl - vat, cur),
       manual: true
     };
     if (bad) {
@@ -50339,11 +50381,10 @@ var nextNumber = () => {
 };
 
 // src/invoice.js
-var r23 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
-var sum = (a) => r23(a.reduce((x, y) => x + y, 0));
+var sum = (a, currency = "EUR") => roundMoney(a.reduce((x, y) => x + y, 0), currency);
 var EXTRA_LABEL = { shipping: "Gastos de env\xEDo", "gift-wrap": "Envoltorio de regalo", "item-promo": "Promoci\xF3n", "shipping-promo": "Promoci\xF3n de env\xEDo", "gift-promo": "Promoci\xF3n de regalo" };
 var COUNTRY_AUTONYM = { ES: "Espa\xF1a", DE: "Deutschland", FR: "France", IT: "Italia", NL: "Nederland", BE: "Belgique / Belgi\xEB", PL: "Polska", SE: "Sverige", IE: "Ireland", AT: "\xD6sterreich", PT: "Portugal", GB: "United Kingdom" };
-var countryLine = (code) => COUNTRY_AUTONYM[code] ?? code;
+var countryLine = (code2) => COUNTRY_AUTONYM[code2] ?? code2;
 function linesFromShipment(s) {
   const lines = [];
   for (const it of s.items) {
@@ -50352,9 +50393,9 @@ function linesFromShipment(s) {
   }
   return lines;
 }
-var totalsOf = (lines) => {
-  const excl = sum(lines.map((l) => l.excl)), vat = sum(lines.map((l) => l.vat));
-  return { excl, vat, incl: r23(excl + vat) };
+var totalsOf = (lines, currency = "EUR") => {
+  const excl = sum(lines.map((l) => l.excl), currency), vat = sum(lines.map((l) => l.vat), currency);
+  return { excl, vat, incl: roundMoney(excl + vat, currency) };
 };
 var INTRA_EU_NOTE = { DE: "Innergemeinschaftliche steuerfreie Lieferung (Reverse Charge).", FR: "Livraison intracommunautaire exon\xE9r\xE9e de TVA (autoliquidation).", IT: "Cessione intracomunitaria esente IVA (inversione contabile).", NL: "Intracommunautaire levering, vrijgesteld van btw (verlegd).", PL: "Wewn\u0105trzwsp\xF3lnotowa dostawa towar\xF3w zwolniona z VAT (odwrotne obci\u0105\u017Cenie).", SE: "Gemenskapsintern f\xF6rs\xE4ljning, momsfri (omv\xE4nd skattskyldighet).", IE: "Intra-Community supply, zero-rated (reverse charge).", BE: "Intracommunautaire levering, vrijgesteld van btw (verlegd).", PT: "Entrega intracomunit\xE1ria isenta de IVA (autoliquida\xE7\xE3o)." };
 function vatNote(s, country = "ES") {
@@ -50388,7 +50429,7 @@ function buildInvoice(db, seller, s, { date = /* @__PURE__ */ new Date(), number
     pf = {};
   }
   const lines = linesFromShipment(s);
-  const totals = totalsOf(lines);
+  const totals = totalsOf(lines, s.currency);
   return {
     type: "invoice",
     langs: resolveLangs(seller.invoice_lang ?? "auto", seller.country ?? "ES", s.billing.country),
@@ -50414,7 +50455,21 @@ function buildInvoice(db, seller, s, { date = /* @__PURE__ */ new Date(), number
 init_buffer_shim();
 var import_pdfkit = __toESM(require_pdfkit_standalone(), 1);
 var dmy = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "";
-var eur = (n, c = "EUR") => `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c === "EUR" ? "\u20AC" : c}`;
+function printedRows(inv) {
+  const currency = inv.currency ?? "EUR";
+  const lines = (inv.lines ?? []).map((l) => ({
+    description: l.description ?? "",
+    qty: String(l.qty),
+    unit: unitText(l.excl, l.qty, currency),
+    rate: rateText(l.rate),
+    base: moneyText(l.excl, currency),
+    vat: moneyText(l.vat, currency),
+    baseValue: roundMoney(l.excl, currency),
+    vatValue: roundMoney(l.vat, currency)
+  }));
+  const excl = lines.reduce((a, l) => a + l.baseValue, 0), vat = lines.reduce((a, l) => a + l.vatValue, 0);
+  return { lines, totals: { excl: moneyText(excl, currency), vat: moneyText(vat, currency), incl: moneyText(excl + vat, currency) } };
+}
 function renderPdf(inv) {
   const langs = legacyLangs(inv), both = langs.length > 1;
   const tr = (l, k) => LABELS[l]?.[k] ?? k;
@@ -50428,7 +50483,7 @@ function renderPdf(inv) {
     doc.on("data", (c) => chunks.push(c));
     doc.on("end", () => resolve(import_buffer.Buffer.concat(chunks)));
     doc.on("error", reject);
-    const rect = inv.type === "rectificativa";
+    const rect = inv.type === "rectificativa", P = printedRows(inv);
     doc.font("Helvetica-Bold").fontSize(both ? 13 : 18).text(T2(rect ? "FACTURA RECTIFICATIVA" : "FACTURA"), 50, 50, { width: 285 });
     doc.font("Helvetica").fontSize(10).text(`${TL("N\xBA")} ${inv.number}`, 350, 52, { align: "right", width: 195 }).text(`${TL("Fecha")} ${dmy(inv.issueDate)}`, 350, 66, { align: "right", width: 195 });
     if (inv.operationDate) doc.text(`${TL("Fecha de operaci\xF3n")} ${dmy(inv.operationDate)}`, 250, 80, { align: "right", width: 295 });
@@ -50453,10 +50508,10 @@ function renderPdf(inv) {
     y += both ? 28 : 16;
     doc.moveTo(50, y - 3).lineTo(545, y - 3).stroke("#999");
     doc.font("Helvetica").fontSize(9);
-    for (const l of inv.lines) {
-      doc.text(l.description ?? "", cols[0], y, { width: 200 });
-      const h = doc.heightOfString(l.description ?? "", { width: 200 });
-      [String(l.qty), eur(l.unitExcl, inv.currency), `${Math.round(l.rate * 100)}%`, eur(l.excl, inv.currency), eur(l.vat, inv.currency)].forEach((v, i2) => doc.text(v, cols[i2 + 1], y, { width: i2 === 4 ? 65 : 50, align: "right" }));
+    for (const l of P.lines) {
+      doc.text(l.description, cols[0], y, { width: 200 });
+      const h = doc.heightOfString(l.description, { width: 200 });
+      [l.qty, l.unit, l.rate, l.base, l.vat].forEach((v, i2) => doc.text(v, cols[i2 + 1], y, { width: i2 >= 3 ? 65 : 50, align: "right" }));
       y += Math.max(h, 12) + 6;
       if (y > 700) {
         doc.addPage();
@@ -50466,11 +50521,11 @@ function renderPdf(inv) {
     y += 6;
     doc.moveTo(300, y).lineTo(545, y).stroke("#999");
     y += 8;
-    [["Base imponible", inv.totals.excl], ["IVA", inv.totals.vat]].forEach(([k, v]) => {
-      doc.font("Helvetica").text(T2(k), 300, y, { width: 130 }).text(eur(v, inv.currency), 430, y, { width: 115, align: "right" });
+    [["Base imponible", P.totals.excl], ["IVA", P.totals.vat]].forEach(([k, v]) => {
+      doc.font("Helvetica").text(T2(k), 300, y, { width: 130 }).text(v, 430, y, { width: 115, align: "right" });
       y += 14;
     });
-    doc.font("Helvetica-Bold").fontSize(11).text(T2("TOTAL"), 300, y, { width: 130 }).text(eur(inv.totals.incl, inv.currency), 430, y, { width: 115, align: "right" });
+    doc.font("Helvetica-Bold").fontSize(11).text(T2("TOTAL"), 300, y, { width: 130 }).text(P.totals.incl, 430, y, { width: 115, align: "right" });
     y += 30;
     doc.font("Helvetica").fontSize(9);
     if (inv.vatNote) doc.text(inv.vatNote.text, 50, y, { width: 495 }), y += 24;

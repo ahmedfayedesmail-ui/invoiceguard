@@ -37,7 +37,7 @@ test('order report: clean order, consumer skip, and every hold has a reason', ()
   assert.ok(p.held.every(h => h.reason.length > 20));
   const q = planUpload(file({ 'order-id': 'OK1' }), { useDeliveryAddress: true });
   assert.equal(q.shipments.length, 1);
-  const s = q.shipments[0]; assert.equal(s.buyerVat, 'ESB12345674'); assert.equal(s.items[0].vatRate, 21); assert.equal(s.incl, 121); assert.equal(s.vat, 21); assert.equal(s.marketplace, 'ES');
+  const s = q.shipments[0]; assert.equal(s.buyerVat, 'ESB12345674'); assert.equal(s.items[0].vatRate, 0.21); assert.equal(s.incl, 121); assert.equal(s.vat, 21); assert.equal(s.marketplace, 'ES');
 });
 
 test('vidr preview: consumer and non-invoiceable rows are skipped up front, not promised as invoices', () => {

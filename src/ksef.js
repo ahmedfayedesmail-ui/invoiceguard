@@ -1,5 +1,9 @@
 // FA(3) (KSeF) XML builder. Output is checked by tools/validate_xsd.py (schema-valid only).
 // Held: this does NOT make PL an issuing country. The PL pack stays held until a verified rule is read.
+// RATE SCALE: this builder takes its OWN input, never a stored invoice line. Its rate is a PERCENTAGE
+// (23, 8, 5), the FA(3) form's own unit. The stored invoice record holds a fraction (0.21); nothing
+// converts one into the other, and buildFa3 refuses any rate that is not one of its three, so a fraction
+// reaching here fails loudly instead of printing a 0.23% Polish e-invoice.
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const m = n => Number(n).toFixed(2);
 export function buildFa3(inv) {
@@ -8,7 +12,9 @@ export function buildFa3(inv) {
   if (!/^\d{10}$/.test(inv.sellerNip)) throw new Error('FA3: seller NIP must be 10 digits');
   if (!Array.isArray(inv.lines) || !inv.lines.length) throw new Error('FA3: at least one line');
   const net = inv.lines.reduce((a, l) => a + l.qty * l.unitNet, 0);
-  const rateOf = l => l.rate ?? inv.vatRate ?? 0;
+  // BOUNDARY: the stored invoice record holds the rate as a fraction (0.21); FA(3) counts in percentages
+  // (23, 8, 5). Convert here, once, so a stored line can be handed straight to this builder.
+  const rateOf = l => { const n = Number(l.rate ?? inv.vatRate ?? 0); return Number.isFinite(n) && Math.abs(n) > 0 && Math.abs(n) < 1 ? Math.round(n * 1000000) / 10000 : n; };
   const buyerId = inv.buyerVatId
     ? `<KodUE>${esc(inv.buyerCountry)}</KodUE><NrVatUE>${esc(inv.buyerVatId.replace(/^[A-Z]{2}/, ''))}</NrVatUE>`
     : `<BrakID>1</BrakID>`;

@@ -1853,6 +1853,10 @@ function classifyTransactionId(id, type) {
   return { role: null, format: null, unknown: true, why: 'the id starts with "Correction" but matches none of the known shapes' };
 }
 
+// src/money-format.js
+init_buffer_shim();
+var CURRENCY_EXPONENT = Object.freeze({ JPY: 0, KRW: 0, ISK: 0, CLP: 0, VND: 0, KWD: 3, BHD: 3, OMR: 3, JOD: 3, TND: 3, LYD: 3, IQD: 3 });
+
 // src/manual.js
 var MAX_ROWS = 2e4;
 function parseTable(text) {

@@ -1,4 +1,5 @@
 import { classifyTransactionId } from './txid.js';
+import { roundMoney } from './money-format.js';
 // Parser for Amazon's VAT Invoice Data Report (GET_FLAT_FILE_VAT_INVOICE_DATA_REPORT), tab-separated.
 // Locale-safe amounts: the rightmost of '.'/',' is the decimal separator, the other is grouping -
 // "1.234,56" (ES), "1,234.56" (US) and "1234,56" all parse to 1234.56. A single separator is taken
@@ -44,17 +45,19 @@ export function parseVidr(text) {
         citation: r['citation-es'] || r['citation-en'] || null, items: [], incl: 0, vat: 0, excl: 0,
       }).get(key);
     }
+    const cur = String(r.currency || 'EUR');
     const inclSum = PARTS.reduce((a, p) => a + num(r[`${p}-vat-incl-amount`]), 0);
     const vatSum = PARTS.reduce((a, p) => a + num(r[`${p}-vat-amount`]), 0);
     s.incl += inclSum; s.vat += vatSum; s.excl += inclSum - vatSum;
     s.items.push({
       sku: r.sku, asin: r.asin, name: r['product-name'], qty: num(r['quantity-purchased']) || 1,
-      unitExcl: r2(num(r['item-vat-excl-amount']) / (num(r['quantity-purchased']) || 1)), vatRate: num(r['item-vat-rate']),
-      exclTotal: r2(num(r['item-vat-excl-amount'])), vatTotal: r2(num(r['item-vat-amount'])),
-      extras: PARTS.slice(1).map(p => ({ part: p, excl: r2(num(r[`${p}-vat-excl-amount`])), vat: r2(num(r[`${p}-vat-amount`])), rate: num(r[`${p}-vat-rate`]) })).filter(x => x.excl || x.vat),
+      // The unit price is Amazon's own amount over the quantity, kept exact: the base never moves to meet it.
+      unitExcl: num(r['item-vat-excl-amount']) / (num(r['quantity-purchased']) || 1), vatRate: num(r['item-vat-rate']),
+      exclTotal: roundMoney(num(r['item-vat-excl-amount']), cur), vatTotal: roundMoney(num(r['item-vat-amount']), cur),
+      extras: PARTS.slice(1).map(p => ({ part: p, excl: roundMoney(num(r[`${p}-vat-excl-amount`]), cur), vat: roundMoney(num(r[`${p}-vat-amount`]), cur), rate: num(r[`${p}-vat-rate`]) })).filter(x => x.excl || x.vat),
     });
   }
-  return [...map.values()].map(s => ({ ...s, incl: r2(s.incl), vat: r2(s.vat), excl: r2(s.excl) }));
+  return [...map.values()].map(s => ({ ...s, incl: roundMoney(s.incl, s.currency), vat: roundMoney(s.vat, s.currency), excl: roundMoney(s.excl, s.currency) }));
 }
 
 /** Shipments the seller still has to invoice themselves. */

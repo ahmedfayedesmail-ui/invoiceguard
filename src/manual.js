@@ -37,7 +37,9 @@ export function detectFormat(head) {
   return null;
 }
 
-const money = (v) => { v = String(v ?? '').trim(); if (v === '') return 0; if (!/^-?\d+([.,]\d{1,2})?$/.test(v)) return NaN; return parseFloat(v.replace(',', '.')); };
+import { roundMoney } from './money-format.js';
+// Three decimals are allowed here because a three-decimal currency (KWD, BHD, OMR) has amounts to the fil.
+const money = (v) => { v = String(v ?? '').trim(); if (v === '') return 0; if (!/^-?\d+([.,]\d{1,3})?$/.test(v)) return NaN; return parseFloat(v.replace(',', '.')); };
 const COUNTRY_BY_DOMAIN = { 'amazon.es': 'ES', 'amazon.fr': 'FR', 'amazon.de': 'DE', 'amazon.it': 'IT', 'amazon.nl': 'NL', 'amazon.pl': 'PL', 'amazon.se': 'SE', 'amazon.com.be': 'BE', 'amazon.ie': 'IE', 'amazon.co.uk': 'GB' };
 const rateOf = (excl, vat) => { // the VAT rate read from Amazon's own amounts, to the nearest half point; null when it cannot be read safely
   if (vat === 0) return 0; if (!(excl > 0) || vat < 0) return null; const raw = vat / excl * 100, near = Math.round(raw * 2) / 2, tol = excl >= 10 ? 0.2 : excl >= 3 ? 0.6 : 1.5;
@@ -61,21 +63,24 @@ export function parseOrderReport(rows, { useDeliveryAddress = false } = {}) {
     let billing;
     if (hasBill) billing = { name: f['bill-name'] || company, lines: [f['bill-address-1'], f['bill-address-2'], f['bill-address-3']].filter(Boolean), city: f['bill-city'] || '', postal: f['bill-postal-code'] || '', country: (f['bill-country'] || '').toUpperCase() };
     else if (useDeliveryAddress) billing = { name: company || f['recipient-name'] || f['buyer-name'], lines: [f['ship-address-1'], f['ship-address-2'], f['ship-address-3']].filter(Boolean), city: f['ship-city'] || '', postal: f['ship-postal-code'] || '', country: (f['ship-country'] || '').toUpperCase() };
-    const items = []; let bad = null, incl = 0, vat = 0;
+    const items = []; let bad = null, incl = 0, vat = 0; const cur = String(f.currency || 'EUR');
     for (const l of lines) {
       const q = parseInt(l['quantity-purchased'], 10), price = money(l['item-price']), tax = money(l['item-tax']), sp = money(l['shipping-price']), st = money(l['shipping-tax']);
       if ([price, tax, sp, st].some(Number.isNaN) || !(q > 0)) { bad = 'An amount or quantity in this order is not a plain number, so we did not guess.'; break; }
       if (money(l['item-promotion-discount']) || money(l['ship-promotion-discount'])) { bad = 'This order has a promotion discount. The report does not say how its VAT is split, so we did not guess.'; break; }
-      const excl = r2(price - tax), rate = rateOf(excl, r2(tax)), sEx = r2(sp - st), sRate = sp ? rateOf(sEx, r2(st)) : 0;
+      const excl = roundMoney(price - tax, cur), rate = rateOf(excl, roundMoney(tax, cur)), sEx = roundMoney(sp - st, cur), sRate = sp ? rateOf(sEx, roundMoney(st, cur)) : 0;
       if (price < 0 || tax < 0 || rate === null || sRate === null) { bad = 'The VAT rate cannot be read safely from the report amounts (price and tax). Check this order in Seller Central.'; break; }
-      items.push({ sku: l.sku, asin: l.asin, name: l['product-name'], qty: q, unitExcl: r2(excl / q), vatRate: rate, exclTotal: excl, vatTotal: r2(tax),
-        extras: sp ? [{ part: 'shipping', excl: sEx, vat: r2(st), rate: sRate }] : [] });
+      // The unit price is the line's own amount over the quantity, kept exact: the base never moves to meet it.
+      // rateOf reads the percent its tolerance test needs; the record holds the fraction, the scale the
+      // invoice edit path and Amazon's own report already use.
+      items.push({ sku: l.sku, asin: l.asin, name: l['product-name'], qty: q, unitExcl: excl / q, vatRate: rate === null ? null : rate / 100, exclTotal: excl, vatTotal: roundMoney(tax, cur),
+        extras: sp ? [{ part: 'shipping', excl: sEx, vat: roundMoney(st, cur), rate: sRate / 100 }] : [] });
       incl += price + sp; vat += tax + st;
     }
     const s = { key: `ORDER:${orderId}`, orderId, shippingId: orderId, transactionId: orderId, transactionType: 'SHIPMENT', marketplace: COUNTRY_BY_DOMAIN[String(f['sales-channel'] ?? '').toLowerCase().replace(/^www\./, '')] ?? null,
       orderDate: f['purchase-date'] || null, shipmentDate: null, currency: f.currency || 'EUR', isBusiness: true, isAmazonInvoiced: false, invoiceStatus: '', sellerVat: null, buyerVat, buyerTaxType: f['buyer-tax-registration-type'] || null,
       buyerCompany: company || f['buyer-name'] || f['recipient-name'], poNumber: null, billing: billing ?? { name: '', lines: [], city: '', postal: '', country: '' }, shipCountry: (f['ship-country'] || '').toUpperCase(), shipFromCountry: null,
-      isCorrection: false, isCorrectionReversal: false, isCorrectedTx: false, originalInvoiceNumber: null, correctionDetails: null, citation: null, items, incl: r2(incl), vat: r2(vat), excl: r2(incl - vat), manual: true };
+      isCorrection: false, isCorrectionReversal: false, isCorrectedTx: false, originalInvoiceNumber: null, correctionDetails: null, citation: null, items, incl: roundMoney(incl, cur), vat: roundMoney(vat, cur), excl: roundMoney(incl - vat, cur), manual: true };
     if (bad) { holdWith(bad, s); continue; }
     if (!billing) { holdWith('The report has no billing address. Tick "use the delivery address" if that is the address on your invoices, or add the billing columns.', s); continue; }
     if (!billing.country) { holdWith('The address has no country, so we did not guess.', s); continue; }
