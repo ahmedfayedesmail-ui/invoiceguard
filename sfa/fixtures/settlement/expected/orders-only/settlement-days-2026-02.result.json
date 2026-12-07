@@ -34,7 +34,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": [
@@ -75,7 +75,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": [
@@ -116,7 +116,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": [
@@ -317,30 +317,27 @@
       "meanMs": null,
       "maxMs": null
     },
-    "rework": {
-      "objectsWithRework": 0,
+    "repetition": {
+      "objectsWithRepeatedActivity": 0,
       "repeatCount": 0,
+      "byActivity": []
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
       "byActivity": {}
     },
-    "lateEventCount": 4,
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
+    },
+    "lateEventCount": 0,
     "diagnosticsTruncated": false
   },
   "diagnostics": [
-    {
-      "code": "LATE_EVENTS_DETECTED",
-      "severity": "warning",
-      "message": "Some events arrive after a later event in input order; every trace is still ordered by timestamp then event id.",
-      "detail": {
-        "count": 4,
-        "eventIds": [
-          "F0L5",
-          "F0L6",
-          "F0L8",
-          "F0L9"
-        ]
-      },
-      "count": 1
-    },
     {
       "code": "WAIT_REFUSED_MIXED_PRECISION",
       "severity": "warning",

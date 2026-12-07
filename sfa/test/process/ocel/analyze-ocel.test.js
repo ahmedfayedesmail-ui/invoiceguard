@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { analyzeOCEL, createOCELGraph, OUTPUT_KEYS } from '../../../src/process/ocel/index.js';
 import { logToOCEL } from '../../../src/process/ocel/from-log.js';
+import { REPO_SOURCES, ocelFromRepoSource } from '../../../src/process/ocel/from-sources.js';
 import { SYNTHETIC_LABEL } from '../../../src/process/event-log.js';
 import { logFromSettlementText } from '../../../src/process/index.js';
 
@@ -61,8 +62,8 @@ test('T02 multiple events connected to one object form one trace, ordered by tim
   assert.equal(r.variants.length, 1);
 });
 
-test('T03 one invoice paid through three partial payments is one trace and visible rework', () => {
-  const r = analyzeOCEL({
+test('T03 one invoice paid through three partial payments is one trace, a counted repetition, and not rework unless a rule says so', () => {
+  const input = {
     objects: [
       { id: 'INV-1', type: 'Invoice' },
       { id: 'PAY-1', type: 'Payment' }, { id: 'PAY-2', type: 'Payment' }, { id: 'PAY-3', type: 'Payment' }
@@ -78,15 +79,45 @@ test('T03 one invoice paid through three partial payments is one trace and visib
       { type: 'settles', from: 'PAY-2', to: 'INV-1' },
       { type: 'settles', from: 'PAY-3', to: 'INV-1' }
     ]
-  });
+  };
+  const r = analyzeOCEL(input);
   const inv = summaryOf(r, 'Invoice:INV-1');
   assert.equal(inv.eventCount, 4);
   assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.activity), ['InvoiceIssued', 'PaymentReceived', 'PaymentReceived', 'PaymentReceived']);
   for (const p of ['Payment:PAY-1', 'Payment:PAY-2', 'Payment:PAY-3']) assert.equal(summaryOf(r, p).eventCount, 1, p + ' is in exactly one event');
-  assert.deepEqual(inv.rework, [{ activity: 'PaymentReceived', count: 3 }]);
-  assert.equal(r.metrics.rework.objectsWithRework, 1);
-  assert.equal(r.metrics.rework.repeatCount, 2, 'two repeats beyond the first payment');
-  assert.deepEqual(r.metrics.rework.byActivity, { PaymentReceived: 2 });
+
+  // a repeat is counted, with its name and the object it happened in
+  assert.deepEqual(inv.repetitions, [{ activity: 'PaymentReceived', count: 3 }]);
+  assert.equal(r.metrics.repetition.objectsWithRepeatedActivity, 1);
+  assert.equal(r.metrics.repetition.repeatCount, 2, 'two repeats beyond the first payment');
+  assert.deepEqual(r.metrics.repetition.byActivity, [{ activity: 'PaymentReceived', repeatCount: 2, objects: ['Invoice:INV-1'] }]);
+
+  // and it is not called rework: no rule was supplied, so the classification was not attempted and says why
+  assert.equal(r.metrics.rework.classified, false);
+  assert.match(r.metrics.rework.reason, /^not_attempted: no rework rule/);
+  assert.equal(r.metrics.rework.rule, null);
+  assert.equal(r.metrics.rework.objectCount, 0);
+  assert.deepEqual(r.metrics.rework.objects, []);
+
+  // a rule the caller supplies is applied, and the rule is named in the output next to its result
+  const classified = analyzeOCEL(input, { reworkRule: { name: 'three or more partial payments', kind: 'repeat_count', minRepeats: 2, activities: ['PaymentReceived'] } });
+  assert.equal(classified.metrics.rework.classified, true);
+  assert.deepEqual(classified.metrics.rework.rule, { name: 'three or more partial payments', kind: 'repeat_count', minRepeats: 2, maxGapMs: null, activities: ['PaymentReceived'] });
+  assert.deepEqual(classified.metrics.rework.objects, ['Invoice:INV-1']);
+  assert.deepEqual(classified.metrics.rework.byActivity, { PaymentReceived: 1 });
+  assert.equal(classified.metrics.repetition.repeatCount, 2, 'the count is the same whether or not a rule was supplied');
+
+  // a behavioural rule that the timestamps do not meet classifies nothing
+  const tooFast = analyzeOCEL(input, { reworkRule: { name: 'two payments inside a minute', kind: 'repeat_within', maxGapMs: 60000 } });
+  assert.equal(tooFast.metrics.rework.classified, true);
+  assert.equal(tooFast.metrics.rework.objectCount, 0, 'the payments are ten minutes apart');
+
+  // a rule that cannot be applied is not applied, and the output says why instead of guessing a threshold
+  const broken = analyzeOCEL(input, { reworkRule: { kind: 'repeat_count' } });
+  assert.equal(broken.metrics.rework.classified, false);
+  assert.match(broken.metrics.rework.reason, /^REWORK_RULE_NOT_APPLIED/);
+  assert.ok(broken.diagnostics.some((d) => d.code === 'REWORK_RULE_NOT_APPLIED'), 'the diagnostic names the unapplied rule');
+
   assert.equal(inv.waitMs, 1800000, 'three waits of ten minutes on the invoice');
   assert.equal(r.metrics.waitingTime.sampleCount, 3);
   assert.equal(inv.relationCount, 3);
@@ -143,7 +174,7 @@ test('T05 several settlements connected to one payout are one shared event, not 
   assert.deepEqual(r.variants[0].objectTypes, ['Payout', 'Settlement']);
 });
 
-test('T06 late-arriving events are reported, and the analysis ignores arrival order', () => {
+test('T06 late-arrival detection is off by default and named when it is on; the rest never depends on arrival order', () => {
   const late = {
     objects: [{ id: 'INV-1', type: 'Invoice' }],
     events: [
@@ -154,15 +185,27 @@ test('T06 late-arriving events are reported, and the analysis ignores arrival or
     relations: []
   };
   const r = analyzeOCEL(late);
-  assert.equal(r.metrics.lateEventCount, 2, 'both events arrive after an event carrying a later timestamp');
-  const d = r.diagnostics.find((x) => x.code === 'LATE_EVENTS_DETECTED');
-  assert.ok(d, 'a late arrival is reported');
+  assert.equal(r.metrics.lateEventCount, 0, 'nothing is reported about arrival order unless the caller asks');
+  assert.equal(r.metrics.orderDependence.lateArrivalDetection, 'off');
+  assert.deepEqual(r.metrics.orderDependence.orderDependentFindings, []);
+  assert.equal(r.diagnostics.some((x) => x.code === 'LATE_EVENTS_DETECTED'), false);
+  assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.eventId), ['EV-2', 'EV-3', 'EV-1'], 'the trace is still ordered by time');
+
+  const on = analyzeOCEL(late, { detectLateArrivals: true });
+  assert.equal(on.metrics.lateEventCount, 2, 'both events arrive after an event carrying a later timestamp');
+  assert.equal(on.metrics.orderDependence.lateArrivalDetection, 'on');
+  assert.deepEqual(on.metrics.orderDependence.orderDependentFindings, [
+    { code: 'LATE_EVENTS_DETECTED', dependsOn: 'the order the caller listed the events in', optedIn: true }
+  ], 'the finding is named as the order-dependent one');
+  const d = on.diagnostics.find((x) => x.code === 'LATE_EVENTS_DETECTED');
+  assert.ok(d, 'a late arrival is reported when it was asked for');
   assert.equal(d.detail.count, 2);
   assert.deepEqual(d.detail.eventIds, ['EV-2', 'EV-3']);
-  assert.deepEqual(traceOf(r, 'Invoice:INV-1').events.map((e) => e.eventId), ['EV-2', 'EV-3', 'EV-1']);
+
   const chronological = { ...late, events: [late.events[1], late.events[2], late.events[0]] };
-  const analysis = (x) => JSON.stringify(analyzeOCEL(x, { detectLateArrivals: false }));
-  assert.equal(analysis(chronological), analysis(late), 'the process analysis is the same whatever the arrival order');
+  assert.equal(JSON.stringify(analyzeOCEL(chronological)), JSON.stringify(r), 'the default result is the same whatever the arrival order');
+  const onChrono = analyzeOCEL(chronological, { detectLateArrivals: true });
+  assert.equal(onChrono.metrics.lateEventCount, 0, 'the opt-in finding is the one thing that moves, and it moves because it is about order');
 });
 
 test('T07 duplicate events: an identical copy is dropped, a conflicting copy is refused', () => {
@@ -271,15 +314,8 @@ test('T11 identical results under input permutation, over the real sample datase
   for (const seed of [1, 7, 42, 1337, 99991]) {
     assert.equal(JSON.stringify(analyzeOCEL(permute(seed), opts)), expected, 'seed ' + seed);
   }
-  // With the default options the only thing a permutation can change is the late-arrival report, which is a statement
-  // about the order the caller supplied. Everything else must still match byte for byte.
-  const strip = (x) => {
-    const c = JSON.parse(JSON.stringify(x));
-    delete c.metrics.lateEventCount;
-    c.diagnostics = c.diagnostics.filter((d) => d.code !== 'LATE_EVENTS_DETECTED');
-    return JSON.stringify(c);
-  };
-  assert.equal(strip(analyzeOCEL(permute(7))), strip(analyzeOCEL(base)), 'only the arrival report moves');
+  // With the default options nothing moves at all: late-arrival detection is off unless the caller asks for it.
+  assert.equal(JSON.stringify(analyzeOCEL(permute(7))), JSON.stringify(analyzeOCEL(base)), 'the default options are order-independent');
 });
 
 test('T12 empty and incomplete datasets: refused input is refused, gaps are named', () => {
@@ -410,4 +446,74 @@ test('T16 the committed settlement runs replay byte for byte, through the reposi
       assert.equal(JSON.stringify(analyzeOCEL(adapted.input), null, 2) + '\n', readFileSync(new URL('expected/' + dir + '/' + f, base), 'utf8'), name + ' result matches its committed copy');
     }
   }
+});
+
+test('T17 the default result is independent of input order over every committed dataset', () => {
+  const datasets = [];
+  const dir = new URL('../../../fixtures/ocel/', import.meta.url);
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    datasets.push([f, JSON.parse(readFileSync(new URL(f, dir), 'utf8'))]);
+  }
+  for (const s of REPO_SOURCES) {
+    const a = ocelFromRepoSource(s.id);
+    assert.equal(a.ok, true, s.id + ' adapts');
+    datasets.push([s.id, a.input]);
+  }
+  assert.ok(datasets.length >= 7, 'every committed dataset is covered, found ' + datasets.length + ': ' + datasets.map((d) => d[0]).join(', '));
+  const rnd = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const shuffle = (arr, r) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  for (const [name, input] of datasets) {
+    const expected = JSON.stringify(analyzeOCEL(input));
+    for (const seed of [3, 11, 2026]) {
+      const r = rnd(seed);
+      const permuted = { objects: shuffle(input.objects, r), events: shuffle(input.events, r), relations: shuffle(input.relations, r) };
+      assert.equal(JSON.stringify(analyzeOCEL(permuted)), expected, name + ' under permutation seed ' + seed);
+    }
+    const reversed = { objects: input.objects.slice().reverse(), events: input.events.slice().reverse(), relations: input.relations.slice().reverse() };
+    assert.equal(JSON.stringify(analyzeOCEL(reversed)), expected, name + ' reversed');
+  }
+});
+
+test('T18 the inputs the sfa side already has run through the adapter, say they are synthetic, and replay byte for byte', () => {
+  const dir = new URL('../../../fixtures/ocel/expected/sources/', import.meta.url);
+  assert.equal(REPO_SOURCES.length, 4, 'every source wired in the tree is listed');
+  for (const s of REPO_SOURCES) {
+    const a = ocelFromRepoSource(s.id);
+    assert.equal(a.ok, true, s.id + ' runs: ' + (a.reason ?? ''));
+    assert.equal(a.source.synthetic, true, s.id + ' is labelled synthetic in the source block');
+    assert.equal(a.mapping.synthetic, true, s.id + ' is labelled synthetic in the mapping');
+    assert.equal(a.mapping.label, SYNTHETIC_LABEL);
+    assert.equal(a.log.meta.label, SYNTHETIC_LABEL, s.id + ' carries the reader label');
+    assert.equal(a.mapping.relations, 0, s.id + ': no relation is invented from co-occurrence');
+    const r = analyzeOCEL(a.input);
+    assert.equal(JSON.stringify(a.input, null, 2) + '\n', readFileSync(new URL(s.id + '.ocel.json', dir), 'utf8'), s.id + ' input matches its committed copy');
+    assert.equal(JSON.stringify(r, null, 2) + '\n', readFileSync(new URL(s.id + '.result.json', dir), 'utf8'), s.id + ' result matches its committed copy');
+    assert.equal(r.metrics.rework.classified, false, s.id + ': no rule was supplied, so nothing is called rework');
+  }
+
+  // the invoice list is a list, not a lifecycle: one event per invoice, and the reader's refusals are carried, not dropped
+  const inv = ocelFromRepoSource('vendor-invoices-2026-11');
+  assert.equal(inv.read.rowsRead, 5);
+  assert.equal(inv.read.rowsRefused, 2);
+  assert.deepEqual(inv.read.refusals.map((x) => x.row), [5, 6], 'the two refused rows are the two the fixture README names');
+  assert.equal(inv.log.events.length, 5);
+  const invResult = analyzeOCEL(inv.input);
+  assert.equal(invResult.metrics.eventCount, 5);
+  assert.ok(invResult.objectSummaries.every((o) => o.reasons.includes('single_event_no_relation')), 'a one-row invoice has one event and no relation, and says so');
+
+  // the planted log's repeats are the ones planted in it: 30 same-moment plus 12 later
+  const planted = ocelFromRepoSource('planted-process-log');
+  const pr = analyzeOCEL(planted.input);
+  assert.equal(pr.metrics.repetition.byActivity.length, 1);
+  assert.equal(pr.metrics.repetition.byActivity[0].activity, 'Approved');
+  assert.equal(pr.metrics.repetition.objectsWithRepeatedActivity, 42);
+
+  assert.equal(ocelFromRepoSource('no-such-source').ok, false, 'a source that is not in the tree is refused, not guessed');
 });

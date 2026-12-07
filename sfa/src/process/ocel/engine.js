@@ -34,8 +34,16 @@ export const CANONICAL_OBJECT_TYPES = Object.freeze([
   'Claim'
 ]);
 
+export const REWORK_RULE_KINDS = Object.freeze(['repeat_count', 'repeat_within']);
+
 export const DEFAULT_OPTIONS = Object.freeze({
-  detectLateArrivals: true,
+  /* Off by default. Late arrival is a statement about the order the caller listed the events in, not about the process,
+     so it is the one finding that can move when the same events arrive in another order. It is opt-in and, when it is on,
+     metrics.orderDependence names it. */
+  detectLateArrivals: false,
+  /* No rule, no classification. A repeat is counted either way (metrics.repetition); calling a repeat rework needs a rule
+     the caller supplies. There is no default threshold: a number the engine invented would look like a finding. */
+  reworkRule: null,
   maxDiagnostics: 5000
 });
 
@@ -291,9 +299,10 @@ export class OCELGraph {
     this._linkEvents();
     this._buildTraces();
     /* Late arrival is a statement about the order the caller supplied, not about the process. It is the one part of
-       the result that can change when the same events are handed over in another order, so a caller comparing two
-       permutations sets detectLateArrivals: false. Everything else is order-independent by construction. */
-    if (this.options.detectLateArrivals !== false) this._detectLateArrivals();
+       the result that can change when the same events are handed over in another order, so it is off unless the caller
+       asks for it, and metrics.orderDependence says when it was asked for. Everything else is order-independent by
+       construction. */
+    if (this.options.detectLateArrivals === true) this._detectLateArrivals();
   }
 
   _parseObjects(objects) {
@@ -662,6 +671,87 @@ export class OCELGraph {
     }
   }
 
+  /* Rework is a classification, not a count. It happens only when the caller hands over the rule that makes a repeat
+     rework, and the rule is echoed in the output by name so the figure can be audited. No rule, no classification, and
+     the output says so instead of leaving a zero that reads like a finding. */
+  _classifyRework(repeatIndex) {
+    const out = { classified: false, rule: null, reason: null, objectCount: 0, objects: [], byActivity: {} };
+    const rule = this.options.reworkRule;
+    if (rule === null || rule === undefined) {
+      out.reason =
+        'not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.';
+      return out;
+    }
+    const problems = [];
+    if (!isPlainObject(rule)) problems.push('reworkRule must be an object');
+    else {
+      if (typeof rule.name !== 'string' || rule.name.trim() === '') {
+        problems.push('reworkRule.name is required: a rule that cannot be named in the output cannot be audited');
+      }
+      if (REWORK_RULE_KINDS.indexOf(rule.kind) === -1) {
+        problems.push('reworkRule.kind must be one of ' + REWORK_RULE_KINDS.join(', '));
+      }
+      if (rule.kind === 'repeat_count' && !Number.isSafeInteger(rule.minRepeats)) {
+        problems.push('reworkRule.minRepeats must be an integer number of repeats (1 means a second occurrence counts)');
+      }
+      if (rule.kind === 'repeat_within' && !Number.isSafeInteger(rule.maxGapMs)) {
+        problems.push('reworkRule.maxGapMs must be an integer number of milliseconds');
+      }
+      if (rule.activities !== undefined && (!Array.isArray(rule.activities) || rule.activities.some(function (a) {
+        return typeof a !== 'string' || a.trim() === '';
+      }))) problems.push('reworkRule.activities must be a list of activity names');
+    }
+    const echo = isPlainObject(rule)
+      ? {
+        name: typeof rule.name === 'string' ? rule.name : null,
+        kind: typeof rule.kind === 'string' ? rule.kind : null,
+        minRepeats: rule.minRepeats === undefined ? null : rule.minRepeats,
+        maxGapMs: rule.maxGapMs === undefined ? null : rule.maxGapMs,
+        activities: Array.isArray(rule.activities) ? rule.activities.slice().sort(cmpStr) : null
+      }
+      : null;
+    if (problems.length) {
+      out.rule = echo;
+      out.reason = 'REWORK_RULE_NOT_APPLIED: ' + problems.join('; ');
+      this._diag('REWORK_RULE_NOT_APPLIED', 'warning', 'A rework rule was supplied but could not be applied, so no repeat was classified as rework.', {
+        problems: problems
+      });
+      return out;
+    }
+    const wanted = Array.isArray(rule.activities) ? new Set(rule.activities) : null;
+    const objects = [];
+    const byActivity = new Map();
+    for (const row of repeatIndex) {
+      let hit = false;
+      for (const r of row.repeats) {
+        if (wanted && !wanted.has(r.activity)) continue;
+        let matched = false;
+        if (rule.kind === 'repeat_count') {
+          matched = r.count - 1 >= rule.minRepeats;
+        } else {
+          for (let i = 1; i < r.times.length; i++) {
+            if (r.times[i] - r.times[i - 1] <= rule.maxGapMs) matched = true;
+          }
+        }
+        if (matched) {
+          hit = true;
+          byActivity.set(r.activity, (byActivity.get(r.activity) || 0) + 1);
+        }
+      }
+      if (hit) objects.push(row.objectKey);
+    }
+    const byActivityObj = {};
+    for (const entry of Array.from(byActivity.entries()).sort(function (a, b) {
+      return cmpStr(a[0], b[0]);
+    })) byActivityObj[entry[0]] = entry[1];
+    out.classified = true;
+    out.rule = echo;
+    out.objectCount = objects.length;
+    out.objects = objects.sort(cmpStr);
+    out.byActivity = byActivityObj;
+    return out;
+  }
+
   /* ---------------- queries ---------------- */
 
   resolveRef(ref) {
@@ -821,8 +911,12 @@ export class OCELGraph {
     const objectTraces = [];
     const objectSummaries = [];
     const variantGroups = new Map();
-    const reworkByActivity = new Map();
-    let objectsWithRework = 0;
+    /* A repeated activity is counted, with its name and the objects it repeated in. It is not called rework here: that
+       is a judgement about behaviour and it needs a rule the caller supplies (options.reworkRule, applied by
+       _classifyRework). The count is what the data says; the classification is a separate, named step. */
+    const repetitionByActivity = new Map(); // activity -> { repeatCount, objects:Set(objectKey) }
+    const repeatIndex = [];                 // one row per object with a repeat, for the rule to read
+    let objectsWithRepeatedActivity = 0;
     let repeatTotal = 0;
     const waitTotals = { time: { samples: 0, totalMs: 0, maxMs: 0 }, day: { samples: 0, totalMs: 0, maxMs: 0 } };
     let mixedPrecisionRefused = 0;
@@ -872,15 +966,25 @@ export class OCELGraph {
       const variantKey = activities.join(' > ');
 
       if (ids.length) {
-        variantGroups.set(variantKey, (variantGroups.get(variantKey) || []).concat([obj.key]));
+        /* push, not concat: concat copies the whole member list on every object, which made this loop quadratic in the
+           size of the largest variant (measured: 50k -> 200k events took 881 ms -> 14,698 ms). Same order, same output. */
+        const members = variantGroups.get(variantKey);
+        if (members) members.push(obj.key);
+        else variantGroups.set(variantKey, [obj.key]);
         eventCountsPerObjectSum += ids.length;
         if (ids.length < eventCountsPerObjectMin) eventCountsPerObjectMin = ids.length;
         if (ids.length > eventCountsPerObjectMax) eventCountsPerObjectMax = ids.length;
       }
 
-      /* rework: an activity repeated inside one object's own trace */
+      /* repetition: an activity that happens more than once inside one object's own trace, counted, not classified */
       const counts = new Map();
-      for (const a of activities) counts.set(a, (counts.get(a) || 0) + 1);
+      const timesByActivity = new Map();
+      for (const e of trace.events) {
+        counts.set(e.activity, (counts.get(e.activity) || 0) + 1);
+        const seen = timesByActivity.get(e.activity);
+        if (seen) seen.push(e.timestampMs);
+        else timesByActivity.set(e.activity, [e.timestampMs]);
+      }
       let objectRepeats = 0;
       const repeated = [];
       for (const entry of Array.from(counts.entries()).sort(function (a, b) {
@@ -891,12 +995,24 @@ export class OCELGraph {
         if (count > 1) {
           objectRepeats += count - 1;
           repeated.push({ activity: activity, count: count });
-          reworkByActivity.set(activity, (reworkByActivity.get(activity) || 0) + (count - 1));
+          const row = repetitionByActivity.get(activity);
+          if (row) {
+            row.repeatCount += count - 1;
+            row.objects.add(obj.key);
+          } else {
+            repetitionByActivity.set(activity, { repeatCount: count - 1, objects: new Set([obj.key]) });
+          }
         }
       }
       if (objectRepeats > 0) {
-        objectsWithRework += 1;
+        objectsWithRepeatedActivity += 1;
         repeatTotal += objectRepeats;
+        repeatIndex.push({
+          objectKey: obj.key,
+          repeats: repeated.map(function (r) {
+            return { activity: r.activity, count: r.count, times: timesByActivity.get(r.activity).slice() };
+          })
+        });
       }
 
       /* Waiting time. A wait is computed only between two moments of the same precision. A timestamp known only to
@@ -972,7 +1088,7 @@ export class OCELGraph {
         durationPrecision: tracePrecisions.size === 1 ? Array.from(tracePrecisions)[0] : 'mixed',
         activities: activities,
         variantKey: ids.length ? variantKey : null,
-        rework: repeated,
+        repetitions: repeated,
         disconnected: ids.length === 0 && relCount === 0,
         isolated: ids.length === 1 && relCount === 0,
         reasons: reasons
@@ -1058,12 +1174,18 @@ export class OCELGraph {
       variantCountByObjectType[t] = variantCountByType[t].size;
     }
 
-    const reworkByActivityObj = {};
-    for (const entry of Array.from(reworkByActivity.entries()).sort(function (a, b) {
-      return cmpStr(a[0], b[0]);
-    })) {
-      reworkByActivityObj[entry[0]] = entry[1];
-    }
+    /* the repeated activities, by name, each with the objects it repeated in */
+    const repetitionByActivityRows = Array.from(repetitionByActivity.entries())
+      .sort(function (a, b) {
+        return cmpStr(a[0], b[0]);
+      })
+      .map(function (entry) {
+        return {
+          activity: entry[0],
+          repeatCount: entry[1].repeatCount,
+          objects: Array.from(entry[1].objects).sort(cmpStr)
+        };
+      });
 
     const activityCountObj = {};
     for (const entry of Array.from(activityCounts.entries()).sort(function (a, b) {
@@ -1135,10 +1257,17 @@ export class OCELGraph {
           maxMs: single ? single.maxMs : null
         };
       })(),
-      rework: {
-        objectsWithRework: objectsWithRework,
+      repetition: {
+        objectsWithRepeatedActivity: objectsWithRepeatedActivity,
         repeatCount: repeatTotal,
-        byActivity: reworkByActivityObj
+        byActivity: repetitionByActivityRows
+      },
+      rework: this._classifyRework(repeatIndex),
+      orderDependence: {
+        lateArrivalDetection: this.options.detectLateArrivals === true ? 'on' : 'off',
+        orderDependentFindings: this.lateEventIds.length
+          ? [{ code: 'LATE_EVENTS_DETECTED', dependsOn: 'the order the caller listed the events in', optedIn: true }]
+          : []
       },
       lateEventCount: this.lateEventIds.length,
       diagnosticsTruncated: false
@@ -1256,7 +1385,19 @@ export class OCELGraph {
           meanMs: null,
           maxMs: null
         },
-        rework: { objectsWithRework: 0, repeatCount: 0, byActivity: {} },
+        repetition: { objectsWithRepeatedActivity: 0, repeatCount: 0, byActivity: [] },
+        rework: {
+          classified: false,
+          rule: null,
+          reason: 'not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.',
+          objectCount: 0,
+          objects: [],
+          byActivity: {}
+        },
+        orderDependence: {
+          lateArrivalDetection: this.options.detectLateArrivals === true ? 'on' : 'off',
+          orderDependentFindings: []
+        },
         lateEventCount: 0,
         diagnosticsTruncated: false
       },

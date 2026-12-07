@@ -32,8 +32,9 @@ for (const f of files) {
   console.log(`  objects ${m.objectCount}  events ${m.eventCount}  relations ${m.relationCount} (broken ${m.brokenRelationCount})  activities ${m.activityCount}  variants ${m.variantCount}`);
   console.log(`  references: ${c.resolvedReferences}/${c.objectReferences} resolved, unknown ${c.unknownReferences}, ambiguous ${c.ambiguousReferences}, type mismatch ${c.typeMismatchReferences}; shared events ${c.sharedEvents}; objects without events ${c.objectsWithoutEvents}`);
   console.log(`  waiting time: ${m.waitingTime.sampleCount} sample(s), mean ${hours(m.waitingTime.meanMs)}, max ${hours(m.waitingTime.maxMs)}`);
-  console.log(`  rework: ${m.rework.objectsWithRework} object(s), ${m.rework.repeatCount} repeat(s) ${JSON.stringify(m.rework.byActivity)}`);
-  console.log(`  late events ${m.lateEventCount}  diagnostics ${r.diagnostics.length}  refusals ${r.refusals.length}`);
+  console.log(`  repetition: ${m.repetition.repeatCount} repeat(s) in ${m.repetition.objectsWithRepeatedActivity} object(s) ${JSON.stringify(m.repetition.byActivity.map((x) => [x.activity, x.repeatCount, x.objects.length]))}`);
+  console.log(`  rework: ${m.rework.classified ? 'classified by rule ' + JSON.stringify(m.rework.rule.name) + ' in ' + m.rework.objectCount + ' object(s)' : 'not classified (' + m.rework.reason.slice(0, 52) + '...)'}`);
+  console.log(`  late-arrival detection ${m.orderDependence.lateArrivalDetection}, order-dependent findings ${m.orderDependence.orderDependentFindings.length}  diagnostics ${r.diagnostics.length}  refusals ${r.refusals.length}`);
   for (const v of r.variants.slice(0, 3)) console.log(`  variant x${v.objectCount} [${v.objectTypes.join(',')}] ${v.key}`);
   if (r.diagnostics.length) console.log('  diagnostics: ' + r.diagnostics.map((d) => `${d.code}x${d.count}`).join(' '));
   if (r.refusals.length) console.log('  refusals: ' + r.refusals.map((d) => `${d.code}x${d.count}`).join(' '));

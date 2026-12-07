@@ -34,7 +34,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -73,7 +73,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -112,7 +112,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -157,7 +157,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Sale > Selling fee > Sale > Selling fee > Fulfilment fee > Fulfilment fee > Fulfilment fee",
-      "rework": [
+      "repetitions": [
         {
           "activity": "Fulfilment fee",
           "count": 3
@@ -517,34 +517,49 @@
       "meanMs": null,
       "maxMs": null
     },
-    "rework": {
-      "objectsWithRework": 1,
+    "repetition": {
+      "objectsWithRepeatedActivity": 1,
       "repeatCount": 6,
-      "byActivity": {
-        "Fulfilment fee": 2,
-        "Sale": 2,
-        "Selling fee": 2
-      }
+      "byActivity": [
+        {
+          "activity": "Fulfilment fee",
+          "repeatCount": 2,
+          "objects": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "activity": "Sale",
+          "repeatCount": 2,
+          "objects": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "activity": "Selling fee",
+          "repeatCount": 2,
+          "objects": [
+            "Settlement:SYN-SET-900001"
+          ]
+        }
+      ]
     },
-    "lateEventCount": 4,
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
+    },
+    "lateEventCount": 0,
     "diagnosticsTruncated": false
   },
   "diagnostics": [
-    {
-      "code": "LATE_EVENTS_DETECTED",
-      "severity": "warning",
-      "message": "Some events arrive after a later event in input order; every trace is still ordered by timestamp then event id.",
-      "detail": {
-        "count": 4,
-        "eventIds": [
-          "F0L5",
-          "F0L6",
-          "F0L8",
-          "F0L9"
-        ]
-      },
-      "count": 1
-    },
     {
       "code": "WAIT_REFUSED_MIXED_PRECISION",
       "severity": "warning",

@@ -1,0 +1,583 @@
+{
+  "objectSummaries": [
+    {
+      "objectKey": "Order:SYN-D-001",
+      "id": "SYN-D-001",
+      "type": "Order",
+      "eventCount": 3,
+      "relationCount": 0,
+      "firstEventAt": "2026-02-01T00:00:00.000Z",
+      "lastEventAt": "2026-02-05T00:00:00.000Z",
+      "firstEventMs": 1769904000000,
+      "lastEventMs": 1770249600000,
+      "durationMs": 345600000,
+      "waitMs": 345600000,
+      "waitSamples": 2,
+      "waitPrecision": "day",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 2,
+          "totalMs": 345600000,
+          "maxMs": 345600000
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "day",
+      "activities": [
+        "Sale",
+        "Selling fee",
+        "Fulfilment fee"
+      ],
+      "variantKey": "Sale > Selling fee > Fulfilment fee",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Order:SYN-D-002",
+      "id": "SYN-D-002",
+      "type": "Order",
+      "eventCount": 3,
+      "relationCount": 0,
+      "firstEventAt": "2026-02-01T10:00:00.000Z",
+      "lastEventAt": "2026-02-05T00:00:00.000Z",
+      "firstEventMs": 1769940000000,
+      "lastEventMs": 1770249600000,
+      "durationMs": 309600000,
+      "waitMs": 3600000,
+      "waitSamples": 1,
+      "waitPrecision": "time",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 3600000,
+          "maxMs": 3600000
+        },
+        "day": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        }
+      },
+      "refusedWaits": 1,
+      "durationPrecision": "mixed",
+      "activities": [
+        "Sale",
+        "Selling fee",
+        "Fulfilment fee"
+      ],
+      "variantKey": "Sale > Selling fee > Fulfilment fee",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Order:SYN-D-003",
+      "id": "SYN-D-003",
+      "type": "Order",
+      "eventCount": 3,
+      "relationCount": 0,
+      "firstEventAt": "2026-02-02T00:00:00.000Z",
+      "lastEventAt": "2026-02-09T00:00:00.000Z",
+      "firstEventMs": 1769990400000,
+      "lastEventMs": 1770595200000,
+      "durationMs": 604800000,
+      "waitMs": 604800000,
+      "waitSamples": 2,
+      "waitPrecision": "day",
+      "waitsByPrecision": {
+        "time": {
+          "samples": 0,
+          "totalMs": 0,
+          "maxMs": null
+        },
+        "day": {
+          "samples": 2,
+          "totalMs": 604800000,
+          "maxMs": 604800000
+        }
+      },
+      "refusedWaits": 0,
+      "durationPrecision": "day",
+      "activities": [
+        "Sale",
+        "Selling fee",
+        "Fulfilment fee"
+      ],
+      "variantKey": "Sale > Selling fee > Fulfilment fee",
+      "repetitions": [],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    },
+    {
+      "objectKey": "Settlement:SYN-SET-900001",
+      "id": "SYN-SET-900001",
+      "type": "Settlement",
+      "eventCount": 9,
+      "relationCount": 0,
+      "firstEventAt": "2026-02-01T00:00:00.000Z",
+      "lastEventAt": "2026-02-09T00:00:00.000Z",
+      "firstEventMs": 1769904000000,
+      "lastEventMs": 1770595200000,
+      "durationMs": 691200000,
+      "waitMs": null,
+      "waitSamples": 6,
+      "waitPrecision": null,
+      "waitsByPrecision": {
+        "time": {
+          "samples": 1,
+          "totalMs": 3600000,
+          "maxMs": 3600000
+        },
+        "day": {
+          "samples": 5,
+          "totalMs": 604800000,
+          "maxMs": 345600000
+        }
+      },
+      "refusedWaits": 2,
+      "durationPrecision": "mixed",
+      "activities": [
+        "Sale",
+        "Selling fee",
+        "Sale",
+        "Selling fee",
+        "Sale",
+        "Selling fee",
+        "Fulfilment fee",
+        "Fulfilment fee",
+        "Fulfilment fee"
+      ],
+      "variantKey": "Sale > Selling fee > Sale > Selling fee > Sale > Selling fee > Fulfilment fee > Fulfilment fee > Fulfilment fee",
+      "repetitions": [
+        {
+          "activity": "Fulfilment fee",
+          "count": 3
+        },
+        {
+          "activity": "Sale",
+          "count": 3
+        },
+        {
+          "activity": "Selling fee",
+          "count": 3
+        }
+      ],
+      "disconnected": false,
+      "isolated": false,
+      "reasons": []
+    }
+  ],
+  "objectTraces": [
+    {
+      "objectKey": "Order:SYN-D-001",
+      "id": "SYN-D-001",
+      "type": "Order",
+      "eventCount": 3,
+      "events": [
+        {
+          "eventId": "F0L2",
+          "activity": "Sale",
+          "timestamp": "2026-02-01T00:00:00.000Z",
+          "timestampMs": 1769904000000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "eventId": "F0L3",
+          "activity": "Selling fee",
+          "timestamp": "2026-02-01T00:00:00.000Z",
+          "timestampMs": 1769904000000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "eventId": "F0L4",
+          "activity": "Fulfilment fee",
+          "timestamp": "2026-02-05T00:00:00.000Z",
+          "timestampMs": 1770249600000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:SYN-D-002",
+      "id": "SYN-D-002",
+      "type": "Order",
+      "eventCount": 3,
+      "events": [
+        {
+          "eventId": "F0L5",
+          "activity": "Sale",
+          "timestamp": "2026-02-01T10:00:00.000Z",
+          "timestampMs": 1769940000000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "eventId": "F0L6",
+          "activity": "Selling fee",
+          "timestamp": "2026-02-01T11:00:00.000Z",
+          "timestampMs": 1769943600000,
+          "precision": "time",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "eventId": "F0L7",
+          "activity": "Fulfilment fee",
+          "timestamp": "2026-02-05T00:00:00.000Z",
+          "timestampMs": 1770249600000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Order:SYN-D-003",
+      "id": "SYN-D-003",
+      "type": "Order",
+      "eventCount": 3,
+      "events": [
+        {
+          "eventId": "F0L8",
+          "activity": "Sale",
+          "timestamp": "2026-02-02T00:00:00.000Z",
+          "timestampMs": 1769990400000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "eventId": "F0L9",
+          "activity": "Selling fee",
+          "timestamp": "2026-02-02T00:00:00.000Z",
+          "timestampMs": 1769990400000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "eventId": "F0L10",
+          "activity": "Fulfilment fee",
+          "timestamp": "2026-02-09T00:00:00.000Z",
+          "timestampMs": 1770595200000,
+          "precision": "day",
+          "role": "subject",
+          "sharedWith": [
+            "Settlement:SYN-SET-900001"
+          ]
+        }
+      ]
+    },
+    {
+      "objectKey": "Settlement:SYN-SET-900001",
+      "id": "SYN-SET-900001",
+      "type": "Settlement",
+      "eventCount": 9,
+      "events": [
+        {
+          "eventId": "F0L2",
+          "activity": "Sale",
+          "timestamp": "2026-02-01T00:00:00.000Z",
+          "timestampMs": 1769904000000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-001"
+          ]
+        },
+        {
+          "eventId": "F0L3",
+          "activity": "Selling fee",
+          "timestamp": "2026-02-01T00:00:00.000Z",
+          "timestampMs": 1769904000000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-001"
+          ]
+        },
+        {
+          "eventId": "F0L5",
+          "activity": "Sale",
+          "timestamp": "2026-02-01T10:00:00.000Z",
+          "timestampMs": 1769940000000,
+          "precision": "time",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-002"
+          ]
+        },
+        {
+          "eventId": "F0L6",
+          "activity": "Selling fee",
+          "timestamp": "2026-02-01T11:00:00.000Z",
+          "timestampMs": 1769943600000,
+          "precision": "time",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-002"
+          ]
+        },
+        {
+          "eventId": "F0L8",
+          "activity": "Sale",
+          "timestamp": "2026-02-02T00:00:00.000Z",
+          "timestampMs": 1769990400000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-003"
+          ]
+        },
+        {
+          "eventId": "F0L9",
+          "activity": "Selling fee",
+          "timestamp": "2026-02-02T00:00:00.000Z",
+          "timestampMs": 1769990400000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-003"
+          ]
+        },
+        {
+          "eventId": "F0L4",
+          "activity": "Fulfilment fee",
+          "timestamp": "2026-02-05T00:00:00.000Z",
+          "timestampMs": 1770249600000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-001"
+          ]
+        },
+        {
+          "eventId": "F0L7",
+          "activity": "Fulfilment fee",
+          "timestamp": "2026-02-05T00:00:00.000Z",
+          "timestampMs": 1770249600000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-002"
+          ]
+        },
+        {
+          "eventId": "F0L10",
+          "activity": "Fulfilment fee",
+          "timestamp": "2026-02-09T00:00:00.000Z",
+          "timestampMs": 1770595200000,
+          "precision": "day",
+          "role": "source_settlement",
+          "sharedWith": [
+            "Order:SYN-D-003"
+          ]
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "key": "Sale > Selling fee > Fulfilment fee",
+      "activities": [
+        "Sale",
+        "Selling fee",
+        "Fulfilment fee"
+      ],
+      "objectCount": 3,
+      "objectKeys": [
+        "Order:SYN-D-001",
+        "Order:SYN-D-002",
+        "Order:SYN-D-003"
+      ],
+      "objectTypes": [
+        "Order"
+      ]
+    },
+    {
+      "key": "Sale > Selling fee > Sale > Selling fee > Sale > Selling fee > Fulfilment fee > Fulfilment fee > Fulfilment fee",
+      "activities": [
+        "Sale",
+        "Selling fee",
+        "Sale",
+        "Selling fee",
+        "Sale",
+        "Selling fee",
+        "Fulfilment fee",
+        "Fulfilment fee",
+        "Fulfilment fee"
+      ],
+      "objectCount": 1,
+      "objectKeys": [
+        "Settlement:SYN-SET-900001"
+      ],
+      "objectTypes": [
+        "Settlement"
+      ]
+    }
+  ],
+  "eventCoverage": {
+    "totalEvents": 9,
+    "eventsWithResolvedObjects": 9,
+    "eventsWithNoResolvedObjects": 0,
+    "objectReferences": 18,
+    "resolvedReferences": 18,
+    "unknownReferences": 0,
+    "ambiguousReferences": 0,
+    "typeMismatchReferences": 0,
+    "objectsWithEvents": 4,
+    "objectsWithoutEvents": 0,
+    "sharedEvents": 9,
+    "referenceCoverageRatio": 1
+  },
+  "metrics": {
+    "objectCount": 4,
+    "eventCount": 9,
+    "relationCount": 0,
+    "brokenRelationCount": 0,
+    "activityCount": 3,
+    "variantCount": 2,
+    "objectTypeCounts": {
+      "Order": 3,
+      "Settlement": 1
+    },
+    "activityCounts": {
+      "Fulfilment fee": 3,
+      "Sale": 3,
+      "Selling fee": 3
+    },
+    "relationTypeCounts": {},
+    "variantCountByObjectType": {
+      "Order": 1,
+      "Settlement": 1
+    },
+    "eventsPerObject": {
+      "min": 3,
+      "max": 9,
+      "mean": 4.5
+    },
+    "sharedEventCount": 9,
+    "waitingTime": {
+      "sampleCount": 11,
+      "objectsWithWait": 4,
+      "byPrecision": {
+        "time": {
+          "samples": 2,
+          "totalMs": 7200000,
+          "meanMs": 3600000,
+          "maxMs": 3600000,
+          "resolution": "second"
+        },
+        "day": {
+          "samples": 9,
+          "totalMs": 1555200000,
+          "meanMs": 172800000,
+          "maxMs": 604800000,
+          "resolution": "day"
+        }
+      },
+      "refusedWaits": {
+        "count": 3,
+        "mixedPrecision": 3,
+        "unknownPrecision": 0
+      },
+      "totalMs": null,
+      "meanMs": null,
+      "maxMs": null
+    },
+    "repetition": {
+      "objectsWithRepeatedActivity": 1,
+      "repeatCount": 6,
+      "byActivity": [
+        {
+          "activity": "Fulfilment fee",
+          "repeatCount": 2,
+          "objects": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "activity": "Sale",
+          "repeatCount": 2,
+          "objects": [
+            "Settlement:SYN-SET-900001"
+          ]
+        },
+        {
+          "activity": "Selling fee",
+          "repeatCount": 2,
+          "objects": [
+            "Settlement:SYN-SET-900001"
+          ]
+        }
+      ]
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
+    },
+    "lateEventCount": 0,
+    "diagnosticsTruncated": false
+  },
+  "diagnostics": [
+    {
+      "code": "WAIT_REFUSED_MIXED_PRECISION",
+      "severity": "warning",
+      "message": "A wait runs between a moment and a day; it was refused rather than reported as an exact duration.",
+      "detail": {
+        "objectKey": "Order:SYN-D-002"
+      },
+      "count": 1
+    },
+    {
+      "code": "WAIT_REFUSED_MIXED_PRECISION",
+      "severity": "warning",
+      "message": "A wait runs between a moment and a day; it was refused rather than reported as an exact duration.",
+      "detail": {
+        "objectKey": "Settlement:SYN-SET-900001"
+      },
+      "count": 2
+    }
+  ],
+  "refusals": []
+}

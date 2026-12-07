@@ -1,0 +1,92 @@
+{
+  "objects": [
+    {
+      "id": "INV-2026-0042",
+      "type": "Order"
+    },
+    {
+      "id": "INV-2026-0043",
+      "type": "Order"
+    },
+    {
+      "id": "INV-2026-0044",
+      "type": "Order"
+    },
+    {
+      "id": "INV-2026-0047",
+      "type": "Order"
+    },
+    {
+      "id": "INV-2026-0048",
+      "type": "Order"
+    }
+  ],
+  "events": [
+    {
+      "id": "F0L2",
+      "activity": "Invoice issued",
+      "timestamp": "2026-11-03T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "INV-2026-0042",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L3",
+      "activity": "Invoice issued",
+      "timestamp": "2026-11-05T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "INV-2026-0043",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L4",
+      "activity": "Invoice issued",
+      "timestamp": "2026-11-09T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "INV-2026-0044",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L7",
+      "activity": "Invoice issued",
+      "timestamp": "2026-11-18T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "INV-2026-0047",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    },
+    {
+      "id": "F0L8",
+      "activity": "Invoice issued",
+      "timestamp": "2026-11-21T00:00:00.000Z",
+      "precision": "day",
+      "objects": [
+        {
+          "id": "INV-2026-0048",
+          "type": "Order",
+          "role": "subject"
+        }
+      ]
+    }
+  ],
+  "relations": []
+}

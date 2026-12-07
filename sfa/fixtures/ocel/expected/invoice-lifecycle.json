@@ -32,7 +32,7 @@
         "BankCredit"
       ],
       "variantKey": "BankCredit",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -70,7 +70,7 @@
         "ClaimResolved"
       ],
       "variantKey": "ClaimOpened > ClaimResolved",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -110,7 +110,7 @@
         "SettlementPosted"
       ],
       "variantKey": "InvoiceIssued > PaymentReceived > PaymentReceived > SettlementPosted",
-      "rework": [
+      "repetitions": [
         {
           "activity": "PaymentReceived",
           "count": 2
@@ -155,7 +155,7 @@
         "SettlementPosted"
       ],
       "variantKey": "InvoiceIssued > PaymentReceived > PaymentReceived > SettlementPosted",
-      "rework": [
+      "repetitions": [
         {
           "activity": "PaymentReceived",
           "count": 2
@@ -201,7 +201,7 @@
         "ClaimResolved"
       ],
       "variantKey": "InvoiceIssued > PaymentReceived > SettlementPosted > ClaimOpened > ClaimResolved",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -240,7 +240,7 @@
         "InvoiceIssued"
       ],
       "variantKey": "OrderPlaced > InvoiceIssued > InvoiceIssued",
-      "rework": [
+      "repetitions": [
         {
           "activity": "InvoiceIssued",
           "count": 2
@@ -283,7 +283,7 @@
         "InvoiceIssued"
       ],
       "variantKey": "OrderPlaced > InvoiceIssued",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -320,7 +320,7 @@
         "PaymentReceived"
       ],
       "variantKey": "PaymentReceived",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -357,7 +357,7 @@
         "PaymentReceived"
       ],
       "variantKey": "PaymentReceived",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -394,7 +394,7 @@
         "PaymentReceived"
       ],
       "variantKey": "PaymentReceived",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -431,7 +431,7 @@
         "PaymentReceived"
       ],
       "variantKey": "PaymentReceived",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -469,7 +469,7 @@
         "BankCredit"
       ],
       "variantKey": "PayoutPaid > BankCredit",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -507,7 +507,7 @@
         "PayoutPaid"
       ],
       "variantKey": "SettlementPosted > PayoutPaid",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -545,7 +545,7 @@
         "PayoutPaid"
       ],
       "variantKey": "SettlementPosted > PayoutPaid",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1239,13 +1239,38 @@
       "meanMs": 127376470.588,
       "maxMs": 427800000
     },
-    "rework": {
-      "objectsWithRework": 3,
+    "repetition": {
+      "objectsWithRepeatedActivity": 3,
       "repeatCount": 3,
-      "byActivity": {
-        "InvoiceIssued": 1,
-        "PaymentReceived": 2
-      }
+      "byActivity": [
+        {
+          "activity": "InvoiceIssued",
+          "repeatCount": 1,
+          "objects": [
+            "Order:ORD-1001"
+          ]
+        },
+        {
+          "activity": "PaymentReceived",
+          "repeatCount": 2,
+          "objects": [
+            "Invoice:INV-2001",
+            "Invoice:INV-2002"
+          ]
+        }
+      ]
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
     },
     "lateEventCount": 0,
     "diagnosticsTruncated": false

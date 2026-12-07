@@ -1,0 +1,1751 @@
+{
+  "objects": [
+    {
+      "id": "SYN-000-0000001",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-SET-100000",
+      "type": "Settlement"
+    },
+    {
+      "id": "SYN-000-0000002",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000003",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000004",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000005",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000006",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000007",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000008",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000009",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000010",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000011",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000012",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000013",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000014",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000015",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000016",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000017",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000018",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000019",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000020",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000021",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000022",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000023",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000024",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000025",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000026",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000027",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000028",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000029",
+      "type": "Order"
+    },
+    {
+      "id": "SYN-000-0000030",
+      "type": "Order"
+    }
+  ],
+  "events": [
+    {
+      "id": "F0L3",
+      "activity": "Sale",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000001",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L4",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000001",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L5",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000001",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L6",
+      "activity": "Sale",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000002",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L7",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000002",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L8",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000002",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L9",
+      "activity": "Sale",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000003",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L10",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000003",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L11",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-05T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000003",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L12",
+      "activity": "Sale",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000004",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L13",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000004",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L14",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000004",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L15",
+      "activity": "Sale",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000005",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L16",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000005",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L17",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000005",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L18",
+      "activity": "Sale",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000006",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L19",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000006",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L20",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000006",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L21",
+      "activity": "Sale",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000007",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L22",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000007",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L23",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-06T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000007",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L24",
+      "activity": "Sale",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000008",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L25",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000008",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L26",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000008",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L27",
+      "activity": "Sale",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000009",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L28",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000009",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L29",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000009",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L30",
+      "activity": "Sale",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000010",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L31",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000010",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L32",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-07T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000010",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L33",
+      "activity": "Sale",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000011",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L34",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000011",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L35",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000011",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L36",
+      "activity": "Sale",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000012",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L37",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000012",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L38",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000012",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L39",
+      "activity": "Sale",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000013",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L40",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000013",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L41",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-08T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000013",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L42",
+      "activity": "Sale",
+      "timestamp": "2026-01-09T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000014",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L43",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-09T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000014",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L44",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-09T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000014",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L45",
+      "activity": "Sale",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000015",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L46",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000015",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L47",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000015",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L48",
+      "activity": "Sale",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000016",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L49",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000016",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L50",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000016",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L51",
+      "activity": "Sale",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000017",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L52",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000017",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L53",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-10T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000017",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L54",
+      "activity": "Sale",
+      "timestamp": "2026-01-11T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000018",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L55",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-11T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000018",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L56",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-11T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000018",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L57",
+      "activity": "Sale",
+      "timestamp": "2026-01-11T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000019",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L58",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-11T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000019",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L59",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-11T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000019",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L60",
+      "activity": "Sale",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000020",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L61",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000020",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L62",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000020",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L63",
+      "activity": "Sale",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000021",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L64",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000021",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L65",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000021",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L66",
+      "activity": "Sale",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000022",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L67",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000022",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L68",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-12T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000022",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L69",
+      "activity": "Sale",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000023",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L70",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000023",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L71",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000023",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L72",
+      "activity": "Sale",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000024",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L73",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000024",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L74",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000024",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L75",
+      "activity": "Sale",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000025",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L76",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000025",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L77",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000025",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L78",
+      "activity": "Sale",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000026",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L79",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000026",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L80",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000026",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L81",
+      "activity": "Sale",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000027",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L82",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000027",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L83",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-13T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000027",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L84",
+      "activity": "Sale",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000028",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L85",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000028",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L86",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000028",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L87",
+      "activity": "Sale",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000029",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L88",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000029",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L89",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000029",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L90",
+      "activity": "Sale",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000030",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L91",
+      "activity": "Selling fee",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000030",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    },
+    {
+      "id": "F0L92",
+      "activity": "Fulfilment fee",
+      "timestamp": "2026-01-14T10:00:00.000Z",
+      "precision": "time",
+      "objects": [
+        {
+          "id": "SYN-000-0000030",
+          "type": "Order",
+          "role": "subject"
+        },
+        {
+          "id": "SYN-SET-100000",
+          "type": "Settlement",
+          "role": "source_settlement"
+        }
+      ]
+    }
+  ],
+  "relations": []
+}

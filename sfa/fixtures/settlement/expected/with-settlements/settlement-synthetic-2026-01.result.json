@@ -34,7 +34,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -73,7 +73,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -112,7 +112,7 @@
         "Sale"
       ],
       "variantKey": "Selling fee > Fulfilment fee > Sale",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -151,7 +151,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -190,7 +190,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -229,7 +229,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -268,7 +268,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -307,7 +307,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -346,7 +346,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -385,7 +385,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -424,7 +424,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -463,7 +463,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -502,7 +502,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -541,7 +541,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -580,7 +580,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -619,7 +619,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -658,7 +658,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -697,7 +697,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -736,7 +736,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -775,7 +775,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -814,7 +814,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -853,7 +853,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -892,7 +892,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -931,7 +931,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -970,7 +970,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1009,7 +1009,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1048,7 +1048,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1087,7 +1087,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1126,7 +1126,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1165,7 +1165,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Sale > Selling fee > Fulfilment fee",
-      "rework": [],
+      "repetitions": [],
       "disconnected": false,
       "isolated": false,
       "reasons": []
@@ -1291,7 +1291,7 @@
         "Fulfilment fee"
       ],
       "variantKey": "Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee > Sale > Selling fee > Fulfilment fee",
-      "rework": [
+      "repetitions": [
         {
           "activity": "Fulfilment fee",
           "count": 30
@@ -3771,14 +3771,44 @@
       "meanMs": 5218791.946,
       "maxMs": 86400000
     },
-    "rework": {
-      "objectsWithRework": 1,
+    "repetition": {
+      "objectsWithRepeatedActivity": 1,
       "repeatCount": 87,
-      "byActivity": {
-        "Fulfilment fee": 29,
-        "Sale": 29,
-        "Selling fee": 29
-      }
+      "byActivity": [
+        {
+          "activity": "Fulfilment fee",
+          "repeatCount": 29,
+          "objects": [
+            "Settlement:SYN-SET-100000"
+          ]
+        },
+        {
+          "activity": "Sale",
+          "repeatCount": 29,
+          "objects": [
+            "Settlement:SYN-SET-100000"
+          ]
+        },
+        {
+          "activity": "Selling fee",
+          "repeatCount": 29,
+          "objects": [
+            "Settlement:SYN-SET-100000"
+          ]
+        }
+      ]
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
+      "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
     },
     "lateEventCount": 0,
     "diagnosticsTruncated": false

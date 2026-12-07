@@ -61,10 +61,22 @@
       "meanMs": null,
       "maxMs": null
     },
-    "rework": {
-      "objectsWithRework": 0,
+    "repetition": {
+      "objectsWithRepeatedActivity": 0,
       "repeatCount": 0,
+      "byActivity": []
+    },
+    "rework": {
+      "classified": false,
+      "rule": null,
+      "reason": "not_attempted: no rework rule was supplied in options.reworkRule. A repeat is counted in metrics.repetition; whether a repeat is rework is a judgement about behaviour, so the engine does not classify it on its own.",
+      "objectCount": 0,
+      "objects": [],
       "byActivity": {}
+    },
+    "orderDependence": {
+      "lateArrivalDetection": "off",
+      "orderDependentFindings": []
     },
     "lateEventCount": 0,
     "diagnosticsTruncated": false
