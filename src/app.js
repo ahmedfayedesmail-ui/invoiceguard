@@ -32,6 +32,11 @@ import { parseBankStatement, suggestBankInvoiceLinks } from './platform/bank-sta
 import { extractInvoiceTextCandidates } from './platform/invoice-text-extraction.js';
 import { analyzeDataset, generateSyntheticDataset } from './platform/dataset-analysis.js';
 import { exportSellerAuditEvidence } from './platform/evidence-export.js';
+import { registerTruthRoutes, migrateTruth } from './platform/truth-api.js';
+
+const TRUTH_HTML = readFileSync(new URL('../public/platform/truth/index.html', import.meta.url));
+const TRUTH_APP = readFileSync(new URL('../public/platform/truth/app.js', import.meta.url));
+const TRUTH_I18N = readFileSync(new URL('../public/platform/truth/i18n.js', import.meta.url));
 
 const INDEX = readFileSync(new URL('../public/index.html', import.meta.url));
 const FAVICON = readFileSync(new URL('../public/favicon.svg', import.meta.url));
@@ -56,7 +61,19 @@ Check each total against the order in Seller Central before you upload. InvoiceG
 const apis = new Map(); // seller_id -> api instance (mock keeps state)
 
 export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'dev-secret-change-me', validate = cachedValidator(validateVat), env = process.env, oauthFetch = fetch } = {}) {
-  migrateAuth(db); migrateSecurity(db); migrateSecLog(db); ensureRepairTables(db); migratePlatformAccess(db); // round-22: the pack/mark/reject routes touch the repairs table directly, so it must exist from boot, not only after the first manual upload
+  migrateAuth(db); migrateSecurity(db); migrateSecLog(db); ensureRepairTables(db); migratePlatformAccess(db); migrateTruth(db);
+  const truthRoutes = { GET: new Map(), POST: new Map() };
+  registerTruthRoutes({
+    get: (path, handler) => truthRoutes.GET.set(path, handler),
+    post: (path, handler) => truthRoutes.POST.set(path, handler)
+  });
+  async function dispatchTruth(req, res, url, user, body) {
+    const handler = truthRoutes[req.method]?.get(url.pathname);
+    if (!handler) return false;
+    const query = Object.fromEntries(url.searchParams);
+    try { await handler(req, res, { db, user, body, query }); } catch (e) { json(res, e.status ?? 500, { error: e.message }); }
+    return true;
+  } // round-22: the pack/mark/reject routes touch the repairs table directly, so it must exist from boot, not only after the first manual upload
   const MAX_INFLIGHT = Number(process.env.MAX_INFLIGHT ?? 400); let inflight = 0;
   const fails = new Map(); // login throttle: key -> { n, until }
   const FAIL_MAX = 8, FAIL_WINDOW = 15 * 60e3;
@@ -168,6 +185,18 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
       if (req.method === 'GET' && (p === '/local' || p === '/local/' || p === '/local/page.js' || p === '/local/engine.js')) { // local engine: the page runs in the browser and is forbidden by CSP from making any network call
         const f = p === '/local/page.js' ? LOCAL_PAGE : p === '/local/engine.js' ? LOCAL_ENGINE : LOCAL_HTML;
         res.writeHead(200, { 'content-type': p.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', 'content-security-policy': LOCAL_CSP, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); return res.end(f);
+      }
+      if (req.method === 'GET' && (p === '/platform/truth' || p === '/platform/truth/')) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" });
+        return res.end(TRUTH_HTML);
+      }
+      if (req.method === 'GET' && p === '/platform/truth/app.js') {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+        return res.end(TRUTH_APP);
+      }
+      if (req.method === 'GET' && p === '/platform/truth/i18n.js') {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+        return res.end(TRUTH_I18N);
       }
       if (req.method === 'GET' && (p === '/platform' || p === '/platform/' || /^\/platform\/[a-z0-9][a-z0-9._-]*\.(js|css|html|svg)$/.test(p))) { // platform page: same-origin API calls only, assets read per request from public/platform
         const name = p === '/platform' || p === '/platform/' ? 'index.html' : p.slice('/platform/'.length);
@@ -372,6 +401,9 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
         return json(res, 200, { ok: true }, { 'set-cookie': `sid=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=1209600${secureFlag(req)}` });
       }
       const user = userOf(req); if (!user) return json(res, 401, { error: 'Sign in required' });
+      if (p.startsWith('/api/platform/truth/')) {
+        if (await dispatchTruth(req, res, url, user, body)) return;
+      }
       if (p.startsWith('/api/platform/')) {
         const isGet = req.method === 'GET';
         if (!isGet && req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' }, { allow: 'GET, POST' });
