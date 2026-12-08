@@ -31,6 +31,7 @@ export function migrateTruth(db) {
       detected_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     );
     CREATE INDEX IF NOT EXISTS idx_money_exc ON money_migration_exceptions(table_name, row_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_money_exc_unique ON money_migration_exceptions(table_name, row_id, column_name);
 
     CREATE TABLE IF NOT EXISTS truth_runs (
       id TEXT PRIMARY KEY,
@@ -82,17 +83,24 @@ export function migrateTruth(db) {
 
 export function saveRun(db, sellerId, result) {
   const now = new Date().toISOString();
-  db.prepare(`
-    INSERT OR REPLACE INTO truth_runs (id, seller_id, run_at, schema_version, dataset_validated, status, finding_count, trust_overall, summary_json)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(result.runId, sellerId, result.createdAt, result.schema, result.datasetValidated ? 1 : 0, result.reconciliation.status, result.findings.length, result.trust.overall, JSON.stringify(result.findingSummary));
+  db.exec('BEGIN');
+  try {
+    db.prepare(`
+      INSERT OR REPLACE INTO truth_runs (id, seller_id, run_at, schema_version, dataset_validated, status, finding_count, trust_overall, summary_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(result.runId, sellerId, result.createdAt, result.schema, result.datasetValidated ? 1 : 0, result.reconciliation.status, result.findings.length, result.trust.overall, JSON.stringify(result.findingSummary));
 
-  const insert = db.prepare(`
-    INSERT OR REPLACE INTO truth_findings (id, run_id, seller_id, kind, severity, value_class, financial_class, status, finding_json, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  for (const f of result.findings) {
-    insert.run(f.id, result.runId, sellerId, f.kind, f.severity, f.valueClass, f.financialClass, f.status, JSON.stringify(f), result.createdAt, now);
+    const insert = db.prepare(`
+      INSERT OR REPLACE INTO truth_findings (id, run_id, seller_id, kind, severity, value_class, financial_class, status, finding_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const f of result.findings) {
+      insert.run(f.id, result.runId, sellerId, f.kind, f.severity, f.valueClass, f.financialClass, f.status, JSON.stringify(f), result.createdAt, now);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch { /* ignore rollback error */ }
+    throw err;
   }
   return result.runId;
 }
@@ -146,11 +154,35 @@ export function recordVerification(db, { findingId, runId, sellerId, measuredAmo
     throw Object.assign(new Error('Verification method is required.'), { status: 400, code: 'METHOD_REQUIRED' });
   }
 
+  if (measuredAmount.minor <= 0n) {
+    throw Object.assign(new Error('Recovery measuredAmount must be strictly positive.'), { status: 400, code: 'RECOVERY_AMOUNT_NOT_POSITIVE' });
+  }
+
   const finding = JSON.parse(row.finding_json);
-  if (finding.amount?.currency && finding.amount.currency !== persisted.currency) {
+  const ELIGIBLE_SOURCE_CLASSES = new Set(['detected_exposure', 'confirmed_discrepancy', 'estimated_saving']);
+  if (!ELIGIBLE_SOURCE_CLASSES.has(finding.financialClass)) {
+    throw Object.assign(
+      new Error('Finding with financialClass "' + finding.financialClass + '" is not eligible to transition to realized_recovery.'),
+      { status: 400, code: 'FINDING_NOT_ELIGIBLE_FOR_RECOVERY' }
+    );
+  }
+  if (!finding.amount || !finding.amount.currency || finding.amount.minor === undefined || finding.amount.minor === null) {
+    throw Object.assign(
+      new Error('Finding has no monetary amount and cannot be upgraded to realized_recovery.'),
+      { status: 400, code: 'FINDING_HAS_NO_MONETARY_AMOUNT' }
+    );
+  }
+  if (finding.amount.currency !== persisted.currency) {
     throw Object.assign(
       new Error('Recovery currency ' + persisted.currency + ' does not match finding currency ' + finding.amount.currency + '.'),
       { status: 400, code: 'CURRENCY_MISMATCH' }
+    );
+  }
+  const findingMinor = BigInt(finding.amount.minor);
+  if (findingMinor > 0n && measuredAmount.minor > findingMinor) {
+    throw Object.assign(
+      new Error('Recovery amount ' + measuredAmount.minor.toString() + ' exceeds original finding amount ' + findingMinor.toString() + '.'),
+      { status: 400, code: 'RECOVERY_EXCEEDS_FINDING_AMOUNT' }
     );
   }
 

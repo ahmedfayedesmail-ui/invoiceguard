@@ -33,10 +33,11 @@ function readAmount(record, field, currency, issues, context) {
   }
 }
  
-function readInstant(value, field, issues, context) {
+function readInstant(value, field, issues, context, sourceTimezoneOffset = null) {
   if (!value) return null;
-  try { return instantOf(value, field).toISOString(); } catch (error) {
-    issues.push({ code: 'DATE_UNREADABLE', severity: 'warning', message: context + ': the ' + field + ' "' + String(value) + '" could not be read.', ids: [context] });
+  try { return instantOf(value, field, { sourceTimezoneOffset }).toISOString(); } catch (error) {
+    const code = error.code === 'DATE_TIMEZONE_REQUIRED' ? 'DATE_TIMEZONE_REQUIRED' : 'DATE_UNREADABLE';
+    issues.push({ code, severity: 'warning', message: context + ': ' + error.message, ids: [context] });
     return null;
   }
 }
@@ -45,7 +46,8 @@ export function canonicalise(input = {}) {
   const issues = [];
   const runId = String(input.runId ?? 'run-' + Date.now());
   const sourceSystem = String(input.sourceSystem ?? 'upload');
-  const now = input.now ? instantOf(input.now, 'run time').toISOString() : new Date().toISOString();
+  const sourceTimezoneOffset = input.sourceTimezoneOffset ?? null;
+  const now = input.now ? instantOf(input.now, 'run time', { sourceTimezoneOffset }).toISOString() : new Date().toISOString();
   const raw = input.documents ?? {};
   const documents = [];
   const events = [];
@@ -59,7 +61,7 @@ export function canonicalise(input = {}) {
       issues.push({ code: 'CURRENCY_MISSING', severity: 'warning', message: context + ': no readable currency; excluded from money checks.', ids: [context] });
       return null;
     }
-    const issuedAt = readInstant(record.issuedAt ?? record.date ?? record.bookedAt, 'date', issues, context);
+    const issuedAt = readInstant(record.issuedAt ?? record.date ?? record.bookedAt, 'date', issues, context, sourceTimezoneOffset);
     if (issuedAt) {
       const life = statusAt(currency, issuedAt);
       if (life.status !== 'ACTIVE') {
@@ -96,7 +98,7 @@ export function canonicalise(input = {}) {
       currency, total,
       tax: tax ?? zero(currency),
       issuedAt,
-      dueAt: readInstant(record.dueAt, 'due date', issues, context),
+      dueAt: readInstant(record.dueAt, 'due date', issues, context, sourceTimezoneOffset),
       references,
       appliesTo: record.appliesTo ? String(record.appliesTo) : null,
       description: record.description ? String(record.description) : null,

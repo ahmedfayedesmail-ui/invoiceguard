@@ -53,9 +53,13 @@ export function registerTruthRoutes(router) {
       return fail(res, error.status ?? 500, error.message);
     }
 
-    try { saveRun(db, platform.seller.id, result); } catch { /* non-fatal: result is returned regardless */ }
+    try {
+      saveRun(db, platform.seller.id, result);
+    } catch (persistErr) {
+      return json(res, 500, { error: 'Failed to persist financial truth run: ' + persistErr.message, code: 'PERSISTENCE_FAILED', persisted: false });
+    }
 
-    json(res, 200, result);
+    json(res, 200, { ...result, persisted: true });
   });
 
   // GET /api/platform/truth/runs?limit=20&offset=0

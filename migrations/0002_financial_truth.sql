@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS money_migration_exceptions (
   detected_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_money_exc ON money_migration_exceptions(table_name, row_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_money_exc_unique ON money_migration_exceptions(table_name, row_id, column_name);
  
 -- Truth engine tables (see src/truth/store.js for schema).
 -- store.js calls migrateTruth(db) at boot, so these also exist via JS migration.

@@ -147,14 +147,41 @@ export function listCurrencies() {
   return ENTRIES.map((e) => ({ ...e }));
 }
  
-/** Validate and normalise an instant. Throws on an unreadable or impossible date. */
-export function instantOf(value, field = 'date') {
+const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_WITH_TZ_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/i;
+const NAIVE_DATETIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?$/;
+
+/**
+ * Validate and normalise an instant.
+ * - Accepts Date instances, explicit-timezone ISO-8601 timestamps (Z or ±HH:MM),
+ *   or YYYY-MM-DD date-only strings (interpreted deterministically as UTC midnight).
+ * - Rejects timezone-naive date-time strings (DATE_TIMEZONE_REQUIRED) unless an explicit
+ *   deterministic sourceTimezoneOffset (e.g. 'Z' or '+02:00') is supplied.
+ */
+export function instantOf(value, field = 'date', { sourceTimezoneOffset = null } = {}) {
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) fail('DATE_INVALID', 'The ' + field + ' is not a valid date.', { field });
     return new Date(value.getTime());
   }
   if (typeof value === 'string' && value.trim()) {
-    const ms = Date.parse(value.trim());
+    const raw = value.trim();
+    if (DATE_ONLY_RE.test(raw)) {
+      const ms = Date.parse(raw + 'T00:00:00.000Z');
+      if (Number.isNaN(ms)) fail('DATE_INVALID', 'The ' + field + ' "' + value + '" cannot be read as a date.', { field, value });
+      return new Date(ms);
+    }
+    if (NAIVE_DATETIME_RE.test(raw)) {
+      if (typeof sourceTimezoneOffset === 'string' && /^(?:Z|[+-]\d{2}:\d{2})$/i.test(sourceTimezoneOffset.trim())) {
+        const ms = Date.parse(raw.replace(' ', 'T') + sourceTimezoneOffset.trim());
+        if (Number.isNaN(ms)) fail('DATE_INVALID', 'The ' + field + ' "' + value + '" cannot be read as a date.', { field, value });
+        return new Date(ms);
+      }
+      fail('DATE_TIMEZONE_REQUIRED', 'The ' + field + ' "' + value + '" is missing an explicit timezone offset (use Z or ±HH:MM).', { field, value });
+    }
+    if (!ISO_WITH_TZ_RE.test(raw)) {
+      fail('DATE_INVALID', 'The ' + field + ' "' + value + '" cannot be read as an ISO-8601 date with explicit timezone.', { field, value });
+    }
+    const ms = Date.parse(raw.replace(' ', 'T'));
     if (Number.isNaN(ms)) fail('DATE_INVALID', 'The ' + field + ' "' + value + '" cannot be read as a date.', { field, value });
     return new Date(ms);
   }
