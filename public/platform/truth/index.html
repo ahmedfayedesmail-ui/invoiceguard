@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial Truth — InvoiceGuard</title>
+<!-- CSP: no inline script. app.js is a module. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none';">
+<style>
+:root { --brand: #1a2744; --accent: #2563eb; --danger: #dc2626; --warn: #d97706; --ok: #16a34a; --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0; --text: #1e293b; --muted: #64748b; font-size: 16px; }
+*,*::before,*::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header { background: var(--brand); color: #fff; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+header h1 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+nav a { color: #c7d2fe; text-decoration: none; font-size: .9rem; }
+main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+section { background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: 1rem; }
+section h2 { margin: 0 0 .75rem; font-size: .95rem; color: var(--brand); }
+.full { grid-column: 1 / -1; }
+textarea { width: 100%; height: 7rem; border: 1px solid var(--border); border-radius: .25rem; padding: .5rem; font-family: monospace; font-size: .8rem; resize: vertical; }
+button { background: var(--accent); color: #fff; border: none; border-radius: .25rem; padding: .5rem 1.25rem; cursor: pointer; font-size: .9rem; }
+button:disabled { opacity: .5; cursor: default; }
+.muted { color: var(--muted); font-size: .85rem; }
+.summary-row { display: flex; justify-content: space-between; padding: .3rem 0; border-bottom: 1px solid var(--border); font-size: .9rem; }
+.summary-row:last-child { border-bottom: none; }
+.summary-row .value { font-weight: 600; }
+.summary-row .est { color: var(--warn); }
+.summary-row .rec { color: var(--ok); }
+.statement { font-size: .8rem; color: var(--muted); margin-top: .5rem; }
+.badge { display: inline-block; border-radius: 2px; padding: 1px 5px; font-size: .75rem; font-weight: 600; margin-right: .25rem; }
+.severity-high { background: #fee2e2; color: var(--danger); }
+.severity-medium { background: #fef3c7; color: var(--warn); }
+.severity-low, .severity-info { background: #f1f5f9; color: var(--muted); }
+.class-confirmed_discrepancy { background: #dbeafe; color: var(--accent); }
+.class-detected_exposure { background: #fef9c3; color: #854d0e; }
+.class-realized_recovery { background: #dcfce7; color: var(--ok); }
+.class-estimated_saving { background: #f0fdf4; color: #166534; }
+.finding { border: 1px solid var(--border); border-radius: .3rem; margin-bottom: .5rem; }
+.finding summary { cursor: pointer; padding: .5rem; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.finding-title { flex: 1 1 200px; font-size: .9rem; }
+.finding-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+.finding-body { padding: .75rem; border-top: 1px solid var(--border); font-size: .88rem; }
+.finding-action { margin-bottom: .4rem; }
+.limits { margin: .5rem 0; padding-inline-start: 1.2rem; color: var(--muted); font-size: .82rem; }
+.evidence-row { background: #f8fafc; border-radius: .2rem; padding: .2rem .4rem; margin: .2rem 0; font-size: .8rem; }
+.src { font-weight: 600; }
+fieldset { border: 1px solid var(--border); border-radius: .25rem; padding: .5rem .75rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin-top: .5rem; }
+fieldset legend { font-size: .8rem; font-weight: 600; color: var(--muted); }
+label { display: flex; flex-direction: column; gap: .2rem; font-size: .82rem; }
+input[type=text], input[type=date] { border: 1px solid var(--border); border-radius: .2rem; padding: .3rem .5rem; font-size: .85rem; }
+.recovery-status { font-size: .82rem; color: var(--ok); }
+.trust-bar { background: var(--border); border-radius: 2px; height: 8px; margin-bottom: .5rem; }
+.trust-fill { background: var(--accent); height: 100%; border-radius: 2px; transition: width .3s; }
+.gate-pass { color: var(--ok); font-weight: 600; }
+.gate-warn { color: var(--warn); font-weight: 600; }
+.gate-fail { color: var(--danger); font-weight: 600; }
+[dir=rtl] .summary-row { flex-direction: row-reverse; }
+[dir=rtl] fieldset { flex-direction: row-reverse; }
+#run-status { color: var(--danger); font-size: .85rem; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>InvoiceGuard</h1>
+  <nav><a href="/app">Dashboard</a></nav>
+</header>
+<main>
+  <section class="full">
+    <h2 data-i18n="overview"></h2>
+    <p class="muted">Paste a document JSON object below (invoices[], creditNotes[], payments[], orders[]). EN / ES / AR — set lang attribute to switch.</p>
+    <textarea id="docs-input" aria-label="Document JSON input" placeholder='{"invoices":[...],"payments":[...]}'></textarea>
+    <div style="display:flex;align-items:center;gap:1rem;margin-top:.5rem">
+      <button id="run-btn" data-i18n="runButton"></button>
+      <span id="run-status" aria-live="polite"></span>
+    </div>
+  </section>
+  <section id="summary-section">
+    <h2 data-i18n="overview"></h2>
+    <div id="summary-panel"><p class="muted" data-i18n="noRuns"></p></div>
+  </section>
+  <section>
+    <h2 data-i18n="findings"></h2>
+    <div id="findings-list"><p class="muted" data-i18n="noFindings"></p></div>
+  </section>
+  <section>
+    <h2 data-i18n="process"></h2>
+    <div id="process-panel"><p class="muted">Run an analysis to see the process view.</p></div>
+  </section>
+  <section>
+    <h2 data-i18n="trust"></h2>
+    <div id="trust-panel"></div>
+    <div id="currency-gate" style="margin-top:.75rem"></div>
+  </section>
+</main>
+<script type="module" src="/platform/truth/app.js"></script>
+</body>
+</html>

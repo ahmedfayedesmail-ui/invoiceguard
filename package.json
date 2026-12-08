@@ -9,7 +9,9 @@
     "audit-anchor": "node tools/audit-anchor.mjs",
     "restore-check": "node tools/restore-check.mjs",
     "restore-drill": "node tools/restore-drill.mjs",
-    "test:sfa": "cd sfa && node tools/run-tests.mjs"
+    "test:sfa": "cd sfa && node tools/run-tests.mjs",
+    "test:truth": "node --test --test-force-exit --no-warnings test/core-money.test.js test/core-currency.test.js test/truth-reconcile.test.js test/truth-engine.test.js test/truth-store.test.js test/truth-adversarial.test.js",
+    "backfill:money": "node tools/backfill-money.mjs"
   },
   "dependencies": {
     "pdfkit": "^0.15.0"
