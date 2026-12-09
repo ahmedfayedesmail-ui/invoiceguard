@@ -1,6 +1,6 @@
 // InvoiceGuard Data Ingestion & Quality Layer — Multilingual Auto-Profiler & Schema Mapper
 // Reads delimited files without network calls or guessing, surfaces ambiguous dates/decimals/missing keys,
-// and prepares transparent mapping proposals for non-specialist users.
+// distinguishes bank value dates from posting dates, and prepares transparent mapping proposals.
 
 import { readDelimited, splitLine, dateReadings } from '../loop/ledger.js';
 import { createSourceArtifact } from '../evidence/provenance.js';
@@ -44,7 +44,7 @@ export const FIELD_SYNONYMS = Object.freeze({
     'vendor', 'customer', 'supplier', 'razon social', 'nombre cliente', 'nombre proveedor',
   ],
   counterpartyTaxId: [
-    'tax id', 'vat id', 'nif', 'cif', 'debtor tax id', 'customer nif', 'supplier nif',
+    'tax id', 'vat id', 'nif', 'cif', 'debtor tax id', 'customer tax id', 'client tax id', 'supplier tax id', 'vendor tax id', 'customer nif', 'supplier nif',
     'vat number', 'ust idnr', 'nip', 'partita iva', 'siret',
   ],
   officeId: ['office id', 'gestoria id', 'firm id', 'practice id', 'despacho id'],
@@ -66,14 +66,23 @@ export const FIELD_SYNONYMS = Object.freeze({
   approvedDate: ['approved at', 'approved date', 'approval date', 'fecha aprobacion'],
   blockedDate: ['blocked at', 'block date', 'fecha bloqueo'],
   reworkDate: ['rework at', 'edited at', 'correction date', 'fecha correccion'],
+  // Strictly separate bank value date, settlement date, and accounting posting date
+  bankValueDate: [
+    'bank value date', 'value date', 'funds received date', 'fecha valor', 'valutadatum',
+  ],
   settlementValueDate: [
-    'payment date', 'value date', 'bank value date', 'funds received date', 'paid at',
-    'paid date', 'settlement date', 'fecha cobro', 'fecha valor', 'fecha pago',
+    'payment date', 'paid at', 'paid date', 'settlement date', 'fecha cobro', 'fecha pago',
   ],
   postingDate: ['posting date', 'accounting date', 'fecha contable', 'buchungsdatum'],
   grossAmount: [
     'gross amount', 'total amount', 'total', 'invoice total', 'amount', 'paid amount', 'gross',
-    'importe total', 'brutto', 'totale',
+    'payment total', 'importe total', 'brutto', 'totale',
+  ],
+  allocatedAmount: [
+    'allocated amount', 'allocation amount', 'applied amount', 'remittance amount', 'importe aplicado',
+  ],
+  allocationsSpec: [
+    'allocations', 'allocations spec', 'invoice allocations', 'payment allocations', 'remittance allocations',
   ],
   netAmount: ['net amount', 'net', 'base imponible', 'importe neto', 'netto', 'subtotal'],
   taxAmount: ['tax amount', 'vat amount', 'iva', 'tax', 'mwst'],
@@ -142,10 +151,32 @@ export function profileDataset({ sourceId, filename, rawText, explicitRole = nul
   }
 
   const normalizedHead = parsed.head.map(normalizeHeader);
+  const inferredRole = explicitRole || inferDatasetRole(filename, normalizedHead);
   const reverseDict = new Map();
   for (const [canonicalField, aliases] of Object.entries(FIELD_SYNONYMS)) {
     for (const a of aliases) {
-      reverseDict.set(normalizeHeader(a), canonicalField);
+      const k = normalizeHeader(a);
+      if (!reverseDict.has(k)) reverseDict.set(k, canonicalField);
+    }
+  }
+  // Role-aware primary-key vs foreign-key disambiguation
+  if (inferredRole === DATASET_ROLES.AR_PAYMENTS) {
+    for (const k of ['invoice number', 'invoice id', 'invoice no', 'invoice ref', 'invoice refs']) {
+      reverseDict.set(k, 'invoiceRefs');
+    }
+  }
+  if (
+    inferredRole === DATASET_ROLES.SUPPLIER_INVOICES ||
+    inferredRole === DATASET_ROLES.SALES_INVOICES ||
+    inferredRole === DATASET_ROLES.DELIVERIES
+  ) {
+    for (const k of ['po number', 'po id', 'purchase order', 'order id', 'sales order id']) {
+      reverseDict.set(k, 'orderRef');
+    }
+  }
+  if (inferredRole === DATASET_ROLES.SALES_INVOICES || inferredRole === DATASET_ROLES.SUPPLIER_INVOICES) {
+    for (const k of ['delivery id', 'receipt id', 'grn id']) {
+      reverseDict.set(k, 'deliveryRef');
     }
   }
 
@@ -178,7 +209,7 @@ export function profileDataset({ sourceId, filename, rawText, explicitRole = nul
           if (dr.MDY && !dr.DMY) mdyOnly++;
         }
         if (/^-?\d{1,3}(\.\d{3})*,\d{1,4}$/.test(val) || /^-?\d+,\d{1,4}$/.test(val)) commaDecimalCount++;
-        else if (/^-?\d+\.\d{1,2}$/.test(val) || /^-?\d+\.\d{4}$/.test(val)) dotDecimalCount++;
+        else if (/^-?\d+\.\d{1,2}$/.test(val) || /^-?\d+\.\d{3,4}$/.test(val)) dotDecimalCount++;
       }
     }
 
@@ -216,7 +247,6 @@ export function profileDataset({ sourceId, filename, rawText, explicitRole = nul
     };
   });
 
-  const inferredRole = explicitRole || inferDatasetRole(filename, normalizedHead);
 
   const dateConventionSuggestion =
     isoCount > 0 && dmyOnly === 0 && mdyOnly === 0

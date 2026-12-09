@@ -333,6 +333,78 @@
       <div id="actions-table"></div>
     </div>
 
+    <div class="card" id="bank-onboarding-card">
+      <h2>
+        Local Bank Account Onboarding &amp; Ownership Authority
+        <span class="tag candidate">Fail-Closed Authorization</span>
+      </h2>
+      <p class="muted" style="margin-top:0;">
+        Missing account authorization never defaults to authorized. Entering a reference string or attesting locally records
+        <code>USER_ATTESTED</code>, <code>DOCUMENT_REFERENCE_SUPPLIED</code>, or <code>DOCUMENT_MANUALLY_REVIEWED</code> — never
+        <code>INDEPENDENTLY_VERIFIED</code>. Only cryptographically verified accounts + pinned-key <code>BANK_ORIGIN_AUTHENTICATED</code> feeds support
+        <code>BANK_CONFIRMED_CASH</code>; Zero-IT local approvals/reviews carry <code>MANUALLY_RECORDED_UNAUTHENTICATED</code>
+        identity assurance and local CSVs are recorded as separate local attested/reviewed receipts (zero external network egress).
+      </p>
+      <div class="controls-bar" style="margin-bottom:12px;">
+        <label class="field">
+          Account ID / IBAN
+          <input id="onboard-account-id" type="text" placeholder="e.g. ES9121000418450200051332">
+        </label>
+        <label class="field">
+          Legal Entity ID
+          <input id="onboard-legal-entity" type="text" placeholder="e.g. IBERIA_INDUSTRIAL_SL">
+        </label>
+        <label class="field">
+          Account Currency (ISO-4217)
+          <input id="onboard-currency" type="text" value="EUR" placeholder="EUR, USD, JPY, KWD...">
+        </label>
+        <label class="field">
+          Ownership Verification Mode
+          <select id="onboard-verification-mode">
+            <option value="USER_ATTESTATION">User Attestation Only (Zero-IT Local)</option>
+            <option value="DOCUMENT_REFERENCE">Document Reference Supplied (Requires Human Review)</option>
+          </select>
+        </label>
+        <label class="field">
+          Ownership Document Ref (Does NOT auto-verify)
+          <input id="onboard-evidence-ref" type="text" placeholder="e.g. BANK-CERT-2026-001">
+        </label>
+        <div class="btn-row">
+          <button id="btn-onboard-account" class="primary">Onboard Bank Account</button>
+        </div>
+      </div>
+      <div id="onboarded-accounts-table"></div>
+    </div>
+
+    <div class="card" id="bank-reconciliation-card">
+      <h2>
+        Local Bank Statement Import &amp; Evidence Reconciliation
+        <span class="tag verified">Zero-Egress Manual Confirmation</span>
+      </h2>
+      <p class="muted" style="margin-top:0;">
+        Import a local CSV bank statement to parse, hash (SHA-256), and match transactions against executed actions.
+        A SHA-256 hash proves file consistency only &mdash; <strong>not</strong> bank-origin authenticity. User-uploaded CSVs start as
+        <code>USER_SUPPLIED_UNAUTHENTICATED</code> and require explicit inspection before recording local attested/reviewed receipts.
+      </p>
+      <div class="controls-bar" style="margin-bottom:12px;">
+        <label class="field">
+          Bank Statement CSV File
+          <input id="bank-csv-input" type="file" accept=".csv,.tsv,.txt">
+        </label>
+        <label class="field">
+          Fallback Account / IBAN (does NOT prove ownership)
+          <input id="bank-account-input" type="text" placeholder="e.g. ES9121000418450200051332">
+        </label>
+        <div class="btn-row">
+          <button id="btn-import-bank-csv" class="primary">Import Bank Statement CSV</button>
+          <button id="btn-load-demo-bank-csv">Load Demo Bank CSV</button>
+        </div>
+      </div>
+      <div id="bank-import-status" class="muted" style="margin-bottom:10px;">No bank statement CSV imported yet.</div>
+      <div id="bank-matches-table"></div>
+      <div id="bank-evidence-preview" class="copilot-box" style="display:none; margin-top:12px;"></div>
+    </div>
+
     <div class="card">
       <h2>Before / After Value Realization Ledger</h2>
       <div id="realization-summary" class="ledger-grid"></div>

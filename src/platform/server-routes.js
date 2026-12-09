@@ -19,7 +19,7 @@ const STATIC_PLATFORM_FILES = Object.freeze({
 });
 
 // Strict filename allowlist preventing arbitrary src/ traversal or exposing server-only files
-const ALLOWED_BROWSER_SRC_MODULES = new Set([
+export const ALLOWED_BROWSER_SRC_MODULES = new Set([
   'platform/contracts.js',
   'platform/registry.js',
   'platform/synthetic-scenarios.js',
@@ -35,11 +35,13 @@ const ALLOWED_BROWSER_SRC_MODULES = new Set([
   'rules/rule-engine.js',
   'financial-intelligence/finding-model.js',
   'financial-intelligence/value-realization.js',
+  'financial-intelligence/bank-evidence-ingestion.js',
   'financial-intelligence/engines/ar-revenue-engine.js',
   'financial-intelligence/engines/ap-procurement-engine.js',
   'financial-intelligence/adapters/es-late-payment-adapter.js',
   'decision/prioritizer.js',
   'actions/action-center.js',
+  'security/crypto-verifier.js',
   'ai/grounded-assistant.js',
   'loop/sha256.js',
   'loop/ledger.js',
@@ -135,6 +137,14 @@ export async function handlePlatformRoutes(req, res, _url, pathname, env = proce
     if (req.method === 'POST' && pathname === '/api/platform/analyze') {
       try {
         const body = await readJsonBody(req);
+        if (body.trustedProvisioningBoundary !== undefined || body.authorizedBankAccounts !== undefined) {
+          const err = new Error(
+            'ERR_CALLER_TRUSTED_PROVISIONING_FORBIDDEN: Client API requests cannot declare trustedProvisioningBoundary or authorizedBankAccounts.'
+          );
+          err.code = 'ERR_CALLER_TRUSTED_PROVISIONING_FORBIDDEN';
+          err.status = 400;
+          throw err;
+        }
         const tenantContext = createTenantContext({
           tenantId: body.tenantId || 'API_TENANT',
           legalEntityId: body.legalEntityId || null,

@@ -198,10 +198,38 @@ export class ObjectCentricGraph {
       if (qualifierFilter && rel.qualifier !== qualifierFilter) continue;
       if (rel.sourceObjectId === oid) {
         const target = this.objects.get(rel.targetObjectId);
-        if (target) out.push({ direction: 'OUTGOING', qualifier: rel.qualifier, object: target, metadata: rel.metadata });
+        if (target) {
+          out.push({
+            relationId: rel.id,
+            direction: 'OUTGOING',
+            qualifier: rel.qualifier,
+            object: target,
+            metadata: rel.metadata,
+          });
+        }
       } else if (rel.targetObjectId === oid) {
         const source = this.objects.get(rel.sourceObjectId);
-        if (source) out.push({ direction: 'INCOMING', qualifier: rel.qualifier, object: source, metadata: rel.metadata });
+        if (source) {
+          out.push({
+            relationId: rel.id,
+            direction: 'INCOMING',
+            qualifier: rel.qualifier,
+            object: source,
+            metadata: rel.metadata,
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  getRelationsForObjects(objectIds = [], qualifierFilter = null) {
+    const idSet = new Set((objectIds || []).map(String));
+    const out = [];
+    for (const rel of this.objectRelations) {
+      if (qualifierFilter && rel.qualifier !== qualifierFilter) continue;
+      if (idSet.has(rel.sourceObjectId) || idSet.has(rel.targetObjectId)) {
+        out.push(rel);
       }
     }
     return out;

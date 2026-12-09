@@ -16,6 +16,17 @@ export const SYNTHETIC_ENTERPRISE_SCENARIO = Object.freeze({
     observationCutoffDate: '2026-10-15',
     decimalProfile: 'STRICT_ISO_DOT',
     dateOrder: 'ISO',
+    authorizedBankAccounts: [
+      {
+        accountId: 'ES9121000418450200051332',
+        legalEntityId: 'IBERIA_INDUSTRIAL_SL',
+        currency: 'EUR',
+        authorityState: 'DOCUMENT_REFERENCE_SUPPLIED',
+        verificationMethod: 'DOCUMENT_REFERENCE',
+        ownershipEvidenceRef: 'DEMO-BANK-CERT-ES91',
+        verifiedBy: 'Demo Treasury Setup',
+      },
+    ],
   },
   sources: [
     {

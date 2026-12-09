@@ -72,15 +72,23 @@ export function askGroundedCopilot(question, workspaceResult) {
     const esFindings = allFindings.filter((f) => f.findingType.startsWith('ES_LEY3_'));
     const verified = esFindings.filter((f) => f.financialState === 'VERIFIED_VALUE');
     const review = esFindings.filter((f) => f.financialState !== 'VERIFIED_VALUE');
+    const esMeta = fi.esEntitlementMeta || {};
+    const blockers = esMeta.blockingDecisions || [];
+    const legalNotice = esMeta.isLegallyCleared
+      ? 'All required Spanish counsel sign-offs (DEC-01..DEC-11) are recorded on this workspace; human approval is still required before external claim submission.'
+      : `Legal sign-off status is ${esMeta.legalSignOffStatus || 'BLOCKED_PENDING_LEGAL_DECISION'} (${blockers.join(', ') || 'DEC-01..DEC-11'} unresolved); external claim submission is blocked until signed counsel records clear all blocking decisions.`;
+
     const answer = esFindings.length
-      ? `Found ${esFindings.length} Spanish Ley 3/2004 findings (${verified.length} meeting provisional verified prerequisites, ${review.length} held for review/missing evidence). Because legal sign-off status is BLOCKED_PENDING_LEGAL_DECISION (DEC-01..DEC-11), professional counsel confirmation is required before external claims.`
+      ? `Found ${esFindings.length} Spanish Ley 3/2004 findings (${verified.length} in VERIFIED_VALUE, ${review.length} held in CANDIDATE_OPPORTUNITY / review). ${legalNotice}`
       : 'No qualifying Spanish Ley 3/2004 late-payment findings are present in this dataset.';
 
     return buildResponse(
       answer,
       esFindings.map((f) => `${f.findingId} [${f.evidence?.evidenceHash?.slice(0, 10) || 'no-hash'}]`),
       ['Ley 3/2004 BOE semi-annual statutory intervals + EUR 40.00 fixed indemnity per invoice under provisional conventions'],
-      ['Unresolved DEC-01..DEC-11 legal conventions remain flagged BLOCKED_PENDING_LEGAL_DECISION.'],
+      esMeta.isLegallyCleared
+        ? ['Human review and approval in Action Center still required before claim dispatch.']
+        : [`Unresolved blocking decisions (${blockers.join(', ') || 'DEC-01..DEC-11'}) keep statutory findings capped below VERIFIED_VALUE and block Action Center approval.`],
       'HIGH_DETERMINISTIC',
       true
     );

@@ -1,20 +1,45 @@
 // InvoiceGuard Decision & Prioritization Engine
 // Connects Process Bottlenecks + Root-Cause Lift + Financial Value Findings into ranked executive interventions.
+// Cycle 2.1 Hardening:
+// - Eliminates unsafe Number(BigInt) overflow and hardcoded /100 currency scaling by using
+//   BigInt major-unit scaling with actual currency decimal precision (0, 2, 3, 4 decimals).
+// - Propagates legalApprovalState and unresolvedBlockingDecisions cleanly onto decisions
+//   so ActionCenter enforces BLOCKED_PENDING_LEGAL_DECISION fail-closed gates.
 
-import { CONFIDENCE_LEVEL, FINANCIAL_VALUE_STATE } from '../platform/contracts.js';
+import {
+  CONFIDENCE_LEVEL,
+  FINANCIAL_VALUE_STATE,
+  getCurrencyDecimals,
+} from '../platform/contracts.js';
 
-const CONFIDENCE_WEIGHT = Object.freeze({
-  [CONFIDENCE_LEVEL.HIGH_DETERMINISTIC]: 1.0,
-  [CONFIDENCE_LEVEL.MEDIUM_CORRELATED]: 0.75,
-  [CONFIDENCE_LEVEL.LOW_HEURISTIC]: 0.45,
-  [CONFIDENCE_LEVEL.AMBIGUOUS_REQUIRES_REVIEW]: 0.55,
+const CONFIDENCE_WEIGHT_BPS = Object.freeze({
+  [CONFIDENCE_LEVEL.HIGH_DETERMINISTIC]: 100n,
+  [CONFIDENCE_LEVEL.MEDIUM_CORRELATED]: 75n,
+  [CONFIDENCE_LEVEL.LOW_HEURISTIC]: 45n,
+  [CONFIDENCE_LEVEL.AMBIGUOUS_REQUIRES_REVIEW]: 55n,
 });
 
-const EFFORT_DIVISOR = Object.freeze({
-  LOW: 1.0,
-  MEDIUM: 1.6,
-  HIGH: 2.5,
+const EFFORT_DIVISOR_PCT = Object.freeze({
+  LOW: 100n,
+  MEDIUM: 160n,
+  HIGH: 250n,
 });
+
+const MAX_PRIORITY_SCORE_BIGINT = 1_000_000_000n;
+
+function computeSafePriorityScoreBigInt(amountMinorBigInt, currency, confidence, effortLevel, isLossPrevention) {
+  const absMinor = amountMinorBigInt > 0n ? amountMinorBigInt : 0n;
+  const decimals = getCurrencyDecimals(currency);
+  const scale = 10n ** BigInt(decimals);
+  // Convert minor units to major units strictly in BigInt space before weighting
+  const majorUnits = absMinor / scale;
+  const cw = CONFIDENCE_WEIGHT_BPS[confidence] ?? 50n;
+  const urgency = isLossPrevention ? 135n : 100n;
+  const ed = EFFORT_DIVISOR_PCT[effortLevel] ?? 130n;
+  const rawScore = (majorUnits * cw * urgency) / (100n * ed);
+  const clamped = rawScore > MAX_PRIORITY_SCORE_BIGINT ? MAX_PRIORITY_SCORE_BIGINT : rawScore;
+  return Number(clamped);
+}
 
 export function prioritizeDecisions({
   findings = [],
@@ -27,13 +52,23 @@ export function prioritizeDecisions({
 
   // 1. Prioritize direct financial findings (grouping by direction & materiality)
   for (const f of findings) {
-    const absNum = Number(BigInt(f.amountMinor) > 0n ? BigInt(f.amountMinor) : 0n);
-    if (absNum === 0 && f.financialState !== FINANCIAL_VALUE_STATE.CANDIDATE_OPPORTUNITY) continue;
-    const cw = CONFIDENCE_WEIGHT[f.confidence] ?? 0.5;
-    const ed = EFFORT_DIVISOR[f.effortLevel] ?? 1.3;
+    const minorBigInt = BigInt(f.amountMinor || '0');
+    const absMinor = minorBigInt > 0n ? minorBigInt : 0n;
+    if (absMinor === 0n && f.financialState !== FINANCIAL_VALUE_STATE.CANDIDATE_OPPORTUNITY) continue;
     const isLossPrevention = f.direction === 'LOSS_PREVENTION';
-    const urgencyBonus = isLossPrevention ? 1.35 : 1.0;
-    const priorityScore = Math.round(((absNum / 100) * cw * urgencyBonus) / ed);
+    const priorityScore = computeSafePriorityScoreBigInt(
+      absMinor,
+      f.currency || 'EUR',
+      f.confidence,
+      f.effortLevel,
+      isLossPrevention
+    );
+
+    const unresolvedBlockers = Array.isArray(f.unresolvedBlockingDecisions) && f.unresolvedBlockingDecisions.length
+      ? f.unresolvedBlockingDecisions
+      : Array.isArray(f.metadata?.unresolvedBlockingDecisions)
+      ? f.metadata.unresolvedBlockingDecisions
+      : [];
 
     recommendations.push({
       decisionId: `DEC-${f.findingId}`,
@@ -58,6 +93,8 @@ export function prioritizeDecisions({
       supportingObjectIds: f.objectIds,
       evidenceHash: f.evidence?.evidenceHash ?? null,
       legalSignOffStatus: f.legalSignOffStatus || null,
+      legalApprovalState: f.legalApprovalState || f.legalSignOffStatus || null,
+      unresolvedBlockingDecisions: unresolvedBlockers,
     });
   }
 
@@ -94,6 +131,9 @@ export function prioritizeDecisions({
         : 'Automate SLA escalation or pre-approved threshold routing on this handoff.',
       supportingObjectIds: topB.sampleEventPairs.map((p) => p.objectId),
       evidenceHash: null,
+      legalSignOffStatus: null,
+      legalApprovalState: null,
+      unresolvedBlockingDecisions: [],
     });
   }
 
@@ -122,6 +162,9 @@ export function prioritizeDecisions({
       recommendedAction: 'Require exception sign-off workflow before releasing settlement.',
       supportingObjectIds: worstRule.violations.map((v) => v.objectId),
       evidenceHash: null,
+      legalSignOffStatus: null,
+      legalApprovalState: null,
+      unresolvedBlockingDecisions: [],
     });
   }
 
@@ -133,6 +176,7 @@ function mapFindingToActionType(finding) {
   switch (finding.findingType) {
     case 'AP_DUPLICATE_SUPPLIER_BILL':
     case 'AP_THREE_WAY_MATCH_OVERBILLING':
+    case 'AP_THREE_WAY_CROSS_CURRENCY_MISMATCH':
       return finding.direction === 'LOSS_PREVENTION' ? 'PAYMENT_HOLD_REQUEST' : 'VENDOR_DISPUTE_CREDIT_REQUEST';
     case 'AP_UNAPPLIED_SUPPLIER_CREDIT':
       return 'VENDOR_CREDIT_OFFSET';

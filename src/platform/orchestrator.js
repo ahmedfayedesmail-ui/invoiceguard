@@ -17,6 +17,7 @@ import { ES_ENTITLEMENT_ENGINE_ID, runEsLatePaymentAdapter } from '../financial-
 import { prioritizeDecisions } from '../decision/prioritizer.js';
 import { ActionCenter } from '../actions/action-center.js';
 import { ValueRealizationLedger } from '../financial-intelligence/value-realization.js';
+import { BankEvidenceIngestionRegistry } from '../financial-intelligence/bank-evidence-ingestion.js';
 import { askGroundedCopilot } from '../ai/grounded-assistant.js';
 import { CAPABILITY_CATEGORIES, createDefaultRegistry } from './registry.js';
 import { IMPLEMENTATION_STATUS, PLATFORM_VERSION } from './contracts.js';
@@ -30,6 +31,7 @@ export async function runPlatformAnalysis({
   entitlementRuntime = null,
   actionCenter = new ActionCenter(),
   realizationLedger = new ValueRealizationLedger(),
+  evidenceRegistry = new BankEvidenceIngestionRegistry(),
   ruleRegistry = new RulePackRegistry(),
 } = {}) {
   const startMs = Date.now();
@@ -85,7 +87,33 @@ export async function runPlatformAnalysis({
     rootCauses,
   });
 
-  const actions = actionCenter.syncFromDecisions(decisions);
+  const actions = actionCenter.syncFromDecisions(decisions, tenantContext);
+  if (typeof realizationLedger.bindActionCenter === 'function') {
+    realizationLedger.bindActionCenter(actionCenter);
+  }
+  if (typeof realizationLedger.bindEvidenceRegistry === 'function') {
+    realizationLedger.bindEvidenceRegistry(evidenceRegistry);
+  }
+  if (typeof realizationLedger.setTenantContext === 'function') {
+    realizationLedger.setTenantContext(tenantContext);
+  }
+  if (
+    Array.isArray(tenantContext?.authorizedBankAccounts) &&
+    tenantContext.authorizedBankAccounts.length > 0 &&
+    evidenceRegistry.listTrustedAccounts().length === 0
+  ) {
+    if (tenantContext.trustedProvisioningBoundary && typeof evidenceRegistry.provisionTrustedAccounts === 'function') {
+      evidenceRegistry.provisionTrustedAccounts(tenantContext.authorizedBankAccounts, {
+        tenantId: tenantContext.tenantId,
+        legalEntityId: tenantContext.legalEntityId,
+      });
+    } else if (typeof evidenceRegistry.setAuthorizedAccounts === 'function') {
+      evidenceRegistry.setAuthorizedAccounts(tenantContext.authorizedBankAccounts, {
+        tenantId: tenantContext.tenantId,
+        legalEntityId: tenantContext.legalEntityId,
+      });
+    }
+  }
   for (const act of actions) realizationLedger.registerActionBaseline(act);
   const valueRealization = realizationLedger.summarize();
 
@@ -194,6 +222,8 @@ export async function runPlatformAnalysis({
       esEntitlementMeta: {
         adapterMode: esAdapterResult.adapterMode,
         legalSignOffStatus: esAdapterResult.legalSignOffStatus,
+        legalApprovalState: esAdapterResult.legalApprovalState || esAdapterResult.legalSignOffStatus,
+        isLegallyCleared: Boolean(esAdapterResult.isLegallyCleared),
         blockingDecisions: esAdapterResult.blockingDecisions,
         officeSummary: esAdapterResult.officeSummary,
       },

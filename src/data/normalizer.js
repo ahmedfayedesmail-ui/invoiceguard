@@ -1,10 +1,12 @@
 // InvoiceGuard Data Normalization Pipeline
 // Converts heterogeneous, consent-approved CSV/TSV uploads or wide ERP tables into canonical
-// ObjectCentricGraph objects, events, relations, and immutable source row lineage.
+// ObjectCentricGraph objects, events, relations, explicit M:N payment allocations,
+// strictly separated financial date semantics, and complete content-hashed source row lineage.
 
 import { readDate } from '../loop/ledger.js';
 import {
   assertDataConsent,
+  DATE_SEMANTIC_ROLE,
   normalizeCurrency,
   parseMoneyToMinor,
 } from '../platform/contracts.js';
@@ -16,7 +18,7 @@ import {
   RELATION_QUALIFIER,
   TIME_PRECISION,
 } from '../domain/canonical-model.js';
-import { correlateObjectCentricGraph, normalizeDocRef, normalizePartyKey } from '../domain/identity-correlation.js';
+import { correlateObjectCentricGraph, normalizeDocRef, normalizePartyKey, splitMultiRefs } from '../domain/identity-correlation.js';
 import { DATASET_ROLES, extractMappedRow, parseCsvSafe, profileDataset } from './profiler-mapper.js';
 
 function addDaysIso(isoDate, days) {
@@ -39,6 +41,36 @@ function parseNum(v) {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(String(v).replace(',', '.'));
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Parses inline explicit per-invoice allocation spec such as "INV-1:400.00;INV-2:600.00"
+ * using exact BigInt minor units.
+ */
+function parseAllocationsSpec(rawSpec, currency, decimalProfile, sourceId, rowNumber) {
+  if (!rawSpec || !String(rawSpec).trim()) return [];
+  const entries = [];
+  const parts = String(rawSpec).split(/[;|]+/).map((s) => s.trim()).filter(Boolean);
+  for (const part of parts) {
+    const sepIdx = part.indexOf(':');
+    if (sepIdx <= 0) {
+      const err = new Error(`ERR_INVALID_ALLOCATION_SPEC("${part}"): Expected "INVOICE_REF:AMOUNT"`);
+      err.code = 'ERR_INVALID_ALLOCATION_SPEC';
+      throw err;
+    }
+    const ref = normalizeDocRef(part.slice(0, sepIdx));
+    const amtRaw = part.slice(sepIdx + 1).trim();
+    const allocatedMinor = parseMoneyToMinor(amtRaw, currency, decimalProfile);
+    entries.push({
+      invoiceRef: ref,
+      allocatedMinor: allocatedMinor.toString(),
+      currency,
+      sourceId,
+      rowNumber,
+      origin: 'INLINE_ALLOCATIONS_SPEC',
+    });
+  }
+  return entries;
 }
 
 export function normalizeWorkspaceDatasets({
@@ -79,22 +111,29 @@ export function normalizeWorkspaceDatasets({
       src.dateOrder || profile.dateConventionSuggestion || tenantContext.dateOrder || 'ISO';
     const srcOverrides = mappingOverrides[sourceId] || {};
 
+    // Build effective mapping dictionary for provenance
+    const appliedFieldMappings = {};
+    for (const col of profile.columns) {
+      const target = srcOverrides[col.header] ?? col.proposedCanonicalField;
+      if (target) appliedFieldMappings[col.header] = target;
+    }
+
     for (const r of parsed.rows) {
       totalRows++;
       const row = extractMappedRow(r.cells, profile.columns, srcOverrides);
       const rawKey = row.docId || `row_${r.row}`;
       const warnings = [];
-      const lineage = createRecordLineage({
-        sourceId,
-        sourceSha256: profile.artifact.sourceSha256,
-        rowNumber: r.row,
-        rawKey,
-        fieldMappings: srcOverrides,
-        warnings,
-      });
+      const transformations = [
+        `role=${profile.datasetRole}`,
+        `decimalProfile=${decimalProfile}`,
+        `dateOrder=${dateOrder}`,
+      ];
 
       try {
         const currency = row.currency ? normalizeCurrency(row.currency) : tenantContext.baseCurrency;
+        if (!row.currency) {
+          transformations.push(`currencyDefaulted=${currency}`);
+        }
         const safeMoney = (val) =>
           val !== undefined && val !== null && val !== '' ? parseMoneyToMinor(val, currency, decimalProfile) : null;
         const safeDate = (val) => {
@@ -110,6 +149,17 @@ export function normalizeWorkspaceDatasets({
         const irpfMinor = safeMoney(row.irpfAmount);
 
         const role = profile.datasetRole;
+        const makeLineage = (extraWarnings = [], extraTransforms = []) =>
+          createRecordLineage({
+            sourceId,
+            sourceSha256: profile.artifact.sourceSha256,
+            rowNumber: r.row,
+            rawKey,
+            fieldMappings: appliedFieldMappings,
+            transformations: [...transformations, ...extraTransforms],
+            warnings: [...warnings, ...extraWarnings],
+          });
+
         const partyType =
           role === DATASET_ROLES.SUPPLIER_INVOICES || role === DATASET_ROLES.PURCHASE_ORDERS_RECEIPTS
             ? OBJECT_TYPE.SUPPLIER
@@ -126,7 +176,7 @@ export function normalizeWorkspaceDatasets({
               name: row.counterpartyName || row.counterpartyId || pKey,
               taxId: row.counterpartyTaxId || null,
             },
-            lineage,
+            lineage: makeLineage(),
           });
         }
 
@@ -137,12 +187,13 @@ export function normalizeWorkspaceDatasets({
             objectType: OBJECT_TYPE.CONTRACT,
             externalRef: row.contractRef,
             attributes: { docId: row.contractRef },
-            lineage,
+            lineage: makeLineage(),
           });
         }
 
         if (role === DATASET_ROLES.CONTRACTS) {
           const objId = `CONTRACT:${normalizeDocRef(rawKey)}`;
+          const lineage = makeLineage();
           graph.upsertObject({
             objectId: objId,
             objectType: OBJECT_TYPE.CONTRACT,
@@ -174,6 +225,7 @@ export function normalizeWorkspaceDatasets({
         if (role === DATASET_ROLES.SALES_ORDERS) {
           const objId = `SO:${normalizeDocRef(rawKey)}`;
           const orderDate = safeDate(row.issueDate);
+          const lineage = makeLineage();
           graph.upsertObject({
             objectId: objId,
             objectType: OBJECT_TYPE.SALES_ORDER,
@@ -207,6 +259,7 @@ export function normalizeWorkspaceDatasets({
         if (role === DATASET_ROLES.DELIVERIES) {
           const objId = `DEL:${normalizeDocRef(rawKey)}`;
           const delDate = safeDate(row.deliveryDate) || safeDate(row.issueDate);
+          const lineage = makeLineage();
           graph.upsertObject({
             objectId: objId,
             objectType: OBJECT_TYPE.DELIVERY,
@@ -241,6 +294,7 @@ export function normalizeWorkspaceDatasets({
           const poDate = safeDate(row.issueDate);
           const grDate = safeDate(row.deliveryDate);
           const poAmountMinor = safeMoney(row.poCeilingAmount) ?? grossMinor ?? netMinor;
+          const lineage = makeLineage();
 
           graph.upsertObject({
             objectId: poId,
@@ -311,29 +365,209 @@ export function normalizeWorkspaceDatasets({
         if (role === DATASET_ROLES.AR_PAYMENTS) {
           const eventTypeRaw = String(row.paymentEventType || '').toUpperCase();
           const isReversal = eventTypeRaw.includes('REVERSAL') || eventTypeRaw.includes('CHARGEBACK');
-          const payDate = safeDate(row.settlementValueDate) || safeDate(row.issueDate) || safeDate(row.postingDate);
           const direction = String(row.direction || 'AR').toUpperCase();
 
+          // Strictly separate Bank Value Date, Settlement Date, Posting Date, and Effective Event Date.
+          // NEVER silently copy postingDate into bankValueDate or settlementValueDate.
+          const bankValueDate = safeDate(row.bankValueDate);
+          const settlementDate = safeDate(row.settlementValueDate);
+          const postingDate = safeDate(row.postingDate);
+          const issueDate = safeDate(row.issueDate);
+
+          const effectiveDate = bankValueDate || settlementDate || null;
+          const eventTimeForTimeline = effectiveDate || postingDate || issueDate || null;
+          const dateUncertaintyWarnings = [];
+          if (!bankValueDate && !settlementDate && postingDate) {
+            dateUncertaintyWarnings.push('MISSING_BANK_VALUE_DATE_POSTING_DATE_ONLY');
+          } else if (!bankValueDate && settlementDate) {
+            dateUncertaintyWarnings.push('BANK_VALUE_DATE_NOT_EXPLICIT_USING_SETTLEMENT_DATE');
+          } else if (!bankValueDate && !settlementDate && !postingDate) {
+            dateUncertaintyWarnings.push('MISSING_ALL_SETTLEMENT_AND_VALUE_DATES');
+          }
+
+          const effectiveDateRole = bankValueDate
+            ? DATE_SEMANTIC_ROLE.BANK_VALUE_DATE
+            : settlementDate
+              ? DATE_SEMANTIC_ROLE.SETTLEMENT_DATE
+              : postingDate
+                ? DATE_SEMANTIC_ROLE.POSTING_DATE
+                : null;
+
+          const allocatedMinorFromCol = safeMoney(row.allocatedAmount);
+          const inlineAllocs = parseAllocationsSpec(row.allocationsSpec, currency, decimalProfile, sourceId, r.row);
+          const rowInvoiceRefs = splitMultiRefs(row.invoiceRefs);
+
+          const rowAllocations = [...inlineAllocs];
+          if (rowAllocations.length === 0 && rowInvoiceRefs.length === 1 && allocatedMinorFromCol !== null) {
+            rowAllocations.push({
+              invoiceRef: rowInvoiceRefs[0],
+              allocatedMinor: allocatedMinorFromCol.toString(),
+              currency,
+              sourceId,
+              rowNumber: r.row,
+              origin: 'ROW_ALLOCATED_AMOUNT',
+            });
+          }
+
           const payObjId = `PAY:${normalizeDocRef(rawKey)}`;
-          graph.upsertObject({
-            objectId: payObjId,
-            objectType: OBJECT_TYPE.PAYMENT,
-            externalRef: rawKey,
-            attributes: {
-              docId: rawKey,
-              direction,
-              invoiceRefs: row.invoiceRefs || null,
-              counterpartyName: row.counterpartyName || null,
-              counterpartyTaxId: row.counterpartyTaxId || null,
-              settlementValueDate: safeDate(row.settlementValueDate),
-              postingDate: safeDate(row.postingDate),
-              paymentEventType: eventTypeRaw || (isReversal ? 'PAYMENT_REVERSAL' : 'PAYMENT'),
-              settlementMethod: row.paymentInstrumentRegime || 'BANK_TRANSFER',
-            },
-            money: grossMinor !== null ? { grossMinor, currency } : null,
-            lineage,
-          });
-          if (payDate) {
+          const existingPay = graph.objects.get(payObjId);
+          const lineage = makeLineage(
+            dateUncertaintyWarnings,
+            [
+              `effectiveDateRole=${effectiveDateRole || 'NONE'}`,
+              ...(rowAllocations.length ? [`explicitAllocationsCount=${rowAllocations.length}`] : []),
+            ]
+          );
+
+          if (existingPay) {
+            // Multi-row remittance advice sharing the same payment_id: merge refs & explicit allocations cleanly!
+            const prevAttrs = existingPay.attributes || {};
+            const mergedRefs = [...new Set([...splitMultiRefs(prevAttrs.invoiceRefs), ...rowInvoiceRefs])];
+            const prevAllocs = Array.isArray(prevAttrs.explicitAllocations) ? [...prevAttrs.explicitAllocations] : [];
+            const prevCur = existingPay.money?.currency || null;
+            const currencyConflict = Boolean(prevCur && currency && prevCur !== currency) || Boolean(prevAttrs.multiRowCurrencyConflict);
+            const conflictingCurrencies = [
+              ...new Set([...(prevAttrs.conflictingCurrencies || []), prevCur, currency].filter(Boolean)),
+            ];
+
+            // Track C: Multi-row payments with inconsistent currencies must NEVER be summed!
+            if (currencyConflict) {
+              if (
+                prevAllocs.length === 0 &&
+                splitMultiRefs(prevAttrs.invoiceRefs).length === 1 &&
+                existingPay.money?.grossMinor !== null &&
+                existingPay.money?.grossMinor !== undefined
+              ) {
+                prevAllocs.push({
+                  invoiceRef: splitMultiRefs(prevAttrs.invoiceRefs)[0],
+                  allocatedMinor: existingPay.money.grossMinor.toString(),
+                  currency: prevCur,
+                  sourceId: existingPay.lineages?.[0]?.sourceId || sourceId,
+                  rowNumber: existingPay.lineages?.[0]?.rowNumber || null,
+                  origin: 'MULTI_ROW_REMITTANCE_LINE',
+                });
+              }
+              if (rowAllocations.length === 0 && rowInvoiceRefs.length === 1 && grossMinor !== null) {
+                rowAllocations.push({
+                  invoiceRef: rowInvoiceRefs[0],
+                  allocatedMinor: grossMinor.toString(),
+                  currency,
+                  sourceId,
+                  rowNumber: r.row,
+                  origin: 'MULTI_ROW_REMITTANCE_LINE',
+                });
+              }
+            } else if (
+              prevAllocs.length === 0 &&
+              splitMultiRefs(prevAttrs.invoiceRefs).length === 1 &&
+              existingPay.money?.grossMinor !== null &&
+              existingPay.money?.grossMinor !== undefined &&
+              rowInvoiceRefs.length === 1 &&
+              allocatedMinorFromCol === null &&
+              grossMinor !== null
+            ) {
+              prevAllocs.push({
+                invoiceRef: splitMultiRefs(prevAttrs.invoiceRefs)[0],
+                allocatedMinor: existingPay.money.grossMinor.toString(),
+                currency: existingPay.money.currency,
+                sourceId: existingPay.lineages?.[0]?.sourceId || sourceId,
+                rowNumber: existingPay.lineages?.[0]?.rowNumber || null,
+                origin: 'MULTI_ROW_REMITTANCE_LINE',
+              });
+              rowAllocations.push({
+                invoiceRef: rowInvoiceRefs[0],
+                allocatedMinor: grossMinor.toString(),
+                currency,
+                sourceId,
+                rowNumber: r.row,
+                origin: 'MULTI_ROW_REMITTANCE_LINE',
+              });
+              // Only sum when both rows share the exact same currency and are non-negative
+              if (BigInt(existingPay.money.grossMinor) >= 0n && grossMinor >= 0n) {
+                existingPay.money = {
+                  grossMinor: BigInt(existingPay.money.grossMinor) + grossMinor,
+                  currency: existingPay.money.currency,
+                };
+              }
+            } else if (
+              rowAllocations.length === 0 &&
+              rowInvoiceRefs.length === 1 &&
+              allocatedMinorFromCol === null &&
+              grossMinor !== null &&
+              prevAllocs.length > 0 &&
+              prevAllocs[0].origin === 'MULTI_ROW_REMITTANCE_LINE'
+            ) {
+              rowAllocations.push({
+                invoiceRef: rowInvoiceRefs[0],
+                allocatedMinor: grossMinor.toString(),
+                currency,
+                sourceId,
+                rowNumber: r.row,
+                origin: 'MULTI_ROW_REMITTANCE_LINE',
+              });
+              if (BigInt(existingPay.money.grossMinor) >= 0n && grossMinor >= 0n) {
+                existingPay.money = {
+                  grossMinor: BigInt(existingPay.money.grossMinor) + grossMinor,
+                  currency: existingPay.money.currency,
+                };
+              }
+            }
+
+            const mergedAllocs = [...prevAllocs, ...rowAllocations];
+            const mergedWarnings = [
+              ...new Set([
+                ...(prevAttrs.dateUncertaintyWarnings || []),
+                ...dateUncertaintyWarnings,
+                ...(currencyConflict ? ['MULTI_ROW_PAYMENT_CURRENCY_CONFLICT'] : []),
+              ]),
+            ];
+            graph.upsertObject({
+              objectId: payObjId,
+              objectType: OBJECT_TYPE.PAYMENT,
+              externalRef: rawKey,
+              attributes: {
+                ...prevAttrs,
+                invoiceRefs: mergedRefs.join(';') || null,
+                explicitAllocations: mergedAllocs,
+                multiRowCurrencyConflict: currencyConflict,
+                conflictingCurrencies: currencyConflict ? conflictingCurrencies : [],
+                bankValueDate: prevAttrs.bankValueDate || bankValueDate,
+                settlementValueDate: prevAttrs.settlementValueDate || settlementDate,
+                postingDate: prevAttrs.postingDate || postingDate,
+                effectiveDateRole: prevAttrs.effectiveDateRole || effectiveDateRole,
+                dateUncertaintyWarnings: mergedWarnings,
+              },
+              money: currencyConflict
+                ? { grossMinor: null, currency: null }
+                : existingPay.money || (grossMinor !== null ? { grossMinor, currency } : null),
+              lineage,
+            });
+          } else {
+            graph.upsertObject({
+              objectId: payObjId,
+              objectType: OBJECT_TYPE.PAYMENT,
+              externalRef: rawKey,
+              attributes: {
+                docId: rawKey,
+                direction,
+                invoiceRefs: row.invoiceRefs || (rowAllocations.length ? rowAllocations.map((a) => a.invoiceRef).join(';') : null),
+                explicitAllocations: rowAllocations,
+                counterpartyName: row.counterpartyName || null,
+                counterpartyTaxId: row.counterpartyTaxId || null,
+                bankValueDate,
+                settlementValueDate: settlementDate,
+                postingDate,
+                effectiveDateRole,
+                dateUncertaintyWarnings,
+                paymentEventType: eventTypeRaw || (isReversal ? 'PAYMENT_REVERSAL' : 'PAYMENT'),
+                settlementMethod: row.paymentInstrumentRegime || 'BANK_TRANSFER',
+              },
+              money: grossMinor !== null ? { grossMinor, currency } : null,
+              lineage,
+            });
+          }
+
+          if (eventTimeForTimeline) {
             graph.addEvent({
               eventId: `evt:${sourceId}:${r.row}:pay`,
               eventType: isReversal
@@ -341,9 +575,18 @@ export function normalizeWorkspaceDatasets({
                 : direction === 'AP'
                   ? EVENT_TYPE.PAYMENT_RELEASED.code
                   : EVENT_TYPE.PAYMENT_RECEIVED.code,
-              eventTime: payDate,
-              amountMinor: grossMinor,
+              eventTime: eventTimeForTimeline,
+              effectiveTime: effectiveDate || eventTimeForTimeline,
+              sourceRecordedTime: postingDate || null,
+              amountMinor: allocatedMinorFromCol ?? grossMinor,
               currency,
+              attributes: {
+                bankValueDate,
+                settlementDate,
+                postingDate,
+                effectiveDateRole,
+                dateUncertaintyWarnings,
+              },
               objectLinks: [{ objectId: payObjId, qualifier: RELATION_QUALIFIER.SETTLES_INVOICE }],
               lineage,
             });
@@ -373,13 +616,27 @@ export function normalizeWorkspaceDatasets({
         const delDate = safeDate(row.deliveryDate);
         const accDate = safeDate(row.acceptanceDate);
         const termsDays = parseNum(row.paymentTermsDays);
+        const explicitDueDate = safeDate(row.dueDate);
         const derivedDueDate =
-          safeDate(row.dueDate) || (delDate && termsDays !== null ? addDaysIso(delDate, termsDays) : issueDate && termsDays !== null ? addDaysIso(issueDate, termsDays) : null);
+          explicitDueDate ||
+          (delDate && termsDays !== null
+            ? addDaysIso(delDate, termsDays)
+            : issueDate && termsDays !== null
+              ? addDaysIso(issueDate, termsDays)
+              : null);
         const blockedDate = safeDate(row.blockedDate);
         const reworkDate = safeDate(row.reworkDate);
         const approvedDate = safeDate(row.approvedDate);
-        const paidDate = safeDate(row.settlementValueDate);
+        const paidBankValueDate = safeDate(row.bankValueDate);
+        const paidSettlementDate = safeDate(row.settlementValueDate);
+        const paidPostingDate = safeDate(row.postingDate);
+        const paidDate = paidBankValueDate || paidSettlementDate || null;
         const reworkCount = parseNum(row.reworkCount) ?? 0;
+
+        const invLineage = makeLineage([], [
+          `objectType=${objectType}`,
+          explicitDueDate ? 'dueDate=EXPLICIT' : derivedDueDate ? 'dueDate=DERIVED' : 'dueDate=MISSING',
+        ]);
 
         graph.upsertObject({
           objectId: invObjId,
@@ -397,7 +654,8 @@ export function normalizeWorkspaceDatasets({
             contractRef: row.contractRef || null,
             jurisdiction: row.jurisdiction || tenantContext.jurisdiction,
             governingLaw: row.governingLaw || null,
-            debtorType: row.debtorType || null,
+            // Preserve null/missing debtorType — NEVER silently invent PRIVATE_COMMERCIAL
+            debtorType: row.debtorType ? String(row.debtorType).trim().toUpperCase() : null,
             performanceConfirmed: parseBool(row.performanceConfirmed),
             paymentInstrumentRegime: row.paymentInstrumentRegime || 'BANK_TRANSFER',
             issueDate,
@@ -405,6 +663,7 @@ export function normalizeWorkspaceDatasets({
             deliveryDate: delDate,
             acceptanceDate: accDate,
             dueDate: derivedDueDate,
+            explicitDueDate,
             paymentTermsDays: termsDays,
             earlyDiscountPct: parseNum(row.earlyDiscountPct),
             earlyDiscountDays: parseNum(row.earlyDiscountDays),
@@ -423,7 +682,7 @@ export function normalizeWorkspaceDatasets({
             irpfMinor,
             currency,
           },
-          lineage,
+          lineage: invLineage,
         });
 
         const baseLinks = [{ objectId: invObjId, qualifier: RELATION_QUALIFIER.BILLS_ORDER }];
@@ -438,7 +697,7 @@ export function normalizeWorkspaceDatasets({
               amountMinor: amt,
               currency,
               objectLinks: baseLinks,
-              lineage,
+              lineage: invLineage,
             });
           }
           continue;
@@ -450,7 +709,7 @@ export function normalizeWorkspaceDatasets({
             eventType: EVENT_TYPE.DELIVERY_CONFIRMED.code,
             eventTime: delDate,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (accDate && !isSupplierSide) {
@@ -459,7 +718,7 @@ export function normalizeWorkspaceDatasets({
             eventType: EVENT_TYPE.CUSTOMER_ACCEPTANCE.code,
             eventTime: accDate,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (issueDate) {
@@ -474,7 +733,7 @@ export function normalizeWorkspaceDatasets({
             currency,
             resourceId: row.approverId || null,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (recvDate && !isSupplierSide) {
@@ -483,7 +742,7 @@ export function normalizeWorkspaceDatasets({
             eventType: EVENT_TYPE.INVOICE_RECEIVED_BY_CUSTOMER.code,
             eventTime: recvDate,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (blockedDate) {
@@ -493,7 +752,7 @@ export function normalizeWorkspaceDatasets({
             eventTime: blockedDate,
             resourceId: row.approverId || null,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (reworkDate) {
@@ -503,7 +762,7 @@ export function normalizeWorkspaceDatasets({
             eventTime: reworkDate,
             resourceId: row.approverId || null,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         } else if (reworkCount > 0 && issueDate) {
           const rwDay = addDaysIso(issueDate, 2) || issueDate;
@@ -516,7 +775,7 @@ export function normalizeWorkspaceDatasets({
               resourceId: row.approverId || null,
               attributes: { derivedFromReworkCount: reworkCount },
               objectLinks: baseLinks,
-              lineage,
+              lineage: invLineage,
             });
           }
         }
@@ -527,7 +786,7 @@ export function normalizeWorkspaceDatasets({
             eventTime: approvedDate,
             resourceId: row.approverId || null,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (derivedDueDate) {
@@ -536,11 +795,10 @@ export function normalizeWorkspaceDatasets({
             eventType: EVENT_TYPE.INVOICE_DUE.code,
             eventTime: derivedDueDate,
             objectLinks: baseLinks,
-            lineage,
+            lineage: invLineage,
           });
         }
         if (paidDate && isSupplierSide) {
-          // Synthesize linked Payment object if settlement date embedded in wide supplier ledger export
           const synPayId = `PAY:AP_${normalizeDocRef(rawKey)}`;
           graph.upsertObject({
             objectId: synPayId,
@@ -552,10 +810,12 @@ export function normalizeWorkspaceDatasets({
               invoiceRefs: rawKey,
               counterpartyName: row.counterpartyName || null,
               counterpartyTaxId: row.counterpartyTaxId || null,
-              settlementValueDate: paidDate,
+              bankValueDate: paidBankValueDate,
+              settlementValueDate: paidSettlementDate,
+              postingDate: paidPostingDate,
             },
             money: amt !== null ? { grossMinor: amt, currency } : null,
-            lineage,
+            lineage: invLineage,
           });
           graph.addEvent({
             eventId: `evt:${sourceId}:${r.row}:appay`,
@@ -567,7 +827,7 @@ export function normalizeWorkspaceDatasets({
               { objectId: synPayId, qualifier: RELATION_QUALIFIER.SETTLES_INVOICE },
               { objectId: invObjId, qualifier: RELATION_QUALIFIER.SETTLES_INVOICE },
             ],
-            lineage,
+            lineage: invLineage,
           });
         }
       } catch (err) {

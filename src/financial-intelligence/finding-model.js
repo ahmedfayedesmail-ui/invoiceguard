@@ -45,6 +45,8 @@ export function createFinancialFinding({
   rulePackId,
   ruleVersion,
   legalSignOffStatus = null,
+  legalApprovalState = null,
+  unresolvedBlockingDecisions = [],
   humanReviewState = HUMAN_REVIEW_STATE.REQUIRED_UNREVIEWED,
   title,
   explanation,
@@ -60,8 +62,14 @@ export function createFinancialFinding({
   if (!Object.values(FINANCIAL_VALUE_STATE).includes(financialState)) {
     throw new Error(`ERR_INVALID_FINANCIAL_STATE("${financialState}")`);
   }
+  if (typeof amountMinor === 'number' && !Number.isInteger(amountMinor)) {
+    throw new Error(`ERR_FLOAT_AMOUNT_FORBIDDEN("${amountMinor}")`);
+  }
   const cleanCurrency = normalizeCurrency(currency);
   const minor = BigInt(amountMinor);
+  const normalizedBlockers = Array.isArray(unresolvedBlockingDecisions)
+    ? [...new Set(unresolvedBlockingDecisions.map((d) => String(d)))]
+    : [];
 
   return {
     findingId: String(findingId),
@@ -82,6 +90,8 @@ export function createFinancialFinding({
     rulePackId,
     ruleVersion,
     legalSignOffStatus,
+    legalApprovalState: legalApprovalState || legalSignOffStatus || null,
+    unresolvedBlockingDecisions: normalizedBlockers,
     humanReviewState,
     title,
     explanation,
