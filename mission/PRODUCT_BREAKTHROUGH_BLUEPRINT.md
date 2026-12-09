@@ -34,7 +34,7 @@ The 4-minute threshold (`240,000 ms`) is treated strictly as an **unverified exp
 
 1. **Consent & Context:** Clerk opens `/local/entitlement` (served under `connect-src 'none'`), grants explicit local-processing consent (`consent-check`), confirms office ID, decimal profile (`STRICT_ISO_DOT` or `SPANISH_COMMA`), and cutoff date.
 2. **Local CSV/TSV Selection:** Drops invoice CSV, collections/payments CSV, and optional credit-note/offset CSV. Input SHA-256 is computed locally (`src/loop/sha256.js`) and dangerous formula strings (`=`, `+`, `-`, `@`) are flagged and escaped on export.
-3. **12-Stage Deterministic Audit:** Executes completely in-tab (`public/local/entitlement-engine.js`, `176.1 KB` standalone bundle) with zero outbound HTTP calls.
+3. **12-Stage Deterministic Audit:** Executes completely in-tab (`public/local/entitlement-engine.js`, `177.7 KB` standalone bundle) with zero outbound HTTP calls.
 4. **Honest Evidence Triage:** Separates items cleanly into `VERIFIED` (passes all Art. 3/4/6/7/8 checks), `POTENTIAL / REVIEW_REQUIRED` (unconfirmed performance, >60d or Art. 9.1 sub-statutory clause, shared `debt_unit_ref` instalments, IRPF, or reversal), `INSUFFICIENT_DATA` (missing receipt date or unallocated payment), `OUT_OF_SCOPE` (consumer, concurso, cambiario, public sector, foreign law, non-EUR), and `NO_ENTITLEMENT_TIMELY_PAYMENT`.
 5. **Mandatory Human Review & Local Dossier Generation:** The clerk ticks `#human-review-check`, unlocking local generation (`src/entitlement/dossier.js`) of a single `claim-dossier-<office>.zip` containing `manifest.json` (with 64-hex SHA-256), `schedule.csv`, and `claim_dossier.pdf`.
 

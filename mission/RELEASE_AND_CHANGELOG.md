@@ -3,7 +3,7 @@
 **Release Scope:** Phase 1 Entitlement Registry (Spanish *Ley 3/2004* Commercial Late-Payment Interest & €40 Fixed Compensation + Zero-Egress Local Workbench + Phase 1 Governance & Research Mission Deliverables)  
 **Base Commit on `main`:** `b0cf9468fad125034029a18636fd20cf8a7256d6`  
 **Feature Branch:** `feat/entitlement-registry-phase1`  
-**PR & CI Verification:** Recorded upon PR creation & CI completion (`PENDING_COMMIT_UPDATE`)  
+**PR & CI Verification:** [PR #15](https://github.com/ahmedfayedesmail-ui/invoiceguard/pull/15) on `feat/entitlement-registry-phase1` | GitHub Actions [Run #48270869852](https://github.com/ahmedfayedesmail-ui/invoiceguard/actions/runs/48270869852) (`success`, 459/459 CI tests with `lxml`, 1,005-case / 10,488-assertion campaign `0` failures)
 
 ---
 
@@ -21,7 +21,7 @@
 
 ### Added Isolated Local Workbench UI & Build Integration
 - [web/entitlement-entry.js](file:///home/antigravity/ahmedfayedesmail-ui/invoiceguard/web/entitlement-entry.js) — Standalone browser entry with clearly labeled synthetic demo CSVs.
-- [public/local/entitlement-engine.js](file:///home/antigravity/ahmedfayedesmail-ui/invoiceguard/public/local/entitlement-engine.js) — Built isolated browser bundle (`176.1 KB`, zero `invoice/repair/pipeline/db/vies/app` dependencies).
+- [public/local/entitlement-engine.js](file:///home/antigravity/ahmedfayedesmail-ui/invoiceguard/public/local/entitlement-engine.js) — Built isolated browser bundle (`177.7 KB`, zero `invoice/repair/pipeline/db/vies/app` dependencies).
 - [public/local/entitlement.html](file:///home/antigravity/ahmedfayedesmail-ui/invoiceguard/public/local/entitlement.html) — CSP-compliant UI (`connect-src 'none'`, inline CSS, external script only).
 - [public/local/entitlement.js](file:///home/antigravity/ahmedfayedesmail-ui/invoiceguard/public/local/entitlement.js) — In-tab local controller with consent gate, 6-stage clock, 10-metric portfolio table, human-review gate, and local `blob:` ZIP/PDF download.
 - Modified [tools/build-local.mjs](file:///home/antigravity/ahmedfayedesmail-ui/invoiceguard/tools/build-local.mjs) — Added `r3` bundle target leaving `engine.js` and `loop-engine.js` unchanged byte-for-byte.
