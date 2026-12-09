@@ -59,11 +59,26 @@ function assertActionNotLegallyBlocked(act, operation) {
   }
 }
 
+export const PRE_DISBURSEMENT_CONTROL_OUTCOME = Object.freeze({
+  HOLD_FOR_HUMAN_REVIEW: 'HOLD_FOR_HUMAN_REVIEW',
+  ADDITIONAL_EVIDENCE_REQUIRED: 'ADDITIONAL_EVIDENCE_REQUIRED',
+  APPROVAL_REVIEW_REQUIRED: 'APPROVAL_REVIEW_REQUIRED',
+  NO_EXCEPTION_FOUND_IN_AVAILABLE_DATA: 'NO_EXCEPTION_FOUND_IN_AVAILABLE_DATA',
+});
+
+export const CONTROL_REVIEW_DECISION = Object.freeze({
+  APPROVE_HOLD: 'APPROVE_HOLD',
+  RELEASE_WITH_JUSTIFICATION: 'RELEASE_WITH_JUSTIFICATION',
+  REQUEST_EVIDENCE: 'REQUEST_EVIDENCE',
+  ESCALATE_APPROVAL: 'ESCALATE_APPROVAL',
+});
+
 export class ActionCenter {
   #brand = true;
   #actions = new Map();
   #overAllocationExceptions = new Map();
   #exceptionsByActionId = new Map();
+  #preDisbursementControls = new Map();
   #tenantId = null;
   #legalEntityId = null;
 
@@ -625,6 +640,143 @@ export class ActionCenter {
       return Object.freeze((this.#exceptionsByActionId.get(actionId) || []).map((e) => Object.freeze({ ...e })));
     }
     return Object.freeze([...this.#overAllocationExceptions.values()].map((e) => Object.freeze({ ...e })));
+  }
+
+  registerPreDisbursementControls(controls = [], tenantContext = null) {
+    if (tenantContext) {
+      this.setTenantScope({
+        tenantId: tenantContext.tenantId,
+        legalEntityId: tenantContext.legalEntityId,
+      });
+    }
+    for (const c of controls || []) {
+      if (!c || !c.controlId) continue;
+      if (this.#preDisbursementControls.has(c.controlId)) continue;
+      const now = new Date().toISOString();
+      this.#preDisbursementControls.set(c.controlId, {
+        ...c,
+        tenantId: c.tenantId || this.#tenantId || null,
+        legalEntityId: c.legalEntityId || this.#legalEntityId || null,
+        approvalAudit: null,
+        history: [
+          Object.freeze({
+            ts: now,
+            event: 'PRE_DISBURSEMENT_CONTROL_REGISTERED',
+            recommendedOutcome: c.recommendedOutcome,
+          }),
+        ],
+      });
+    }
+    return this.listPreDisbursementControls();
+  }
+
+  reviewPreDisbursementControl(controlId, {
+    decision,
+    actorName,
+    actorRole = 'FINANCE_CONTROLLER',
+    rationale = '',
+  } = {}) {
+    const ctrl = this.#preDisbursementControls.get(String(controlId));
+    if (!ctrl) {
+      const err = new Error(`ERR_UNKNOWN_PRE_DISBURSEMENT_CONTROL("${controlId}")`);
+      err.code = 'ERR_UNKNOWN_PRE_DISBURSEMENT_CONTROL';
+      throw err;
+    }
+    if (!Object.values(CONTROL_REVIEW_DECISION).includes(decision)) {
+      const err = new Error(`ERR_INVALID_CONTROL_REVIEW_DECISION("${decision}")`);
+      err.code = 'ERR_INVALID_CONTROL_REVIEW_DECISION';
+      throw err;
+    }
+    if (!actorName || !String(actorName).trim()) {
+      const err = new Error('ERR_HUMAN_APPROVER_IDENTITY_REQUIRED');
+      err.code = 'ERR_HUMAN_APPROVER_IDENTITY_REQUIRED';
+      throw err;
+    }
+
+    const cleanActor = String(actorName).trim();
+    const cleanRole = String(actorRole || 'FINANCE_CONTROLLER').trim();
+    const ts = new Date().toISOString();
+    const statusMap = {
+      [CONTROL_REVIEW_DECISION.APPROVE_HOLD]: 'APPROVED_HOLD',
+      [CONTROL_REVIEW_DECISION.RELEASE_WITH_JUSTIFICATION]: 'RELEASED_WITH_JUSTIFICATION',
+      [CONTROL_REVIEW_DECISION.REQUEST_EVIDENCE]: 'EVIDENCE_REQUESTED',
+      [CONTROL_REVIEW_DECISION.ESCALATE_APPROVAL]: 'ESCALATED_FOR_SENIOR_APPROVAL',
+    };
+
+    ctrl.reviewStatus = statusMap[decision];
+    ctrl.approvalAudit = {
+      decision,
+      actorName: cleanActor,
+      actorRole: cleanRole,
+      identityAssurance: IDENTITY_ASSURANCE_LEVEL.MANUALLY_RECORDED_UNAUTHENTICATED,
+      authenticatedIdentity: false,
+      rationale: String(rationale || '').trim() || `Pre-disbursement control decision: ${decision}`,
+      decidedAt: ts,
+    };
+    ctrl.history.push(
+      Object.freeze({
+        ts,
+        event: `CONTROL_${decision}`,
+        actorName: cleanActor,
+        actorRole: cleanRole,
+      })
+    );
+
+    if (decision === CONTROL_REVIEW_DECISION.APPROVE_HOLD) {
+      const linkedActionId = `ACT-${ctrl.controlId}`;
+      if (!this.#actions.has(linkedActionId)) {
+        this.#actions.set(linkedActionId, {
+          actionId: linkedActionId,
+          tenantId: ctrl.tenantId,
+          legalEntityId: ctrl.legalEntityId,
+          decisionId: ctrl.controlId,
+          findingId: ctrl.triggeringFindingIds?.[0] || ctrl.controlId,
+          actionType: 'PRE_DISBURSEMENT_PAYMENT_HOLD',
+          processDomain: 'FINANCIAL_TRUTH_CONTROL',
+          direction: 'LOSS_PREVENTION',
+          title: `Hold payment on ${ctrl.targetInvoiceRef} (${ctrl.grossPayableFormatted})`,
+          recommendedAction: ctrl.reasoning,
+          expectedImpactFormatted: ctrl.grossPayableFormatted,
+          expectedImpactMinor: ctrl.grossPayableMinor,
+          currency: ctrl.currency,
+          financialLifecycleState: FINANCIAL_VALUE_STATE.APPROVED_FOR_ACTION,
+          targetFinancialStateOnCompletion: FINANCIAL_VALUE_STATE.PREVENTED_LOSS,
+          status: ACTION_STATUS.APPROVED_BY_HUMAN,
+          requiresHumanApproval: true,
+          requiresLegalClearance: false,
+          legalSignOffStatus: null,
+          unresolvedBlockingDecisions: [],
+          evidenceHash: ctrl.evidenceHashes?.[0] || null,
+          approvalAudit: { ...ctrl.approvalAudit, approvedAt: ts },
+          submissionAudit: null,
+          acknowledgmentAudit: null,
+          createdAt: ts,
+          history: [
+            Object.freeze({ ts, event: 'ACTION_PROPOSED', unresolvedBlockingDecisions: Object.freeze([]) }),
+            Object.freeze({ ts, event: 'APPROVED_BY_HUMAN', actorName: cleanActor }),
+          ],
+        });
+      }
+    }
+
+    return this.getPreDisbursementControl(controlId);
+  }
+
+  getPreDisbursementControl(controlId) {
+    const c = this.#preDisbursementControls.get(String(controlId));
+    if (!c) return null;
+    return Object.freeze({
+      ...c,
+      triggeringFindingIds: Object.freeze([...(c.triggeringFindingIds || [])]),
+      triggeringCaseIds: Object.freeze([...(c.triggeringCaseIds || [])]),
+      missingCoverageCategories: Object.freeze([...(c.missingCoverageCategories || [])]),
+      approvalAudit: c.approvalAudit ? Object.freeze({ ...c.approvalAudit }) : null,
+      history: Object.freeze((c.history || []).map((h) => Object.freeze({ ...h }))),
+    });
+  }
+
+  listPreDisbursementControls() {
+    return [...this.#preDisbursementControls.keys()].map((id) => this.getPreDisbursementControl(id));
   }
 
   list() {
