@@ -1,0 +1,159 @@
+{
+  "rule_pack_version": "ES-LEY-3-2004-v1.1.0",
+  "jurisdiction": "ES",
+  "currency": "EUR",
+  "phase": 1,
+  "description": "Spanish Commercial Late-Payment Interest & €40 Fixed Recovery-Cost Compensation Rule Pack (Ley 3/2004)",
+  "verification_status": "VERIFIED_PRIMARY_BOE_TS",
+  "primary_statute": "Ley 3/2004, de 29 de diciembre (BOE-A-2004-21830), amended by Ley 15/2010, RDL 4/2013, Ley 11/2013, Ley 17/2014, Ley 18/2022, RD 238/2026",
+  "scope_exclusions": {
+    "debtor_types_excluded": ["CONSUMER", "PUBLIC_ADMINISTRATION"],
+    "insolvency_statuses_excluded": ["CONCURSO_INCOADO", "INSOLVENCY_ACTIVE", "CONCURSO_CONVENIO", "PRECONCURSO_ART_585"],
+    "payment_instrument_regimes_excluded": ["CAMBIARIO_CHEQUE", "CAMBIARIO_PAGARE", "CAMBIARIO_LETRA"],
+    "transaction_types_special_excluded": ["RETAIL_SPECIAL_REGIME", "AGRIFOOD_SPECIAL_REGIME", "DAMAGE_INDEMNITY_INSURANCE"],
+    "supported_transaction_types": ["GOODS_DELIVERY", "SERVICE_PROVISION", "UTILITIES_SUPPLY", "PERIODIC_GROUPED_REQUIRES_REVIEW"]
+  },
+  "payment_terms_art_4": {
+    "default_days": 30,
+    "acceptance_max_days": 30,
+    "contractual_max_days": 60,
+    "periodic_grouping_max_span_days": 15,
+    "require_delivery_or_acceptance_anchor": true
+  },
+  "fixed_compensation_art_8": {
+    "amount_cents": 4000,
+    "counting_unit": "PER_OVERDUE_INVOICE_C_585_20",
+    "shared_debt_unit_action": "REVIEW_REQUIRED",
+    "legal_basis": "Ley 3/2004 Art. 8.1; Directive 2011/7/EU Art. 6; CJEU C-585/20; STS 5012/2025"
+  },
+  "abusive_clauses_art_9_1": {
+    "presumptive_abusive_ratio_numerator": 30,
+    "presumptive_abusive_ratio_denominator": 100,
+    "requires_counsel_clearance_below_ratio_numerator": 100,
+    "requires_counsel_clearance_below_ratio_denominator": 100,
+    "clause_text_reference": "Ley 3/2004 Art. 9.1: será abusivo cuando el interés pactado sea un 70 por ciento inferior al interés legal de demora (<= 30% del tipo legal)"
+  },
+  "limitation_periods": {
+    "art_1967_4_days": 1095,
+    "art_1964_2_days": 1825,
+    "sts_756_2026_ref": "STS 756/2026 (19/05/2026): 3-year Art. 1967.4a CC for merchant goods sales in distinto trafico; 5-year Art. 1964.2 CC for mismo trafico & general services",
+    "sts_1514_2025_ref": "STS 1514/2025 (29/10/2025): 3-year Art. 1967.4a CC in civil utility/supply contracts"
+  },
+  "office_threshold": {
+    "annual_threshold_cents": 50000,
+    "requires_complete_12m": true,
+    "proposed_annual_subscription_cents": null
+  },
+  "provisional_conventions": {
+    "signoff_status": "BLOCKED_PENDING_LEGAL_DECISION",
+    "DEC-01": { "rule": "DUE_DATE_PLUS_1_CALENDAR_DAY", "basis": "Art. 5 Ley 3/2004; Art. 5.1 Código Civil" },
+    "DEC-02": { "rule": "VALUE_DATE_PRIORITY_INCLUSIVE_END_REVERSALS_HOLD", "basis": "CJEU C-306/06; Art. 1170 CC" },
+    "DEC-03": { "rule": "ACTUAL_ACTUAL_CALENDAR_YEAR_365_OR_366", "basis": "Calendar-year Gregorian split (366 leap year, 365 standard)" },
+    "DEC-04": { "rule": "VAT_INCLUSIVE_GROSS_PRINCIPAL", "basis": "Directive 2011/7/EU Art. 2(8); CJEU C-585/20" },
+    "DEC-05": { "rule": "EXACT_RATIONAL_INVOICE_SUM_ROUND_HALF_UP", "basis": "Ley 46/1998 Art. 11" },
+    "DEC-06": { "rule": "CONTRACTUAL_RATE_PRECEDENCE_ART_9_1_30PCT_FLOOR_AND_100PCT_COUNSEL_GATE", "basis": "Arts. 7.1, 7.2, 9.1 Ley 3/2004" },
+    "DEC-07": { "rule": "PER_INVOICE_40_EUR_SHARED_DEBT_UNIT_HELD", "basis": "Art. 8.1 Ley 3/2004; C-585/20; STS 5012/2025" },
+    "DEC-08": { "rule": "EX_NUNC_REBATE_RETURN_OFFSET_EX_TUNC_HELD", "basis": "Arts. 1195-1202 CC; non-cash never cash recovered" },
+    "DEC-09": { "rule": "COMMERCIAL_PRINCIPAL_FIRST_NO_COMPOUNDING", "basis": "Simple daily accrual; Art. 1173 CC sensitivity reported separately" },
+    "DEC-10": { "rule": "IRPF_WITHHOLDING_ROUTES_REVIEW_REQUIRED", "basis": "LIRPF Art. 99 vs Directive 2011/7/EU Art. 2(8)" },
+    "DEC-11": { "rule": "DIFFERENTIATED_1095D_PRESCRIPTION_ADVISORY_AND_NULL_PRICE_LOCK", "basis": "STS 756/2026, STS 1514/2025, Owner Part I.2" }
+  },
+  "statutory_rates": [
+    {
+      "rate_id": "ES-LEY3-2024-H1",
+      "jurisdiction": "ES",
+      "rate_type": "STATUTORY_LEY_3_2004",
+      "annual_percentage": "12.50",
+      "ecb_mro_percentage": "4.50",
+      "statutory_margin_percentage": "8.00",
+      "rate_scaled_micros": 125000,
+      "effective_start_date": "2024-01-01",
+      "effective_end_date": "2024-06-30",
+      "publication_reference": "BOE-A-2023-26709",
+      "publication_date": "2023-12-29",
+      "source_evidence": "Resolución de 28 de diciembre de 2023, Secretaría General del Tesoro y Financiación Internacional (BOE núm. 311, pág. 176919)",
+      "verification_status": "VERIFIED_PRIMARY_BOE",
+      "rule_pack_version": "ES-LEY-3-2004-v1.1.0"
+    },
+    {
+      "rate_id": "ES-LEY3-2024-H2",
+      "jurisdiction": "ES",
+      "rate_type": "STATUTORY_LEY_3_2004",
+      "annual_percentage": "12.25",
+      "ecb_mro_percentage": "4.25",
+      "statutory_margin_percentage": "8.00",
+      "rate_scaled_micros": 122500,
+      "effective_start_date": "2024-07-01",
+      "effective_end_date": "2024-12-31",
+      "publication_reference": "BOE-A-2024-13089",
+      "publication_date": "2024-06-28",
+      "source_evidence": "Resolución de 27 de junio de 2024, Secretaría General del Tesoro y Financiación Internacional",
+      "verification_status": "VERIFIED_PRIMARY_BOE",
+      "rule_pack_version": "ES-LEY-3-2004-v1.1.0"
+    },
+    {
+      "rate_id": "ES-LEY3-2025-H1",
+      "jurisdiction": "ES",
+      "rate_type": "STATUTORY_LEY_3_2004",
+      "annual_percentage": "11.15",
+      "ecb_mro_percentage": "3.15",
+      "statutory_margin_percentage": "8.00",
+      "rate_scaled_micros": 111500,
+      "effective_start_date": "2025-01-01",
+      "effective_end_date": "2025-06-30",
+      "publication_reference": "BOE-A-2024-27618",
+      "publication_date": "2024-12-31",
+      "source_evidence": "Resolución de diciembre de 2024, Secretaría General del Tesoro y Financiación Internacional",
+      "verification_status": "VERIFIED_PRIMARY_BOE",
+      "rule_pack_version": "ES-LEY-3-2004-v1.1.0"
+    },
+    {
+      "rate_id": "ES-LEY3-2025-H2",
+      "jurisdiction": "ES",
+      "rate_type": "STATUTORY_LEY_3_2004",
+      "annual_percentage": "10.15",
+      "ecb_mro_percentage": "2.15",
+      "statutory_margin_percentage": "8.00",
+      "rate_scaled_micros": 101500,
+      "effective_start_date": "2025-07-01",
+      "effective_end_date": "2025-12-31",
+      "publication_reference": "BOE-A-2025-13217",
+      "publication_date": "2025-06-28",
+      "source_evidence": "Resolución de junio de 2025, Secretaría General del Tesoro y Financiación Internacional",
+      "verification_status": "VERIFIED_PRIMARY_BOE",
+      "rule_pack_version": "ES-LEY-3-2004-v1.1.0"
+    },
+    {
+      "rate_id": "ES-LEY3-2026-H1",
+      "jurisdiction": "ES",
+      "rate_type": "STATUTORY_LEY_3_2004",
+      "annual_percentage": "10.15",
+      "ecb_mro_percentage": "2.15",
+      "statutory_margin_percentage": "8.00",
+      "rate_scaled_micros": 101500,
+      "effective_start_date": "2026-01-01",
+      "effective_end_date": "2026-06-30",
+      "publication_reference": "BOE-A-2025-27201",
+      "publication_date": "2025-12-31",
+      "source_evidence": "Resolución de 23 de diciembre de 2025, Secretaría General del Tesoro y Financiación Internacional (BOE núm. 315, pág. 181145)",
+      "verification_status": "VERIFIED_PRIMARY_BOE",
+      "rule_pack_version": "ES-LEY-3-2004-v1.1.0"
+    },
+    {
+      "rate_id": "ES-LEY3-2026-H2",
+      "jurisdiction": "ES",
+      "rate_type": "STATUTORY_LEY_3_2004",
+      "annual_percentage": "10.40",
+      "ecb_mro_percentage": "2.40",
+      "statutory_margin_percentage": "8.00",
+      "rate_scaled_micros": 104000,
+      "effective_start_date": "2026-07-01",
+      "effective_end_date": "2026-12-31",
+      "publication_reference": "BOE-A-2026-14327",
+      "publication_date": "2026-07-01",
+      "source_evidence": "Resolución de 30 de junio de 2026, Secretaría General del Tesoro y Financiación Internacional (BOE núm. 159, pág. 91237)",
+      "verification_status": "VERIFIED_PRIMARY_BOE",
+      "rule_pack_version": "ES-LEY-3-2004-v1.1.0"
+    }
+  ]
+}

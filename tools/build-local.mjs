@@ -19,3 +19,8 @@ console.log('inputs from our code:', ins.join(', '));
 const r2 = await build({ entryPoints: [w('loop-entry.js')], bundle: true, format: 'esm', platform: 'browser', outfile: join(root, 'public/local/loop-engine.js'),
   inject: [w('buffer-shim.js')], plugins: [redirect], loader: { '.json': 'json' }, define: { 'global': 'globalThis' }, legalComments: 'none', metafile: true, logLevel: 'info' });
 console.log('loop inputs from our code:', Object.keys(r2.metafile.inputs).filter(f => f.startsWith('src/') || f.startsWith('web/')).join(', '));
+
+// Entitlement Registry Phase 1 bundle (separate file: isolated from issuing, repair, db, vies, and server modules).
+const r3 = await build({ entryPoints: [w('entitlement-entry.js')], bundle: true, format: 'esm', platform: 'browser', outfile: join(root, 'public/local/entitlement-engine.js'),
+  inject: [w('buffer-shim.js')], plugins: [redirect], loader: { '.json': 'json' }, define: { 'global': 'globalThis' }, legalComments: 'none', metafile: true, logLevel: 'info' });
+console.log('entitlement inputs from our code:', Object.keys(r3.metafile.inputs).filter(f => f.startsWith('src/') || f.startsWith('web/') || f.startsWith('rules/')).join(', '));
