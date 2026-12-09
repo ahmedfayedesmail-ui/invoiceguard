@@ -1,8 +1,8 @@
 // Browser E2E Verification for Fable 5.2 FinancialRecoveryWorkspace & RecoveryWorkbenchPanel
 // Runs real headless Chrome against an ephemeral loopback server serving /src/financial-recovery/*
 // Verifies:
-// 1. Web Component registration & real runFinancialRecoverySession() execution in browser.
-// 2. Clicking the "workbench" tab mounts <invoiceguard-recovery-workbench> with visible layout.
+// 1. Auto-registered <financial-recovery-workspace> Web Component & real runFinancialRecoverySession() execution in browser.
+// 2. Clicking the "workbench" tab mounts <invoiceguard-recovery-workbench> with visible non-zero layout.
 // 3. Arabic locale ('ar') activates RTL (dir="rtl", lang="ar") and renders Arabic UI in both
 //    FinancialRecoveryWorkspace and RecoveryWorkbenchPanel, including interactive locale button click.
 // 4. Zero page errors, zero console errors, zero external network egress.
@@ -114,9 +114,9 @@ test('Headless Chrome E2E: FinancialRecoveryWorkspace + RecoveryWorkbenchPanel t
 
     const setupResult = await page.evaluate(async () => {
       const mod = await import('/src/financial-recovery/index.js');
-      mod.defineFinancialRecoveryWorkspace();
+      const registeredCtor = customElements.get('financial-recovery-workspace');
 
-      const el = document.createElement('invoiceguard-financial-recovery-workspace');
+      const el = document.createElement('financial-recovery-workspace');
       el.id = 'fr-workspace';
       document.getElementById('mount').appendChild(el);
 
@@ -153,6 +153,9 @@ test('Headless Chrome E2E: FinancialRecoveryWorkspace + RecoveryWorkbenchPanel t
       el.session = session;
 
       return {
+        exportsClass: typeof mod.FinancialRecoveryWorkspace === 'function',
+        isRegistered: registeredCtor === mod.FinancialRecoveryWorkspace,
+        isInstance: el instanceof mod.FinancialRecoveryWorkspace,
         workspaceTag: el.tagName.toLowerCase(),
         hasShadowRoot: Boolean(el.shadowRoot),
         initialLang: el.getAttribute('lang'),
@@ -162,7 +165,10 @@ test('Headless Chrome E2E: FinancialRecoveryWorkspace + RecoveryWorkbenchPanel t
       };
     });
 
-    assert.equal(setupResult.workspaceTag, 'invoiceguard-financial-recovery-workspace');
+    assert.equal(setupResult.exportsClass, true);
+    assert.equal(setupResult.isRegistered, true);
+    assert.equal(setupResult.isInstance, true);
+    assert.equal(setupResult.workspaceTag, 'financial-recovery-workspace');
     assert.equal(setupResult.hasShadowRoot, true);
     assert.equal(setupResult.initialLang, 'en');
     assert.equal(setupResult.initialDir, 'ltr');
