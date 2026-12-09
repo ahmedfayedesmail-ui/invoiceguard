@@ -35,6 +35,14 @@ function createTestServer() {
   return http.createServer((req, res) => {
     const reqPath = (req.url || '/').split('?')[0];
 
+    // Chromium may request a site icon automatically; the harness intentionally has none.
+    // Return an empty 204 so that browser-generated favicon lookup is not misreported as an app console error.
+    if (reqPath === '/favicon.ico') {
+      res.writeHead(204, { 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+
     if (reqPath === '/harness') {
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
