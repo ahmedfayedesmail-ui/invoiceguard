@@ -20,6 +20,7 @@ import { ValueRealizationLedger } from '../financial-intelligence/value-realizat
 import { BankEvidenceIngestionRegistry } from '../financial-intelligence/bank-evidence-ingestion.js';
 import { askGroundedCopilot } from '../ai/grounded-assistant.js';
 import { runProcessIntelligenceV1 } from '../process-intelligence/index.js';
+import { runFinancialTruthAndControlPipeline } from '../financial-truth/index.js';
 import { CAPABILITY_CATEGORIES, createDefaultRegistry } from './registry.js';
 import { IMPLEMENTATION_STATUS, PLATFORM_VERSION } from './contracts.js';
 
@@ -177,6 +178,28 @@ export async function runPlatformAnalysis({
     slaTargets: processSlaTargets,
   });
 
+  const financialTruthRaw = runFinancialTruthAndControlPipeline({
+    sources,
+    tenantContext,
+    autoConfirmMappings: true,
+    actionCenter,
+    existingProcessIntelligenceV1: processIntelligenceV1,
+    userMappingOverrides: mappingOverrides,
+  });
+
+  const financialTruth = {
+    version: financialTruthRaw.version,
+    executionMs: financialTruthRaw.executionMs,
+    tenantScope: financialTruthRaw.tenantScope,
+    mappingSession: financialTruthRaw.mappingSession,
+    graphSnapshot: financialTruthRaw.graphSnapshot,
+    leakageResult: financialTruthRaw.leakageResult,
+    cases: financialTruthRaw.cases,
+    preDisbursementControls: financialTruthRaw.preDisbursementControls,
+    valueTruthSummary: financialTruthRaw.valueTruthSummary,
+    deferredProposals: financialTruthRaw.deferredProposals,
+  };
+
   const workspaceResult = {
     meta: {
       platformVersion: PLATFORM_VERSION,
@@ -235,6 +258,7 @@ export async function runPlatformAnalysis({
       defaultSimulation,
     },
     processIntelligenceV1,
+    financialTruth,
     financialIntelligence: {
       findings,
       rollup,
@@ -265,6 +289,13 @@ export async function runPlatformAnalysis({
 
   Object.defineProperty(workspaceResult, '_liveGraph', {
     value: graph,
+    enumerable: false,
+    configurable: false,
+    writable: false,
+  });
+
+  Object.defineProperty(workspaceResult, '_truthGraph', {
+    value: financialTruthRaw.truthGraph,
     enumerable: false,
     configurable: false,
     writable: false,

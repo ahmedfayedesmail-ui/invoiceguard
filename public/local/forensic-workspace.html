@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceGuard &mdash; Financial Truth Graph &amp; Leakage Control Engine</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface-muted: #f1f5f9;
+    --border: #d7e0ec;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --good: #047857;
+    --good-soft: #ecfdf5;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --purple: #6d28d9;
+    --purple-soft: #f5f3ff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.45; }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--ink-muted); }
+  .trust-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+  .pill.safe { background: var(--good-soft); border-color: #a7f3d0; color: var(--good); }
+  .pill.warn { background: var(--warn-soft); border-color: #fde68a; color: var(--warn); }
+  .pill.nav { background: var(--accent-soft); border-color: #bfdbfe; color: var(--accent); }
+  .shell { max-width: 1460px; margin: 0 auto; padding: 16px 20px 44px; }
+
+  .banner {
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .banner.demo { background: var(--warn-soft); border-color: #fcd34d; color: #78350f; }
+  .banner.local { background: var(--good-soft); border-color: #6ee7b7; color: #064e3b; }
+  .banner.error { background: var(--danger-soft); border-color: #fca5a5; color: #7f1d1d; }
+
+  .bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
+  select, input[type="text"], input[type="number"], input[type="file"] {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .consent-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink); font-weight: 500; }
+  button {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.good { background: var(--good); color: #fff; border-color: var(--good); }
+  button.warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+  button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  button.sm { font-size: 11px; padding: 4px 8px; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-soft); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .value-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .val-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .val-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); font-weight: 700; }
+  .val-amount { font-size: 20px; font-weight: 700; font-family: var(--mono); margin: 4px 0 2px; color: var(--ink); }
+  .val-sub { font-size: 11px; color: var(--ink-muted); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+  .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 980px) { .grid-2, .grid-eq { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--ink-muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); background: var(--surface-muted); }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--ink-muted); font-size: 12px; }
+
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--surface-muted); color: var(--ink-muted); }
+  .tag.critical, .tag.hold { background: var(--danger-soft); color: var(--danger); }
+  .tag.high, .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.good, .tag.verified { background: var(--good-soft); color: var(--good); }
+  .tag.info { background: var(--accent-soft); color: var(--accent); }
+  .tag.sim { background: var(--purple-soft); color: var(--purple); }
+
+  .svg-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fbfcfe; padding: 10px; }
+  .case-box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fcfdff; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>InvoiceGuard &mdash; Financial Truth Graph &amp; Leakage Control Engine</h1>
+    <p>Import &rarr; Map &rarr; Reconstruct &rarr; Discover &rarr; Investigate &rarr; Quantify &rarr; Decide &rarr; Export (Multi-Client Gestor&iacute;a Zero-IT Forensic Layer)</p>
+  </div>
+  <div class="trust-pills">
+    <span class="pill safe">Zero External Egress (connect-src 'none')</span>
+    <span class="pill warn" id="ftg-mode-pill">Initializing...</span>
+    <span class="pill" id="ftg-client-pill">Client: None</span>
+    <a href="/local/process" class="pill nav">&larr; Process Intelligence V1</a>
+    <a href="/local/platform" class="pill nav">Financial Value Cockpit</a>
+  </div>
+</header>
+
+<div class="shell">
+  <div id="ftg-mode-banner" class="banner demo">
+    <span>Initializing Financial Truth Graph &amp; Leakage Control workspace...</span>
+  </div>
+  <div id="ftg-error-banner" class="banner error" style="display:none;"></div>
+
+  <!-- Gestoria Isolated Client Workspace Switcher & File Import Controls -->
+  <div class="bar">
+    <label class="field">
+      Active Isolated Client Workspace
+      <select id="ftg-client-select"></select>
+    </label>
+    <label class="field">
+      New Isolated Client Name
+      <input id="ftg-new-client-name" type="text" placeholder="e.g. Industrias Ebro S.L.">
+    </label>
+    <div>
+      <button id="ftg-btn-create-client" class="sm">+ Create Isolated Client</button>
+    </div>
+    <label class="field">
+      Import Client CSV / TSV Exports (1 to 10 Categories)
+      <input id="ftg-file-input" type="file" multiple accept=".csv,.tsv,.txt">
+    </label>
+    <div>
+      <div class="consent-row" style="margin-bottom:6px;">
+        <input id="ftg-consent-check" type="checkbox">
+        <label for="ftg-consent-check">Explicit consent: process uploaded client records locally in isolated memory.</label>
+      </div>
+      <div class="btn-row">
+        <button id="ftg-btn-import-discover" class="primary">1. Import &amp; Discover Schemas</button>
+        <button id="ftg-btn-load-demo">Load Gestor&iacute;a Synthetic Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explicit Navigation Journey -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="portfolio">0. Gestor&iacute;a Portfolio</button>
+    <button class="tab-btn" data-tab="importmap">1-2. Import &amp; Map</button>
+    <button class="tab-btn" data-tab="graph">3. Financial Truth Graph</button>
+    <button class="tab-btn" data-tab="discover">4. Leakage Detections</button>
+    <button class="tab-btn" data-tab="cases">5. Cases &amp; Evidence</button>
+    <button class="tab-btn" data-tab="ledger">6. Value Truth Ledger</button>
+    <button class="tab-btn" data-tab="controls">7. Pre-Disbursement Gate</button>
+    <button class="tab-btn" data-tab="export">8. Forensic Export</button>
+  </nav>
+
+  <section id="tab-portfolio" class="panel active"></section>
+  <section id="tab-importmap" class="panel"></section>
+  <section id="tab-graph" class="panel"></section>
+  <section id="tab-discover" class="panel"></section>
+  <section id="tab-cases" class="panel"></section>
+  <section id="tab-ledger" class="panel"></section>
+  <section id="tab-controls" class="panel"></section>
+  <section id="tab-export" class="panel"></section>
+</div>
+
+<script type="module" src="/local/forensic/ui/app.js"></script>
+</body>
+</html>
