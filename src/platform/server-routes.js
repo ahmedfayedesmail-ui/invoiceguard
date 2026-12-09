@@ -16,6 +16,9 @@ const STATIC_PLATFORM_FILES = Object.freeze({
   '/local/platform': ['../../public/local/platform.html', 'text/html; charset=utf-8'],
   '/local/platform/': ['../../public/local/platform.html', 'text/html; charset=utf-8'],
   '/local/platform/ui/app.js': ['../../public/local/platform.js', 'text/javascript; charset=utf-8'],
+  '/local/process': ['../../public/local/process-workspace.html', 'text/html; charset=utf-8'],
+  '/local/process/': ['../../public/local/process-workspace.html', 'text/html; charset=utf-8'],
+  '/local/process/ui/app.js': ['../../public/local/process-workspace.js', 'text/javascript; charset=utf-8'],
 });
 
 // Strict filename allowlist preventing arbitrary src/ traversal or exposing server-only files
@@ -32,6 +35,15 @@ export const ALLOWED_BROWSER_SRC_MODULES = new Set([
   'process-intelligence/discovery.js',
   'process-intelligence/variants-performance.js',
   'process-intelligence/conformance-simulation.js',
+  'process-intelligence/contracts.js',
+  'process-intelligence/index.js',
+  'process-intelligence/adapters/data-readiness-adapter.js',
+  'process-intelligence/discovery/oc-discovery.js',
+  'process-intelligence/performance/timing-and-bottlenecks.js',
+  'process-intelligence/conformance/declarative-conformance.js',
+  'process-intelligence/diagnostics/driver-diagnostics.js',
+  'process-intelligence/simulation/what-if-engine.js',
+  'process-intelligence/recommendations/improvement-recommendations.js',
   'rules/rule-engine.js',
   'financial-intelligence/finding-model.js',
   'financial-intelligence/value-realization.js',

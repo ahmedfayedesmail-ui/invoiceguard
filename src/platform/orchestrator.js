@@ -19,6 +19,7 @@ import { ActionCenter } from '../actions/action-center.js';
 import { ValueRealizationLedger } from '../financial-intelligence/value-realization.js';
 import { BankEvidenceIngestionRegistry } from '../financial-intelligence/bank-evidence-ingestion.js';
 import { askGroundedCopilot } from '../ai/grounded-assistant.js';
+import { runProcessIntelligenceV1 } from '../process-intelligence/index.js';
 import { CAPABILITY_CATEGORIES, createDefaultRegistry } from './registry.js';
 import { IMPLEMENTATION_STATUS, PLATFORM_VERSION } from './contracts.js';
 
@@ -33,6 +34,9 @@ export async function runPlatformAnalysis({
   realizationLedger = new ValueRealizationLedger(),
   evidenceRegistry = new BankEvidenceIngestionRegistry(),
   ruleRegistry = new RulePackRegistry(),
+  processPerspectiveId = null,
+  processFilters = {},
+  processSlaTargets = {},
 } = {}) {
   const startMs = Date.now();
 
@@ -153,6 +157,26 @@ export async function runPlatformAnalysis({
     ],
   });
 
+  const effectivePerspectiveId =
+    processPerspectiveId ||
+    (graph.getObjectsByType(OBJECT_TYPE.SUPPLIER_INVOICE).length > graph.getObjectsByType(OBJECT_TYPE.INVOICE).length
+      ? 'P2P_SUPPLIER_INVOICE'
+      : 'O2C_INVOICE');
+
+  const processIntelligenceV1 = runProcessIntelligenceV1({
+    graph,
+    artifacts,
+    profiles,
+    rejectedRows,
+    mappingOverrides,
+    findings,
+    valueRealization,
+    tenantContext,
+    perspectiveId: effectivePerspectiveId,
+    filters: processFilters,
+    slaTargets: processSlaTargets,
+  });
+
   const workspaceResult = {
     meta: {
       platformVersion: PLATFORM_VERSION,
@@ -210,6 +234,7 @@ export async function runPlatformAnalysis({
       rootCauses,
       defaultSimulation,
     },
+    processIntelligenceV1,
     financialIntelligence: {
       findings,
       rollup,
@@ -237,6 +262,13 @@ export async function runPlatformAnalysis({
       'Give me the separated financial summary across verified, candidate, and confirmed cash.',
     ],
   };
+
+  Object.defineProperty(workspaceResult, '_liveGraph', {
+    value: graph,
+    enumerable: false,
+    configurable: false,
+    writable: false,
+  });
 
   workspaceResult.initialBriefing = askGroundedCopilot('executive overview', workspaceResult);
   return workspaceResult;
