@@ -211,7 +211,7 @@ test('Headless Chrome E2E: FinancialRecoveryWorkspace + RecoveryWorkbenchPanel t
     assert.equal(workbenchState.wbLang, 'en');
     assert.ok(workbenchState.wbTextLen > 20);
 
-    // Click the Arabic button inside RecoveryWorkbenchPanel and verify LOCALE_CHANGED + Arabic RTL
+    // Click the AR locale control (the component labels it "AR", not "العربية") and verify LOCALE_CHANGED + Arabic RTL
     const panelArabicClick = await page.evaluate(() => {
       const el = document.getElementById('fr-workspace');
       const wb = el.getRecoveryWorkbenchElement();
@@ -220,7 +220,7 @@ test('Headless Chrome E2E: FinancialRecoveryWorkspace + RecoveryWorkbenchPanel t
         capturedLocale = ev.detail?.locale || null;
       });
       const buttons = [...wb.shadowRoot.querySelectorAll('button')];
-      const arBtn = buttons.find((b) => b.textContent.trim() === 'العربية');
+      const arBtn = buttons.find((b) => b.textContent.trim() === 'AR');
       if (!arBtn) return { foundButton: false };
       arBtn.click();
       const wbRoot = wb.shadowRoot.querySelector('.root');
