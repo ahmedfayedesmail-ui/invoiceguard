@@ -67,7 +67,8 @@ jobs:
           if [ ! -x "$CHROME_BIN" ] && [ -x /usr/bin/chromium ]; then export CHROME_BIN=/usr/bin/chromium; fi
           if [ ! -x "$CHROME_BIN" ] && [ -x /usr/bin/google-chrome ]; then export CHROME_BIN=/usr/bin/google-chrome; fi
           echo "Using browser: $CHROME_BIN"
-          node --test --test-force-exit --no-warnings             test/platform-browser-e2e.test.js             test/entitlement-workbench.test.js             test/history-idb.test.js             test/local-engine.test.js             test/loop-ui.test.js             test/vault-ui.test.js 2>&1 | tee browser-e2e.log
+          node --test --test-force-exit --no-warnings             test/platform-browser-e2e.test.js             test/entitlement-workbench.test.js             test/history-idb.test.js             test/local-engine.test.js             test/loop-ui.test.js             test/vault-ui.test.js \
+            test/financial-recovery-browser-e2e.test.js 2>&1 | tee browser-e2e.log
       - name: Summarize Browser E2E Counts
         if: always()
         shell: bash
