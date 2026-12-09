@@ -19,15 +19,15 @@ import {
 } from '../src/financial-intelligence/bank-evidence-ingestion.js';
 import { ATTRIBUTION_QUALITY, ValueRealizationLedger } from '../src/financial-intelligence/value-realization.js';
 import {
+  claimServerAuthorityRegistrar,
   PROOF_PURPOSE,
   SUPPORTED_CRYPTO_ALGORITHMS,
   TrustedProviderKeyRegistry,
-  TrustedProvisioningAuthority,
   validateBankOriginProofSchema,
   verifyAccountOwnershipProof,
   verifyBankOriginProof,
 } from '../src/security/crypto-verifier.js';
-import { createControlledCryptoTestFixture } from '../src/security/server-provisioning.js';
+import { createControlledCryptoTestFixture, TrustedProvisioningAuthority } from '../src/security/server-provisioning.js';
 import { Readable } from 'node:stream';
 import { ALLOWED_BROWSER_SRC_MODULES, handlePlatformRoutes } from '../src/platform/server-routes.js';
 import { sha256 } from '../src/loop/sha256.js';
@@ -702,4 +702,105 @@ test('Scenario 19 (Track F PBT, 50 seeds): ECDSA P-256 & Ed25519 cryptographic p
       assert.equal(sumAfter.currencySummaries[0].suspendedBankConfirmedCashMinor, minor.toString());
     }
   }
+});
+
+test('Scenario 20 (Security Remediation): Browser authority isolation, registrar lock, sealed trust-root governance & immutable bundle', async () => {
+  // 1. crypto-verifier.js (browser-allowed) no longer exports TrustedProvisioningAuthority or signCanonicalPayload
+  const verifierNs = await import('../src/security/crypto-verifier.js');
+  assert.equal('TrustedProvisioningAuthority' in verifierNs, false);
+  assert.equal('signCanonicalPayload' in verifierNs, false);
+
+  // Registrar cannot be claimed twice
+  assert.throws(() => claimServerAuthorityRegistrar(), /ERR_PROVISIONING_REGISTRAR_ALREADY_LOCKED/);
+
+  // 2. Unsealed trust root rejected by both verifyBankOriginProof and BankEvidenceIngestionRegistry
+  const fx = await createControlledCryptoTestFixture();
+  const unsealedReg = new TrustedProviderKeyRegistry();
+  unsealedReg.registerProviderKey({
+    providerId: 'AIS-UNSEALED',
+    keyId: 'K-UNSEALED-1',
+    publicKeyJwk: fx.publicKeyJwk,
+  });
+  assert.equal(unsealedReg.isSealed, false);
+  assert.throws(
+    () => new BankEvidenceIngestionRegistry({ keyRegistry: unsealedReg }),
+    /ERR_UNSEALED_TRUST_ROOT_FORBIDDEN/
+  );
+  await assert.rejects(
+    () =>
+      verifyBankOriginProof({
+        proof: {
+          channel: 'PSD2_AIS',
+          providerId: 'AIS-UNSEALED',
+          keyId: 'K-UNSEALED-1',
+          statementRef: 'STMT-1',
+          accountId: 'ES9121000418450200051332',
+          tenantId: 'T1',
+          statementDigest: 'a'.repeat(64),
+          issuedAt: '2026-01-01T00:00:00Z',
+          expiresAt: '2030-01-01T00:00:00Z',
+          signatureBase64: 'AQID',
+        },
+        actualSourceSha256: 'a'.repeat(64),
+        accountId: 'ES9121000418450200051332',
+        tenantId: 'T1',
+        keyRegistry: unsealedReg,
+      }),
+    /ERR_UNSEALED_TRUST_ROOT_FORBIDDEN/
+  );
+
+  // 3. Sealed rawKeyRegistry blocks unprivileged registerProviderKey, rotateProviderKey, and revokeProviderKey
+  assert.equal(fx.rawKeyRegistry.isSealed, true);
+  assert.throws(
+    () =>
+      fx.rawKeyRegistry.registerProviderKey({
+        providerId: 'ROGUE-PROVIDER',
+        keyId: 'ROGUE-KEY-1',
+        publicKeyJwk: fx.publicKeyJwk,
+      }),
+    /ERR_TRUST_ROOT_SEALED/
+  );
+  assert.throws(
+    () =>
+      fx.rawKeyRegistry.revokeProviderKey({
+        keyId: 'KEY-IBERIA-2026-01',
+        actorName: 'Rogue',
+        reason: 'Missing governance grant',
+      }),
+    /ERR_TRUST_ROOT_GOVERNANCE_GRANT_REQUIRED/
+  );
+
+  // 4. toReadOnlyVerifier exposes zero mutation methods and reflects live revocations
+  const ro = fx.readOnlyKeyVerifier;
+  assert.equal(ro.isReadOnlyVerifier, true);
+  assert.equal(ro.registerProviderKey, undefined);
+  assert.equal(ro.revokeProviderKey, undefined);
+  assert.equal(ro.rotateProviderKey, undefined);
+  assert.equal(ro.getKeyStatus('KEY-IBERIA-2026-01').status, 'ACTIVE');
+  fx.keyRegistry.revokeProviderKey({
+    keyId: 'KEY-IBERIA-2026-01',
+    actorName: 'SecurityAdmin',
+    reason: 'Live verifier revocation propagation',
+  });
+  assert.equal(ro.getKeyStatus('KEY-IBERIA-2026-01').status, 'REVOKED');
+
+  // 5. fromImmutablePinnedBundle works without server governance and cannot be mutated
+  const immutableBundle = TrustedProviderKeyRegistry.fromImmutablePinnedBundle([
+    {
+      providerId: 'AIS-STATIC-BUNDLE',
+      keyId: 'K-STATIC-1',
+      publicKeyJwk: fx.publicKeyJwk,
+    },
+  ]);
+  assert.equal(immutableBundle.isSealed, true);
+  assert.equal(immutableBundle.isImmutable, true);
+  assert.throws(
+    () =>
+      immutableBundle.revokeProviderKey({
+        keyId: 'K-STATIC-1',
+        actorName: 'Anyone',
+        reason: 'Should fail on immutable bundle',
+      }),
+    /ERR_TRUST_ROOT_IMMUTABLE/
+  );
 });

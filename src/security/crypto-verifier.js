@@ -1,18 +1,65 @@
 // InvoiceGuard Isomorphic Cryptographic Proof Verifier & Pinned Provider Key Registry
-// Cycle 2.2.3 — Tracks A, B, E (Pure ES2022+ WebCrypto; zero node:* imports).
+// Cycle 2.2.3 Hardened — Verifies signatures only; server signing & provisioning authority live solely in server-provisioning.js.
 //
 // Guarantees:
 // 1. Separates proof schema validation from actual cryptographic signature verification.
-// 2. Verifies signatures strictly against a pinned, explicitly trusted provider public-key registry.
-// 3. Rejects inline public keys inside proof objects (never trusts caller-supplied keys).
+// 2. Verifies signatures strictly against a SEALED, pinned provider public-key registry (or immutable browser bundle).
+// 3. Rejects inline public keys inside proof objects and rejects unsealed/mutable trust roots.
 // 4. Binds signed payloads canonically to actual source SHA-256, provider, channel, account,
 //    tenant, legal entity, statementRef, issuedAt, and expiresAt.
-// 5. Enforces key rotation, revocation, expiry, and algorithm checks via globalThis.crypto.subtle.
+// 5. Excludes signing primitives and TrustedProvisioningAuthority completely from browser-served code.
 
 import { canonicalJsonStringify } from '../evidence/provenance.js';
-import { normalizeCurrency, TRUSTED_ACCOUNT_VERIFICATION_PROVIDERS, TRUSTED_BANK_ORIGIN_CHANNELS } from '../platform/contracts.js';
+import { TRUSTED_ACCOUNT_VERIFICATION_PROVIDERS, TRUSTED_BANK_ORIGIN_CHANNELS } from '../platform/contracts.js';
 
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
+const REGISTERED_SERVER_AUTHORITIES = new WeakSet();
+const TRUSTED_KEY_VERIFIERS = new WeakSet();
+const INTERNAL_IMMUTABLE_CTOR_TOKEN = Symbol('INVOICEGUARD_IMMUTABLE_KEY_BUNDLE');
+let serverRegistrarClaimed = false;
+
+export function isBrowserLikeRuntime() {
+  if (typeof window !== 'undefined' || typeof document !== 'undefined') return true;
+  if (typeof self !== 'undefined' && typeof process === 'undefined') return true;
+  return false;
+}
+
+export function isTrustedProvisioningAuthority(obj) {
+  if (isBrowserLikeRuntime()) return false;
+  return Boolean(obj && typeof obj === 'object' && REGISTERED_SERVER_AUTHORITIES.has(obj));
+}
+
+/**
+ * One-shot Node-only capability claim exclusively invoked by server-provisioning.js.
+ * Any second claim or browser runtime invocation fails closed.
+ */
+export function claimServerAuthorityRegistrar() {
+  if (isBrowserLikeRuntime() || typeof process === 'undefined' || !process.versions?.node) {
+    throw makeErr(
+      'ERR_BROWSER_PROVISIONING_AUTHORITY_FORBIDDEN',
+      'Server provisioning authority cannot be claimed in a browser or non-Node runtime.'
+    );
+  }
+  if (serverRegistrarClaimed) {
+    throw makeErr(
+      'ERR_PROVISIONING_REGISTRAR_ALREADY_LOCKED',
+      'Server provisioning registrar has already been claimed.'
+    );
+  }
+  serverRegistrarClaimed = true;
+  return Object.freeze({
+    registerAuthority(instance) {
+      if (instance && typeof instance === 'object') {
+        REGISTERED_SERVER_AUTHORITIES.add(instance);
+      }
+    },
+    registerTrustedVerifierHandle(handle) {
+      if (handle && typeof handle === 'object') {
+        TRUSTED_KEY_VERIFIERS.add(handle);
+      }
+    },
+  });
+}
 
 export const SUPPORTED_CRYPTO_ALGORITHMS = Object.freeze({
   ECDSA_P256_SHA256: 'ECDSA_P256_SHA256',
@@ -78,20 +125,6 @@ async function importPublicKey(publicKeyJwk, algorithm) {
     return globalThis.crypto.subtle.importKey('jwk', publicKeyJwk, { name: 'Ed25519' }, false, ['verify']);
   }
   throw makeErr('ERR_UNSUPPORTED_CRYPTO_ALGORITHM', `Unsupported algorithm "${algorithm}".`);
-}
-
-export async function signCanonicalPayload(canonicalPayload, privateKey, algorithm = SUPPORTED_CRYPTO_ALGORITHMS.ECDSA_P256_SHA256) {
-  const data = new TextEncoder().encode(canonicalPayload);
-  const algo = String(algorithm || '').trim();
-  let sigBuf;
-  if (algo === SUPPORTED_CRYPTO_ALGORITHMS.ECDSA_P256_SHA256) {
-    sigBuf = await globalThis.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, data);
-  } else if (algo === SUPPORTED_CRYPTO_ALGORITHMS.ED25519) {
-    sigBuf = await globalThis.crypto.subtle.sign('Ed25519', privateKey, data);
-  } else {
-    throw makeErr('ERR_UNSUPPORTED_CRYPTO_ALGORITHM', `Unsupported signing algorithm "${algorithm}".`);
-  }
-  return uint8ArrayToBase64(new Uint8Array(sigBuf));
 }
 
 async function verifySignatureBytes(canonicalPayload, signatureBase64, cryptoKey, algorithm) {
@@ -199,18 +232,73 @@ export function validateAccountOwnershipProofSchema(proof) {
 /**
  * Pinned, explicitly trusted provider public-key registry.
  * Public keys are registered out-of-band / via trusted configuration, NEVER from inside proofs.
+ * Must be sealed before verification; browser runtimes can only instantiate immutable pinned bundles.
  */
 export class TrustedProviderKeyRegistry {
   #brand = true;
   #keysById = new Map();
   #revokedKeys = new Map();
   #rotatedTo = new Map();
+  #sealed = false;
+  #immutable = false;
+  #governanceAuthority = null;
 
-  static isTrustedInstance(obj) {
-    return Boolean(obj && typeof obj === 'object' && #brand in obj);
+  constructor(options = {}) {
+    const internalToken = options?.internalToken ?? null;
+    if (isBrowserLikeRuntime() && internalToken !== INTERNAL_IMMUTABLE_CTOR_TOKEN) {
+      throw makeErr(
+        'ERR_BROWSER_MUTABLE_TRUST_ROOT_FORBIDDEN',
+        'Mutable TrustedProviderKeyRegistry cannot be constructed in browser runtime; use fromImmutablePinnedBundle().'
+      );
+    }
   }
 
-  registerProviderKey({
+  static isTrustedInstance(obj) {
+    if (!obj || typeof obj !== 'object') return false;
+    return #brand in obj || TRUSTED_KEY_VERIFIERS.has(obj);
+  }
+
+  static fromImmutablePinnedBundle(entries = []) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      throw makeErr('ERR_EMPTY_PINNED_KEY_BUNDLE', 'Immutable pinned key bundle requires at least one key entry.');
+    }
+    const reg = new TrustedProviderKeyRegistry({ internalToken: INTERNAL_IMMUTABLE_CTOR_TOKEN });
+    for (const entry of entries) {
+      reg.#registerInternal(entry);
+    }
+    reg.#sealed = true;
+    reg.#immutable = true;
+    return reg;
+  }
+
+  get isSealed() {
+    return this.#sealed;
+  }
+
+  get isImmutable() {
+    return this.#immutable;
+  }
+
+  seal({ governanceAuthority = null, immutable = false } = {}) {
+    if (isBrowserLikeRuntime()) {
+      throw makeErr('ERR_BROWSER_MUTABLE_TRUST_ROOT_FORBIDDEN', 'Trust root sealing belongs on the server boundary.');
+    }
+    if (governanceAuthority !== null && !isTrustedProvisioningAuthority(governanceAuthority)) {
+      throw makeErr(
+        'ERR_TRUSTED_PROVISIONING_AUTHORITY_REQUIRED',
+        'seal() governanceAuthority must be a server-registered TrustedProvisioningAuthority.'
+      );
+    }
+    if (this.#sealed && this.#governanceAuthority && governanceAuthority && this.#governanceAuthority !== governanceAuthority) {
+      throw makeErr('ERR_TRUST_ROOT_ALREADY_SEALED', 'TrustedProviderKeyRegistry is already sealed under another authority.');
+    }
+    this.#sealed = true;
+    if (immutable) this.#immutable = true;
+    if (governanceAuthority) this.#governanceAuthority = governanceAuthority;
+    return this;
+  }
+
+  #registerInternal({
     providerId,
     keyId,
     algorithm = SUPPORTED_CRYPTO_ALGORITHMS.ECDSA_P256_SHA256,
@@ -245,8 +333,46 @@ export class TrustedProviderKeyRegistry {
     return entry;
   }
 
-  revokeProviderKey({ keyId, actorName, reason }) {
+  registerProviderKey(spec) {
+    if (isBrowserLikeRuntime()) {
+      throw makeErr('ERR_BROWSER_MUTABLE_TRUST_ROOT_FORBIDDEN', 'registerProviderKey() is forbidden in browser runtimes.');
+    }
+    if (this.#immutable) {
+      throw makeErr('ERR_TRUST_ROOT_IMMUTABLE', 'Cannot register keys on an immutable trust root.');
+    }
+    if (this.#sealed) {
+      throw makeErr('ERR_TRUST_ROOT_SEALED', 'Cannot register arbitrary keys after TrustedProviderKeyRegistry is sealed.');
+    }
+    return this.#registerInternal(spec);
+  }
+
+  #assertLifecycleAuthorized(operation, keyId, governanceGrant) {
+    if (isBrowserLikeRuntime()) {
+      throw makeErr('ERR_BROWSER_MUTABLE_TRUST_ROOT_FORBIDDEN', `${operation} is forbidden in browser runtimes.`);
+    }
+    if (this.#immutable) {
+      throw makeErr('ERR_TRUST_ROOT_IMMUTABLE', `Cannot ${operation.toLowerCase()} keys on an immutable trust root.`);
+    }
+    if (this.#sealed) {
+      if (!this.#governanceAuthority || !isTrustedProvisioningAuthority(this.#governanceAuthority)) {
+        throw makeErr(
+          'ERR_TRUST_ROOT_IMMUTABLE_NO_AUTHORITY',
+          'Sealed TrustedProviderKeyRegistry has no bound server governance authority and cannot mutate keys.'
+        );
+      }
+      if (!governanceGrant || typeof governanceGrant !== 'object') {
+        throw makeErr(
+          'ERR_TRUST_ROOT_GOVERNANCE_GRANT_REQUIRED',
+          `Sealed registry requires a governanceGrant minted by TrustedProvisioningAuthority to ${operation.toLowerCase()} keys.`
+        );
+      }
+      this.#governanceAuthority.verifyKeyLifecycleGrant(governanceGrant, { operation, keyId });
+    }
+  }
+
+  revokeProviderKey({ keyId, actorName, reason, governanceGrant = null }) {
     const cleanKeyId = String(keyId || '').trim();
+    this.#assertLifecycleAuthorized('REVOKE', cleanKeyId, governanceGrant);
     const entry = this.#keysById.get(cleanKeyId);
     if (!entry) throw makeErr('ERR_UNKNOWN_PROVIDER_KEY', `Key "${cleanKeyId}" is not registered.`);
     if (!actorName || !String(actorName).trim()) throw makeErr('ERR_REVOCATION_ACTOR_REQUIRED', 'actorName is required.');
@@ -261,20 +387,23 @@ export class TrustedProviderKeyRegistry {
     return rev;
   }
 
-  rotateProviderKey({ oldKeyId, newKeyEntry, actorName, reason = 'Scheduled key rotation' }) {
+  rotateProviderKey({ oldKeyId, newKeyEntry, actorName, reason = 'Scheduled key rotation', governanceGrant = null }) {
     const cleanOld = String(oldKeyId || '').trim();
+    this.#assertLifecycleAuthorized('ROTATE', cleanOld, governanceGrant);
     const oldEntry = this.#keysById.get(cleanOld);
     if (!oldEntry) throw makeErr('ERR_UNKNOWN_PROVIDER_KEY', `Old key "${cleanOld}" not found.`);
-    const registered = this.registerProviderKey({
+    const registered = this.#registerInternal({
       providerId: oldEntry.providerId,
       ...newKeyEntry,
     });
     this.#rotatedTo.set(cleanOld, registered.keyId);
-    this.revokeProviderKey({
+    const rev = Object.freeze({
       keyId: cleanOld,
-      actorName: actorName || 'KeyRotationAdmin',
+      revokedBy: String(actorName || 'KeyRotationAdmin').trim(),
       reason: `${reason} (rotated to ${registered.keyId})`,
+      revokedAt: new Date().toISOString(),
     });
+    this.#revokedKeys.set(cleanOld, rev);
     return registered;
   }
 
@@ -298,6 +427,12 @@ export class TrustedProviderKeyRegistry {
   }
 
   assertKeyActive(keyId, { providerId, purpose, nowIso = new Date().toISOString() }) {
+    if (!this.#sealed) {
+      throw makeErr(
+        'ERR_UNSEALED_TRUST_ROOT_FORBIDDEN',
+        'TrustedProviderKeyRegistry must be sealed before keys can verify proofs.'
+      );
+    }
     const st = this.getKeyStatus(keyId, nowIso);
     if (st.status === 'UNKNOWN') {
       throw makeErr('ERR_UNKNOWN_PROVIDER_OR_KEY', `Key "${keyId}" is not in the pinned TrustedProviderKeyRegistry.`);
@@ -332,10 +467,44 @@ export class TrustedProviderKeyRegistry {
       })
     );
   }
+
+  /**
+   * Returns an immutable read-only verifier handle exposing zero key-mutation methods.
+   * Requires the registry to be sealed first.
+   */
+  toReadOnlyVerifier() {
+    if (!this.#sealed) {
+      throw makeErr(
+        'ERR_UNSEALED_TRUST_ROOT_FORBIDDEN',
+        'Cannot derive a read-only verifier before TrustedProviderKeyRegistry is sealed.'
+      );
+    }
+    const self = this;
+    const verifier = Object.freeze({
+      get isSealed() {
+        return self.isSealed;
+      },
+      get isImmutable() {
+        return self.isImmutable;
+      },
+      isReadOnlyVerifier: true,
+      getKeyStatus(keyId, nowIso) {
+        return self.getKeyStatus(keyId, nowIso);
+      },
+      assertKeyActive(keyId, opts) {
+        return self.assertKeyActive(keyId, opts);
+      },
+      listKeys() {
+        return self.listKeys();
+      },
+    });
+    TRUSTED_KEY_VERIFIERS.add(verifier);
+    return verifier;
+  }
 }
 
 /**
- * Cryptographically verifies a bank-origin statement proof against a pinned TrustedProviderKeyRegistry
+ * Cryptographically verifies a bank-origin statement proof against a sealed, pinned TrustedProviderKeyRegistry
  * and binds it to the actual imported source SHA-256, account, tenant, legal entity, and validity window.
  */
 export async function verifyBankOriginProof({
@@ -351,6 +520,12 @@ export async function verifyBankOriginProof({
     throw makeErr(
       'ERR_TRUSTED_KEY_REGISTRY_REQUIRED',
       'Cryptographic proof verification requires a pinned TrustedProviderKeyRegistry instance.'
+    );
+  }
+  if (keyRegistry.isSealed !== true) {
+    throw makeErr(
+      'ERR_UNSEALED_TRUST_ROOT_FORBIDDEN',
+      'TrustedProviderKeyRegistry must be sealed before verifying bank-origin proofs.'
     );
   }
   if (!proof || typeof proof !== 'object') {
@@ -451,7 +626,7 @@ export async function verifyBankOriginProof({
 }
 
 /**
- * Cryptographically verifies an account-ownership proof against a pinned TrustedProviderKeyRegistry
+ * Cryptographically verifies an account-ownership proof against a sealed, pinned TrustedProviderKeyRegistry
  * and binds it to the exact account, tenant, legal entity, proofId, and validity window.
  */
 export async function verifyAccountOwnershipProof({
@@ -466,6 +641,12 @@ export async function verifyAccountOwnershipProof({
     throw makeErr(
       'ERR_TRUSTED_KEY_REGISTRY_REQUIRED',
       'Account ownership verification requires a pinned TrustedProviderKeyRegistry instance.'
+    );
+  }
+  if (keyRegistry.isSealed !== true) {
+    throw makeErr(
+      'ERR_UNSEALED_TRUST_ROOT_FORBIDDEN',
+      'TrustedProviderKeyRegistry must be sealed before verifying account ownership proofs.'
     );
   }
   if (!proof || typeof proof !== 'object') {
@@ -554,58 +735,4 @@ export async function verifyAccountOwnershipProof({
     expiresAt: proof.expiresAt,
     verifiedAt: new Date().toISOString(),
   });
-}
-
-/**
- * Non-browser-exportable capability authority for trusted server-side provisioning.
- * Ordinary callers or browser inputs cannot forge this private-brand authority.
- */
-export class TrustedProvisioningAuthority {
-  #brand = true;
-  #authorityId;
-  #issuedGrants = new WeakSet();
-
-  constructor(authorityId = 'SERVER_PROVISIONING_AUTHORITY') {
-    this.#authorityId = String(authorityId).trim();
-  }
-
-  static isTrustedInstance(obj) {
-    return Boolean(obj && typeof obj === 'object' && #brand in obj);
-  }
-
-  get authorityId() {
-    return this.#authorityId;
-  }
-
-  mintProvisioningGrant({ tenantId, legalEntityId = null, accounts = [], provisionedBy = 'ServerProvisioning' }) {
-    if (!tenantId || !String(tenantId).trim()) {
-      throw makeErr('ERR_TENANT_ID_REQUIRED', 'tenantId is required to mint a provisioning grant.');
-    }
-    const grant = Object.freeze({
-      authorityId: this.#authorityId,
-      tenantId: String(tenantId).trim(),
-      legalEntityId: legalEntityId ? String(legalEntityId).trim() : null,
-      accounts: Object.freeze([...(accounts || [])]),
-      provisionedBy: String(provisionedBy).trim(),
-      issuedAt: new Date().toISOString(),
-    });
-    this.#issuedGrants.add(grant);
-    return grant;
-  }
-
-  verifyGrant(grant, { tenantId = null, legalEntityId = null } = {}) {
-    if (!grant || typeof grant !== 'object' || !this.#issuedGrants.has(grant)) {
-      throw makeErr(
-        'ERR_UNTRUSTED_PROVISIONING_GRANT',
-        'Provisioning grant was not minted by the bound TrustedProvisioningAuthority.'
-      );
-    }
-    if (tenantId && grant.tenantId !== String(tenantId).trim()) {
-      throw makeErr('ERR_PROVISIONING_TENANT_MISMATCH', 'Provisioning grant tenantId mismatch.');
-    }
-    if (legalEntityId && grant.legalEntityId && grant.legalEntityId !== String(legalEntityId).trim()) {
-      throw makeErr('ERR_PROVISIONING_ENTITY_MISMATCH', 'Provisioning grant legalEntityId mismatch.');
-    }
-    return true;
-  }
 }

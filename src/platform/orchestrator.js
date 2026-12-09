@@ -100,19 +100,13 @@ export async function runPlatformAnalysis({
   if (
     Array.isArray(tenantContext?.authorizedBankAccounts) &&
     tenantContext.authorizedBankAccounts.length > 0 &&
-    evidenceRegistry.listTrustedAccounts().length === 0
+    evidenceRegistry.listTrustedAccounts().length === 0 &&
+    typeof evidenceRegistry.setAuthorizedAccounts === 'function'
   ) {
-    if (tenantContext.trustedProvisioningBoundary && typeof evidenceRegistry.provisionTrustedAccounts === 'function') {
-      evidenceRegistry.provisionTrustedAccounts(tenantContext.authorizedBankAccounts, {
-        tenantId: tenantContext.tenantId,
-        legalEntityId: tenantContext.legalEntityId,
-      });
-    } else if (typeof evidenceRegistry.setAuthorizedAccounts === 'function') {
-      evidenceRegistry.setAuthorizedAccounts(tenantContext.authorizedBankAccounts, {
-        tenantId: tenantContext.tenantId,
-        legalEntityId: tenantContext.legalEntityId,
-      });
-    }
+    evidenceRegistry.setAuthorizedAccounts(tenantContext.authorizedBankAccounts, {
+      tenantId: tenantContext.tenantId,
+      legalEntityId: tenantContext.legalEntityId,
+    });
   }
   for (const act of actions) realizationLedger.registerActionBaseline(act);
   const valueRealization = realizationLedger.summarize();

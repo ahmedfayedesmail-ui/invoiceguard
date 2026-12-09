@@ -28,9 +28,10 @@ import {
   SOURCE_AUTHENTICITY_STATE,
 } from '../platform/contracts.js';
 import {
+  isBrowserLikeRuntime,
+  isTrustedProvisioningAuthority,
   PROOF_PURPOSE,
   TrustedProviderKeyRegistry,
-  TrustedProvisioningAuthority,
   verifyAccountOwnershipProof,
   verifyBankOriginProof,
 } from '../security/crypto-verifier.js';
@@ -876,6 +877,7 @@ export class BankEvidenceIngestionRegistry {
   #trustedAccountsById = new Map();
   #tenantConfigLocked = false;
   #keyRegistry = null;
+  #boundKeyRegistryInput = null;
   #provisioningAuthority = null;
   #usedOwnershipProofIds = new Set();
   #usedBankOriginProofKeys = new Set();
@@ -917,17 +919,37 @@ export class BankEvidenceIngestionRegistry {
         'bindKeyRegistry() requires a pinned TrustedProviderKeyRegistry instance.'
       );
     }
-    if (this.#keyRegistry && this.#keyRegistry !== keyRegistry) {
+    if (keyRegistry.isSealed !== true) {
+      throw makeErr(
+        'ERR_UNSEALED_TRUST_ROOT_FORBIDDEN',
+        'TrustedProviderKeyRegistry must be sealed before binding to BankEvidenceIngestionRegistry.'
+      );
+    }
+    const readOnlyHandle = typeof keyRegistry.toReadOnlyVerifier === 'function'
+      ? keyRegistry.toReadOnlyVerifier()
+      : keyRegistry;
+    if (
+      this.#keyRegistry &&
+      this.#boundKeyRegistryInput !== keyRegistry &&
+      this.#keyRegistry !== readOnlyHandle
+    ) {
       throw makeErr('ERR_KEY_REGISTRY_ALREADY_BOUND', 'Pinned TrustedProviderKeyRegistry cannot be replaced once bound.');
     }
-    this.#keyRegistry = keyRegistry;
+    this.#boundKeyRegistryInput = keyRegistry;
+    this.#keyRegistry = readOnlyHandle;
   }
 
   bindProvisioningAuthority(provisioningAuthority) {
-    if (!TrustedProvisioningAuthority.isTrustedInstance(provisioningAuthority)) {
+    if (isBrowserLikeRuntime()) {
+      throw makeErr(
+        'ERR_BROWSER_PROVISIONING_AUTHORITY_FORBIDDEN',
+        'TrustedProvisioningAuthority cannot be bound in a browser runtime.'
+      );
+    }
+    if (!isTrustedProvisioningAuthority(provisioningAuthority)) {
       throw makeErr(
         'ERR_TRUSTED_PROVISIONING_AUTHORITY_REQUIRED',
-        'bindProvisioningAuthority() requires a TrustedProvisioningAuthority instance.'
+        'bindProvisioningAuthority() requires a server-registered TrustedProvisioningAuthority instance.'
       );
     }
     if (this.#provisioningAuthority && this.#provisioningAuthority !== provisioningAuthority) {
@@ -1103,13 +1125,18 @@ export class BankEvidenceIngestionRegistry {
     if (legalEntityId && prev.legalEntityId && String(prev.legalEntityId) !== String(legalEntityId)) {
       throw makeErr('ERR_ACCOUNT_LEGAL_ENTITY_MISMATCH', `Account "${normAccount}" belongs to entity "${prev.legalEntityId}".`);
     }
-    if (this.#keyRegistry && keyRegistry && keyRegistry !== this.#keyRegistry) {
+    if (
+      this.#keyRegistry &&
+      keyRegistry &&
+      keyRegistry !== this.#keyRegistry &&
+      keyRegistry !== this.#boundKeyRegistryInput
+    ) {
       throw makeErr(
         'ERR_CALLER_DEPENDENCY_OVERRIDE_FORBIDDEN',
         'Caller cannot override the bound TrustedProviderKeyRegistry.'
       );
     }
-    const effKeyRegistry = keyRegistry || this.#keyRegistry;
+    const effKeyRegistry = this.#keyRegistry || keyRegistry;
     const cryptoReceipt = await verifyAccountOwnershipProof({
       proof: verificationProof,
       accountId: normAccount,
@@ -1149,10 +1176,16 @@ export class BankEvidenceIngestionRegistry {
   }
 
   provisionTrustedAccounts(arg1 = [], arg2 = {}) {
+    if (isBrowserLikeRuntime()) {
+      throw makeErr(
+        'ERR_BROWSER_PROVISIONING_AUTHORITY_FORBIDDEN',
+        'provisionTrustedAccounts() cannot execute in a browser runtime.'
+      );
+    }
     const opts = Array.isArray(arg1) ? { accounts: arg1, ...(arg2 || {}) } : (arg1 || {});
     const { accounts = [], tenantId = null, legalEntityId = null, grant = null } = opts;
 
-    if (!this.#provisioningAuthority || !TrustedProvisioningAuthority.isTrustedInstance(this.#provisioningAuthority)) {
+    if (!this.#provisioningAuthority || !isTrustedProvisioningAuthority(this.#provisioningAuthority)) {
       throw makeErr(
         'ERR_DIRECT_PROVISIONING_FORBIDDEN',
         'provisionTrustedAccounts() requires a bound non-browser-exportable TrustedProvisioningAuthority.'
@@ -1257,13 +1290,18 @@ export class BankEvidenceIngestionRegistry {
     if (typeof rawText !== 'string' || !rawText.trim()) {
       throw makeErr('ERR_EMPTY_BANK_STATEMENT_CSV', 'Bank statement CSV content must be a non-empty string.');
     }
-    if (this.#keyRegistry && keyRegistry && keyRegistry !== this.#keyRegistry) {
+    if (
+      this.#keyRegistry &&
+      keyRegistry &&
+      keyRegistry !== this.#keyRegistry &&
+      keyRegistry !== this.#boundKeyRegistryInput
+    ) {
       throw makeErr(
         'ERR_CALLER_DEPENDENCY_OVERRIDE_FORBIDDEN',
         'Caller cannot override the bound TrustedProviderKeyRegistry.'
       );
     }
-    const effKeyRegistry = keyRegistry || this.#keyRegistry;
+    const effKeyRegistry = this.#keyRegistry || keyRegistry;
 
     const resolvedSourceId =
       sourceId && String(sourceId).trim()
