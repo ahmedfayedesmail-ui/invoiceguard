@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceGuard — Global Process & Financial Intelligence Platform</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-muted: #f0f2f6;
+    --border: #dce1ea;
+    --ink: #131c2c;
+    --ink-muted: #4b586e;
+    --accent: #1849a9;
+    --accent-soft: #eef4ff;
+    --good: #0f6b47;
+    --good-soft: #eaf8f1;
+    --warn: #9a5b08;
+    --warn-soft: #fff7e6;
+    --danger: #b42318;
+    --danger-soft: #fef3f2;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.45; }
+  header {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 14px 24px;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+  .trust-pills { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; }
+  .pill { padding: 4px 10px; border-radius: 999px; font-weight: 600; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+  .pill.safe { background: #064e3b; color: #a7f3d0; border-color: #047857; }
+  .pill.warn { background: #78350f; color: #fde68a; border-color: #b45309; }
+
+  .shell { max-width: 1360px; margin: 0 auto; padding: 18px 20px 48px; }
+
+  .banner {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .banner.demo { background: var(--warn-soft); border: 1px solid #f7d08a; color: #6c3b04; }
+  .banner.local { background: var(--good-soft); border: 1px solid #a6e3c6; color: #094a31; }
+  .banner.legal { background: #f8fafc; border: 1px solid var(--border); color: var(--ink-muted); font-size: 12px; }
+
+  .controls-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+  select, input[type="text"], input[type="number"], input[type="date"] {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font);
+  }
+  input[type="file"] { font-size: 12px; }
+  .consent-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink); font-weight: 500; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 7px 13px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.good { background: var(--good); border-color: var(--good); color: #fff; }
+  button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 10px 14px;
+    color: var(--ink-muted);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-soft); border-radius: 6px 6px 0 0; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .ledger-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .ledger-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .ledger-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); font-weight: 700; }
+  .ledger-val { font-size: 20px; font-weight: 700; font-family: var(--mono); margin: 4px 0 2px; color: var(--ink); }
+  .ledger-sub { font-size: 11px; color: var(--ink-muted); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--ink-muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); background: var(--surface-muted); }
+  .mono { font-family: var(--mono); }
+
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--surface-muted); color: var(--ink-muted); }
+  .tag.verified { background: var(--good-soft); color: var(--good); }
+  .tag.candidate { background: var(--warn-soft); color: var(--warn); }
+  .tag.hold { background: var(--danger-soft); color: var(--danger); }
+  .tag.exposure { background: #eff6ff; color: #1d4ed8; }
+
+  .copilot-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 8px; }
+  .copilot-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .prompt-chip { font-size: 11px; padding: 4px 8px; background: var(--accent-soft); color: var(--accent); border: 1px solid #c7dafc; }
+  .copilot-answer { white-space: pre-wrap; font-size: 13px; margin: 10px 0 8px; color: var(--ink); }
+
+  .svg-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fbfcfe; padding: 10px; }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; }
+  .muted { color: var(--ink-muted); font-size: 12px; }
+  pre.evidence-pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 11px; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>InvoiceGuard — Financial Process Intelligence &amp; Value Realization</h1>
+    <p>From messy operational exports to traceable process bottlenecks, verified leakage recovery, and human-approved outcomes.</p>
+  </div>
+  <div class="trust-pills">
+    <span class="pill safe">CSP: Zero External Egress (connect-src 'none')</span>
+    <span class="pill warn" id="mode-pill">Loading...</span>
+    <span class="pill" id="ai-pill">External AI: OFF by default</span>
+    <a href="/local/process" class="pill" id="link-process-v1" style="text-decoration:none;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:700;">Open Process Workspace V1 &rarr;</a>
+  </div>
+</header>
+
+<div class="shell">
+  <div id="mode-banner" class="banner demo">
+    <span>Initializing platform engine...</span>
+  </div>
+
+  <div class="controls-bar">
+    <label class="field">
+      Business Objective
+      <select id="goal-select">
+        <option value="RECOVER_CASH_AND_PREVENT_LEAKAGE">Recover Trapped Cash &amp; Stop Leaks</option>
+        <option value="ELIMINATE_APPROVAL_BOTTLENECKS">Remove Process Bottlenecks &amp; Rework</option>
+        <option value="AUDIT_SPANISH_LATE_PAYMENT_RIGHTS">Audit Spanish Ley 3/2004 Late-Payment Rights</option>
+      </select>
+    </label>
+    <label class="field">
+      Process Perspective
+      <select id="perspective-select">
+        <option value="P2P_BILL">Procure-to-Pay (Supplier Bills &amp; Controls)</option>
+        <option value="O2C_INVOICE">Order-to-Cash (Customer Billing &amp; Collections)</option>
+        <option value="P2P_PO">Procurement Lifecycle (Purchase Orders)</option>
+        <option value="O2C_ORDER">Full Order-to-Cash (Sales Orders)</option>
+      </select>
+    </label>
+    <label class="field">
+      Upload Local CSV / TSV Exports (1 or multiple tables)
+      <input id="file-input" type="file" multiple accept=".csv,.tsv,.txt">
+    </label>
+    <div>
+      <div class="consent-row" style="margin-bottom:8px;">
+        <input id="consent-check" type="checkbox">
+        <label for="consent-check">I explicitly consent to local in-browser processing (zero server upload).</label>
+      </div>
+      <div class="btn-row">
+        <button id="btn-run-uploaded" class="primary">Analyze Uploaded Files</button>
+        <button id="btn-load-demo">Load Synthetic Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="cockpit">1. Executive Cockpit</button>
+    <button class="tab-btn" data-tab="process">2. Process Map &amp; Bottlenecks</button>
+    <button class="tab-btn" data-tab="finance">3. Financial Value Engines</button>
+    <button class="tab-btn" data-tab="actions">4. Actions &amp; Realization</button>
+    <button class="tab-btn" data-tab="evidence">5. Data Quality &amp; Evidence</button>
+  </nav>
+
+  <!-- TAB 1: EXECUTIVE COCKPIT -->
+  <section id="tab-cockpit" class="panel active">
+    <div id="ledger-grid" class="ledger-grid"></div>
+    <div id="legal-disclaimer-bar" class="banner legal" style="display:none;"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Priority Decisions <span class="muted">Ranked by impact, confidence &amp; urgency</span></h2>
+        <div id="cockpit-decisions"></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Ask Over Your Data <span class="tag verified">Local Deterministic Grounding</span></h2>
+          <div class="copilot-prompts" id="copilot-prompts"></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <input id="copilot-input" type="text" placeholder="Ask where money is stuck, why delays happen, or what to do first..." style="flex:1; min-width:200px;">
+            <button id="btn-ask-copilot" class="primary">Ask</button>
+          </div>
+          <div id="copilot-output" class="copilot-box"></div>
+        </div>
+
+        <div class="card">
+          <h2>Biggest Process Constraints</h2>
+          <div id="cockpit-constraints"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PROCESS INTELLIGENCE -->
+  <section id="tab-process" class="panel">
+    <div class="card">
+      <h2>Object-Centric Process Flow <span id="process-perspective-label" class="muted"></span></h2>
+      <p class="muted" style="margin-top:0;">Highlights unique business objects per step, waiting-time bottlenecks, rework backflows, and financial exposure without requiring SQL or BPMN expertise.</p>
+      <div id="process-svg-wrap" class="svg-wrap"></div>
+      <div id="m2m-warnings" class="muted" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Execution Variants &amp; Rework Loops</h2>
+        <div id="variants-table"></div>
+      </div>
+      <div class="card">
+        <h2>Process Control Conformance &amp; Root Causes</h2>
+        <div id="conformance-table"></div>
+        <h3>Root-Cause Drivers (Statistical Concentration Lift)</h3>
+        <div id="root-cause-table"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>What-If Bottleneck Simulator <span class="tag exposure">SIMULATED PROJECTION — NOT REALIZED VALUE</span></h2>
+      <div class="sim-controls">
+        <label class="field" style="min-width:260px;">
+          Target Transition Bottleneck
+          <select id="sim-edge-select"></select>
+        </label>
+        <label class="field">
+          Cycle-Time Reduction Target: <span id="sim-pct-label">50%</span>
+          <input id="sim-pct-range" type="range" min="10" max="90" step="5" value="50">
+        </label>
+      </div>
+      <div id="sim-output" class="copilot-box"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: FINANCIAL VALUE ENGINES -->
+  <section id="tab-finance" class="panel">
+    <div class="card">
+      <h2>
+        Financial Value Findings (AR, AP, Process Cost &amp; Bounded ES Ley 3/2004)
+        <span class="btn-row">
+          <select id="engine-filter">
+            <option value="ALL">All Engines</option>
+            <option value="ap-procurement-assurance">AP &amp; Procurement Controls</option>
+            <option value="ar-revenue-assurance">AR &amp; Revenue Assurance</option>
+            <option value="es-ley-3-2004-entitlement-adapter">ES Ley 3/2004 Entitlements</option>
+          </select>
+        </span>
+      </h2>
+      <div id="findings-table"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: ACTIONS & REALIZATION -->
+  <section id="tab-actions" class="panel">
+    <div class="card">
+      <h2>
+        Human-Gated Action Center
+        <span class="btn-row">
+          <input id="approver-name" type="text" value="Finance Controller" placeholder="Reviewer Name">
+          <button id="btn-export-bundle" class="primary">Download Portable Evidence Bundle (JSON + CSV)</button>
+        </span>
+      </h2>
+      <p class="muted" style="margin-top:0;">InvoiceGuard prepares holds, vendor disputes, and claim dossiers; nothing executes externally without explicit human approval.</p>
+      <div id="actions-table"></div>
+    </div>
+
+    <div class="card" id="bank-onboarding-card">
+      <h2>
+        Local Bank Account Onboarding &amp; Ownership Authority
+        <span class="tag candidate">Fail-Closed Authorization</span>
+      </h2>
+      <p class="muted" style="margin-top:0;">
+        Missing account authorization never defaults to authorized. Entering a reference string or attesting locally records
+        <code>USER_ATTESTED</code>, <code>DOCUMENT_REFERENCE_SUPPLIED</code>, or <code>DOCUMENT_MANUALLY_REVIEWED</code> — never
+        <code>INDEPENDENTLY_VERIFIED</code>. Only cryptographically verified accounts + pinned-key <code>BANK_ORIGIN_AUTHENTICATED</code> feeds support
+        <code>BANK_CONFIRMED_CASH</code>; Zero-IT local approvals/reviews carry <code>MANUALLY_RECORDED_UNAUTHENTICATED</code>
+        identity assurance and local CSVs are recorded as separate local attested/reviewed receipts (zero external network egress).
+      </p>
+      <div class="controls-bar" style="margin-bottom:12px;">
+        <label class="field">
+          Account ID / IBAN
+          <input id="onboard-account-id" type="text" placeholder="e.g. ES9121000418450200051332">
+        </label>
+        <label class="field">
+          Legal Entity ID
+          <input id="onboard-legal-entity" type="text" placeholder="e.g. IBERIA_INDUSTRIAL_SL">
+        </label>
+        <label class="field">
+          Account Currency (ISO-4217)
+          <input id="onboard-currency" type="text" value="EUR" placeholder="EUR, USD, JPY, KWD...">
+        </label>
+        <label class="field">
+          Ownership Verification Mode
+          <select id="onboard-verification-mode">
+            <option value="USER_ATTESTATION">User Attestation Only (Zero-IT Local)</option>
+            <option value="DOCUMENT_REFERENCE">Document Reference Supplied (Requires Human Review)</option>
+          </select>
+        </label>
+        <label class="field">
+          Ownership Document Ref (Does NOT auto-verify)
+          <input id="onboard-evidence-ref" type="text" placeholder="e.g. BANK-CERT-2026-001">
+        </label>
+        <div class="btn-row">
+          <button id="btn-onboard-account" class="primary">Onboard Bank Account</button>
+        </div>
+      </div>
+      <div id="onboarded-accounts-table"></div>
+    </div>
+
+    <div class="card" id="bank-reconciliation-card">
+      <h2>
+        Local Bank Statement Import &amp; Evidence Reconciliation
+        <span class="tag verified">Zero-Egress Manual Confirmation</span>
+      </h2>
+      <p class="muted" style="margin-top:0;">
+        Import a local CSV bank statement to parse, hash (SHA-256), and match transactions against executed actions.
+        A SHA-256 hash proves file consistency only &mdash; <strong>not</strong> bank-origin authenticity. User-uploaded CSVs start as
+        <code>USER_SUPPLIED_UNAUTHENTICATED</code> and require explicit inspection before recording local attested/reviewed receipts.
+      </p>
+      <div class="controls-bar" style="margin-bottom:12px;">
+        <label class="field">
+          Bank Statement CSV File
+          <input id="bank-csv-input" type="file" accept=".csv,.tsv,.txt">
+        </label>
+        <label class="field">
+          Fallback Account / IBAN (does NOT prove ownership)
+          <input id="bank-account-input" type="text" placeholder="e.g. ES9121000418450200051332">
+        </label>
+        <div class="btn-row">
+          <button id="btn-import-bank-csv" class="primary">Import Bank Statement CSV</button>
+          <button id="btn-load-demo-bank-csv">Load Demo Bank CSV</button>
+        </div>
+      </div>
+      <div id="bank-import-status" class="muted" style="margin-bottom:10px;">No bank statement CSV imported yet.</div>
+      <div id="bank-matches-table"></div>
+      <div id="bank-evidence-preview" class="copilot-box" style="display:none; margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Before / After Value Realization Ledger</h2>
+      <div id="realization-summary" class="ledger-grid"></div>
+      <div id="realization-table"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: DATA QUALITY & EVIDENCE -->
+  <section id="tab-evidence" class="panel">
+    <div class="card">
+      <h2>
+        Source Profiling, Schema Mapping &amp; OCEL 2.0 Interoperability
+        <span class="btn-row">
+          <button id="btn-export-ocel2" class="primary">Download OCEL 2.0 JSON</button>
+        </span>
+      </h2>
+      <div id="profiles-table"></div>
+      <h3>Quarantined Ambiguous Correlations (Refuses Silent Auto-Allocation)</h3>
+      <div id="ambiguous-table"></div>
+      <h3>Evidence Envelope Inspector</h3>
+      <div id="evidence-inspector" class="muted">Select "Inspect Evidence" on any financial finding to audit its SHA-256 lineage and formula.</div>
+    </div>
+  </section>
+</div>
+
+<script type="module" src="/local/platform/ui/app.js"></script>
+</body>
+</html>

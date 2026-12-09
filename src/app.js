@@ -26,6 +26,7 @@ import { validateVat } from './vies.js';
 import { renderPdfCached as renderPdf } from './pdf.js';
 import * as F from './features.js';
 import { PACKS } from './rules.js';
+import { handlePlatformRoutes } from './platform/server-routes.js';
 
 const INDEX = readFileSync(new URL('../public/index.html', import.meta.url));
 const FAVICON = readFileSync(new URL('../public/favicon.svg', import.meta.url));
@@ -166,6 +167,7 @@ export function createApp({ db = openDb(), secret = process.env.APP_SECRET ?? 'd
       }
       if (req.method === 'GET' && LOOP_FILES[p] && process.env.ENABLE_LOOP_PAGE === '1') { const [f, ct] = LOOP_FILES[p]; res.writeHead(200, { 'content-type': ct, 'content-security-policy': LOCAL_CSP, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); return res.end(loopFile(f)); }
       if (req.method === 'GET' && ENTITLEMENT_FILES[p] && process.env.DISABLE_ENTITLEMENT_PAGE !== '1') { const [f, ct] = ENTITLEMENT_FILES[p]; res.writeHead(200, { 'content-type': ct, 'content-security-policy': LOCAL_CSP, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); return res.end(loopFile(f)); }
+      if ((p.startsWith('/local/platform') || p.startsWith('/api/platform/')) && await handlePlatformRoutes(req, res, url, p, env)) return;
       if (req.method === 'GET' && p === '/sample.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' }); return res.end(SAMPLE_JS); }
       // Public no-signup sample: the real pipeline on made-up orders, in a throwaway in-memory DB. Nothing is stored, nothing is sent anywhere.
       const bump = (k) => { try { db.prepare('INSERT INTO site_counters (key,n) VALUES (?,1) ON CONFLICT(key) DO UPDATE SET n=n+1').run(k); } catch { /* counting must never break a page */ } };
