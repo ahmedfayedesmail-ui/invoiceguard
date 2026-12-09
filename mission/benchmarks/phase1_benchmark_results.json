@@ -1,0 +1,47 @@
+{
+  "benchmark_id": "PHASE1_ES_LEY_3_2004_BENCHMARK_V1",
+  "data_provenance": "SYNTHETIC_FIXTURE_ONLY_NOT_REAL_CUSTOMER_EVIDENCE",
+  "rule_pack_version": "ES-LEY-3-2004-v1.1.0",
+  "phase_status": "BLOCKED_PENDING_LEGAL_DECISION",
+  "customer_validation_status": "ZERO_EXTERNAL_CUSTOMERS_TESTED",
+  "single_office_representative_run": {
+    "offices": 1,
+    "end_clients": 12,
+    "invoices": 240,
+    "csv_intake_ms": 61.51,
+    "engine_ms": 133.44,
+    "aggregation_ms": 1.42,
+    "dossier_zip_pdf_ms": 113.95,
+    "total_software_ms": 310.32,
+    "human_prep_and_review_ms": null,
+    "note_on_4min_target": "Software execution is only part of END_TO_END_TIME_TO_REVIEW_READY_ENTITLEMENT; manual CSV export & human review remain to be timed with real Gestorías.",
+    "dossier_zip_bytes": 1376496,
+    "manifest_sha256": "20861bce6c178839e443b52b42b416f43ed18f48372c1c68e91d25053cc21dd7"
+  },
+  "scale_benchmark_12k": {
+    "offices": 50,
+    "end_clients_total": 600,
+    "unique_invoices": 12000,
+    "payments_parsed": 10800,
+    "adjustments_parsed": 1200,
+    "csv_intake_ms": 525.3,
+    "engine_ms": 2556.91,
+    "aggregation_ms": 16.72,
+    "total_pipeline_ms": 3098.93,
+    "engine_throughput_invoices_per_sec": 4693.2,
+    "end_to_end_pipeline_invoices_per_sec": 3872.3,
+    "heap_delta_mb": 57.65,
+    "all_offices_client_reconciliation_ok": true,
+    "classification_counts": {
+      "verified": 6000,
+      "potential_review": 1200,
+      "out_of_scope": 1200,
+      "timely_or_not_due": 3600
+    },
+    "synthetic_verified_entitlement_cents": "217576344",
+    "synthetic_potential_entitlement_cents": "88693668",
+    "synthetic_bank_cash_recovered_cents": "0",
+    "synthetic_offices_meeting_500_eur_12m_threshold": 50,
+    "deterministic_portfolio_sha256": "641d3f3725def3e8802e345d9db912b7e1277c8a265b7f204719d1c18067680b"
+  }
+}

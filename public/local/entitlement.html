@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InvoiceGuard — Entitlement Registry (Phase 1: Spanish Ley 3/2004)</title>
+<style>
+:root{--ink:#14212b;--mut:#536471;--line:#dce3ea;--bg:#f5f7fa;--ok:#0a7140;--okbg:#e7f6ee;--warn:#8a5300;--warnbg:#fff4dd;--bad:#b42318;--badbg:#fdecea;--brand:#1d4ed8}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 64px}
+h1{font-size:24px;margin:4px 0 6px}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+.warnbox{background:#fffbeb;border:1px solid #f5d061;border-radius:8px;padding:10px 12px;font-size:13px;color:#5c3d00;margin-bottom:12px}
+.net{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.net b{font-size:20px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eef2f6;color:var(--ink)}
+.b-ok{background:var(--okbg);color:var(--ok)}
+.b-warn{background:var(--warnbg);color:var(--warn)}
+.b-bad{background:var(--badbg);color:var(--bad)}
+.b-info{background:#e8f0fe;color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fafbfd}
+.kpi .lbl{font-size:12px;color:var(--mut);display:block}
+.kpi .val{font-size:18px;font-weight:700;margin-top:2px;display:block}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
+input[type="text"],input[type="date"],input[type="number"],select,input[type="file"]{width:100%;font:inherit;font-size:14px;padding:7px 9px;border:1px solid #b6c2cf;border-radius:6px;background:#fff}
+.chkrow{display:flex;align-items:flex-start;gap:8px;margin:8px 0;font-size:14px}
+.chkrow input{margin-top:3px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--brand)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.mut{color:var(--mut)}.small{font-size:13px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.err{color:var(--bad);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;background:#fafbfd}
+.scrollx{overflow-x:auto}
+a.dl{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--ok);color:#fff;text-decoration:none;font-weight:600;font-size:14px;margin-right:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>InvoiceGuard — Entitlement Registry <span class="badge b-info">Phase 1: Spanish Ley 3/2004</span></h1>
+  <p class="sub">No mandatory registration, no ERP/bank integrations, no prior configuration. Local files are processed exclusively inside this browser tab under strict Content Security Policy (<code>connect-src 'none'</code>).</p>
+
+  <div class="warnbox">
+    <b>Legal &amp; Readiness Disclosure:</b> Rule Pack <code>ES-LEY-3-2004-v1.1.0</code> implements provisional Phase 0 legal conventions (<code>DEC-01</code>..<code>DEC-11</code>) marked <code>BLOCKED_PENDING_LEGAL_DECISION</code>. Outputs are preliminary audit findings requiring qualified accounting/legal human review before any external claim. Bank cash recovered remains &euro;0.00 until actual entitlement settlement receipt is confirmed.
+  </div>
+
+  <div class="card net">
+    <div>
+      <span class="badge b-ok">Zero-Egress Local Tab</span>
+      <span class="small mut" id="loaded">Checking loaded assets...</span>
+    </div>
+    <div>Network requests made since page loaded: <b id="netcount">0</b></div>
+  </div>
+
+  <section class="card">
+    <h2>1. Explicit Consent, Portfolio Context &amp; Local CSV Files</h2>
+    <div class="chkrow">
+      <input type="checkbox" id="consent-check">
+      <label for="consent-check" style="margin:0;font-weight:600">I explicitly authorize local in-browser processing of these CSV files (required; zero data leaves this device).</label>
+    </div>
+
+    <div class="grid" style="margin-top:10px">
+      <div><label for="office-id">Accounting Office ID (Gestor&iacute;a)</label><input type="text" id="office-id" value="OFF-DEMO-01"></div>
+      <div><label for="cutoff-date">Calculation Cutoff Date (ISO)</label><input type="date" id="cutoff-date" value="2026-11-30"></div>
+      <div><label for="obs-start">Observation Window Start</label><input type="date" id="obs-start" value="2026-01-01"></div>
+      <div><label for="obs-end">Observation Window End</label><input type="date" id="obs-end" value="2026-12-31"></div>
+      <div><label for="decimal-profile">Monetary Decimal Profile</label>
+        <select id="decimal-profile">
+          <option value="STRICT_ISO_DOT">STRICT_ISO_DOT (e.g. 1234.56)</option>
+          <option value="SPANISH_COMMA">SPANISH_COMMA (e.g. 1.234,56)</option>
+        </select>
+      </div>
+      <div><label for="file-prep-sec">Measured File Export/Prep Time (sec)</label><input type="number" id="file-prep-sec" min="0" value="45"></div>
+    </div>
+
+    <div class="chkrow" style="margin-top:10px">
+      <input type="checkbox" id="complete-12m">
+      <label for="complete-12m" style="margin:0;font-weight:500">Complete 12-month observation period (required before evaluating the &euro;500.00 annual office validation threshold).</label>
+    </div>
+
+    <div class="grid" style="margin-top:10px">
+      <div><label for="invoices-file">Invoices CSV / TSV</label><input type="file" id="invoices-file" accept=".csv,.tsv,.txt"></div>
+      <div><label for="payments-file">Collections / Payments CSV / TSV</label><input type="file" id="payments-file" accept=".csv,.tsv,.txt"></div>
+      <div><label for="adjustments-file">Credit Notes / Offsets CSV (optional)</label><input type="file" id="adjustments-file" accept=".csv,.tsv,.txt"></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="alt" id="load-sample-btn">Load Synthetic Demo CSVs (Fictitious Data Only)</button>
+      <button type="button" id="run-btn">Evaluate Entitlements Locally</button>
+    </div>
+    <p id="status-msg" class="small mut" style="margin-top:8px"></p>
+  </section>
+
+  <section class="card" id="intake-summary" hidden></section>
+  <section class="card" id="timing-panel" hidden></section>
+  <section class="card" id="office-summary" hidden></section>
+  <section class="card" id="results-section" hidden>
+    <h2>5. Per-Invoice Deterministic Entitlement Results</h2>
+    <div id="results-table" class="scrollx"></div>
+  </section>
+  <section class="card" id="dossier-panel" hidden>
+    <h2>6. Mandatory Human Review Gate &amp; Claim Dossier Export</h2>
+    <p class="small mut">Phase 1 never auto-claims or sends notices externally. Confirm human professional review of all preliminary items below to generate a reproducible local ZIP + PDF dossier.</p>
+    <div class="chkrow">
+      <input type="checkbox" id="human-review-check">
+      <label for="human-review-check" style="margin:0">I confirm human accounting/legal review of these preliminary findings before exporting a Claim Dossier.</label>
+    </div>
+    <div class="actions">
+      <button type="button" id="build-dossier-btn" disabled>Generate Claim Dossier (ZIP + PDF + Manifest)</button>
+    </div>
+    <div id="dossier-output" style="margin-top:10px"></div>
+  </section>
+</main>
+<script type="module" src="/local/entitlement.js"></script>
+</body>
+</html>
