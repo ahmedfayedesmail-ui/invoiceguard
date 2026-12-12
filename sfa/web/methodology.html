@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settlement Fee Auditor: how it works</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1c2330}td,th{border:1px solid #ccd;padding:.3rem .5rem;text-align:left;vertical-align:top}table{border-collapse:collapse;font-size:.92rem}code{background:#eef;padding:0 .2rem}.mut{color:#566}</style></head><body>
+<p><a href="index.html">Back to the audit</a></p>
+<h1>How the Settlement Fee Auditor works</h1>
+<p class="mut">Prototype. Tested on synthetic data only. Not yet run on a real Amazon file.</p>
+<h2>What it does</h2>
+<p>You give it your own Amazon Flat File V2 settlement report (and, if you want more checks, your FBA Fee Preview report and your own measurements). It reads them in this page. Your files are read by this page only and are never sent anywhere. The page's code makes no network requests, its security policy blocks them, and a test tries every route a page can use to send data and finds none. Opening the page or the methodology link loads it from where it is hosted; your files are not part of that. The page keeps nothing after you close it. It lists differences in your own file, with the arithmetic and the row numbers, so you can ask Amazon about them.</p>
+<h2>What it does not do</h2>
+<ul><li>It does not show that Amazon made a mistake, and it does not say a refund is due. Every finding has a "what this does not prove" line.</li><li>It does not know Amazon's refund or claim window. Any window you enter is your number, with your source.</li><li>It does not contact Amazon or anyone else.</li></ul>
+<h2>Checks</h2>
+<table><tr><th>Check</th><th>What it compares</th><th>Needs</th></tr>
+<tr><td>D1 fee step</td><td>Per-unit FBA fee (fee amount divided by quantity) per SKU over time. A step needs at least 3 earlier and 3 later lines at a stable new level.</td><td>Settlement report</td></tr>
+<tr><td>D2 fee schedule change</td><td>Many SKUs stepping on the same day by a similar percentage. Listed for information, not as a claim.</td><td>Settlement report</td></tr>
+<tr><td>D3 dimensions</td><td>Fee Preview dimensions and weight against yours, after unit conversion.</td><td>Fee Preview, your measurements</td></tr>
+<tr><td>D4 charged vs Fee Preview</td><td>Latest charged per-unit fee against the Fee Preview expected fee. The Fee Preview is an estimate that Amazon updates at least every 72 hours.</td><td>Fee Preview</td></tr>
+<tr><td>D5 referral rate</td><td>Commission divided by item price per order line. Price moves of more than 10% are listed as explained, not flagged.</td><td>Settlement report</td></tr>
+<tr><td>D6 surcharge</td><td>Recomputes a surcharge from a rate, start date and source that you enter.</td><td>Your inputs</td></tr>
+<tr><td>D7, D8 odd lines</td><td>Lines that cannot be classified or tied to an order, and lines where every field repeats.</td><td>Settlement report</td></tr>
+<tr><td>D9 size tier</td><td>The tier your measurements give against the tier the Fee Preview dimensions give, using a tier table you load. Held if the table has no source or has expired. Estimate only.</td><td>Fee Preview, your measurements, a rule pack</td></tr></table>
+<h2>Before it trusts a file</h2>
+<ul><li>Each settlement is added up and compared with the total written in the file. If it does not add up, the file may be cut off or changed, and its findings are marked not reliable and left out of the total.</li><li>Unreadable amounts, unreadable dates and ambiguous day/month dates are counted and shown first.</li><li>Fee reversals on the same order line are deducted. Exact duplicate lines are removed only when the total confirms they are extra.</li></ul>
+<h2>Sources and what is unverified</h2>
+<ul><li>Column names come from Amazon's report documentation: developer-docs.amazon.com/sp-api/docs/report-type-values-settlement and /report-type-values-fba.</li><!-- STALE-WATCH: the next line says size-tier tables are inputs the seller supplies. If a verified table is ever bundled, this line is no longer true and must change. -->
+<li>This project has no verified list of fee description values, of the quantity or date format on fee lines, or of the claim window. The fee line dictionary here is our own, not Amazon's. Size-tier tables and claim windows are inputs you supply.</li><li>The checks have been scored only against synthetic files made by the same project. See the evaluation results in the repository for the numbers and their limits.</li></ul>
+</body></html>

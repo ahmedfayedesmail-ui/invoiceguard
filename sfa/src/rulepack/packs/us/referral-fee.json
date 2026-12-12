@@ -1,0 +1,371 @@
+{
+ "schemaVersion": 2,
+ "schemaKind": "referral_rates",
+ "id": "us/referral-fee",
+ "label": "Amazon US: referral fee by category",
+ "source": "https://sell.amazon.com/pricing (Amazon page, referral fees table)",
+ "sourceUrls": [
+  "https://sell.amazon.com/pricing",
+  "https://sellercentral.amazon.com/help/hub/reference/external/TG4BAWSY39Z98Z3?locale=en-US"
+ ],
+ "publishedOn": null,
+ "accessedOn": "2026-11-29",
+ "reviewedOn": "2026-11-29",
+ "validFrom": null,
+ "validTo": "2027-01-14",
+ "expiresOn": "2027-01-14",
+ "periodEndDate": "2027-01-14",
+ "periodEndSource": "ours",
+ "currency": "USD",
+ "marketplacePattern": "amazon\\.com",
+ "confidence": "medium",
+ "rateBasis": "percent of the total sales price, which includes list price, shipping and gift-wrap charges (page footnote 1)",
+ "perItemMinimum": 0.3,
+ "categories": {
+  "Amazon Device Accessories": {
+   "model": "flat",
+   "pct": 45
+  },
+  "Appliances - Compact": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 300,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 8
+    }
+   ]
+  },
+  "Appliances - Full-size": {
+   "model": "flat",
+   "pct": 8
+  },
+  "Automotive and Powersports": {
+   "model": "flat",
+   "pct": 12
+  },
+  "Base Equipment Power Tools": {
+   "model": "flat",
+   "pct": 12
+  },
+  "Baby Products": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Backpacks, Handbags, and Luggage": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Beauty, Health, and Personal Care": {
+   "model": "threshold_whole_price",
+   "upTo": 10,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Business, Industrial, and Scientific Supplies": {
+   "model": "flat",
+   "pct": 12
+  },
+  "Clothing and Accessories": {
+   "model": "threshold_bands_whole_price",
+   "bands": [
+    {
+     "upTo": 15,
+     "pct": 5
+    },
+    {
+     "upTo": 20,
+     "pct": 10
+    },
+    {
+     "upTo": null,
+     "pct": 17
+    }
+   ]
+  },
+  "Computers": {
+   "model": "flat",
+   "pct": 8
+  },
+  "Consumer Electronics": {
+   "model": "flat",
+   "pct": 8
+  },
+  "Electronics Accessories": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 100,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 8
+    }
+   ]
+  },
+  "Eyewear": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Footwear": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Furniture": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 200,
+     "pct": 15
+    },
+    {
+     "upTo": null,
+     "pct": 10
+    }
+   ]
+  },
+  "Grocery and Gourmet": {
+   "model": "threshold_whole_price",
+   "upTo": 15,
+   "pctUpTo": 8,
+   "pctAbove": 15
+  },
+  "Home and Kitchen": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Jewelry": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 250,
+     "pct": 20
+    },
+    {
+     "upTo": null,
+     "pct": 5
+    }
+   ]
+  },
+  "Lawn and Garden": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Lawn Mowers and Snow Throwers": {
+   "model": "threshold_whole_price",
+   "upTo": 500,
+   "pctUpTo": 15,
+   "pctAbove": 8
+  },
+  "Mattresses": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Media - Books, DVD, Music, Software, Video": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Merchant Fulfilled Services": {
+   "model": "flat",
+   "pct": 20
+  },
+  "Musical Instruments and AV Production": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Office Products": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Pet Supplies": {
+   "model": "flat",
+   "pct": 15,
+   "exceptions": [
+    {
+     "category": "veterinary diets",
+     "pct": 22
+    }
+   ]
+  },
+  "Sports and Outdoors": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Tires": {
+   "model": "flat",
+   "pct": 10
+  },
+  "Tools and Home Improvement": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Toys and Games": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Video Games and Gaming Accessories": {
+   "model": "flat",
+   "pct": 15
+  },
+  "Video Game Consoles": {
+   "model": "flat",
+   "pct": 8
+  },
+  "Watches": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 1500,
+     "pct": 16
+    },
+    {
+     "upTo": null,
+     "pct": 3
+    }
+   ]
+  },
+  "Everything Else": {
+   "model": "flat",
+   "pct": 15
+  },
+  "3D Printers": {
+   "model": "marginal",
+   "segments": [
+    {
+     "upTo": 200,
+     "pct": 12
+    },
+    {
+     "upTo": null,
+     "pct": 5
+    }
+   ]
+  },
+  "Gift Cards": {
+   "model": "flat",
+   "pct": 20
+  },
+  "Fine Art": {
+   "model": "marginal",
+   "basis": "Sales Proceeds",
+   "segments": [
+    {
+     "upTo": 100,
+     "pct": 20,
+     "minimumReferralFee": 1.0
+    },
+    {
+     "upTo": 1000,
+     "pct": 15
+    },
+    {
+     "upTo": 5000,
+     "pct": 10
+    },
+    {
+     "upTo": null,
+     "pct": 5
+    }
+   ]
+  }
+ },
+ "mediaClosingFee": {
+  "Media items": 1.8
+ },
+ "categoriesWithNoPerItemMinimum": [
+  "Fine Art",
+  "Gift Cards",
+  "Grocery and Gourmet",
+  "Media - Books, DVD, Music, Software, Video",
+  "Video Games and Gaming Accessories",
+  "Video Game Consoles"
+ ],
+ "notes": [
+  "The page carries no publication or effective date, so validFrom is unknown and confidence is medium. Fetched 2026-11-29 and read from the page HTML.",
+  "Amazon announced on 2026-11-05 further US referral and FBA changes effective 2027-01-15 (items priced above $50 are named); the amounts were not readable, so expiresOn is 2027-01-14.",
+  "Footnote 2 and 3 of the page mark Consumer Electronics (some phones need approval) and Electronics Accessories (camera bundles are classed as Electronics Accessories).",
+  "\"Everything Else\" footnote 6 is cut off in the page text read; its content was not captured.",
+  "A SKU is mapped to a fee category by Amazon (fee category guidelines), not by anything in a settlement file.",
+  "validTo 2027-01-14 is OUR CHOICE, not an Amazon end date for this table: it is the end of the festive peak window, used as the last day this table is applied. The source card states an effective date and no end date. No later rate card had been read on 2026-11-29."
+ ],
+ "verification": {
+  "checkedOn": "2026-11-29",
+  "status": "verified_twice_for_flat_rates",
+  "readings": 2,
+  "independentSources": 2,
+  "checkedAt": "sell.amazon.com/pricing fetched twice (first read, then a fresh independent parse of the page on 2026-11-29): all 38 categories match. Seller Central help page TG4BAWSY39Z98Z3 (second Amazon source) confirms the flat percentages by search excerpt; it also confirms the Jewelry 250, Lawn Mowers 500 and Watches 1500 thresholds.",
+  "caveat": "The help-page excerpt drops the banded cells for most categories, so the banded ones are single-source. The help page lists \"Amazon Explore\" (30 percent for Experiences, 2.00 minimum), which sell.amazon.com/pricing does not list; it is not shipped. Names differ between the two pages (for example \"Pet Products\" vs \"Pet Supplies\", \"Compact Appliances\" vs \"Appliances - Compact\"). \"Merchant Fulfilled Services\" (20 percent) is on sell.amazon.com/pricing only; the help-page excerpt did not show it.",
+  "perItem": {
+   "verified_twice": [
+    "Amazon Device Accessories",
+    "Appliances - Full-size",
+    "Automotive and Powersports",
+    "Base Equipment Power Tools",
+    "Backpacks, Handbags, and Luggage",
+    "Business, Industrial, and Scientific Supplies",
+    "Computers",
+    "Consumer Electronics",
+    "Eyewear",
+    "Footwear",
+    "Home and Kitchen",
+    "Lawn and Garden",
+    "Mattresses",
+    "Media - Books, DVD, Music, Software, Video",
+    "Musical Instruments and AV Production",
+    "Office Products",
+    "Pet Supplies",
+    "Sports and Outdoors",
+    "Tires",
+    "Tools and Home Improvement",
+    "Toys and Games",
+    "Video Games and Gaming Accessories",
+    "Video Game Consoles",
+    "Everything Else",
+    "Gift Cards"
+   ],
+   "single_source": [
+    "Appliances - Compact",
+    "Baby Products",
+    "Beauty, Health, and Personal Care",
+    "Clothing and Accessories",
+    "Electronics Accessories",
+    "Furniture",
+    "Grocery and Gourmet",
+    "Jewelry",
+    "Lawn Mowers and Snow Throwers",
+    "Watches",
+    "3D Printers",
+    "Fine Art",
+    "Merchant Fulfilled Services"
+   ]
+  },
+  "categoryAssignment": {
+   "checkedOn": "2026-11-29",
+   "status": "category_per_sku_in_fee_preview_us_documented_mapping_and_eu_columns_unverified",
+   "finding": "Amazon assigns one fee category to each ASIN. We did not find a product-to-category list in the Amazon pages we read (Rate Card Europe pages 28 to 30 for the category names, US Fee Preview help page 201115050 read 2026-11-29). Amazon's fee category guidelines pages were not read, so we do not know whether such a list exists. We do not hold the mapping. The category per SKU is in the seller's own Fee Preview report (column current-fee-category), documented on Amazon's US help page 201115050 (read 2026-11-29). NOT verified: (1) that the UK, DE, ES, FR and IT Fee Preview reports carry that column (no EU page listing the columns could be read: the same help id returned an empty shell on es, de, fr and the UK page has no column table); (2) that the values in current-fee-category equal the category names in this pack. We found no value list for that column in the pages we read; its examples (Books, DVD) are not a list. Without a verified name match the engine must not map a Fee Preview category to a pack category by similarity. The settlement file has no category.",
+   "sources": [
+    "https://sellercentral.amazon.com/help/hub/reference/external/GNJSJ7GP26PD5XWJ?locale=en-US",
+    "https://sellercentral.amazon.com/help/hub/reference/external/TG4BAWSY39Z98Z3?locale=en-US",
+    "https://sellercentral.amazon.com/help/hub/reference/external/KT9YKCHXMSDVJKB?locale=en-US",
+    "https://sellercentral.amazon.com/help/hub/reference/external/G1661?locale=en-US",
+    "https://sellercentral.amazon.com/seller-forums/discussions/t/5676ea0a25cbcbad55aa07a7b1c52cf8"
+   ],
+   "sourceKind": "Amazon help pages read as search excerpts, plus one forum post under an Amazon-labelled handle",
+   "recheck": "Search the Amazon fee category help pages for a published per-product or per-product-group list. If one appears, this limitation can be revisited.",
+   "feePreviewLead": "US only, verified from Amazon's Fee Preview report help page (https://sellercentral.amazon.com/help/hub/reference/external/201115050?locale=en-GB, read 2026-11-29): the seller's own report has per-SKU columns asin, current-fee-category, future-fee-category, future-fee-category-effective-date, estimated-referral-fee-per-unit. So a trustworthy per-SKU category exists in a file the seller can download, but only when that file is uploaded, and only for the US as documented. Whether the EU Fee Preview carries these columns was not verified. We hold no static product-to-category map, and did not find one in the pages we read. The Fee Preview is a current-state estimate that may be up to 72 hours old.",
+   "nameMapping": {
+    "packCategoryNames": 38,
+    "nameSource": "Amazon fee card, US referral fee page",
+    "policy": "Exact string equality only, after trimming spaces. No case folding, no punctuation or ampersand rewriting, no similarity. Anything unmatched is held and shown to the seller with the Fee Preview's own value.",
+    "verifiedAgainstRealFile": false,
+    "note": "US values in a real Fee Preview file have not been seen."
+   }
+  }
+ }
+}

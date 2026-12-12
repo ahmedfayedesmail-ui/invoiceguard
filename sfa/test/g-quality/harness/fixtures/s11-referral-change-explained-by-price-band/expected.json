@@ -1,0 +1,16 @@
+{
+ "id": "s11-referral-change-explained-by-price-band",
+ "synthetic": true,
+ "complaint": "My referral rate dropped to a lower band after I changed the price. Not an overcharge (control).",
+ "expect": {
+  "ok": true,
+  "noClaimable": true,
+  "absent": [
+   {
+    "rule": "D5",
+    "sku": "SYN-SKU-001",
+    "claimable": true
+   }
+  ]
+ }
+}

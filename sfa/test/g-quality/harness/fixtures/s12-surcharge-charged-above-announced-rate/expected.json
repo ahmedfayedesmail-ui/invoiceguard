@@ -1,0 +1,20 @@
+{
+ "id": "s12-surcharge-charged-above-announced-rate",
+ "synthetic": true,
+ "complaint": "The logistics surcharge looks higher than the rate I was told.",
+ "expect": {
+  "ok": true,
+  "findings": [
+   {
+    "rule": "D6",
+    "claimable": false,
+    "money": null
+   }
+  ],
+  "estimateRule": {
+   "rule": "D6",
+   "extraMoney": "ledger"
+  },
+  "totalsEUR": null
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "id": "s08-size-tier-no-rule-pack",
+ "synthetic": true,
+ "complaint": "Same as s07 but the seller loaded no tier table: the tool must say it did not check tiers, not guess.",
+ "expect": {
+  "ok": true,
+  "absent": [
+   {
+    "rule": "D9"
+   }
+  ],
+  "notRun": [
+   {
+    "re": "D9|tier|pack"
+   }
+  ]
+ }
+}

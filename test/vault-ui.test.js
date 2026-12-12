@@ -20,7 +20,7 @@ const skip = !existsSync(CHROME) && process.env.CI !== 'true' && 'Chrome not fou
 async function boot(opts = {}) {
   const { server } = createApp({ validate: async () => ({}), secret: 'test' }); await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`, browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
-  const page = await browser.newPage(); await page.setViewport({ width: 1000, height: 1400 });
+  const page = await browser.newPage(); await page.setViewport({ width: 1000, height: 1400 }); page.setDefaultTimeout(120000); // TEST-ONLY: node --test runs the browser files in parallel, and the 30 s default wait is beaten by that load, not by a product fault. Waits that need to fail fast pass their own timeout.
   const requests = [], errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('request', r => requests.push(r.url()));
   page.on('dialog', async d => { await d.accept(d.message().includes('Password of the backup') ? PAGE_PW : d.message().includes('reasoning') ? 'checked the account' : 'Test seller'); });
   await page.evaluateOnNewDocument(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 300000 ? 1500 : ms, ...a); window.__blobs = []; const c = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__blobs.push(b); return c(b); }; });

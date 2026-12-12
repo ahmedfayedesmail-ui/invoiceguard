@@ -1,0 +1,7 @@
+sku	fnsku	asin	amazon-store	your-price	longest-side	median-side	shortest-side	unit-of-dimension	item-package-weight	unit-of-weight	currency	estimated-referral-fee-per-unit	product-size-weight-band	expected-domestic-fulfilment-fee-per-unit	has-local-inventory
+SYN-SKU-001	XSYN-SKU-001	BSYN-SKU-001	Amazon.es	12.99	24.0	16.0	6.0	centimeters	0.40	kilograms	EUR	1.95	SYN-BAND	3.47	N
+SYN-SKU-002	XSYN-SKU-002	BSYN-SKU-002	Amazon.es	19.99	25.0	17.0	7.0	centimeters	0.50	kilograms	EUR	3.00	SYN-BAND	4.42	N
+SYN-SKU-003	XSYN-SKU-003	BSYN-SKU-003	Amazon.es	24.50	26.0	18.0	8.0	centimeters	0.60	kilograms	EUR	3.68	SYN-BAND	4.79	N
+SYN-SKU-004	XSYN-SKU-004	BSYN-SKU-004	Amazon.es	39.90	27.0	19.0	6.0	centimeters	0.70	kilograms	EUR	5.99	SYN-BAND	5.77	N
+SYN-SKU-005	XSYN-SKU-005	BSYN-SKU-005	Amazon.es	59.00	28.0	20.0	7.0	centimeters	0.80	kilograms	EUR	8.85	SYN-BAND	7.53	N
+SYN-SKU-006	XSYN-SKU-006	BSYN-SKU-006	Amazon.es	89.00	29.0	21.0	8.0	centimeters	0.90	kilograms	EUR	13.35	SYN-BAND	9.37	N

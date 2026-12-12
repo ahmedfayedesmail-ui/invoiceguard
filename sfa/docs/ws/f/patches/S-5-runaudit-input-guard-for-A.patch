@@ -1,0 +1,16 @@
+diff --git a/sfa/src/engine/index.js b/sfa/src/engine/index.js
+index 083cec9..858eae2 100644
+--- a/sfa/src/engine/index.js
++++ b/sfa/src/engine/index.js
+@@ -29,9 +29,11 @@ function merge(c, res) {
+ }
+ 
+ export function runAudit(input = {}, userParams = {}) {
++  if (input === null || typeof input !== 'object') input = {}; // runAudit(null) must return NO_INPUT, not throw a raw TypeError (F S-5)
+   const p = { ...DEFAULTS, ...userParams };
+   const health = { files: [], rejected: [], rulesRun: [], rulesNotRun: [], notes: [], dictionary: DICTIONARY_SOURCE, blindSpots: [], dataQuality: [] };
+   const findings = [], explained = [], unchecked = [];
++  if (input.declared != null && !Array.isArray(input.declared)) { input = { ...input, declared: undefined }; health.dataQuality.push('The declared dimensions were not a list, so they were ignored and the dimension check did not run.'); } // F S-5
+   const c = { input, p, health, findings, explained, unchecked };
+   Object.assign(c, loadFiles(c));
+   const { all, badFiles, unverifiedFiles } = c;
